@@ -1,0 +1,162 @@
+{
+  "sampleId": "r252-a9-structured_extraction-structured-json-04",
+  "ordinal": 4,
+  "classSampleIndex": 4,
+  "attempt": 1,
+  "attemptTag": "a9",
+  "taskClass": "structured_extraction",
+  "riskTier": "standard",
+  "evidenceTier": "standard",
+  "taskId": "structured-json",
+  "taskType": "structured_json",
+  "extension": false,
+  "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+  "edgeCase": "Exact key set only (no additional properties); high risk because the change is authentication.",
+  "seed": 798,
+  "promptText": "Read the release note and return ONLY one JSON object (no prose, no Markdown fence, no extra keys).\n\nNote: Release 7.2.1 was published on 2026-12-24. It fixes a sign-in loop for SSO accounts (#4821): the retry counter is now reset on cookie refresh in packages/shall-auth/src/session.js. There is no database migration and no breaking API change. Affected users reported the problem 14 times. The documented workaround is to clear cookies. The change was authored by the identity team.\n\nThe object must have exactly these keys and JSON types:\n- \"version\": string — the release version\n- \"date\": string — the release date in YYYY-MM-DD\n- \"changeType\": one of \"bugfix\" | \"feature\" | \"security\" | \"docs\"\n- \"breaking\": boolean\n- \"files\": array of repository-relative file path strings mentioned in the note\n- \"issue\": integer — the referenced issue number\n- \"reporterCount\": integer\n- \"databaseMigration\": boolean\n- \"risk\": one of \"low\" | \"medium\" | \"high\" — use \"high\" when the change concerns authentication or sign-in, \"medium\" for billing or payments, otherwise \"low\"",
+  "promptChars": 1067,
+  "promptSha256": "72f119a395e67889cb29f3c2ecc7251a0d96c9b591da26f70b0c7083ad87c620",
+  "maxPredictTokens": 350,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:47:39.237Z",
+  "timeoutMs": 135000,
+  "plannedTimeoutMs": 135000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 3685,
+      "ttftMs": 2688.2,
+      "firstThinkingMs": 1599.1,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 357,
+      "outputTokens": 129,
+      "tokensPerSecond": 60.45,
+      "apiTotalMs": 3684.3,
+      "loadDurationMs": 1317.1,
+      "promptEvalDurationMs": 229.3,
+      "evalDurationMs": 2134,
+      "chunks": 120,
+      "contentChars": 197,
+      "thinkingChars": 210,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 89
+  },
+  "metrics": {
+    "ttftMs": 2688.2,
+    "wallMs": 3685,
+    "promptTokens": 357,
+    "outputTokens": 129,
+    "tokensPerSecond": 60.45,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 3685,
+        "ttftMs": 2688.2,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 357,
+        "outputTokens": 129,
+        "tokensPerSecond": 60.45,
+        "loadDurationMs": 1317.1,
+        "thinkingChars": 210,
+        "contentChars": 197,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 3685,
+  "toolCalls": [],
+  "responseChars": 197,
+  "responseSha256": "f7423a859e73c51eb535090e48c02c1e7f2cc8fe34e2af92f2757f1f061fef9d",
+  "thinkingChars": 210,
+  "thinkingSha256": "1505b6c33a6e38616c59af24c50f17553a0e189f9642ebebb3732af3765a18c0",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:47:43.108Z",
+  "recordedAt": "2026-12-26T14:47:43.108Z",
+  "resources": {
+    "rssSampleCount": 7,
+    "memorySampleCount": 3,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95666176,
+    "peakOllamaRssBytes": 14232125440,
+    "deltaRssBytes": 14136459264,
+    "peakProcess": {
+      "pid": 90891,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14136459264
+    },
+    "harnessPeakRssBytes": 115408896,
+    "harnessDeltaRssBytes": 819200,
+    "load1Min": 8.47,
+    "load1Max": 8.95,
+    "cpuSumPercentMax": 96.8,
+    "minAvailableMemoryGiB": 16.59,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.47,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:47:43.009703+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 6,
+    "total": 6,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "json_object",
+      "passed": true
+    },
+    {
+      "name": "keys_exact",
+      "passed": true
+    },
+    {
+      "name": "types_valid",
+      "passed": true
+    },
+    {
+      "name": "version_and_date_correct",
+      "passed": true
+    },
+    {
+      "name": "classification_correct",
+      "passed": true
+    },
+    {
+      "name": "extraction_correct",
+      "passed": true
+    }
+  ],
+  "checksPassed": 6,
+  "checksTotal": 6,
+  "durationMs": 3871,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-04.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-04.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/samples/r252-a9-structured_extraction-structured-json-04.json"
+}

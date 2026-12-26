@@ -1,0 +1,1 @@
+Need to create SEVERITY_META export. Functions use it. Return same values. Fallback: rank 0, label 'Unknown'. Ensure unknown or non-string returns fallback. Use typeof check? If not string, fallback. Use Object.prototype.hasOwnProperty. Provide named export. Return code block.

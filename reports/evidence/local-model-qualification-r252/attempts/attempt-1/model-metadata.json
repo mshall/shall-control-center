@@ -1,0 +1,85 @@
+{
+  "schema": "shall.localAIQualityModelMetadataCandidate.v1",
+  "collectedAt": "2026-12-26T14:29:06.201Z",
+  "note": "Real metadata for the w889 quality-store builder; NOT a trusted evidence envelope. weightsBytes is the installed manifest model layer size; contextTokensPerSlot is the num_ctx exercised here (4096), not the declared 131072 metadata maximum.",
+  "model": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "digestSource": "EXPECTED_DIGESTS pin scripts/local/local-model-inventory-r249.mjs == live /api/tags digest",
+    "weightsBytes": 13793422816,
+    "weightsBytesSource": "installed ollama manifest registry.ollama.ai/library/gpt-oss/20b layer application/vnd.ollama.image.model size (13,793,422,816 B)",
+    "sizeBytes": 13793441566,
+    "sizeBytesSource": "/api/tags size (13,793,441,566 B = 12.846 GiB)",
+    "parameterCount": 20914757184,
+    "parameterSize": "20.9B",
+    "quantization": "MXFP4",
+    "family": "gpt-oss",
+    "architecture": "gpt-oss",
+    "contextLengthMetadata": 131072,
+    "contextTokensPerSlot": 4096,
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "thinking": {
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "exercised": "low"
+    },
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    },
+    "manifestLayersBytes": {
+      "model": 13793422816,
+      "template": 7240,
+      "license": 11353,
+      "params": 18,
+      "manifest": 1051,
+      "sumObserved": 13793442478
+    },
+    "sources": {
+      "pins": "scripts/local/local-model-inventory-r249.mjs",
+      "inventory": "reports/evidence/local-model-qualification-r249/inventory.json",
+      "liveTags": "preflight snapshot /api/tags (size/modelDigest)",
+      "liveShow": {
+        "ok": true,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "architecture": "gpt-oss",
+        "parameterCount": 20914757184,
+        "contextLength": 131072,
+        "embeddingLength": 2880,
+        "quantization": "MXFP4",
+        "parameterSize": "20.9B",
+        "family": "gpt-oss",
+        "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+        "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium"
+        },
+        "requires": "0.30.0",
+        "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+      }
+    },
+    "oidcOrTrustedFlagsWritten": false
+  }
+}

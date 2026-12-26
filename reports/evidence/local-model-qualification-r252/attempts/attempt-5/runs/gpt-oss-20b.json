@@ -1,0 +1,863 @@
+{
+  "schema": "shall.local-model-qualification-r252.v1",
+  "harness": {
+    "name": "qualify-local-models-r252.mjs",
+    "version": "w890-r252-repeated-strict-v1",
+    "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+    "baseline": "local-model-qualification-r252",
+    "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+    "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+  },
+  "task": {
+    "id": "P0-WAVE-A-G2-REPEATED-STRICT-QUALIFICATION-SAMPLING",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w890-local-qualification-r252",
+    "round": 252
+  },
+  "attemptTag": "a5",
+  "model": "gpt-oss:20b",
+  "modelMetadata": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "weightsBytes": 13793422816,
+    "weightsBytesSource": "installed ollama manifest registry.ollama.ai/library/gpt-oss/20b layer application/vnd.ollama.image.model size (13,793,422,816 B)",
+    "sizeBytes": 13793441566,
+    "sizeBytesSource": "/api/tags size (13,793,441,566 B = 12.846 GiB)",
+    "parameterCount": 20914757184,
+    "parameterSize": "20.9B",
+    "quantization": "MXFP4",
+    "family": "gpt-oss",
+    "architecture": "gpt-oss",
+    "contextLengthMetadata": 131072,
+    "contextTokensPerSlot": 4096,
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "thinking": {
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "exercised": "low"
+    },
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    }
+  },
+  "profile": {
+    "name": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "tier": "heavy",
+    "weightsGiB": 12.846,
+    "weightsHeadroomGiB": 10,
+    "midRunFloorGiB": 18.85,
+    "minAvailableGiB": 22.85,
+    "minAvailableDuringGiB": 18.85,
+    "maxLoadPerCore": 0.75,
+    "maxLoadPerCoreDuringRun": 1,
+    "minIdleCpuPercent": 20,
+    "minPressureFreePercent": 30,
+    "minPressureFreeDuringRunPercent": 20,
+    "maxSwapUsedFraction": 0.95,
+    "maxSwapGrowthBytes": 536870912,
+    "timeoutFactor": 1.5,
+    "think": "low"
+  },
+  "settings": {
+    "num_ctx": 4096,
+    "temperature": 0,
+    "seedBase": 795,
+    "seedRule": "sample seed = seedBase + ordinal - 1 (deterministic; recorded per sample)",
+    "num_predict": "per task cap (see samples[].maxPredictTokens)",
+    "keep_alive": 0,
+    "stream": true,
+    "think": "low",
+    "requestTimeoutMs": "round(task.timeoutMs * profile.timeoutFactor); whole-run budget enforced before each sample",
+    "budgetMs": 1800000,
+    "one_request_at_a_time": true,
+    "api": "/api/chat",
+    "base_url": "http://127.0.0.1:11434",
+    "systemPromptSha256": "a08f45149d7507a7316677c60174a13c1716083701b08b5a9d5299f3d2415134"
+  },
+  "taskClassContract": {
+    "source": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md §3.2 + §3.3 (closed vocabulary)",
+    "modeToTaskClass": {
+      "ask": "repo_summary",
+      "plan": "docs_prep",
+      "review": "review_prep",
+      "execute/autonomous local coding": "codegen"
+    },
+    "closedTaskClassVocabulary": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "structured_extraction",
+      "codegen",
+      "tool_driving"
+    ],
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    }
+  },
+  "resultSuite": [
+    {
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "ask",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Read-only repository module understanding -> strict JSON summary of one real repo module (packages/shall-render/src/escape.js).",
+      "tasks": [
+        {
+          "taskId": "repo-understanding",
+          "taskType": "repo_understanding",
+          "checks": 8,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "plan",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Advisory API-reference documentation under a word cap; maps to the plan/docs_prep advisory text mode.",
+      "tasks": [
+        {
+          "taskId": "documentation",
+          "taskType": "documentation",
+          "checks": 7,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": "review",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Independent code review of two seeded defects plus a clean control; maps to review/review_prep (not a deterministic lifecycle review).",
+      "tasks": [
+        {
+          "taskId": "independent-review",
+          "taskType": "independent_review",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 150000
+        }
+      ]
+    },
+    {
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "g1ClassifyRunMode": "execute/autonomous local coding",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Coding output executed in the throw-away Node permission-model sandbox: new function, behaviour-preserving refactor, bug fix, mutation-killing node:test file.",
+      "tasks": [
+        {
+          "taskId": "code-generation",
+          "taskType": "code_generation",
+          "checks": 3,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "refactoring",
+          "taskType": "refactoring",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "debugging",
+          "taskType": "debugging",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 450,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "test-generation",
+          "taskType": "test_generation",
+          "checks": 6,
+          "extension": false,
+          "maxPredictTokens": 700,
+          "timeoutMs": 150000
+        }
+      ]
+    },
+    {
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "rationale": "Exact-key/exact-value structured extraction from a synthetic changelog, an incident note with exact figures/IDs, and a mixed Arabic/English bug report (r249 extension).",
+      "tasks": [
+        {
+          "taskId": "structured-json",
+          "taskType": "structured_json",
+          "checks": 6,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        },
+        {
+          "taskId": "context-compression",
+          "taskType": "context_compression",
+          "checks": 9,
+          "extension": false,
+          "maxPredictTokens": 300,
+          "timeoutMs": 90000
+        },
+        {
+          "taskId": "ar-mixed-extraction",
+          "taskType": "arabic_mixed_extraction",
+          "checks": 8,
+          "extension": true,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "rationale": "Structured tool call with exact arguments, then a follow-up answer grounded in the synthetic tool result (two-tool registry over a real repo file).",
+      "tasks": [
+        {
+          "taskId": "tool-calling",
+          "taskType": "tool_calling",
+          "checks": 5,
+          "extension": false,
+          "maxPredictTokens": 200,
+          "timeoutMs": 120000
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "samplesPerClass": 8,
+    "total": 8,
+    "classes": [
+      "review_prep"
+    ],
+    "byClass": {
+      "review_prep": 8
+    }
+  },
+  "selfTest": {
+    "ok": true,
+    "checks": "43/43",
+    "w870Ok": true,
+    "durationMs": 436
+  },
+  "status": "resource_guard_blocked",
+  "runWindow": {
+    "startedAt": "2026-12-26T14:39:57.432Z",
+    "endedAt": "2026-12-26T14:39:58.777Z",
+    "durationMs": 1344
+  },
+  "resourceGuard": {
+    "profileName": "gpt-oss:20b",
+    "policy": {
+      "name": "gpt-oss:20b",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "tier": "heavy",
+      "weightsGiB": 12.846,
+      "weightsHeadroomGiB": 10,
+      "midRunFloorGiB": 18.85,
+      "minAvailableGiB": 22.85,
+      "minAvailableDuringGiB": 18.85,
+      "maxLoadPerCore": 0.75,
+      "maxLoadPerCoreDuringRun": 1,
+      "minIdleCpuPercent": 20,
+      "minPressureFreePercent": 30,
+      "minPressureFreeDuringRunPercent": 20,
+      "maxSwapUsedFraction": 0.95,
+      "maxSwapGrowthBytes": 536870912,
+      "timeoutFactor": 1.5,
+      "think": "low"
+    },
+    "preflight": {
+      "phase": "preflight",
+      "at": "2026-12-26T14:39:57.882Z",
+      "host": "Shalls-MBP",
+      "cpuCount": 18,
+      "loadAverage": [
+        11.5,
+        14.23,
+        16.06
+      ],
+      "loadPerCore": 0.639,
+      "cpuIdlePercent": 71.8,
+      "freeBytes": 258736128,
+      "inactiveBytes": 23196663808,
+      "speculativeBytes": 68354048,
+      "purgeableBytes": 86212608,
+      "compressorBytes": 13193543680,
+      "wiredBytes": 7751925760,
+      "availableMemoryBytes": 23609966592,
+      "totalMemoryBytes": 68719476736,
+      "availableMemoryGiB": 21.99,
+      "compressorGiB": 12.29,
+      "memoryPressureFreePercent": 68,
+      "swap": {
+        "totalBytes": 5368709120,
+        "usedBytes": 4643157443,
+        "usedFraction": 0.8649
+      },
+      "swapUsedBytes": 4643157443,
+      "swapUsedFraction": 0.8649,
+      "thermalWarningRecorded": false,
+      "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+      "ollamaReachable": true,
+      "ollamaError": null,
+      "ollamaVersion": "0.40.25",
+      "installedModelNames": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "modelInstalled": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "loadedModels": [],
+      "ollamaPsEmpty": true
+    },
+    "initialEvaluation": {
+      "blocked": true,
+      "reasons": [
+        {
+          "code": "available_memory_low",
+          "observed": 21.99,
+          "limit": 22.85,
+          "message": "available memory (free+inactive+speculative+purgeable) below weights 12.846 GiB + 10 GiB headroom"
+        }
+      ],
+      "profile": {
+        "name": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "tier": "heavy",
+        "weightsGiB": 12.846,
+        "weightsHeadroomGiB": 10,
+        "midRunFloorGiB": 18.85,
+        "minAvailableGiB": 22.85,
+        "minAvailableDuringGiB": 18.85,
+        "maxLoadPerCore": 0.75,
+        "maxLoadPerCoreDuringRun": 1,
+        "minIdleCpuPercent": 20,
+        "minPressureFreePercent": 30,
+        "minPressureFreeDuringRunPercent": 20,
+        "maxSwapUsedFraction": 0.95,
+        "maxSwapGrowthBytes": 536870912,
+        "timeoutFactor": 1.5,
+        "think": "low"
+      }
+    },
+    "result": {
+      "blocked": true,
+      "reasons": [
+        {
+          "code": "available_memory_low",
+          "observed": 21.99,
+          "limit": 22.85,
+          "message": "available memory (free+inactive+speculative+purgeable) below weights 12.846 GiB + 10 GiB headroom"
+        }
+      ],
+      "profile": {
+        "name": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "tier": "heavy",
+        "weightsGiB": 12.846,
+        "weightsHeadroomGiB": 10,
+        "midRunFloorGiB": 18.85,
+        "minAvailableGiB": 22.85,
+        "minAvailableDuringGiB": 18.85,
+        "maxLoadPerCore": 0.75,
+        "maxLoadPerCoreDuringRun": 1,
+        "minIdleCpuPercent": 20,
+        "minPressureFreePercent": 30,
+        "minPressureFreeDuringRunPercent": 20,
+        "maxSwapUsedFraction": 0.95,
+        "maxSwapGrowthBytes": 536870912,
+        "timeoutFactor": 1.5,
+        "think": "low"
+      }
+    },
+    "midRunChecks": [],
+    "showSummary": {
+      "ok": true,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "architecture": "gpt-oss",
+      "parameterCount": 20914757184,
+      "contextLength": 131072,
+      "embeddingLength": 2880,
+      "quantization": "MXFP4",
+      "parameterSize": "20.9B",
+      "family": "gpt-oss",
+      "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+      "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+      "thinking": {
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "requires": "0.30.0",
+      "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+    }
+  },
+  "samples": [
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-01",
+      "ordinal": 1,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 795,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-02",
+      "ordinal": 2,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 796,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-03",
+      "ordinal": 3,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 797,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-04",
+      "ordinal": 4,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 798,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-05",
+      "ordinal": 5,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 799,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-06",
+      "ordinal": 6,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 800,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-07",
+      "ordinal": 7,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 801,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    },
+    {
+      "sampleId": "r252-a5-review_prep-independent-review-08",
+      "ordinal": 8,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "attemptTag": "a5",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 802,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_preflight",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_preflight"
+        }
+      ],
+      "rawOutputWritten": false
+    }
+  ],
+  "summary": {
+    "planned": 8,
+    "executed": 0,
+    "observations": 0
+  },
+  "verdict": {
+    "code": "NOT_RUN_RESOURCE_GUARD",
+    "text": "No gpt-oss:20b inference was executed because the w870 preflight resource guard blocked the run. This evidence neither qualifies nor disqualifies any task class.",
+    "routingRecommendation": "No routing change."
+  },
+  "stopReason": {
+    "code": "resource_guard_blocked",
+    "detail": [
+      "available_memory_low"
+    ]
+  },
+  "note": "Preflight resource guard blocked the run: NO model load and NO inference were performed.",
+  "limitations": [
+    "Bounded repeated strict sampling, maximum 16 samples per class in the default plan; a single host, one shared macOS machine with other active work — latency/throughput are observations, not clean benchmarks.",
+    "Temperature 0 (greedy decoding, as in w870), gpt-oss:20b think=\"low\" only; per-sample seeds are deterministic (795 + ordinal) and recorded, but greedy decoding can repeat identical outputs across samples — pass rate measures repeated execution stability, not creative diversity.",
+    "Deterministic oracles only: exact JSON keys/values, keyword/containment checks, and generated code/tests executed in the throw-away Node permission-model sandbox (read-only temp dir, no child processes/workers); that sandbox is not an OS/VM jail or a security audit.",
+    "Task-class mapping is a declared evidence mapping (W876 G1 classifyRun modes + quality-ledger closed vocabulary), not an empirical routing proof: repo-understanding->repo_summary, documentation->docs_prep, independent-review->review_prep, code-generation/refactoring/debugging/test-generation->codegen, structured-json/context-compression/ar-mixed-extraction->structured_extraction, tool-calling->tool_driving.",
+    "Tool driving is exercised against a synthetic two-tool registry over a real repo file, not the live app tool router; Arabic coverage is one synthetic mixed AR-EN extraction task, not general Arabic or clinical Arabic.",
+    "Ledger qualification is a pure in-memory simulation over the default policy (minSamples 16, minPassRate 0.90, maxAge 7d, qualification TTL 24h, strict only) using default ledger timestamps; it is not persisted trusted evidence, does not enable routing, and expires with the ledger TTL.",
+    "No default routing, app.js, v3-client, pins, R01, allowlist, Device B, Kiorly data/process or installed-app change follows from this evidence.",
+    "Model-specific setting: think=\"low\" recorded on every sample; other thinking levels were not tested.",
+    "Heavy model ran only under the unchanged w870 gpt-oss:20b preflight guard and mid-run safety floor; any guard breach stops remaining samples honestly."
+  ]
+}

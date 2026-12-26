@@ -1,0 +1,923 @@
+{
+  "schema": "shall.local-model-qualification-summary-r252.v1",
+  "task": {
+    "id": "P0-WAVE-A-G2-REPEATED-STRICT-QUALIFICATION-SAMPLING",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w890-local-qualification-r252",
+    "round": 252
+  },
+  "generatedAt": "2026-12-26T14:29:06.201Z",
+  "harness": {
+    "name": "qualify-local-models-r252.mjs",
+    "version": "w890-r252-repeated-strict-v1",
+    "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+    "baseline": "local-model-qualification-r252"
+  },
+  "status": "partial_execution",
+  "stopReason": {
+    "code": "resource_guard_midrun",
+    "detail": [
+      "available_memory_low_during_run"
+    ],
+    "beforeSampleId": "r252-repo_summary-repo-understanding-02",
+    "reasons": [
+      {
+        "code": "available_memory_low_during_run",
+        "observed": 15.83,
+        "limit": 18.85,
+        "message": "available memory below weights 12.846 GiB + run floor 6 GiB"
+      }
+    ]
+  },
+  "model": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "weightsBytes": 13793422816,
+    "sizeBytes": 13793441566,
+    "parameterCount": 20914757184,
+    "parameterSize": "20.9B",
+    "quantization": "MXFP4",
+    "family": "gpt-oss",
+    "contextLengthMetadata": 131072,
+    "contextTokensPerSlot": 4096,
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "thinking": {
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "exercised": "low"
+    },
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    },
+    "liveShow": {
+      "ok": true,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "architecture": "gpt-oss",
+      "parameterCount": 20914757184,
+      "contextLength": 131072,
+      "embeddingLength": 2880,
+      "quantization": "MXFP4",
+      "parameterSize": "20.9B",
+      "family": "gpt-oss",
+      "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+      "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+      "thinking": {
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "requires": "0.30.0",
+      "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+    }
+  },
+  "config": {
+    "samplesPerClass": 16,
+    "classes": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "codegen",
+      "structured_extraction",
+      "tool_driving"
+    ],
+    "plannedSamples": 96,
+    "budgetMs": 1800000,
+    "numCtx": 4096,
+    "temperature": 0,
+    "seedBase": 795,
+    "think": "low",
+    "keepAlive": 0,
+    "oneRequestAtATime": true
+  },
+  "runWindow": {
+    "startedAt": "2026-12-26T14:28:56.655Z",
+    "endedAt": "2026-12-26T14:29:06.200Z",
+    "durationMs": 9545,
+    "budgetMs": 1800000
+  },
+  "taskClassContract": {
+    "source": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md §3.2 + §3.3 (closed vocabulary)",
+    "modeToTaskClass": {
+      "ask": "repo_summary",
+      "plan": "docs_prep",
+      "review": "review_prep",
+      "execute/autonomous local coding": "codegen"
+    },
+    "closedTaskClassVocabulary": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "structured_extraction",
+      "codegen",
+      "tool_driving"
+    ],
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    }
+  },
+  "sampling": {
+    "planned": 96,
+    "executed": 1,
+    "passed": 1,
+    "failed": 0,
+    "notRun": 95,
+    "strictObservations": 1
+  },
+  "classes": [
+    {
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "ask",
+      "inG1ClassifyRunModes": true,
+      "mappedTasks": [
+        "repo-understanding"
+      ],
+      "planned": 16,
+      "executed": 1,
+      "notRun": 15,
+      "observations": 1,
+      "passed": 1,
+      "failed": 0,
+      "passRate": 1,
+      "checksPassed": 8,
+      "checksTotal": 8,
+      "verdicts": {
+        "pass": 1
+      },
+      "doneReasons": {
+        "stop": 1
+      },
+      "wallMs": {
+        "min": 7095.4,
+        "mean": 7095.4,
+        "median": 7095.4,
+        "max": 7095.4,
+        "total": 7095.4
+      },
+      "outputTokens": {
+        "total": 76,
+        "mean": 76
+      },
+      "resources": {
+        "peakOllamaRssBytes": 13912047616,
+        "peakDeltaRssBytes": 13833928704,
+        "minAvailableMemoryGiB": 15.91,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.51,
+        "maxSwapGrowthBytes": 0
+      },
+      "byTask": [
+        {
+          "taskId": "repo-understanding",
+          "taskType": "repo_understanding",
+          "checksPerObservation": 8,
+          "observations": 1,
+          "passed": 1,
+          "failed": 0,
+          "checksPassed": 8,
+          "checksTotal": 8,
+          "verdicts": {
+            "pass": 1
+          }
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "insufficient_samples"
+        ],
+        "passed": 1,
+        "total": 1,
+        "observationCount": 1,
+        "passRate": 1,
+        "passRatePpm": 1000000,
+        "meetsMinPassRate": true,
+        "requiredSamplesMet": false,
+        "riskTier": "low"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    },
+    {
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "plan",
+      "inG1ClassifyRunModes": true,
+      "mappedTasks": [
+        "documentation"
+      ],
+      "planned": 16,
+      "executed": 0,
+      "notRun": 16,
+      "observations": 0,
+      "passed": 0,
+      "failed": 0,
+      "passRate": null,
+      "checksPassed": 0,
+      "checksTotal": 0,
+      "verdicts": {},
+      "doneReasons": {},
+      "wallMs": {
+        "min": null,
+        "mean": null,
+        "median": null,
+        "max": null,
+        "total": null
+      },
+      "outputTokens": {
+        "total": null,
+        "mean": null
+      },
+      "resources": {
+        "peakOllamaRssBytes": null,
+        "peakDeltaRssBytes": null,
+        "minAvailableMemoryGiB": null,
+        "minPressureFreePercent": null,
+        "peakCompressorGiB": null,
+        "maxSwapGrowthBytes": null
+      },
+      "byTask": [
+        {
+          "taskId": "documentation",
+          "taskType": "documentation",
+          "checksPerObservation": 7,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "low"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    },
+    {
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": "review",
+      "inG1ClassifyRunModes": true,
+      "mappedTasks": [
+        "independent-review"
+      ],
+      "planned": 16,
+      "executed": 0,
+      "notRun": 16,
+      "observations": 0,
+      "passed": 0,
+      "failed": 0,
+      "passRate": null,
+      "checksPassed": 0,
+      "checksTotal": 0,
+      "verdicts": {},
+      "doneReasons": {},
+      "wallMs": {
+        "min": null,
+        "mean": null,
+        "median": null,
+        "max": null,
+        "total": null
+      },
+      "outputTokens": {
+        "total": null,
+        "mean": null
+      },
+      "resources": {
+        "peakOllamaRssBytes": null,
+        "peakDeltaRssBytes": null,
+        "minAvailableMemoryGiB": null,
+        "minPressureFreePercent": null,
+        "peakCompressorGiB": null,
+        "maxSwapGrowthBytes": null
+      },
+      "byTask": [
+        {
+          "taskId": "independent-review",
+          "taskType": "independent_review",
+          "checksPerObservation": 4,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "standard"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    },
+    {
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "g1ClassifyRunMode": "execute/autonomous local coding",
+      "inG1ClassifyRunModes": true,
+      "mappedTasks": [
+        "code-generation",
+        "refactoring",
+        "debugging",
+        "test-generation"
+      ],
+      "planned": 16,
+      "executed": 0,
+      "notRun": 16,
+      "observations": 0,
+      "passed": 0,
+      "failed": 0,
+      "passRate": null,
+      "checksPassed": 0,
+      "checksTotal": 0,
+      "verdicts": {},
+      "doneReasons": {},
+      "wallMs": {
+        "min": null,
+        "mean": null,
+        "median": null,
+        "max": null,
+        "total": null
+      },
+      "outputTokens": {
+        "total": null,
+        "mean": null
+      },
+      "resources": {
+        "peakOllamaRssBytes": null,
+        "peakDeltaRssBytes": null,
+        "minAvailableMemoryGiB": null,
+        "minPressureFreePercent": null,
+        "peakCompressorGiB": null,
+        "maxSwapGrowthBytes": null
+      },
+      "byTask": [
+        {
+          "taskId": "code-generation",
+          "taskType": "code_generation",
+          "checksPerObservation": 3,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        },
+        {
+          "taskId": "refactoring",
+          "taskType": "refactoring",
+          "checksPerObservation": 4,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        },
+        {
+          "taskId": "debugging",
+          "taskType": "debugging",
+          "checksPerObservation": 4,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        },
+        {
+          "taskId": "test-generation",
+          "taskType": "test_generation",
+          "checksPerObservation": 6,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "high"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    },
+    {
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "mappedTasks": [
+        "structured-json",
+        "context-compression",
+        "ar-mixed-extraction"
+      ],
+      "planned": 16,
+      "executed": 0,
+      "notRun": 16,
+      "observations": 0,
+      "passed": 0,
+      "failed": 0,
+      "passRate": null,
+      "checksPassed": 0,
+      "checksTotal": 0,
+      "verdicts": {},
+      "doneReasons": {},
+      "wallMs": {
+        "min": null,
+        "mean": null,
+        "median": null,
+        "max": null,
+        "total": null
+      },
+      "outputTokens": {
+        "total": null,
+        "mean": null
+      },
+      "resources": {
+        "peakOllamaRssBytes": null,
+        "peakDeltaRssBytes": null,
+        "minAvailableMemoryGiB": null,
+        "minPressureFreePercent": null,
+        "peakCompressorGiB": null,
+        "maxSwapGrowthBytes": null
+      },
+      "byTask": [
+        {
+          "taskId": "structured-json",
+          "taskType": "structured_json",
+          "checksPerObservation": 6,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        },
+        {
+          "taskId": "context-compression",
+          "taskType": "context_compression",
+          "checksPerObservation": 9,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        },
+        {
+          "taskId": "ar-mixed-extraction",
+          "taskType": "arabic_mixed_extraction",
+          "checksPerObservation": 8,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "standard"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    },
+    {
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "mappedTasks": [
+        "tool-calling"
+      ],
+      "planned": 16,
+      "executed": 0,
+      "notRun": 16,
+      "observations": 0,
+      "passed": 0,
+      "failed": 0,
+      "passRate": null,
+      "checksPassed": 0,
+      "checksTotal": 0,
+      "verdicts": {},
+      "doneReasons": {},
+      "wallMs": {
+        "min": null,
+        "mean": null,
+        "median": null,
+        "max": null,
+        "total": null
+      },
+      "outputTokens": {
+        "total": null,
+        "mean": null
+      },
+      "resources": {
+        "peakOllamaRssBytes": null,
+        "peakDeltaRssBytes": null,
+        "minAvailableMemoryGiB": null,
+        "minPressureFreePercent": null,
+        "peakCompressorGiB": null,
+        "maxSwapGrowthBytes": null
+      },
+      "byTask": [
+        {
+          "taskId": "tool-calling",
+          "taskType": "tool_calling",
+          "checksPerObservation": 5,
+          "observations": 0,
+          "passed": 0,
+          "failed": 0,
+          "checksPassed": 0,
+          "checksTotal": 0,
+          "verdicts": {}
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "high"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    }
+  ],
+  "qualifiedByLedgerSimulation": [],
+  "notQualifiedByLedgerSimulation": [
+    {
+      "taskClass": "repo_summary",
+      "executed": 1,
+      "passed": 1,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "insufficient_samples"
+        ],
+        "passed": 1,
+        "total": 1,
+        "observationCount": 1,
+        "passRate": 1,
+        "passRatePpm": 1000000,
+        "meetsMinPassRate": true,
+        "requiredSamplesMet": false,
+        "riskTier": "low"
+      }
+    },
+    {
+      "taskClass": "docs_prep",
+      "executed": 0,
+      "passed": 0,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "low"
+      }
+    },
+    {
+      "taskClass": "review_prep",
+      "executed": 0,
+      "passed": 0,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "standard"
+      }
+    },
+    {
+      "taskClass": "codegen",
+      "executed": 0,
+      "passed": 0,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "high"
+      }
+    },
+    {
+      "taskClass": "structured_extraction",
+      "executed": 0,
+      "passed": 0,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "standard"
+      }
+    },
+    {
+      "taskClass": "tool_driving",
+      "executed": 0,
+      "passed": 0,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "no_observations"
+        ],
+        "passed": 0,
+        "total": 0,
+        "observationCount": 0,
+        "passRate": null,
+        "passRatePpm": null,
+        "meetsMinPassRate": null,
+        "requiredSamplesMet": false,
+        "riskTier": "high"
+      }
+    }
+  ],
+  "ledgerSimulation": {
+    "file": "reports/evidence/local-model-qualification-r252/ledger-simulation.json",
+    "simulatedAt": "2026-12-26T14:29:06.199Z",
+    "policy": {
+      "policyVersion": 1,
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "qualifiedTaskClasses": [],
+    "qualifiedQualityTiers": [],
+    "byStatus": {
+      "qualified": [],
+      "unqualified": [],
+      "insufficient_data": [
+        "repo_summary",
+        "docs_prep",
+        "review_prep",
+        "structured_extraction",
+        "codegen",
+        "tool_driving"
+      ],
+      "stale": [],
+      "disputed": []
+    },
+    "summary": {
+      "taskClassesEvaluated": 6,
+      "qualified": 0,
+      "unqualified": 0,
+      "insufficient_data": 6,
+      "stale": 0,
+      "disputed": 0,
+      "observationCount": 1,
+      "passed": 1,
+      "total": 1,
+      "passRatePpm": 1000000,
+      "passRate": 1
+    },
+    "counts": {
+      "observationsProvided": 1,
+      "observationsAccepted": 1,
+      "observationsExcluded": 0,
+      "duplicatesDeduped": 0,
+      "duplicateIdConflicts": 0,
+      "identities": 1,
+      "excludedByReason": {}
+    },
+    "advisoryOnly": true,
+    "persistedTrustedEvidence": false
+  },
+  "resourceGuard": {
+    "profileName": "gpt-oss:20b",
+    "policy": {
+      "name": "gpt-oss:20b",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "tier": "heavy",
+      "weightsGiB": 12.846,
+      "weightsHeadroomGiB": 10,
+      "midRunFloorGiB": 18.85,
+      "minAvailableGiB": 22.85,
+      "minAvailableDuringGiB": 18.85,
+      "maxLoadPerCore": 0.75,
+      "maxLoadPerCoreDuringRun": 1,
+      "minIdleCpuPercent": 20,
+      "minPressureFreePercent": 30,
+      "minPressureFreeDuringRunPercent": 20,
+      "maxSwapUsedFraction": 0.95,
+      "maxSwapGrowthBytes": 536870912,
+      "timeoutFactor": 1.5,
+      "think": "low"
+    },
+    "preflight": {
+      "at": "2026-12-26T14:28:57.152Z",
+      "loadPerCore": 0.701,
+      "cpuIdlePercent": 57.2,
+      "availableMemoryGiB": 24.45,
+      "memoryPressureFreePercent": 75,
+      "swapUsedFraction": 0.8649,
+      "swapUsedBytes": 4643157443,
+      "thermalWarningRecorded": false,
+      "ollamaPsEmpty": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "ollamaVersion": "0.40.25",
+      "blocked": false,
+      "reasons": []
+    },
+    "midRun": {
+      "checks": 1,
+      "blockedChecks": 1,
+      "allPsEmpty": true,
+      "minAvailableMemoryGiB": 15.83,
+      "maxLoadPerCore": 0.672,
+      "minPressureFreePercent": 51,
+      "maxSwapGrowthBytes": 0
+    },
+    "finalUnload": {
+      "empty": true,
+      "unloadedByPost": false,
+      "waitedMs": 0
+    },
+    "afterRun": {
+      "at": "2026-12-26T14:29:05.316Z",
+      "availableMemoryGiB": 21.99,
+      "loadPerCore": 0.672,
+      "memoryPressureFreePercent": 65,
+      "swapUsedFraction": 0.8649,
+      "swapUsedBytes": 4643157443,
+      "thermalWarningRecorded": false,
+      "ollamaPsEmpty": true,
+      "loadedModels": []
+    }
+  },
+  "resourceTelemetry": {
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 78118912,
+    "baselineProcs": 2,
+    "harnessPeakRssBytes": 107954176,
+    "harnessBaselineRssBytes": 103776256,
+    "ollamaRssAfterUnloadBytes": 77824000,
+    "peakOllamaRssBytesAcrossSamples": 13912047616,
+    "peakDeltaRssBytesAcrossSamples": 13833928704,
+    "peakRunnerRssBytesAcrossSamples": 13835075584,
+    "minAvailableMemoryGiB": 15.91,
+    "minPressureFreePercent": 47,
+    "maxCompressorGiB": 13.51,
+    "maxSwapGrowthBytes": 0,
+    "beforeRunAvailableMemoryGiB": 24.45,
+    "afterRunAvailableMemoryGiB": 21.99,
+    "beforeRunLoadPerCore": 0.701,
+    "afterRunLoadPerCore": 0.672,
+    "beforeRunPressureFreePercent": 75,
+    "afterRunPressureFreePercent": 65,
+    "beforeRunSwapUsedBytes": 4643157443,
+    "afterRunSwapUsedBytes": 4643157443
+  },
+  "unloadState": {
+    "afterEverySampleEmpty": true,
+    "failedUnloadSampleIds": [],
+    "finalUnloadEmpty": true,
+    "afterRunPsEmpty": true,
+    "loadedModelsAfterRun": []
+  },
+  "artifacts": {
+    "run": "reports/evidence/local-model-qualification-r252/runs/gpt-oss-20b.json",
+    "candidateObservations": "reports/evidence/local-model-qualification-r252/candidate-observations.json",
+    "ledgerSimulation": "reports/evidence/local-model-qualification-r252/ledger-simulation.json",
+    "modelMetadata": "reports/evidence/local-model-qualification-r252/model-metadata.json",
+    "rawDir": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b",
+    "samplesDir": "reports/evidence/local-model-qualification-r252/samples"
+  },
+  "trustedEvidenceWritten": false,
+  "routingEnabled": false,
+  "verdict": {
+    "code": "PARTIAL_REPEATED_SAMPLING",
+    "text": "1/96 planned strict samples executed for gpt-oss:20b. repo_summary: 1/1 strict (all pass), checks 8/8, ledger insufficient_data; docs_prep: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; review_prep: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; codegen: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; structured_extraction: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; tool_driving: 0/0 strict (all pass), checks 0/0, ledger insufficient_data. Qualified under the default ledger policy simulation: none. Not qualified: repo_summary (insufficient_data), docs_prep (insufficient_data), review_prep (insufficient_data), codegen (insufficient_data), structured_extraction (insufficient_data), tool_driving (insufficient_data).",
+    "routingRecommendation": "No routing change and no automatic enablement. Candidate observations are inputs for the w889 quality-store pipeline under separate ownership; no trusted evidence file was written and no model is enabled by this run."
+  },
+  "limitations": [
+    "Bounded repeated strict sampling, maximum 16 samples per class in the default plan; a single host, one shared macOS machine with other active work — latency/throughput are observations, not clean benchmarks.",
+    "Temperature 0 (greedy decoding, as in w870), gpt-oss:20b think=\"low\" only; per-sample seeds are deterministic (795 + ordinal) and recorded, but greedy decoding can repeat identical outputs across samples — pass rate measures repeated execution stability, not creative diversity.",
+    "Deterministic oracles only: exact JSON keys/values, keyword/containment checks, and generated code/tests executed in the throw-away Node permission-model sandbox (read-only temp dir, no child processes/workers); that sandbox is not an OS/VM jail or a security audit.",
+    "Task-class mapping is a declared evidence mapping (W876 G1 classifyRun modes + quality-ledger closed vocabulary), not an empirical routing proof: repo-understanding->repo_summary, documentation->docs_prep, independent-review->review_prep, code-generation/refactoring/debugging/test-generation->codegen, structured-json/context-compression/ar-mixed-extraction->structured_extraction, tool-calling->tool_driving.",
+    "Tool driving is exercised against a synthetic two-tool registry over a real repo file, not the live app tool router; Arabic coverage is one synthetic mixed AR-EN extraction task, not general Arabic or clinical Arabic.",
+    "Ledger qualification is a pure in-memory simulation over the default policy (minSamples 16, minPassRate 0.90, maxAge 7d, qualification TTL 24h, strict only) using default ledger timestamps; it is not persisted trusted evidence, does not enable routing, and expires with the ledger TTL.",
+    "No default routing, app.js, v3-client, pins, R01, allowlist, Device B, Kiorly data/process or installed-app change follows from this evidence.",
+    "Model-specific setting: think=\"low\" recorded on every sample; other thinking levels were not tested.",
+    "Heavy model ran only under the unchanged w870 gpt-oss:20b preflight guard and mid-run safety floor; any guard breach stops remaining samples honestly."
+  ]
+}

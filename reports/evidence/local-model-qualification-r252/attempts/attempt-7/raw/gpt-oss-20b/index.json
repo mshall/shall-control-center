@@ -1,0 +1,83 @@
+{
+  "model": "gpt-oss:20b",
+  "runAt": {
+    "startedAt": "2026-12-26T14:43:26.356Z",
+    "endedAt": "2026-12-26T14:44:20.922Z",
+    "durationMs": 54566,
+    "budgetMs": 1800000
+  },
+  "rawOutputs": [
+    {
+      "sampleId": "r252-a7-codegen-code-generation-01",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-01.txt",
+      "chars": 379,
+      "sha256": "90b1d2eb91e4cb7effb3376b1b18f9336d253dbd413db50ff9cbe0eb74de0056",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-01.thinking.txt",
+      "thinkingChars": 66,
+      "thinkingSha256": "4bea97bceec2722c3d6c2e8796640a265bdd0612fe19366bfac9672da2c42023"
+    },
+    {
+      "sampleId": "r252-a7-codegen-refactoring-02",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-02.txt",
+      "chars": 909,
+      "sha256": "ad90523c37c47ff2b08c9ca956458ce09572287e1773f0dddc34b7e228119cea",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-02.thinking.txt",
+      "thinkingChars": 277,
+      "thinkingSha256": "69ca2b032b6605803838f233a3198a1206d3c2c1b00eb9ee2b3a67f93428c4a7"
+    },
+    {
+      "sampleId": "r252-a7-codegen-debugging-03",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-03.txt",
+      "chars": 133,
+      "sha256": "4d980bbffc7419b31755361694a76e4eab4fa7503099a3f3ab52566f4c248aca",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-03.thinking.txt",
+      "thinkingChars": 320,
+      "thinkingSha256": "89f2531092295c2571c436b2b38d99d3e9aa2886cc28a95f9a3d4eaca3bc7a68"
+    },
+    {
+      "sampleId": "r252-a7-codegen-test-generation-04",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-04.txt",
+      "chars": 985,
+      "sha256": "a7cd4bd1a29c0c21dcc68ac105d5226316999220d1c2b086989d260283617d8c",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-04.thinking.txt",
+      "thinkingChars": 112,
+      "thinkingSha256": "db25d2621d866280c5eecefdabe71e5b3ed6507c2d255ff646e5de257ac2e671"
+    },
+    {
+      "sampleId": "r252-a7-codegen-code-generation-05",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-05.txt",
+      "chars": 379,
+      "sha256": "90b1d2eb91e4cb7effb3376b1b18f9336d253dbd413db50ff9cbe0eb74de0056",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-05.thinking.txt",
+      "thinkingChars": 66,
+      "thinkingSha256": "4bea97bceec2722c3d6c2e8796640a265bdd0612fe19366bfac9672da2c42023"
+    },
+    {
+      "sampleId": "r252-a7-codegen-refactoring-06",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-06.txt",
+      "chars": 909,
+      "sha256": "ad90523c37c47ff2b08c9ca956458ce09572287e1773f0dddc34b7e228119cea",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-06.thinking.txt",
+      "thinkingChars": 277,
+      "thinkingSha256": "69ca2b032b6605803838f233a3198a1206d3c2c1b00eb9ee2b3a67f93428c4a7"
+    },
+    {
+      "sampleId": "r252-a7-codegen-debugging-07",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-07.txt",
+      "chars": 133,
+      "sha256": "4d980bbffc7419b31755361694a76e4eab4fa7503099a3f3ab52566f4c248aca",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-07.thinking.txt",
+      "thinkingChars": 320,
+      "thinkingSha256": "89f2531092295c2571c436b2b38d99d3e9aa2886cc28a95f9a3d4eaca3bc7a68"
+    },
+    {
+      "sampleId": "r252-a7-codegen-test-generation-08",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-08.txt",
+      "chars": 985,
+      "sha256": "a7cd4bd1a29c0c21dcc68ac105d5226316999220d1c2b086989d260283617d8c",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-08.thinking.txt",
+      "thinkingChars": 112,
+      "thinkingSha256": "db25d2621d866280c5eecefdabe71e5b3ed6507c2d255ff646e5de257ac2e671"
+    }
+  ]
+}

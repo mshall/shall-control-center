@@ -1,0 +1,406 @@
+{
+  "schema": "shall.local-model-qualification-summary-r252.v1",
+  "task": {
+    "id": "P0-WAVE-A-G2-REPEATED-STRICT-QUALIFICATION-SAMPLING",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w890-local-qualification-r252",
+    "round": 252
+  },
+  "generatedAt": "2026-12-26T14:35:29.194Z",
+  "harness": {
+    "name": "qualify-local-models-r252.mjs",
+    "version": "w890-r252-repeated-strict-v1",
+    "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+    "baseline": "local-model-qualification-r252"
+  },
+  "status": "completed",
+  "stopReason": {
+    "code": "completed"
+  },
+  "model": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "weightsBytes": 13793422816,
+    "sizeBytes": 13793441566,
+    "parameterCount": 20914757184,
+    "parameterSize": "20.9B",
+    "quantization": "MXFP4",
+    "family": "gpt-oss",
+    "contextLengthMetadata": 131072,
+    "contextTokensPerSlot": 4096,
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "thinking": {
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "exercised": "low"
+    },
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    },
+    "liveShow": {
+      "ok": true,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "architecture": "gpt-oss",
+      "parameterCount": 20914757184,
+      "contextLength": 131072,
+      "embeddingLength": 2880,
+      "quantization": "MXFP4",
+      "parameterSize": "20.9B",
+      "family": "gpt-oss",
+      "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+      "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+      "thinking": {
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "requires": "0.30.0",
+      "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+    }
+  },
+  "config": {
+    "samplesPerClass": 11,
+    "classes": [
+      "docs_prep"
+    ],
+    "plannedSamples": 11,
+    "budgetMs": 1800000,
+    "numCtx": 4096,
+    "temperature": 0,
+    "seedBase": 795,
+    "think": "low",
+    "keepAlive": 0,
+    "oneRequestAtATime": true
+  },
+  "runWindow": {
+    "startedAt": "2026-12-26T14:34:06.476Z",
+    "endedAt": "2026-12-26T14:35:29.192Z",
+    "durationMs": 82716,
+    "budgetMs": 1800000
+  },
+  "taskClassContract": {
+    "source": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md §3.2 + §3.3 (closed vocabulary)",
+    "modeToTaskClass": {
+      "ask": "repo_summary",
+      "plan": "docs_prep",
+      "review": "review_prep",
+      "execute/autonomous local coding": "codegen"
+    },
+    "closedTaskClassVocabulary": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "structured_extraction",
+      "codegen",
+      "tool_driving"
+    ],
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    }
+  },
+  "sampling": {
+    "planned": 11,
+    "executed": 11,
+    "passed": 11,
+    "failed": 0,
+    "notRun": 0,
+    "strictObservations": 11
+  },
+  "classes": [
+    {
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "plan",
+      "inG1ClassifyRunModes": true,
+      "mappedTasks": [
+        "documentation"
+      ],
+      "planned": 11,
+      "executed": 11,
+      "notRun": 0,
+      "observations": 11,
+      "passed": 11,
+      "failed": 0,
+      "passRate": 1,
+      "checksPassed": 77,
+      "checksTotal": 77,
+      "verdicts": {
+        "pass": 11
+      },
+      "doneReasons": {
+        "stop": 11
+      },
+      "wallMs": {
+        "min": 4915.4,
+        "mean": 5616.9,
+        "median": 5310.1,
+        "max": 8099.5,
+        "total": 61785.9
+      },
+      "outputTokens": {
+        "total": 2189,
+        "mean": 199
+      },
+      "resources": {
+        "peakOllamaRssBytes": 14237138944,
+        "peakDeltaRssBytes": 14149697536,
+        "minAvailableMemoryGiB": 14.82,
+        "minPressureFreePercent": 46,
+        "peakCompressorGiB": 14.25,
+        "maxSwapGrowthBytes": 0
+      },
+      "byTask": [
+        {
+          "taskId": "documentation",
+          "taskType": "documentation",
+          "checksPerObservation": 7,
+          "observations": 11,
+          "passed": 11,
+          "failed": 0,
+          "checksPassed": 77,
+          "checksTotal": 77,
+          "verdicts": {
+            "pass": 11
+          }
+        }
+      ],
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "insufficient_samples"
+        ],
+        "passed": 11,
+        "total": 11,
+        "observationCount": 11,
+        "passRate": 1,
+        "passRatePpm": 1000000,
+        "meetsMinPassRate": true,
+        "requiredSamplesMet": false,
+        "riskTier": "low"
+      },
+      "qualification": "NOT_QUALIFIED_INSUFFICIENT_DATA"
+    }
+  ],
+  "qualifiedByLedgerSimulation": [],
+  "notQualifiedByLedgerSimulation": [
+    {
+      "taskClass": "docs_prep",
+      "executed": 11,
+      "passed": 11,
+      "ledgerSimulation": {
+        "status": "insufficient_data",
+        "qualified": false,
+        "reasonCodes": [
+          "insufficient_samples"
+        ],
+        "passed": 11,
+        "total": 11,
+        "observationCount": 11,
+        "passRate": 1,
+        "passRatePpm": 1000000,
+        "meetsMinPassRate": true,
+        "requiredSamplesMet": false,
+        "riskTier": "low"
+      }
+    }
+  ],
+  "ledgerSimulation": {
+    "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/ledger-simulation.json",
+    "simulatedAt": "2026-12-26T14:35:29.191Z",
+    "policy": {
+      "policyVersion": 1,
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "qualifiedTaskClasses": [],
+    "qualifiedQualityTiers": [],
+    "byStatus": {
+      "qualified": [],
+      "unqualified": [],
+      "insufficient_data": [
+        "repo_summary",
+        "docs_prep",
+        "review_prep",
+        "structured_extraction",
+        "codegen",
+        "tool_driving"
+      ],
+      "stale": [],
+      "disputed": []
+    },
+    "summary": {
+      "taskClassesEvaluated": 6,
+      "qualified": 0,
+      "unqualified": 0,
+      "insufficient_data": 6,
+      "stale": 0,
+      "disputed": 0,
+      "observationCount": 11,
+      "passed": 11,
+      "total": 11,
+      "passRatePpm": 1000000,
+      "passRate": 1
+    },
+    "counts": {
+      "observationsProvided": 11,
+      "observationsAccepted": 11,
+      "observationsExcluded": 0,
+      "duplicatesDeduped": 0,
+      "duplicateIdConflicts": 0,
+      "identities": 1,
+      "excludedByReason": {}
+    },
+    "advisoryOnly": true,
+    "persistedTrustedEvidence": false
+  },
+  "resourceGuard": {
+    "profileName": "gpt-oss:20b",
+    "policy": {
+      "name": "gpt-oss:20b",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "tier": "heavy",
+      "weightsGiB": 12.846,
+      "weightsHeadroomGiB": 10,
+      "midRunFloorGiB": 18.85,
+      "minAvailableGiB": 22.85,
+      "minAvailableDuringGiB": 18.85,
+      "maxLoadPerCore": 0.75,
+      "maxLoadPerCoreDuringRun": 1,
+      "minIdleCpuPercent": 20,
+      "minPressureFreePercent": 30,
+      "minPressureFreeDuringRunPercent": 20,
+      "maxSwapUsedFraction": 0.95,
+      "maxSwapGrowthBytes": 536870912,
+      "timeoutFactor": 1.5,
+      "think": "low"
+    },
+    "preflight": {
+      "at": "2026-12-26T14:34:06.949Z",
+      "loadPerCore": 0.615,
+      "cpuIdlePercent": 78.8,
+      "availableMemoryGiB": 26.23,
+      "memoryPressureFreePercent": 68,
+      "swapUsedFraction": 0.8649,
+      "swapUsedBytes": 4643157443,
+      "thermalWarningRecorded": false,
+      "ollamaPsEmpty": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "ollamaVersion": "0.40.25",
+      "blocked": false,
+      "reasons": []
+    },
+    "midRun": {
+      "checks": 10,
+      "blockedChecks": 0,
+      "allPsEmpty": true,
+      "minAvailableMemoryGiB": 21.54,
+      "maxLoadPerCore": 0.975,
+      "minPressureFreePercent": 66,
+      "maxSwapGrowthBytes": 0
+    },
+    "finalUnload": {
+      "empty": true,
+      "unloadedByPost": false,
+      "waitedMs": 1
+    },
+    "afterRun": {
+      "at": "2026-12-26T14:35:28.309Z",
+      "availableMemoryGiB": 22.3,
+      "loadPerCore": 0.981,
+      "memoryPressureFreePercent": 65,
+      "swapUsedFraction": 0.8649,
+      "swapUsedBytes": 4643157443,
+      "thermalWarningRecorded": false,
+      "ollamaPsEmpty": true,
+      "loadedModels": []
+    }
+  },
+  "resourceTelemetry": {
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 86867968,
+    "baselineProcs": 2,
+    "harnessPeakRssBytes": 137084928,
+    "harnessBaselineRssBytes": 103399424,
+    "ollamaRssAfterUnloadBytes": 87359488,
+    "peakOllamaRssBytesAcrossSamples": 14237138944,
+    "peakDeltaRssBytesAcrossSamples": 14149697536,
+    "peakRunnerRssBytesAcrossSamples": 14149730304,
+    "minAvailableMemoryGiB": 14.82,
+    "minPressureFreePercent": 46,
+    "maxCompressorGiB": 14.25,
+    "maxSwapGrowthBytes": 0,
+    "beforeRunAvailableMemoryGiB": 26.23,
+    "afterRunAvailableMemoryGiB": 22.3,
+    "beforeRunLoadPerCore": 0.615,
+    "afterRunLoadPerCore": 0.981,
+    "beforeRunPressureFreePercent": 68,
+    "afterRunPressureFreePercent": 65,
+    "beforeRunSwapUsedBytes": 4643157443,
+    "afterRunSwapUsedBytes": 4643157443
+  },
+  "unloadState": {
+    "afterEverySampleEmpty": true,
+    "failedUnloadSampleIds": [],
+    "finalUnloadEmpty": true,
+    "afterRunPsEmpty": true,
+    "loadedModelsAfterRun": []
+  },
+  "artifacts": {
+    "run": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/runs/gpt-oss-20b.json",
+    "candidateObservations": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/candidate-observations.json",
+    "ledgerSimulation": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/ledger-simulation.json",
+    "modelMetadata": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/model-metadata.json",
+    "rawDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b",
+    "samplesDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/samples"
+  },
+  "trustedEvidenceWritten": false,
+  "routingEnabled": false,
+  "verdict": {
+    "code": "REPEATED_STRICT_SAMPLING_COMPLETED",
+    "text": "11/11 planned strict samples executed for gpt-oss:20b. docs_prep: 11/11 strict (all pass), checks 77/77, ledger insufficient_data. Qualified under the default ledger policy simulation: none. Not qualified: docs_prep (insufficient_data).",
+    "routingRecommendation": "No routing change and no automatic enablement. Candidate observations are inputs for the w889 quality-store pipeline under separate ownership; no trusted evidence file was written and no model is enabled by this run."
+  },
+  "limitations": [
+    "Bounded repeated strict sampling, maximum 16 samples per class in the default plan; a single host, one shared macOS machine with other active work — latency/throughput are observations, not clean benchmarks.",
+    "Temperature 0 (greedy decoding, as in w870), gpt-oss:20b think=\"low\" only; per-sample seeds are deterministic (795 + ordinal) and recorded, but greedy decoding can repeat identical outputs across samples — pass rate measures repeated execution stability, not creative diversity.",
+    "Deterministic oracles only: exact JSON keys/values, keyword/containment checks, and generated code/tests executed in the throw-away Node permission-model sandbox (read-only temp dir, no child processes/workers); that sandbox is not an OS/VM jail or a security audit.",
+    "Task-class mapping is a declared evidence mapping (W876 G1 classifyRun modes + quality-ledger closed vocabulary), not an empirical routing proof: repo-understanding->repo_summary, documentation->docs_prep, independent-review->review_prep, code-generation/refactoring/debugging/test-generation->codegen, structured-json/context-compression/ar-mixed-extraction->structured_extraction, tool-calling->tool_driving.",
+    "Tool driving is exercised against a synthetic two-tool registry over a real repo file, not the live app tool router; Arabic coverage is one synthetic mixed AR-EN extraction task, not general Arabic or clinical Arabic.",
+    "Ledger qualification is a pure in-memory simulation over the default policy (minSamples 16, minPassRate 0.90, maxAge 7d, qualification TTL 24h, strict only) using default ledger timestamps; it is not persisted trusted evidence, does not enable routing, and expires with the ledger TTL.",
+    "No default routing, app.js, v3-client, pins, R01, allowlist, Device B, Kiorly data/process or installed-app change follows from this evidence.",
+    "Model-specific setting: think=\"low\" recorded on every sample; other thinking levels were not tested.",
+    "Heavy model ran only under the unchanged w870 gpt-oss:20b preflight guard and mid-run safety floor; any guard breach stops remaining samples honestly."
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "sampleId": "r252-a8-codegen-debugging-07",
+  "ordinal": 7,
+  "classSampleIndex": 7,
+  "attempt": 1,
+  "attemptTag": "a8",
+  "taskClass": "codegen",
+  "riskTier": "high",
+  "evidenceTier": "high",
+  "taskId": "debugging",
+  "taskType": "debugging",
+  "extension": false,
+  "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
+  "edgeCase": "Edge vectors include negative numbers, floats, duplicates, empty and single-element arrays.",
+  "seed": 801,
+  "promptText": "The function below is meant to return the unique numbers in ascending numeric order without mutating its input. It has two defects. Fix it and return ONLY one ```js code block containing the corrected ESM module with the same export name. Do not add tests or prose.\n\n```js\nexport function uniqueSorted(values) {\n  return values.sort().filter((value, index, all) => all.indexOf(value) === index);\n}\n```",
+  "promptChars": 401,
+  "promptSha256": "9b2c9eeea24cad11fc7868ae2c3e89b7fa3c13895c270c2ec843d88c24b6e32e",
+  "maxPredictTokens": 450,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:45:14.795Z",
+  "timeoutMs": 180000,
+  "plannedTimeoutMs": 180000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 3665.8,
+      "ttftMs": 3060.8,
+      "firstThinkingMs": 1784.2,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 184,
+      "outputTokens": 118,
+      "tokensPerSecond": 61.31,
+      "apiTotalMs": 3658.1,
+      "loadDurationMs": 1562.3,
+      "promptEvalDurationMs": 160.5,
+      "evalDurationMs": 1924.8,
+      "chunks": 109,
+      "contentChars": 133,
+      "thinkingChars": 320,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 136
+  },
+  "metrics": {
+    "ttftMs": 3060.8,
+    "wallMs": 3665.8,
+    "promptTokens": 184,
+    "outputTokens": 118,
+    "tokensPerSecond": 61.31,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 3665.8,
+        "ttftMs": 3060.8,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 184,
+        "outputTokens": 118,
+        "tokensPerSecond": 61.31,
+        "loadDurationMs": 1562.3,
+        "thinkingChars": 320,
+        "contentChars": 133,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 3665.8,
+  "toolCalls": [],
+  "responseChars": 133,
+  "responseSha256": "4d980bbffc7419b31755361694a76e4eab4fa7503099a3f3ab52566f4c248aca",
+  "thinkingChars": 320,
+  "thinkingSha256": "89f2531092295c2571c436b2b38d99d3e9aa2886cc28a95f9a3d4eaca3bc7a68",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:45:18.670Z",
+  "recordedAt": "2026-12-26T14:45:18.670Z",
+  "resources": {
+    "rssSampleCount": 7,
+    "memorySampleCount": 3,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95076352,
+    "peakOllamaRssBytes": 14241021952,
+    "deltaRssBytes": 14145945600,
+    "peakProcess": {
+      "pid": 72002,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14145961984
+    },
+    "harnessPeakRssBytes": 107003904,
+    "harnessDeltaRssBytes": 2801664,
+    "load1Min": 7.25,
+    "load1Max": 9.15,
+    "cpuSumPercentMax": 96.2,
+    "minAvailableMemoryGiB": 16.47,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.41,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:45:17.324194+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 4,
+    "total": 4,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "numeric_order",
+      "passed": true
+    },
+    {
+      "name": "dedupe",
+      "passed": true
+    },
+    {
+      "name": "no_input_mutation",
+      "passed": true
+    },
+    {
+      "name": "empty_and_single",
+      "passed": true
+    }
+  ],
+  "artifacts": {
+    "codeSource": "fence",
+    "codeLang": "js",
+    "exportAppended": [],
+    "sandboxStatus": 0,
+    "sandboxTimedOut": false,
+    "sandboxMs": 25.2
+  },
+  "checksPassed": 4,
+  "checksTotal": 4,
+  "durationMs": 3900,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/raw/gpt-oss-20b/r252-a8-codegen-debugging-07.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/raw/gpt-oss-20b/r252-a8-codegen-debugging-07.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/samples/r252-a8-codegen-debugging-07.json"
+}

@@ -1,0 +1,1165 @@
+{
+  "schema": "shall.localAIQualityObservationCandidate.v1",
+  "kind": "observationSet",
+  "generatedAt": "2026-12-26T14:44:20.923Z",
+  "task": {
+    "id": "P0-WAVE-A-G2-REPEATED-STRICT-QUALIFICATION-SAMPLING",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w890-local-qualification-r252",
+    "round": 252
+  },
+  "note": "CANDIDATE observations only — produced by the local r252 harness for the w889 quality-store pipeline; NOT trusted evidence, NOT persisted to any runtime quality file, no routing enabled. One candidate per executed strict sample; passed=true only when the w870 deterministic oracle verdict is \"pass\" (all checks passed).",
+  "model": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "weightsBytes": 13793422816,
+    "sizeBytes": 13793441566,
+    "parameterCount": 20914757184,
+    "quantization": "MXFP4",
+    "contextTokensPerSlot": 4096,
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    }
+  },
+  "harness": {
+    "name": "qualify-local-models-r252.mjs",
+    "version": "w890-r252-repeated-strict-v1",
+    "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+    "baseline": "local-model-qualification-r252"
+  },
+  "taskClassContract": {
+    "source": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md §3.2 + §3.3 (closed vocabulary)",
+    "modeToTaskClass": {
+      "ask": "repo_summary",
+      "plan": "docs_prep",
+      "review": "review_prep",
+      "execute/autonomous local coding": "codegen"
+    },
+    "closedTaskClassVocabulary": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "structured_extraction",
+      "codegen",
+      "tool_driving"
+    ],
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    }
+  },
+  "counts": {
+    "observations": 8,
+    "passed": 8,
+    "failed": 0,
+    "byClass": {
+      "codegen": {
+        "planned": 8,
+        "executed": 8,
+        "passed": 8,
+        "failed": 0
+      }
+    }
+  },
+  "observations": [
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-code-generation-01",
+      "sampleId": "r252-a7-codegen-code-generation-01",
+      "attemptTag": "a7",
+      "ordinal": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "code-generation",
+      "taskType": "code_generation",
+      "attempt": 1,
+      "seed": 795,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": true
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": true
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:43:31.381Z",
+      "startedAt": "2026-12-26T14:43:27.681Z",
+      "endedAt": "2026-12-26T14:43:31.381Z",
+      "wallMs": 3528.2,
+      "doneReason": "stop",
+      "promptTokens": 218,
+      "outputTokens": 131,
+      "tokensPerSecond": 64.84,
+      "responseChars": 379,
+      "responseSha256": "90b1d2eb91e4cb7effb3376b1b18f9336d253dbd413db50ff9cbe0eb74de0056",
+      "thinkingChars": 66,
+      "thinkingSha256": "4bea97bceec2722c3d6c2e8796640a265bdd0612fe19366bfac9672da2c42023",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-code-generation-01.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-01.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-01.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-code-generation-01",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 6,
+        "memorySampleCount": 2,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95010816,
+        "peakOllamaRssBytes": 14243069952,
+        "deltaRssBytes": 14148059136,
+        "peakProcess": {
+          "pid": 53385,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14148059136
+        },
+        "harnessPeakRssBytes": 107823104,
+        "harnessDeltaRssBytes": 4046848,
+        "load1Min": 4.3,
+        "load1Max": 4.3,
+        "cpuSumPercentMax": 86.8,
+        "minAvailableMemoryGiB": 17.02,
+        "minPressureFreePercent": 52,
+        "peakCompressorGiB": 12.03,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:43:30.197063+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 3/3; temperature 0; think=low; keep_alive=0; seed=795"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-refactoring-02",
+      "sampleId": "r252-a7-codegen-refactoring-02",
+      "attemptTag": "a7",
+      "ordinal": 2,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "refactoring",
+      "taskType": "refactoring",
+      "attempt": 1,
+      "seed": 796,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": true
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": true
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": true
+        },
+        {
+          "name": "functions_read_table",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:43:39.543Z",
+      "startedAt": "2026-12-26T14:43:32.960Z",
+      "endedAt": "2026-12-26T14:43:39.543Z",
+      "wallMs": 6385.1,
+      "doneReason": "stop",
+      "promptTokens": 382,
+      "outputTokens": 312,
+      "tokensPerSecond": 64.67,
+      "responseChars": 909,
+      "responseSha256": "ad90523c37c47ff2b08c9ca956458ce09572287e1773f0dddc34b7e228119cea",
+      "thinkingChars": 277,
+      "thinkingSha256": "69ca2b032b6605803838f233a3198a1206d3c2c1b00eb9ee2b3a67f93428c4a7",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-refactoring-02.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-02.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-02.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-refactoring-02",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 11,
+        "memorySampleCount": 4,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95010816,
+        "peakOllamaRssBytes": 14247591936,
+        "deltaRssBytes": 14152581120,
+        "peakProcess": {
+          "pid": 54311,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14152581120
+        },
+        "harnessPeakRssBytes": 109559808,
+        "harnessDeltaRssBytes": 393216,
+        "load1Min": 4.18,
+        "load1Max": 4.19,
+        "cpuSumPercentMax": 97.7,
+        "minAvailableMemoryGiB": 16.87,
+        "minPressureFreePercent": 52,
+        "peakCompressorGiB": 11.93,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:43:39.090432+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 4/4; temperature 0; think=low; keep_alive=0; seed=796"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-debugging-03",
+      "sampleId": "r252-a7-codegen-debugging-03",
+      "attemptTag": "a7",
+      "ordinal": 3,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "debugging",
+      "taskType": "debugging",
+      "attempt": 1,
+      "seed": 797,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": true
+        },
+        {
+          "name": "dedupe",
+          "passed": true
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": true
+        },
+        {
+          "name": "empty_and_single",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:43:44.597Z",
+      "startedAt": "2026-12-26T14:43:41.133Z",
+      "endedAt": "2026-12-26T14:43:44.597Z",
+      "wallMs": 3301.2,
+      "doneReason": "stop",
+      "promptTokens": 184,
+      "outputTokens": 118,
+      "tokensPerSecond": 65.11,
+      "responseChars": 133,
+      "responseSha256": "4d980bbffc7419b31755361694a76e4eab4fa7503099a3f3ab52566f4c248aca",
+      "thinkingChars": 320,
+      "thinkingSha256": "89f2531092295c2571c436b2b38d99d3e9aa2886cc28a95f9a3d4eaca3bc7a68",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-debugging-03.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-03.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-03.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-debugging-03",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 6,
+        "memorySampleCount": 2,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95010816,
+        "peakOllamaRssBytes": 14241759232,
+        "deltaRssBytes": 14146748416,
+        "peakProcess": {
+          "pid": 55815,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14146732032
+        },
+        "harnessPeakRssBytes": 110215168,
+        "harnessDeltaRssBytes": 1556480,
+        "load1Min": 4.16,
+        "load1Max": 4.18,
+        "cpuSumPercentMax": 85.5,
+        "minAvailableMemoryGiB": 16.87,
+        "minPressureFreePercent": 52,
+        "peakCompressorGiB": 11.92,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:43:43.648188+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 4/4; temperature 0; think=low; keep_alive=0; seed=797"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-test-generation-04",
+      "sampleId": "r252-a7-codegen-test-generation-04",
+      "attemptTag": "a7",
+      "ordinal": 4,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "test-generation",
+      "taskType": "test_generation",
+      "attempt": 1,
+      "seed": 798,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 6,
+      "checksTotal": 6,
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": true
+        },
+        {
+          "name": "uses_node_test",
+          "passed": true
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": true
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": true
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": true
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:43:52.577Z",
+      "startedAt": "2026-12-26T14:43:46.177Z",
+      "endedAt": "2026-12-26T14:43:52.577Z",
+      "wallMs": 6197.3,
+      "doneReason": "stop",
+      "promptTokens": 311,
+      "outputTokens": 285,
+      "tokensPerSecond": 64.67,
+      "responseChars": 985,
+      "responseSha256": "a7cd4bd1a29c0c21dcc68ac105d5226316999220d1c2b086989d260283617d8c",
+      "thinkingChars": 112,
+      "thinkingSha256": "db25d2621d866280c5eecefdabe71e5b3ed6507c2d255ff646e5de257ac2e671",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-test-generation-04.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-04.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-04.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-test-generation-04",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 11,
+        "memorySampleCount": 4,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95027200,
+        "peakOllamaRssBytes": 14244642816,
+        "deltaRssBytes": 14149615616,
+        "peakProcess": {
+          "pid": 56392,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14149615616
+        },
+        "harnessPeakRssBytes": 111050752,
+        "harnessDeltaRssBytes": 212992,
+        "load1Min": 3.84,
+        "load1Max": 4.16,
+        "cpuSumPercentMax": 84.3,
+        "minAvailableMemoryGiB": 16.86,
+        "minPressureFreePercent": 52,
+        "peakCompressorGiB": 11.91,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:43:52.30257+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 6/6; temperature 0; think=low; keep_alive=0; seed=798"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-code-generation-05",
+      "sampleId": "r252-a7-codegen-code-generation-05",
+      "attemptTag": "a7",
+      "ordinal": 5,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "code-generation",
+      "taskType": "code_generation",
+      "attempt": 1,
+      "seed": 799,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 3,
+      "checksTotal": 3,
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": true
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": true
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:43:58.234Z",
+      "startedAt": "2026-12-26T14:43:54.297Z",
+      "endedAt": "2026-12-26T14:43:58.234Z",
+      "wallMs": 3760.5,
+      "doneReason": "stop",
+      "promptTokens": 218,
+      "outputTokens": 131,
+      "tokensPerSecond": 65.19,
+      "responseChars": 379,
+      "responseSha256": "90b1d2eb91e4cb7effb3376b1b18f9336d253dbd413db50ff9cbe0eb74de0056",
+      "thinkingChars": 66,
+      "thinkingSha256": "4bea97bceec2722c3d6c2e8796640a265bdd0612fe19366bfac9672da2c42023",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-code-generation-05.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-05.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-code-generation-05.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-code-generation-05",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 7,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95027200,
+        "peakOllamaRssBytes": 14242545664,
+        "deltaRssBytes": 14147518464,
+        "peakProcess": {
+          "pid": 57305,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14147518464
+        },
+        "harnessPeakRssBytes": 105725952,
+        "harnessDeltaRssBytes": 393216,
+        "load1Min": 3.61,
+        "load1Max": 3.84,
+        "cpuSumPercentMax": 87.7,
+        "minAvailableMemoryGiB": 16.85,
+        "minPressureFreePercent": 52,
+        "peakCompressorGiB": 11.84,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:43:58.017041+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 3/3; temperature 0; think=low; keep_alive=0; seed=799"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-refactoring-06",
+      "sampleId": "r252-a7-codegen-refactoring-06",
+      "attemptTag": "a7",
+      "ordinal": 6,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "refactoring",
+      "taskType": "refactoring",
+      "attempt": 1,
+      "seed": 800,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": true
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": true
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": true
+        },
+        {
+          "name": "functions_read_table",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:44:06.440Z",
+      "startedAt": "2026-12-26T14:43:59.841Z",
+      "endedAt": "2026-12-26T14:44:06.440Z",
+      "wallMs": 6393.4,
+      "doneReason": "stop",
+      "promptTokens": 382,
+      "outputTokens": 312,
+      "tokensPerSecond": 64.84,
+      "responseChars": 909,
+      "responseSha256": "ad90523c37c47ff2b08c9ca956458ce09572287e1773f0dddc34b7e228119cea",
+      "thinkingChars": 277,
+      "thinkingSha256": "69ca2b032b6605803838f233a3198a1206d3c2c1b00eb9ee2b3a67f93428c4a7",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-refactoring-06.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-06.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-refactoring-06.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-refactoring-06",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 11,
+        "memorySampleCount": 4,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95027200,
+        "peakOllamaRssBytes": 14247641088,
+        "deltaRssBytes": 14152613888,
+        "peakProcess": {
+          "pid": 57924,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14152613888
+        },
+        "harnessPeakRssBytes": 107511808,
+        "harnessDeltaRssBytes": 1720320,
+        "load1Min": 3.56,
+        "load1Max": 3.61,
+        "cpuSumPercentMax": 88.3,
+        "minAvailableMemoryGiB": 16.91,
+        "minPressureFreePercent": 52,
+        "peakCompressorGiB": 11.84,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:44:05.962598+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 4/4; temperature 0; think=low; keep_alive=0; seed=800"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-debugging-07",
+      "sampleId": "r252-a7-codegen-debugging-07",
+      "attemptTag": "a7",
+      "ordinal": 7,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "debugging",
+      "taskType": "debugging",
+      "attempt": 1,
+      "seed": 801,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": true
+        },
+        {
+          "name": "dedupe",
+          "passed": true
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": true
+        },
+        {
+          "name": "empty_and_single",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:44:11.585Z",
+      "startedAt": "2026-12-26T14:44:08.051Z",
+      "endedAt": "2026-12-26T14:44:11.585Z",
+      "wallMs": 3325.5,
+      "doneReason": "stop",
+      "promptTokens": 184,
+      "outputTokens": 118,
+      "tokensPerSecond": 63.86,
+      "responseChars": 133,
+      "responseSha256": "4d980bbffc7419b31755361694a76e4eab4fa7503099a3f3ab52566f4c248aca",
+      "thinkingChars": 320,
+      "thinkingSha256": "89f2531092295c2571c436b2b38d99d3e9aa2886cc28a95f9a3d4eaca3bc7a68",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-debugging-07.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-07.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-debugging-07.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-debugging-07",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 6,
+        "memorySampleCount": 2,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95027200,
+        "peakOllamaRssBytes": 14242316288,
+        "deltaRssBytes": 14147289088,
+        "peakProcess": {
+          "pid": 58836,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14147305472
+        },
+        "harnessPeakRssBytes": 110182400,
+        "harnessDeltaRssBytes": 2572288,
+        "load1Min": 3.52,
+        "load1Max": 3.52,
+        "cpuSumPercentMax": 87.5,
+        "minAvailableMemoryGiB": 17.02,
+        "minPressureFreePercent": 53,
+        "peakCompressorGiB": 11.36,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:44:10.56989+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 4/4; temperature 0; think=low; keep_alive=0; seed=801"
+    },
+    {
+      "schema": "shall.localAIQualityObservationCandidate.v1",
+      "id": "r252-a7-codegen-test-generation-08",
+      "sampleId": "r252-a7-codegen-test-generation-08",
+      "attemptTag": "a7",
+      "ordinal": 8,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "test-generation",
+      "taskType": "test_generation",
+      "attempt": 1,
+      "seed": 802,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "checksPassed": 6,
+      "checksTotal": 6,
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": true
+        },
+        {
+          "name": "uses_node_test",
+          "passed": true
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": true
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": true
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": true
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": true
+        }
+      ],
+      "recordedAt": "2026-12-26T14:44:19.896Z",
+      "startedAt": "2026-12-26T14:44:13.180Z",
+      "endedAt": "2026-12-26T14:44:19.896Z",
+      "wallMs": 6477.9,
+      "doneReason": "stop",
+      "promptTokens": 311,
+      "outputTokens": 285,
+      "tokensPerSecond": 61.01,
+      "responseChars": 985,
+      "responseSha256": "a7cd4bd1a29c0c21dcc68ac105d5226316999220d1c2b086989d260283617d8c",
+      "thinkingChars": 112,
+      "thinkingSha256": "db25d2621d866280c5eecefdabe71e5b3ed6507c2d255ff646e5de257ac2e671",
+      "model": {
+        "id": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "weightsBytes": 13793422816,
+        "sizeBytes": 13793441566,
+        "parameterCount": 20914757184,
+        "parameterSize": "20.9B",
+        "quantization": "MXFP4",
+        "family": "gpt-oss",
+        "contextLengthMetadata": 131072,
+        "contextTokensPerSlot": 4096,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "thinking": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "exercised": "low"
+        },
+        "measuredParallelism": {
+          "maxConcurrent": 1,
+          "testedLevels": [
+            1
+          ],
+          "deviceId": "device-a",
+          "modelId": "gpt-oss:20b",
+          "contextTokensPerSlot": 4096
+        }
+      },
+      "modelId": "gpt-oss:20b",
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "harness": {
+        "name": "qualify-local-models-r252.mjs",
+        "version": "w890-r252-repeated-strict-v1",
+        "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+        "baseline": "local-model-qualification-r252",
+        "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+        "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+      },
+      "harnessVersion": "w890-r252-repeated-strict-v1",
+      "baseline": "local-model-qualification-r252",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-test-generation-08.json",
+      "outputRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-08.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-08.thinking.txt",
+      "runRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/runs/gpt-oss-20b.json#r252-a7-codegen-test-generation-08",
+      "evidenceDir": "reports/evidence/local-model-qualification-r252/attempts/attempt-7",
+      "resources": {
+        "rssSampleCount": 11,
+        "memorySampleCount": 4,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 95059968,
+        "peakOllamaRssBytes": 14245822464,
+        "deltaRssBytes": 14150762496,
+        "peakProcess": {
+          "pid": 59546,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14150713344
+        },
+        "harnessPeakRssBytes": 113557504,
+        "harnessDeltaRssBytes": 3325952,
+        "load1Min": 3.66,
+        "load1Max": 3.71,
+        "cpuSumPercentMax": 92,
+        "minAvailableMemoryGiB": 16.57,
+        "minPressureFreePercent": 51,
+        "peakCompressorGiB": 12.36,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:44:19.414211+04:00"
+          }
+        ]
+      },
+      "notes": "strict deterministic oracle: verdict=pass; checks 6/6; temperature 0; think=low; keep_alive=0; seed=802"
+    }
+  ]
+}

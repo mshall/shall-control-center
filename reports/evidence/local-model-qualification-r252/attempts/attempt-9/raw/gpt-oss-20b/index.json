@@ -1,0 +1,83 @@
+{
+  "model": "gpt-oss:20b",
+  "runAt": {
+    "startedAt": "2026-12-26T14:47:12.656Z",
+    "endedAt": "2026-12-26T14:48:14.119Z",
+    "durationMs": 61463,
+    "budgetMs": 1800000
+  },
+  "rawOutputs": [
+    {
+      "sampleId": "r252-a9-structured_extraction-structured-json-01",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-01.txt",
+      "chars": 197,
+      "sha256": "f7423a859e73c51eb535090e48c02c1e7f2cc8fe34e2af92f2757f1f061fef9d",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-01.thinking.txt",
+      "thinkingChars": 210,
+      "thinkingSha256": "1505b6c33a6e38616c59af24c50f17553a0e189f9642ebebb3732af3765a18c0"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-context-compression-02",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-02.txt",
+      "chars": 378,
+      "sha256": "41eccec33adf0a8dc382d7251571e30305f7e5db577c9419315aef0d5af4cf69",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-02.thinking.txt",
+      "thinkingChars": 503,
+      "thinkingSha256": "59fc9155ebdeaa2a69531a13e3cbadb41ad482007aa93b0b749e97962bddc7a4"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-ar-mixed-extraction-03",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-ar-mixed-extraction-03.txt",
+      "chars": 185,
+      "sha256": "f67840ff7cdd4044dd6dbee87803915ae5af2b404d907c0f61322e38e614d4e8",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-ar-mixed-extraction-03.thinking.txt",
+      "thinkingChars": 444,
+      "thinkingSha256": "64672dfba578a78fdf4e1bccf12bcc772e0c12bf05714726c0f36f2d97aad8c8"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-structured-json-04",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-04.txt",
+      "chars": 197,
+      "sha256": "f7423a859e73c51eb535090e48c02c1e7f2cc8fe34e2af92f2757f1f061fef9d",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-04.thinking.txt",
+      "thinkingChars": 210,
+      "thinkingSha256": "1505b6c33a6e38616c59af24c50f17553a0e189f9642ebebb3732af3765a18c0"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-context-compression-05",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-05.txt",
+      "chars": 378,
+      "sha256": "41eccec33adf0a8dc382d7251571e30305f7e5db577c9419315aef0d5af4cf69",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-05.thinking.txt",
+      "thinkingChars": 503,
+      "thinkingSha256": "59fc9155ebdeaa2a69531a13e3cbadb41ad482007aa93b0b749e97962bddc7a4"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-ar-mixed-extraction-06",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-ar-mixed-extraction-06.txt",
+      "chars": 185,
+      "sha256": "f67840ff7cdd4044dd6dbee87803915ae5af2b404d907c0f61322e38e614d4e8",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-ar-mixed-extraction-06.thinking.txt",
+      "thinkingChars": 444,
+      "thinkingSha256": "64672dfba578a78fdf4e1bccf12bcc772e0c12bf05714726c0f36f2d97aad8c8"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-structured-json-07",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-07.txt",
+      "chars": 197,
+      "sha256": "f7423a859e73c51eb535090e48c02c1e7f2cc8fe34e2af92f2757f1f061fef9d",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-structured-json-07.thinking.txt",
+      "thinkingChars": 210,
+      "thinkingSha256": "1505b6c33a6e38616c59af24c50f17553a0e189f9642ebebb3732af3765a18c0"
+    },
+    {
+      "sampleId": "r252-a9-structured_extraction-context-compression-08",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-08.txt",
+      "chars": 378,
+      "sha256": "41eccec33adf0a8dc382d7251571e30305f7e5db577c9419315aef0d5af4cf69",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-08.thinking.txt",
+      "thinkingChars": 503,
+      "thinkingSha256": "59fc9155ebdeaa2a69531a13e3cbadb41ad482007aa93b0b749e97962bddc7a4"
+    }
+  ]
+}

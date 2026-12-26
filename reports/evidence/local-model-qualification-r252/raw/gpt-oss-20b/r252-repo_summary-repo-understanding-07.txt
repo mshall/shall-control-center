@@ -1,0 +1,1 @@
+{"file":"packages/shall-render/src/escape.js","purpose":"Provides low‑level HTML escaping and safe link URL validation for parser and renderer modules.","exports":["escapeHtml","normalizeLanguage","sanitizeLinkUrl","isSafeLinkUrl"],"dependencies":[],"sideEffects":false,"defaultExport":null}
