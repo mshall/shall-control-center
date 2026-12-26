@@ -154,7 +154,7 @@ export class OutcomeEconomicsService {
     sql += ' ORDER BY occurred_at DESC, rowid DESC LIMIT 1000';
     return this.db.prepare(sql).all(...args).map((r) => this.#outcomeView(r));
   }
-  recordUsage({ projectId, promptId = null, agent = null, provider = null, model = null, role = null, taskType = null, costClass, amountUsd = undefined, allocationMethod = null, tokensInput = null, tokensOutput = null, durationMs = null, retryCount = 0, evidence, recordedAt = null, createdBy = 'owner' } = {}) {
+  recordUsage({ projectId, promptId = null, agent = null, provider = null, model = null, role = null, taskType = null, costClass, amountUsd = undefined, allocationMethod = null, tokensInput = null, tokensOutput = null, durationMs = null, retryCount = 0, evidence, recordedAt = null, createdBy = 'owner', idempotencyKey = null } = {}) {
     this.#validateProject(projectId); this.#prompt(promptId, projectId);
     if (!COST_CLASSES.includes(costClass)) throw new Error('invalid cost class');
     let amount = null;
@@ -165,7 +165,14 @@ export class OutcomeEconomicsService {
     const ev = text(evidence, 'evidence', 8000, true);
     const recorded = recordedAt == null ? now() : parseDate(recordedAt, 'recordedAt');
     const by = text(createdBy, 'createdBy', 160) || 'owner';
-    const id = `ru_${randomUUID().slice(0, 12)}`;
+    // W872: optional caller-supplied idempotency key. Absent => the historical
+    // random id. Present => a deterministic primary key scoped to the project:
+    // replaying the same usage facts returns the existing row (no duplicate),
+    // while conflicting facts for the same key fail loudly without writing.
+    const idem = text(idempotencyKey, 'idempotencyKey', 400);
+    const id = idem === null
+      ? `ru_${randomUUID().slice(0, 12)}`
+      : `ru_${createHash('sha256').update(['shall-outcome-record-usage-v1', projectId, idem].join('\u0000')).digest('hex').slice(0, 24)}`;
     // Validate every argument before opening the savepoint / touching the DB.
     // nonNegInt uses Number.isSafeInteger so an unsafe integer (2^53) is a 400
     // before any write, never a committed row that can no longer be read back
@@ -179,6 +186,29 @@ export class OutcomeEconomicsService {
     const tokensOutputValue = nonNegInt(tokensOutput, 'tokensOutput');
     const durationValue = nonNegInt(durationMs, 'durationMs');
     const retryValue = nonNegInt(retryCount, 'retryCount') ?? 0;
+    if (idem !== null) {
+      // Tolerant lookup: the deterministic id could name a legacy row poisoned
+      // by direct SQL. Never overwrite it and never 500 on raw BigInt values.
+      const priorRead = this.#readUsageRows('SELECT * FROM resource_usage WHERE id = ?', [id]);
+      const prior = priorRead.rows[0];
+      if (priorRead.unrepresentableRows > 0 || (prior && !usageRowIsUsable(prior))) {
+        throw new Error('usage already recorded with unreadable values for this idempotency key');
+      }
+      if (prior) {
+        const sameFacts = prior.project_id === projectId && (prior.prompt_id ?? null) === (promptId ?? null)
+          && (prior.agent ?? null) === agentText && (prior.provider ?? null) === providerText
+          && (prior.model ?? null) === modelText && (prior.role ?? null) === roleText
+          && (prior.task_type ?? null) === taskTypeText && prior.cost_class === costClass
+          && (prior.amount_usd ?? null) === amount && (prior.allocation_method ?? null) === allocation
+          && (prior.tokens_input ?? null) === tokensInputValue && (prior.tokens_output ?? null) === tokensOutputValue
+          && (prior.duration_ms ?? null) === durationValue && prior.retry_count === retryValue
+          && prior.evidence === ev && prior.created_by === by;
+        // recordedAt/createdAt are not usage facts: a replay of the same key
+        // with the same facts is idempotent even if the retry clock advanced.
+        if (!sameFacts) throw new Error('usage already recorded with different values for this idempotency key');
+        return this.#usageView(prior);
+      }
+    }
     const createdAt = now();
     this.db.exec('SAVEPOINT shall_outcome_record_usage');
     try {

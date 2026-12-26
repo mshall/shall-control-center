@@ -455,3 +455,38 @@ test('join arithmetic rounds to micro-USD and never leaks floating point noise',
   assert.equal(qwenAfter.paidCostUsd, 0.3);
   assert.equal(qwenAfter.paidCostPerVerifiedOutcome, 0.1);
 });
+
+test('W872 recordUsage optional idempotencyKey gives deterministic project-scoped ids, replay-safe no-ops and conflict errors', () => {
+  const db = setup(); const svc = new OutcomeEconomicsService(db);
+  const base = usage({ costClass: 'existing_subscription', amountUsd: 0, allocationMethod: 'local_ollama_unmetered', tokensInput: 123, tokensOutput: 45, durationMs: 350, retryCount: 0, evidence: 'W872 measured local usage evidence', createdBy: 'runtime:local-ollama' });
+  const key = 'local-ollama:pr1:attempt-1:chat:qwen:call-1';
+  const first = svc.recordUsage({ ...base, promptId: 'pr1', recordedAt: '2026-12-26T12:00:00.000Z', idempotencyKey: key });
+  assert.match(first.id, /^ru_[0-9a-f]{24}$/);
+  // Replay with the same usage facts (even with a later clock/recordedAt) returns the same row, no duplicate.
+  const replay = svc.recordUsage({ ...base, promptId: 'pr1', recordedAt: '2026-12-26T12:00:05.000Z', idempotencyKey: key });
+  assert.equal(replay.id, first.id);
+  assert.equal(replay.recordedAt, first.recordedAt);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM resource_usage WHERE created_by = 'runtime:local-ollama'").get().c, 1);
+  // Conflicting facts under the same key fail loudly and never overwrite.
+  assert.throws(() => svc.recordUsage({ ...base, promptId: 'pr1', tokensInput: 999, recordedAt: '2026-12-26T12:00:00.000Z', idempotencyKey: key }), /different values for this idempotency key/);
+  assert.equal(db.prepare('SELECT tokens_input FROM resource_usage WHERE id = ?').get(first.id).tokens_input, 123);
+  // The key is project-scoped: the same key in another project is a distinct row (no cross-project id collision).
+  const other = svc.recordUsage({ ...base, projectId: 'p2', promptId: 'pr2', recordedAt: '2026-12-26T12:00:00.000Z', idempotencyKey: key });
+  assert.notEqual(other.id, first.id);
+  assert.equal(other.projectId, 'p2');
+  // A distinct actual attempt/call key records a second row.
+  const secondCall = svc.recordUsage({ ...base, promptId: 'pr1', recordedAt: '2026-12-26T12:00:01.000Z', idempotencyKey: 'local-ollama:pr1:attempt-1:chat:qwen:call-2' });
+  assert.notEqual(secondCall.id, first.id);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM resource_usage').get().c, 3);
+  // Prompt attribution is still validated against the explicit project.
+  assert.throws(() => svc.recordUsage({ ...base, promptId: 'pr2', recordedAt: '2026-12-26T12:00:00.000Z', idempotencyKey: 'local-ollama:pr1:attempt-1:chat:qwen:call-9' }), /prompt not found/);
+  // Absent idempotencyKey keeps the historical random-id behaviour: two identical calls are two rows.
+  const a = svc.recordUsage({ ...base, promptId: 'pr1', recordedAt: '2026-12-26T12:00:00.000Z' });
+  const b = svc.recordUsage({ ...base, promptId: 'pr1', recordedAt: '2026-12-26T12:00:00.000Z' });
+  assert.notEqual(a.id, b.id);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM resource_usage').get().c, 5);
+  // Invalid key types/lengths are rejected before writing.
+  assert.throws(() => svc.recordUsage({ ...base, promptId: 'pr1', idempotencyKey: 42 }), /idempotencyKey must be text/);
+  assert.throws(() => svc.recordUsage({ ...base, promptId: 'pr1', idempotencyKey: 'x'.repeat(401) }), /idempotencyKey must be text/);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM resource_usage').get().c, 5);
+});

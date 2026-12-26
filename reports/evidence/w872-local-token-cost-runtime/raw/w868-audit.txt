@@ -1,0 +1,70 @@
+PASS tree builds on Round-249 tip 70d31fb4 (descendant of audited 4ce0e86d); changes since the tip are only W872 G3 wiring files — head=70d31fb43d89 wiredTip=70d31fb43d89 audited=4ce0e86d50a3 changedSinceTip=0 notW872=[]
+PASS app.js defines exactly one runPromptRun — line 4656
+PASS app.js constructs exactly one DurablePromptScheduler — line 5308
+PASS runtime src/bin has no reference to localModelTaskRouter — 0 files
+PASS runtime src/bin has no reference to localModelQualityLedger — 0 files
+PASS runtime src/bin has no reference to localModelPoolController — 0 files
+PASS runtime src/bin has no reference to localModelWorkerBroker — 0 files
+PASS runtime src/bin has no reference to localModelConcurrencyPolicy — 0 files
+PASS runtime src/bin has no reference to localAIResourceScheduler — 0 files
+PASS runtime src/bin has no reference to contextCompressionPlanner — 0 files
+PASS runtime src/bin has no reference to changeImpactPlanner — 0 files
+PASS runtime src/bin has no reference to ciCachePolicy — 0 files
+PASS runtime src/bin has no reference to worktreeOwnershipPlanner — 0 files
+PASS packages/shall-product/src/localModelTaskRouter.js imports only pure siblings — ./localModelQualityLedger.js, ./localModelConcurrencyPolicy.js
+PASS packages/shall-product/src/localModelPoolController.js imports only pure siblings — ./localModelConcurrencyPolicy.js, ./localModelWorkerBroker.js
+PASS localAIResourceScheduler is referenced by siblings only as documentation/strings
+PASS qualify-local-model.mjs only mentions localAIResourceScheduler as an unwired string — line 2434
+PASS packages/shall-product/src/index.js does not re-export the audited pure modules
+PASS distributed-ci-runner imports planCIWorkloadPlacement — line 57
+PASS distributed-ci-runner invokes planCIWorkloadPlacement(placementInput) — line 1583
+PASS distributed-ci-runner does not import contextCompressionPlanner (test-filename string only) — mentions at lines 71
+PASS distributed-ci-runner does not import changeImpactPlanner (test-filename string only) — mentions at lines 70
+PASS distributed-ci-runner does not import ciCachePolicy (test-filename string only) — mentions at lines 69
+PASS no runtime source or other non-evidence script references distributed-ci-runner — 0 files
+PASS apps/local-runtime/src has no planCIWorkloadPlacement / planCICache / planChangeImpact / planContextCompression / planWorktreeOwnership call
+PASS app.js line 146 imports tokenAccountingApi, budgetForecastApi, helpReviewApi
+PASS app.js line 14262 registers registerTokenAccountingRoute + registerBudgetForecastRoute
+PASS token accounting route constant + GET handler
+PASS token accounting calls pure aggregateTokenUsage from the GET view builder
+PASS budget forecast route constant + GET handler + pure forecastBudget call
+PASS storage admission GET-only route registered at app.js:7139
+PASS storageBudget.js is imported only by the storage admission/inventory/enforcement modules; evaluateAdmission is called only inside storageAdmissionApi and storageRuntimeAdmission — importers apps/local-runtime/src/storageAdmissionApi.js,apps/local-runtime/src/storageInventoryScanner.js,apps/local-runtime/src/storageRuntimeAdmission.js
+PASS storage admission api emits no non-GET route
+PASS help review routes registered at app.js:2451 (GET 622 / POST decisions 659 / POST comments 697)
+PASS help-review-promote is CLI-only: not imported by any runtime source (v3-client.js only shows the manual command text)
+PASS merge-train mission view: lifecycleIntegration imports + calls buildMergeTrainMissionView; GET route registered — lifecycle 2074, route 123
+PASS globalSwarmAdmissionRuntime imports the pure globalSwarmAdmission module
+PASS global swarm admission default mode is governed
+PASS app.js creates the governed admission runtime (1075-1082) and the prompt gate (5274-5290)
+PASS app.js injects swarmAdmission into createGoalPromptWorker and scheduler worker goes through goalAwarePromptWorker
+PASS goalPromptWorker acquires the swarm lease before innerWorker and releases in finally
+PASS swarm admission routes registered at app.js:8581 and exposed owner-only
+PASS runPromptRun entry at app.js:4656
+PASS conversational branch starts at 4821; model candidates 4829; chatModelCall at 4853
+PASS defaultChatModel delegates to capture-aware ollamaChatModelWithUsage at app.js:4564 (loopback-only in localUsage.js)
+PASS role routing at app.js:4944 and explicit model override at 4946
+PASS local coding: modelCall via capture-aware ollamaCodingModelWithUsage at 5060, new LocalCodingAgent 5103, agent.run 5114
+PASS legacy ollamaCodingModel export stays untouched at codingAgent.js:526/534 (app.js no longer calls it)
+PASS DurablePromptScheduler at 5308 with env concurrency defaults 2 / per-project 1 (5310-5311)
+PASS scheduler.start() at app.js:14674
+PASS v7PolicyFinalGate definition 4627 and its four call sites 4774/4844/5009/5098 — calls 4774,4844,5009,5098
+PASS resource-aware scheduler policy is opt-in SHALL_RESOURCE_AWARE=1
+PASS resource-profile scheduler gate is opt-in SHALL_RESOURCE_PROFILE_AWARE=1
+PASS execution policy default-ON opt-out SHALL_V7_EXECUTION_POLICY (line 921) and facade default-ON (line 927)
+PASS unified spending / egress / budget enforcement opt-in === 1
+PASS egress wraps provider CLI executor and webhook fetch (1015, 1050-1052)
+PASS boundary sink gate wraps owner side-effect sinks (>= 60 v7SinkGate call sites) — 65 occurrences
+PASS local coding sandbox: validateAllowedArgv 168, runAllowedCommand 201, limits 421-422
+PASS W872/G3: runPromptRun body calls recordLocalModelUsage once in the chat branch and once in the coding branch — recordLocalModelUsage call sites 4861,5068; no direct ledger/token parsing in runPromptRun
+PASS W872/G3: capture-aware Ollama adapters live in packages/shall-inference and are imported by app.js — chat adapter line 4564 / coding adapter line 5060
+PASS W872/G3: app.js writes outcome-economics usage only through recordUsage (explicit routes 14259 + single runtime ledger 1111) and captureUsageBatch (14271)
+PASS W872/G3: prompt_eval_count / eval_count parsing exists only in the dedicated shall-inference localUsage adapter module — packages/shall-inference/src/localUsage.js
+PASS W872/G3: capture adapters are loopback-only, stream:false and keep the existing request shapes
+PASS W872/G3: recordUsage supports optional idempotencyKey (deterministic project-scoped id; legacy behavior when absent)
+PASS Kiorly is not consulted by app.js or the swarm admission runtime (only pure planners + storage policy mention it)
+PASS worktree create/release runtime calls (4102/4130) do not call planWorktreeOwnership
+PASS repo Help review store: 0 decisions, 0 comments, 0 events at HEAD — articles=30 decisions=0 comments=0 events=0
+PASS R01 manifest at HEAD: digestValid=true, gateStatus=blocked, releaseReady=false, 0 artifacts — repo.commit=23d8433b2aad candidate=v10-r01-source-checkout-23d8433b2aad
+PASS R01 manifest records a blocked release gate (valid=false)
+W868-AUDIT ALL_PASS checks=69 pass=69 fail=0 audited=4ce0e86d50a3 head=70d31fb43d89
