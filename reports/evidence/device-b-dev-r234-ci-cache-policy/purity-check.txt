@@ -1,0 +1,13 @@
+cache_policy_purity_check=v1
+file=packages/shall-product/src/ciCachePolicy.js
+bytes=49157
+lines=1319
+sha256=bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91
+comment_only_lines=134
+checks=static_import_statements,dynamic_import_calls,require_calls,math_random,date_now,zero_arg_new_date,timers,network_apis,process_access,node_builtin_imports
+forbidden_code_hits=NONE
+sideEffects_false_literal=present
+planCICache_export=present
+default_export=present
+imports_found=0
+purity_ok=true
