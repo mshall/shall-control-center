@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// W878 — remaining legacy-brand gap audit/inventory (read-only, deterministic).
+// W878 — remaining legacy-brand gap audit/inventory, final post-merge refresh
+// (read-only, deterministic). Re-run at the integrated head after w876-w884.
 //
 // Produces a machine-readable inventory of every tracked text file with a
 // three-word legacy product-name hit (guard-equivalent variants), plus a
@@ -27,7 +28,8 @@ import {
 
 export const AUDIT_SCHEMA = 'vanthor.rebrand-remaining-audit.v1';
 export const WORKSTREAM = 'w878-rebrand-gap-audit';
-export const TARGET_BASE_COMMIT = '331db10276ce36297301d1df539c1072bb33b6b2';
+export const TARGET_BASE_COMMIT = '7e4c4a4ec5e8b4e1e75856e12ce4733efdb32378';
+export const PREVIOUS_TARGET_BASE_COMMIT = '331db10276ce36297301d1df539c1072bb33b6b2';
 export const INVENTORY_RELATIVE_PATH = 'reports/evidence/rebrand-remaining-r251/inventory.json';
 export const MAX_TEXT_FILE_BYTES = 8 * 1024 * 1024;
 
@@ -98,7 +100,7 @@ const CLASSIFICATION_DEFS = Object.freeze([
   {
     id: CLASS.WAITING_ON_ACTIVE_WORKER,
     label: 'WAITING_ON_ACTIVE_WORKER',
-    meaning: 'File owned by an active worker at audit time (w876 app.js, w877 v3-client); do not edit concurrently. Exact legacy lines and post-release action are listed.',
+    meaning: 'Reserved for files owned by an active worker at audit time. At the final post-merge audit no tracked file was waiting on an active worker (w876-w884 all merged), so this classification has zero files.',
     defaultAction: 'keep',
   },
 ]);
@@ -109,6 +111,8 @@ const OWNER = Object.freeze({
   w879: 'w879-packaging',
   w880: 'w880-docs-help',
   w881: 'w881-runtime-cli',
+  w884: 'w884-docs-paths',
+  w678: 'w678-allowlist-reconcile',
   lead: 'lead',
   preserve: 'preserve-no-action',
 });
@@ -155,138 +159,119 @@ const GUARD_ARTIFACTS = Object.freeze([
   },
 ]);
 
-const PATH_ONLY_LEGACY_FILES = Object.freeze([
-  {
-    path: `packaging/macos/${LEGACY_APP_BUNDLE}/Contents/Info.plist`,
-    classification: CLASS.ACTIVE_TECHNICAL_DISPLAY_OR_FILENAME,
-    subcategory: 'bundle-technical-filename',
-    recommendedAction: 'migrate-with-alias',
-    reason: 'Tracked bundle path carries the legacy technical filename; plist display/name values are already Vanthor while executable/icon/bundle-id identifiers are stable.',
-    constraint: 'Rename only in a coordinated installer/updater migration with old-path alias; keep CFBundleExecutable Shall, CFBundleIconFile Shall.icns and bundle id unchanged.',
-    ownerWave: OWNER.w879,
-  },
-  {
-    path: `packaging/macos/${LEGACY_APP_BUNDLE}/Contents/Resources/Shall.icns`,
-    classification: CLASS.ACTIVE_TECHNICAL_DISPLAY_OR_FILENAME,
-    subcategory: 'bundle-technical-filename',
-    recommendedAction: 'migrate-with-alias',
-    reason: 'Binary app icon under the legacy bundle path/resource filename; bytes are the approved Vanthor icon under the stable technical name Shall.icns.',
-    constraint: 'Keep the stable icon/resource filename until a coordinated bundle migration; do not delete legacy asset archives.',
-    ownerWave: OWNER.w879,
-  },
-]);
+// Final post-merge pass: every rebrand worker (w876-w884) has merged. No tracked
+// file is owned by an active worker anymore, so there are no path-only legacy
+// bundle files left (the macOS bundle now lives at packaging/macos/Vanthor.app).
+const PATH_ONLY_LEGACY_FILES = Object.freeze([]);
 
 const OVERRIDES = new Map();
 function setOverride(file, data) {
   OVERRIDES.set(file, data);
 }
 
+// w876 released and merged: app.js was re-reviewed on the final pass.
 setOverride('apps/local-runtime/src/app.js', {
-  classification: CLASS.WAITING_ON_ACTIVE_WORKER,
-  subcategory: 'w876-active-worker',
+  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+  subcategory: 'stable-identifiers-and-comments',
   recommendedAction: 'keep',
-  reason: 'w876-app-js owns app.js concurrently. The 12 guard hits are stable data/profile/keychain/DB identifiers, not visible product copy; brand/health/manifest strings already read Vanthor.',
-  constraint: 'Do not edit concurrently. Keep stable identifiers; after w876 releases, w881 migrates the /game icon wiring at lines 14648-14650 that still sources legacy 53B icons.',
-  ownerWave: OWNER.w876,
-  waitingOn: {
-    worker: 'w876-app-js',
-    releaseAction: 'No copy replacement needed for the 12 guard hits (all stable identifiers/comments). Post-release: migrate legacy /game icon routes at lines 14648-14650 and optional comment cleanup at lines 288-289.',
-    activeLegacyLines: [14648, 14649, 14650],
-    guardHitKinds: 'stable-identifiers-and-comments',
-  },
+  reason: 'w876 released and merged. The 12 guard hits are stable data/profile/keychain/DB identifiers and comments, not visible product copy; the /game icon routes at 14815-14830 now serve approved Vanthor artwork and the stale header comment was updated to Vanthor.',
+  constraint: 'Keep the data/profile/keychain/DB identifiers; do not rename them in a branding edit. Optional low-priority comment cleanup at lines 290-291 only; no visible legacy copy remains in app.js.',
+  ownerWave: OWNER.w881,
 });
 
+// w877 released and merged: v3-client.js was re-reviewed on the final pass.
 setOverride('apps/local-runtime/src/v3-client.js', {
-  classification: CLASS.WAITING_ON_ACTIVE_WORKER,
-  subcategory: 'w877-active-worker',
+  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+  subcategory: 'comment-only-legacy-note',
   recommendedAction: 'keep',
-  reason: 'w877-v3-client owns v3-client.js concurrently. The only guard hit is the legacy shell header comment at line 39; no user-visible legacy brand copy was found in the client.',
-  constraint: 'Do not edit concurrently. Keep legacy renderShallLogo feature-detect stubs and function identifiers; optional comment cleanup only after w877 releases.',
-  ownerWave: OWNER.w877,
-  waitingOn: {
-    worker: 'w877-v3-client',
-    releaseAction: 'Optional copy-edit of comment line 39 after release; no visible string replacement required. Keep renderShallLogo stubs (lines 51-60) for tests and lockShall/diagnoseShall identifiers.',
-    activeLegacyLines: [],
-    guardHitKinds: 'comment-only',
-  },
+  reason: 'w877 released and merged. The single guard hit is the legacy shell header comment at line 39, which 54 UI test harnesses use as a source-slice marker; the client itself renders Vanthor copy. No user-visible legacy brand copy exists in the client.',
+  constraint: 'Keep the line-39 comment marker until the UI harnesses stop slicing from it, and keep the renderShallLogo feature-detect stubs (lines 51-60) plus lockShall/diagnoseShall identifiers for tests. Comment-only; no product copy change required.',
+  ownerWave: OWNER.w881,
 });
 
+// W882 merged: /pair page and QR label are Vanthor; only stable data paths remain.
 setOverride('apps/remote-relay/src/server.js', {
-  classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY,
-  subcategory: 'mixed-active-copy-and-stable-paths',
-  recommendedAction: 'copy-edit',
-  reason: 'The /pair relay page is active user-facing copy and still says the legacy short name in title, heading, body, help and error, and uses the legacy 53B logo/palette. The 4 guard hits themselves are stable data-path/DB identifiers.',
-  constraint: 'Replace visible copy and legacy artwork with Vanthor identity; keep data paths, DB basename, routes and security headers unchanged. Pairing/security behavior stays unchanged.',
+  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+  subcategory: 'stable-data-paths',
+  recommendedAction: 'keep',
+  reason: 'W882 rebrand merged: the /pair title, H1, intro, help, offline error, console banner, Vanthor lockup/palette and QR label are canonical. The 4 guard hits (lines 30-33) are stable data-directory/DB path identifiers only.',
+  constraint: 'Keep data paths, DB basename, routes, pairing security headers and flow unchanged; no visible legacy copy remains.',
   ownerWave: OWNER.w881,
 });
 
-setOverride('docs/guides/HANDOFF_EXPORT.md', {
-  classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY,
-  subcategory: 'stale-current-guide',
-  recommendedAction: 'copy-edit',
-  reason: 'Current handoff guide still says the generator keeps the legacy product name and shows a legacy excerpt, but packages/shall-providers/src/discovery.js:416 now emits Vanthor.',
-  constraint: 'Update the compatibility note and example together; keep the stable shall-handoff-v1 format identifier and manual-handoff behavior unchanged.',
-  ownerWave: OWNER.w880,
-});
-
-setOverride('scripts/migrate-data-dir.mjs', {
-  classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY,
-  subcategory: 'mixed-cli-copy-and-stable-paths',
-  recommendedAction: 'copy-edit',
-  reason: 'The migration manifest rollback instruction is user/operator-visible and still says to stop the legacy short product name. The 3 guard hits are stable DB basenames.',
-  constraint: `Copy-edit the rollback message to Vanthor; keep SHALL_DATA_DIR, ${LEGACY_KEBAB}.db and migration behavior unchanged.`,
-  ownerWave: OWNER.w881,
-});
-
+// W881 merged: Drive folder label is Vanthor Backups; identifiers stay stable.
 setOverride('apps/local-runtime/src/integrations.js', {
-  classification: CLASS.ACTIVE_TECHNICAL_DISPLAY_OR_FILENAME,
-  subcategory: 'external-resource-display-label',
-  recommendedAction: 'migrate-with-alias',
-  reason: 'The storage integration returns a legacy-branded Google Drive folder name that the classic Integrations view renders as the clickable folder label; it names an existing external folder.',
-  constraint: 'Keep the Drive URL and external folder identity intact. Rename the visible label with a documented alias, or record the external resource as a protected display alias. Keep the AWS alarm id and backups repo slug unchanged.',
+  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+  subcategory: 'stable-tool-paths-and-infra-ids',
+  recommendedAction: 'keep',
+  reason: 'The storage card Google Drive folder label now reads Vanthor Backups (line 252) with the existing Drive URL unchanged. The 4 guard hits are the stable tools PATH (lines 17,126), deployed AWS budget alarm id (218) and backups repo slug (257).',
+  constraint: 'Keep tool paths, AWS alarm id and backups repo slug; keep the Drive folder URL/external identity intact. No visible legacy label remains in source.',
   ownerWave: OWNER.w881,
 });
 
-const TECHNICAL_OVERRIDES = [
-  ['docs/guides/LOCAL_DEPLOYMENT.md', 'Bundle filename/path and launcher/installed-app commands use the stable technical legacy bundle name; data/profile paths are stable too.', 'Migrate docs only with the bundle/installer migration; keep data/profile/log paths and bundle alias documented.', OWNER.w880],
-  ['docs/guides/MACOS_APP.md', 'Dated V6.3 installed-app guide whose paths reference the stable legacy bundle filename and old installed-state names.', 'Keep the compatibility warning; update or clearly archive the V6.3 snapshot in the coordinated bundle migration; never delete stable identifiers.', OWNER.w880],
-  ['packaging/macos/README.md', 'Installer/launcher README openly documents the stable legacy bundle directory/executable/icon names while visible app names are Vanthor.', 'Keep the compatibility note; migrate paths only with installer/updater alias support.', OWNER.w879],
-  [LEGACY_APP_BUNDLE_KEY, 'Legacy bundle launcher path and stable log directory; visible messages are already Vanthor.', 'Keep stable log dir and executable checks; rename only with coordinated bundle migration and alias.', OWNER.w879],
-  ['scripts/build-brand-assets.mjs', 'Legacy 53B brand-derivative build tooling references the stable app bundle template icon path; it is not current UI copy.', 'Keep legacy asset tooling/archive for compatibility; move only with a reviewed asset/installer migration.', OWNER.w879],
-  ['scripts/build-macos-native-host.sh', 'Builds the native host into the stable legacy technical bundle filename while visible identity is Vanthor.', 'Keep safe bundle naming/output until installer/updater alias migration; do not rename in an isolated copy edit.', OWNER.w879],
-  ['scripts/deploy-macos-dev.sh', 'Deployment script replaces the installed bundle at the stable legacy app filename and backs up the stable database; visible messages already Vanthor.', 'Keep stable app filename, profile and DB backup names during Dev deploy; migrate only with a coordinated alias plan.', OWNER.w879],
-  ['scripts/install-macos-app.sh', 'Installer source/target/backup paths use the stable legacy bundle filename.', 'Keep bundle/backups compatibility; migrate with installer alias only.', OWNER.w879],
-  ['scripts/local/deploy-macos-dev-helpers.mjs', 'Dev deploy helper defines the stable legacy app filename/profile and validates the stable launcher.', 'Keep profile/bundle compatibility until coordinated migration.', OWNER.w879],
-  ['scripts/local/operational-observation.mjs', 'Observation tool defaults/help point at the installed legacy-bundle filename; other hits are profile/DB and process selectors.', 'Keep observation compatibility; update help only alongside bundle migration.', OWNER.w881],
-  ['scripts/package-macos-dmg.sh', 'DMG packaging references the built legacy-bundle path/executable.', 'Keep packaging path compatibility; migrate only with alias/installer plan.', OWNER.w879],
-  ['scripts/v64-package-helpers.mjs', 'Packaging helpers keep stable legacy app filename and host log directory while display names are Vanthor.', 'Keep stable filename/log directory; migration needs installer/updater alias and log-dir handling.', OWNER.w879],
+// W881 merged: rollback instruction is Vanthor; only DB basenames remain.
+setOverride('scripts/migrate-data-dir.mjs', {
+  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+  subcategory: 'stable-db-basenames',
+  recommendedAction: 'keep',
+  reason: 'W881 copy fix merged: the migration manifest rollback instruction now says Vanthor. The 3 guard hits are stable database basenames only.',
+  constraint: 'Keep SHALL_DATA_DIR, the stable DB basename and rollback semantics unchanged; no visible legacy copy remains.',
+  ownerWave: OWNER.w881,
+});
+
+// W883 merged: package description is canonical; only the deprecated bin alias remains.
+setOverride('package.json', {
+  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+  subcategory: 'stable-bin-alias',
+  recommendedAction: 'keep',
+  reason: 'Root package name, displayName and description are canonical Vanthor (W883 removed the former-name parenthetical). The only remaining guard hit is the deprecated compatibility bin alias.',
+  constraint: 'Keep the deprecated bin alias and package-lock records; no copy edit required.',
+  ownerWave: OWNER.w881,
+});
+
+// W879 migrated the installed bundle filename. README.md line 105 still lists the
+// legacy bundle filename as current "app identity"; owner w884/lead, outside W878 scope.
+setOverride('README.md', {
+  classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY,
+  subcategory: 'stale-current-app-identity-line',
+  recommendedAction: 'copy-edit',
+  reason: 'The naming/compatibility section is intentional, but line 105 still lists the legacy installed-bundle filename as current app identity after W879 made Vanthor.app canonical; the legacy filename is now a migration alias only.',
+  constraint: 'Copy-edit only line 105: name Vanthor.app as canonical and list the legacy installed filename as a migration alias; keep the stable bundle id, ShallHost, Shall.icns and all other compatibility identifiers unchanged. Owner w884/lead; outside W878 write scope.',
+  ownerWave: OWNER.w884,
+});
+
+// Same stale "currently installed" claim in the canonical identity contract.
+setOverride('docs/guides/vanthor-identity.md', {
+  classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY,
+  subcategory: 'stale-current-installed-bundle-claim',
+  recommendedAction: 'copy-edit',
+  reason: 'The compatibility contract is otherwise accurate, but line 149 still calls the legacy bundle name the currently installed bundle name; after W879 the canonical installed bundle is Vanthor.app and the legacy filename is a migration alias.',
+  constraint: 'Copy-edit only the app/bundle identity row: name Vanthor.app / Vanthor Dev.app as canonical and label the legacy installed filename as a migration alias; keep the bundle id, ShallHost, Shall.icns and every stable identifier unchanged. Owner w884/lead; outside W878 write scope.',
+  ownerWave: OWNER.w884,
+});
+
+// W884 updated the guide to canonical Vanthor.app / Vanthor Dev.app; remaining
+// hits are labelled legacy-filename migration aliases, rollback names and stable ids.
+const COMPATIBILITY_KEEP_OVERRIDES = [
+  ['docs/guides/LOCAL_DEPLOYMENT.md', 'W884 updated the guide to canonical Vanthor.app / Vanthor Dev.app. Remaining guard hits are legacy installed-filename migration aliases, rollback backup names and stable log/data identifiers.', 'Keep the labelled migration-alias/rollback documentation and stable identifiers; no current legacy branding.', OWNER.w884],
+  ['docs/guides/MACOS_APP.md', 'W884 added the current Vanthor.app naming/migration section; remaining hits are the clearly labelled dated V6.3 snapshot, migration aliases and stable log/identifier names.', 'Keep the dated snapshot labelled and the canonical Vanthor.app paths current; do not rewrite stable identifiers.', OWNER.w884],
+  ['packaging/macos/README.md', 'W879 renamed canonical outputs to Vanthor.app / Vanthor Dev.app. Remaining hits document the legacy installed filename only as a migration alias plus the stable launcher log dir/executable/icon names.', 'Keep the compatibility and migration notes; no current legacy branding.', OWNER.w879],
+  ['scripts/deploy-macos-dev.sh', 'W879 deploy now writes/handles canonical Vanthor Dev.app; remaining hits are legacy installed-bundle migration-alias constants, profile name, DB basenames and legacy health-name fallback.', 'Keep migration alias/profile/DB/health compatibility; no visible legacy copy.', OWNER.w879],
+  ['scripts/install-macos-app.sh', 'W879 installer writes canonical Vanthor.app; the single remaining hit is the legacy installed-bundle filename accepted only as a migration alias.', 'Keep the migration-alias handling; do not rename stable bundle ids/host/icon.', OWNER.w879],
+  ['scripts/local/deploy-macos-dev-helpers.mjs', 'W879 helper keeps the legacy installed-bundle name only as a migration alias/fallback plus the stable profile name.', 'Keep migration compatibility; no visible legacy copy.', OWNER.w879],
+  ['scripts/local/operational-observation.mjs', 'Observation tool defaults/help point at canonical Vanthor Dev.app and explicitly accept the legacy installed filename as a migration alias; other hits are profile/DB/process compatibility selectors.', 'Keep compatibility selectors and alias help; no visible legacy copy.', OWNER.w881],
+  ['scripts/v64-package-helpers.mjs', 'W879 packaging helper defines canonical Vanthor.app outputs while retaining legacy installed-filename migration aliases, stable host log dirs, profile names and health-name fallbacks.', 'Keep migration aliases, log dirs and health fallback; no visible legacy copy.', OWNER.w879],
 ];
-for (const [file, reason, constraint, ownerWave] of TECHNICAL_OVERRIDES) {
+for (const [file, reason, constraint, ownerWave] of COMPATIBILITY_KEEP_OVERRIDES) {
   setOverride(file, {
-    classification: CLASS.ACTIVE_TECHNICAL_DISPLAY_OR_FILENAME,
-    subcategory: 'technical-filename-or-launcher-docs',
-    recommendedAction: 'migrate-with-alias',
+    classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+    subcategory: 'documented-migration-alias-or-stable-identifier',
+    recommendedAction: 'keep',
     reason,
     constraint,
     ownerWave,
   });
 }
-
-setOverride('package.json', {
-  classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
-  subcategory: 'stable-bin-alias-plus-copy-review',
-  recommendedAction: 'keep',
-  reason: 'Root package name/displayName are Vanthor; the bin map keeps the deprecated compatibility alias. The description retains a parenthetical former-name note.',
-  constraint: 'Keep the bin alias and package-lock records. Optional low-priority copy review: remove or explicitly label the former-name parenthetical in package description with owner approval.',
-  ownerWave: OWNER.w881,
-  copyReview: {
-    line: 6,
-    field: 'description',
-    note: 'Parenthetical former-name mention; not current branding, labelled as formerly. Private root package; review only if strict alias labelling is required.',
-    classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY,
-    recommendedAction: 'copy-edit',
-  },
-});
 
 setOverride('brand/shall-53B/README.md', {
   classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
@@ -339,7 +324,7 @@ for (const file of ['infrastructure/aws/relay/budget.tf', 'infrastructure/aws/re
     classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
     subcategory: 'aws-resource-identifiers',
     recommendedAction: 'keep',
-    reason: 'Stable deployed AWS alarm name and project tag; renaming would break budget/alarm/cost controls.',
+    reason: 'Stable deployed AWS alarm name, project tag or resource description metadata; renaming would break budget/alarm/cost controls.',
     constraint: 'Keep deployed infrastructure identifiers; no Terraform state rename in a branding slice.',
     ownerWave: 'infra-preserve',
   });
@@ -486,62 +471,16 @@ function shortFormFilesFromText(files) {
 // Short-form legacy brand copy visible on active surfaces (not part of the
 // three-word guard regex). Every entry is validated against the current file
 // line at runtime; excerpts are read from the file, never embedded here.
+// Short-form legacy brand copy visible on active surfaces (not part of the
+// three-word guard regex). After the w876-w884 merges only two stale current-
+// state documentation claims remain; every relay/game/CLI/docs-handoff gap from
+// the r251 baseline is resolved. Each entry is validated against the current
+// file line at runtime; excerpts are read from the file, never embedded here.
 const SHORT_FORM_GAPS = [
-  // Remote relay / pairing page (public browser surface at /pair).
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 9, priority: 'P0', kind: 'legacy-brand-artwork-dependency', expect: 'shall-53B/shall-logo.js', surface: '/pair page imports the legacy 53B logo renderer', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace visible legacy artwork with approved Vanthor artwork on the relay pairing page; keep legacy asset files for compatibility; do not delete.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 54, priority: 'P0', kind: 'visible-ui-copy', expect: '<title>Pair with Shall</title>', surface: '/pair page document title', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Use Vanthor / Vanthor Remote naming in title; keep pairing route and security behavior unchanged.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 56, priority: 'P1', kind: 'legacy-palette-token', expect: '--bg:#f7f3eb', surface: '/pair page light palette', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Adopt approved Vanthor palette tokens (#F4F3EF light / #141614 dark) instead of legacy warm palette; keep contrast and security behavior.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 57, priority: 'P1', kind: 'legacy-palette-token', expect: '--bg:#171512', surface: '/pair page dark palette', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Adopt approved Vanthor palette tokens instead of legacy dark warm palette.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 63, priority: 'P0', kind: 'legacy-brand-artwork-dependency', expect: 'shallLogoCss()', surface: '/pair page styles from legacy 53B logo component', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Remove legacy logo CSS dependency from the active page; keep compatibility route for old cached pages only.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 64, priority: 'P0', kind: 'legacy-brand-artwork-dependency', expect: "renderShallLogo({ variant: 'mark'", surface: '/pair page visible brand mark (legacy renderer, old accessible label)', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Use approved Vanthor symbol/lockup; the legacy renderer emits the old brand label in accessibility attributes.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 65, priority: 'P0', kind: 'visible-ui-copy', expect: '<h1>Pair this device with Shall</h1>', surface: '/pair page H1', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace visible product name with Vanthor; keep pair flow.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 66, priority: 'P0', kind: 'visible-ui-copy', expect: 'control the Shall runtime', surface: '/pair page intro paragraph', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace visible product name with Vanthor; keep security/permission explanation.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 75, priority: 'P0', kind: 'visible-ui-copy', expect: 'open Shall → Remote Control', surface: '/pair page help text pointer to desktop UI', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace product name with Vanthor and keep the Remote Control navigation wording accurate.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 201, priority: 'P1', kind: 'api-error-copy', expect: "'Shall host is unavailable'", surface: '/pair relay offline error returned to browser', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace user-visible error text with Vanthor; keep offline flag/status 502 and API shape.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/server.js', line: 224, priority: 'P2', kind: 'operator-log-label', expect: 'Shall remote relay →', surface: 'relay startup console banner', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Operator-facing log label; replace with Vanthor; do not change address/auth semantics.' },
-  { area: 'remote-relay-pairing', file: 'apps/remote-relay/src/qr-code.js', line: 426, priority: 'P0', kind: 'accessible-label', expect: "label = 'QR code to pair this device with Shall'", surface: 'default QR SVG label/accessible name', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace accessible label with Vanthor; keep SVG rendering deterministic and offline.' },
-  // Game reference served at /game/ (src -> dist; Android wrapper assets).
-  { area: 'game-reference-served', file: 'apps/local-runtime/src/app.js', line: 14648, priority: 'P0', kind: 'legacy-brand-artwork-dependency', expect: 'gameIconRoutes', surface: '/game icon routes source legacy 53B /icon.svg and legacy brand assets instead of Vanthor/game icons', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, waitingWorker: 'w876-app-js', constraint: 'WAIT for w876 app.js release before editing. After release, point /game icon routes at approved Vanthor/game artwork rather than branding.assets legacy 53B bytes; do not edit concurrently with w876.' },
-  { area: 'game-reference-src', file: 'game/reference/src/index.html', line: 7, priority: 'P0', kind: 'visible-ui-copy', expect: '<title>Lantern Meadows — Shall reference slice</title>', surface: '/game/ document title', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace legacy short brand name in title; rebuild dist via node scripts/build-game-reference.mjs.' },
-  { area: 'game-reference-src', file: 'game/reference/src/index.html', line: 15, priority: 'P0', kind: 'visible-ui-copy', expect: 'alt="Shall"', surface: '/game/ header icon alt text and visible subtitle', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace alt text and subtitle; pair with non-legacy game/Vanthor icon; rebuild dist and sync Android assets.' },
-  { area: 'game-reference-src', file: 'game/reference/src/index.html', line: 47, priority: 'P0', kind: 'visible-ui-copy', expect: 'data-i18n="backToShall"', surface: '/game/ footer back link visible text "Back to Shall"', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Change visible link text (and i18n key/value deliberately) to Vanthor; keep href "/".' },
-  { area: 'game-reference-src', file: 'game/reference/src/game.js', line: 61, priority: 'P0', kind: 'visible-ui-copy', expect: "subtitle: 'Shall playable reference slice'", surface: '/game/ English i18n subtitle and back link', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace English legacy short name in subtitle/backToShall; keep i18n key or migrate with tests.' },
-  { area: 'game-reference-src', file: 'game/reference/src/game.js', line: 62, priority: 'P0', kind: 'visible-ui-copy', expect: 'شال', surface: '/game/ Arabic i18n subtitle and back link use legacy Arabic short name (شال) twice', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Use canonical Arabic فانثور (Vanthor) in subtitle/backToShall; Arabic legacy short name is not the current product name.' },
-  { area: 'game-reference-src', file: 'game/reference/src/game.js', line: 85, priority: 'P0', kind: 'visible-ui-copy', expect: 'document.title = `${t(\'title\')} — Shall`', surface: '/game/ runtime document.title suffix', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace runtime title suffix with Vanthor; keep title localization behavior.' },
-  { area: 'game-reference-src', file: 'game/reference/src/manifest.webmanifest', line: 2, priority: 'P1', kind: 'installable-app-metadata', expect: 'Shall reference slice', surface: '/game/ installable manifest name', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Use Vanthor / Lantern Meadows naming; keep scope /game/ and icons synchronized with rebuilt assets.' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/index.html', line: 7, priority: 'P0', kind: 'visible-ui-copy', expect: '<title>Lantern Meadows — Shall reference slice</title>', surface: '/game/ served document title', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Generated artifact served by loadGameReference; update src then run node scripts/build-game-reference.mjs (do not hand-edit dist alone).' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/index.html', line: 15, priority: 'P0', kind: 'visible-ui-copy', expect: 'alt="Shall"', surface: '/game/ served header icon alt and visible subtitle', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Regenerate from src; verify build-manifest hashes and served route.' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/index.html', line: 47, priority: 'P0', kind: 'visible-ui-copy', expect: 'data-i18n="backToShall"', surface: '/game/ served footer "Back to Shall"', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Regenerate from src; keep back link target.' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/game.js', line: 61, priority: 'P0', kind: 'visible-ui-copy', expect: "subtitle: 'Shall playable reference slice'", surface: '/game/ served English i18n subtitle/back link', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Regenerate from src; verify hashes.' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/game.js', line: 62, priority: 'P0', kind: 'visible-ui-copy', expect: 'شال', surface: '/game/ served Arabic i18n subtitle/back link legacy Arabic short name twice', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Regenerate from src after replacing with فانثور.' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/game.js', line: 85, priority: 'P0', kind: 'visible-ui-copy', expect: 'document.title = `${t(\'title\')} — Shall`', surface: '/game/ served runtime title suffix', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Regenerate from src.' },
-  { area: 'game-reference-dist', file: 'game/reference/dist/manifest.webmanifest', line: 2, priority: 'P1', kind: 'installable-app-metadata', expect: 'Shall reference slice', surface: '/game/ served installable manifest name', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Regenerate from src; manifest icons must not point to legacy mascot artwork.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/index.html', line: 7, priority: 'P1', kind: 'visible-ui-copy', expect: '<title>Lantern Meadows — Shall reference slice</title>', surface: 'Android WebView wrapper title', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Copied from dist by build-lantern-android*.mjs; rebuild/sync after dist update.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/index.html', line: 15, priority: 'P1', kind: 'visible-ui-copy', expect: 'alt="Shall"', surface: 'Android WebView wrapper header alt/subtitle', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Sync from rebuilt dist; replace with Vanthor.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/index.html', line: 47, priority: 'P1', kind: 'visible-ui-copy', expect: 'data-i18n="backToShall"', surface: 'Android WebView wrapper footer back link', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Sync from rebuilt dist.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/game.js', line: 61, priority: 'P1', kind: 'visible-ui-copy', expect: "subtitle: 'Shall playable reference slice'", surface: 'Android WebView wrapper English i18n subtitle/back link', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Sync from rebuilt dist.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/game.js', line: 62, priority: 'P1', kind: 'visible-ui-copy', expect: 'شال', surface: 'Android WebView wrapper Arabic i18n legacy short name twice', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Sync from rebuilt dist after replacing with فانثور.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/game.js', line: 85, priority: 'P1', kind: 'visible-ui-copy', expect: 'document.title = `${t(\'title\')} — Shall`', surface: 'Android WebView wrapper runtime title suffix', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Sync from rebuilt dist.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/manifest.webmanifest', line: 2, priority: 'P1', kind: 'installable-app-metadata', expect: 'Shall reference slice', surface: 'Android WebView wrapper manifest name', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, generated: true, constraint: 'Sync from rebuilt dist; replace icon asset separately.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/icon.svg', line: 1, priority: 'P1', kind: 'accessible-label', expect: 'aria-label="Shall mascot mark"', surface: 'Android WebView wrapper icon accessible label', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace legacy mascot icon/label with approved Vanthor game-compatible icon; keep legacy archive for rollback.' },
-  { area: 'game-reference-android', file: 'game/reference/android/LanternMeadows/app/src/main/assets/www/icon.svg', line: 2, priority: 'P1', kind: 'accessible-label', expect: '<title>Shall mascot mark</title>', surface: 'Android WebView wrapper icon SVG title', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'replace', ownerWave: OWNER.w881, constraint: 'Replace legacy mascot icon title/artwork with approved Vanthor-compatible game icon.' },
-  { area: 'game-reference-docs', file: 'game/reference/README.md', line: 1, priority: 'P2', kind: 'doc-copy', expect: 'Shall playable web reference slice', surface: 'Game reference README heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w880, constraint: 'Update current game README heading/copy to Vanthor; preserve historical build evidence and stable ids.' },
-  // Classic shell external-resource label.
-  { area: 'classic-shell-integrations', file: 'apps/local-runtime/src/integrations.js', line: 252, priority: 'P1', kind: 'visible-technical-display-label', expect: `name: '${LEGACY_SPACED} Backups'`, surface: 'classic shell Integrations storage card renders Google Drive folder name', classification: CLASS.ACTIVE_TECHNICAL_DISPLAY_OR_FILENAME, recommendedAction: 'migrate-with-alias', ownerWave: OWNER.w881, constraint: 'Keep external Drive URL and folder identity; rename visible label with documented alias or record protected external name. See shell.js:2075 for rendering.' },
-  // Current docs stale legacy excerpt.
-  { area: 'docs-handoff', file: 'docs/guides/HANDOFF_EXPORT.md', line: 68, priority: 'P1', kind: 'stale-doc-legacy-claim', expect: 'Compatibility note (legacy output text)', surface: 'current handoff guide says generator keeps legacy product name', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w880, constraint: 'Generator at packages/shall-providers/src/discovery.js:416 now emits Vanthor. Update note; keep stable shall-handoff-v1 format id.' },
-  { area: 'docs-handoff', file: 'docs/guides/HANDOFF_EXPORT.md', line: 73, priority: 'P1', kind: 'stale-doc-legacy-excerpt', expect: `exported from ${LEGACY_SPACED}`, surface: 'current handoff guide legacy excerpt', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w880, constraint: 'Replace stale legacy excerpt with current Vanthor output; keep manual-handoff behavior and format id unchanged.' },
-  // Operator CLI help/banners and recovery copy using the legacy short name.
-  { area: 'cli-help', file: 'scripts/local/worktree-hygiene.mjs', line: 82, priority: 'P2', kind: 'cli-help', expect: 'Shall local worktree hygiene', surface: 'usage() heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in CLI help; keep script/command names and flags unchanged.' },
-  { area: 'cli-help', file: 'scripts/local/worktree-hygiene.mjs', line: 1512, priority: 'P2', kind: 'cli-output', expect: 'Shall/local worktree hygiene', surface: 'humanReport heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in human output; JSON schema stays stable.' },
-  { area: 'cli-help', file: 'scripts/local/worktree-inventory.mjs', line: 104, priority: 'P2', kind: 'cli-help', expect: 'Shall local worktree inventory', surface: 'usage() heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in CLI help; keep script names/flags.' },
-  { area: 'cli-help', file: 'scripts/local/worktree-inventory.mjs', line: 554, priority: 'P2', kind: 'cli-output', expect: 'Shall worktree inventory', surface: 'humanReport heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in human output; JSON schema stays stable.' },
-  { area: 'cli-help', file: 'scripts/local/security-scan.mjs', line: 30, priority: 'P2', kind: 'cli-help', expect: 'Shall local security scan', surface: 'usage() heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in CLI help; keep schema id and behavior.' },
-  { area: 'cli-help', file: 'scripts/local/qualify-local-model.mjs', line: 164, priority: 'P2', kind: 'cli-help', expect: 'Shall local-model qualification harness', surface: 'usage() heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in CLI help; keep stable harness behavior.' },
-  { area: 'cli-help', file: 'scripts/local/qualify-local-models-r249.mjs', line: 1210, priority: 'P2', kind: 'cli-help', expect: 'Shall bounded local-model qualification', surface: 'usage() heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in CLI help; keep stable harness behavior.' },
-  { area: 'cli-help', file: 'scripts/shall-app-bundle-update.mjs', line: 46, priority: 'P2', kind: 'cli-help', expect: 'Shall app-bundle update', surface: 'HELP_TEXT heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in HELP_TEXT; keep CLI schema/flags and bundle technical paths.' },
-  { area: 'cli-help', file: 'scripts/shall-updates.mjs', line: 1435, priority: 'P2', kind: 'cli-help', expect: 'Shall safe local updates', surface: 'HELP_TEXT heading', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Use Vanthor in HELP_TEXT; keep update behavior/schema.' },
-  { area: 'cli-recovery', file: 'scripts/migrate-data-dir.mjs', line: 229, priority: 'P1', kind: 'cli-output', expect: 'Stop Shall, set SHALL_DATA_DIR', surface: 'migration manifest rollback instruction', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w881, constraint: 'Replace product name with Vanthor; keep SHALL_DATA_DIR, DB basenames and rollback semantics unchanged.' },
+  // Root README still lists the legacy installed-bundle filename as current app identity.
+  { area: 'docs-root-readme', file: 'README.md', line: 105, priority: 'P2', kind: 'stale-current-bundle-claim', expect: 'app identity:', surface: 'root README naming/compatibility bullet lists the legacy installed bundle filename as current app identity', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w884, constraint: `W879 made Vanthor.app canonical; list the legacy bundle filename only as an installed-filename migration alias while keeping ShallHost, Shall.icns and the bundle id. Owner w884/lead; outside W878 write scope.` },
+  // Canonical identity contract still calls the legacy bundle name "currently installed".
+  { area: 'docs-identity-guide', file: 'docs/guides/vanthor-identity.md', line: 149, priority: 'P2', kind: 'stale-current-installed-bundle-claim', expect: 'the currently installed', surface: 'identity guide app/bundle identity row says the legacy bundle filename is the currently installed bundle name', classification: CLASS.ACTIVE_USER_FACING_PRODUCT_COPY, recommendedAction: 'copy-edit', ownerWave: OWNER.w884, constraint: `W879 made Vanthor.app / Vanthor Dev.app canonical; label the legacy bundle filenames as migration aliases and keep the bundle id, ShallHost, Shall.icns and all stable identifiers. Owner w884/lead; outside W878 write scope.` },
 ];
 
 const NON_PRODUCT_SHORT_FINDINGS = [
@@ -553,17 +492,47 @@ const NON_PRODUCT_SHORT_FINDINGS = [
     classification: CLASS.TEST_OR_GUARD,
     recommendedAction: 'copy-edit',
     ownerWave: OWNER.w881,
-    constraint: 'Legacy surface name in an old QA smoke script, not shipped UI copy; update only if the script is still used.',
+    constraint: 'Legacy surface name in an old QA smoke script, not shipped UI copy; update only if the script is still used. Not an active product gap.',
   },
   {
-    file: 'scripts/shall-updates.mjs',
-    line: 869,
-    expect: '// Shall local install',
-    kind: 'generated-fixture-comment',
+    file: 'scripts/verify-local-agent.mjs',
+    line: 566,
+    expect: 'Shall Live Agent Fixture',
+    kind: 'test-fixture-git-author',
     classification: CLASS.TEST_OR_GUARD,
+    recommendedAction: 'keep',
+    ownerWave: OWNER.preserve,
+    constraint: 'Git author fixture name in a local verification script; not user-visible product copy. Keep fixture behavior.',
+  },
+  {
+    file: 'scripts/build-lantern-android.mjs',
+    line: 44,
+    expect: 'O=Shall',
+    kind: 'debug-keystore-subject',
+    classification: CLASS.TEST_OR_GUARD,
+    recommendedAction: 'keep',
+    ownerWave: OWNER.preserve,
+    constraint: 'Android debug-keystore certificate subject organization is build metadata, not visible product copy; keep the debug signing fixture unchanged.',
+  },
+  {
+    file: '.github/workflows/ci-hygiene.yml',
+    line: 31,
+    expect: 'stale Shall ci/security runs',
+    kind: 'internal-ci-step-label',
+    classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
     recommendedAction: 'copy-edit',
-    ownerWave: OWNER.w881,
-    constraint: 'Comment written into temporary fixture app files; not user-visible product copy. Optional cleanup only.',
+    ownerWave: OWNER.lead,
+    constraint: 'Internal GitHub Actions step display name, not shipped product copy; optional copy-edit to Vanthor only, keep workflow behavior.',
+  },
+  {
+    file: 'infrastructure/aws/relay/main.tf',
+    line: 36,
+    expect: 'Shall relay: owner CIDR only',
+    kind: 'deployed-infra-resource-description',
+    classification: CLASS.STABLE_COMPATIBILITY_IDENTIFIER,
+    recommendedAction: 'keep',
+    ownerWave: 'infra-preserve',
+    constraint: 'Deployed Terraform resource description metadata; changing it would alter infrastructure state. Keep; not product copy.',
   },
   {
     file: 'packages/shall-store/migrations/0070_v8_marketplace_assets.sql',
@@ -598,7 +567,7 @@ function validateGapLines(root, gaps) {
     }
     const area = gap.area ?? 'non-product';
     return {
-      id: `${area === 'remote-relay-pairing' ? 'RR' : area.startsWith('game') ? 'GM' : area.startsWith('cli') ? 'CLI' : area === 'classic-shell-integrations' ? 'UI' : area === 'docs-handoff' ? 'DOC' : 'NP'}-${String(index + 1).padStart(3, '0')}`,
+      id: `${area === 'remote-relay-pairing' ? 'RR' : area.startsWith('game') ? 'GM' : area.startsWith('cli') ? 'CLI' : area === 'classic-shell-integrations' ? 'UI' : area.startsWith('docs') ? 'DOC' : 'NP'}-${String(index + 1).padStart(3, '0')}`,
       area,
       file: gap.file,
       line: gap.line,
@@ -698,18 +667,18 @@ const PROTECTED_IDENTIFIER_GROUPS = [
   {
     group: 'bundle-host-launcher-icon-identifiers',
     identifiers: [
-      { id: 'bundle-id-personal', value: 'com.shall.controlcenter.personal', documentedIn: `packaging/macos/${LEGACY_APP_BUNDLE}/Contents/Info.plist` },
+      { id: 'bundle-id-personal', value: 'com.shall.controlcenter.personal', documentedIn: 'packaging/macos/Vanthor.app/Contents/Info.plist' },
       { id: 'bundle-id-dev', value: 'com.shall.controlcenter.dev', documentedIn: 'docs/guides/LOCAL_DEPLOYMENT.md' },
       { id: 'bundle-id-beta', value: 'com.shall.controlcenter.beta', documentedIn: 'packaging/windows/launcher-host.mjs' },
       { id: 'bundle-id-lanternmeadows', value: 'com.shall.controlcenter.lanternmeadows', documentedIn: 'scripts/build-lantern-android-release.mjs' },
       { id: 'host-binary', value: 'ShallHost', documentedIn: 'docs/guides/vanthor-identity.md' },
-      { id: 'launcher-executable', value: 'Shall', documentedIn: `packaging/macos/${LEGACY_APP_BUNDLE}/Contents/Info.plist` },
+      { id: 'launcher-executable', value: 'Shall', documentedIn: 'packaging/macos/Vanthor.app/Contents/Info.plist' },
       { id: 'icon-filename', value: 'Shall.icns', documentedIn: 'docs/guides/vanthor-identity.md' },
       { id: 'legacy-ico-filename', value: 'Shall.ico', documentedIn: 'brand/shall-53B/README.md' },
-      { id: 'app-bundle-technical-filename', value: LEGACY_APP_BUNDLE, documentedIn: 'docs/guides/vanthor-identity.md' },
-      { id: 'app-dev-bundle-technical-filename', value: LEGACY_APP_DEV_BUNDLE, documentedIn: 'docs/guides/LOCAL_DEPLOYMENT.md' },
+      { id: 'app-bundle-legacy-filename', value: LEGACY_APP_BUNDLE, documentedIn: 'docs/guides/MACOS_APP.md' },
+      { id: 'app-dev-bundle-legacy-filename', value: LEGACY_APP_DEV_BUNDLE, documentedIn: 'docs/guides/LOCAL_DEPLOYMENT.md' },
       { id: 'plist-profile-key', value: 'ShallProfileName', documentedIn: 'apps/local-runtime/src/app.js' },
-      { id: 'plist-channel-key', value: 'ShallChannel', documentedIn: `packaging/macos/${LEGACY_APP_BUNDLE}/Contents/Info.plist` },
+      { id: 'plist-channel-key', value: 'ShallChannel', documentedIn: 'scripts/v64-package-helpers.mjs' },
       { id: 'plist-port-key', value: 'ShallDefaultPort', documentedIn: 'scripts/v64-package-helpers.mjs' },
       { id: 'plist-node-version-key', value: 'ShallBundledNodeVersion', documentedIn: 'scripts/v64-package-helpers.mjs' },
       { id: 'launchd-device-agent-label', value: 'com.shall.control-center.device-agent', documentedIn: 'scripts/install-device-agent.sh' },
@@ -771,8 +740,8 @@ const SURFACE_CHECKS = [
   {
     surface: 'Local runtime main UI (/, /v3, /classic) brand/health/title/manifest',
     status: 'PASS_WITH_NOTES',
-    evidence: ['apps/local-runtime/src/app.js:384-430 (VANTHOR_IDENTITY/assets/routes)', 'apps/local-runtime/src/app.js:2458-2470 (brand + health appName from brand)', 'apps/local-runtime/src/app.js:14588-14606 (Vanthor manifest)', 'apps/local-runtime/src/v3-shell.js (no legacy brand hits)', 'apps/local-runtime/src/shell.js:1,198 (Vanthor lockup)'],
-    note: 'No active visible legacy three-word copy; v3-client guard hit is a comment. Remaining visible exception: classic Integrations Drive folder label via integrations.js:252 and /game icon wiring in app.js:14648-14650.',
+    evidence: ['apps/local-runtime/src/app.js:389 (VANTHOR_IDENTITY)', 'apps/local-runtime/src/app.js:13020 (health appName from brand)', 'apps/local-runtime/src/app.js:14754-14769 (Vanthor manifest/icons)', 'apps/local-runtime/src/app.js:14815-14830 (approved Vanthor /game icon routes)', 'apps/local-runtime/src/integrations.js:252 (Vanthor Backups Drive label)', 'apps/local-runtime/src/v3-shell.js (no legacy brand hits)', 'apps/local-runtime/src/shell.js:1,198 (Vanthor lockup)'],
+    note: 'No active visible legacy copy: brand/health/manifest are Vanthor, /game icons now serve approved Vanthor artwork, and the classic Integrations Drive folder label reads Vanthor Backups with the existing URL unchanged. Remaining app.js guard hits (260-994) are stable data/profile/keychain/DB identifiers; v3-client:39 is a comment kept as a test-harness slice marker.',
   },
   {
     surface: 'Remote mobile PWA (/remote/ index + manifest + app + sw)',
@@ -783,62 +752,68 @@ const SURFACE_CHECKS = [
   {
     surface: 'Help content (docs/help/shall-help.v1.json and review docs)',
     status: 'PASS',
-    evidence: ['docs/help/shall-help.v1.json (scanned: 0 three-word hits, 0 standalone capital Shall, 0 Shall Marketplace)'],
+    evidence: ['docs/help/shall-help.v1.json (Vanthor help copy; W880 identity guard strengthened; stable file name/state paths)'],
     note: 'Help body has no legacy brand name; stable file name/help-review state paths are technical. Human review status is unchanged and outside this audit.',
   },
   {
     surface: 'Marketplace / installed skill display',
     status: 'PASS',
-    evidence: ['docs/guides/SHALL_MARKETPLACE_SKILL.md:1,3,11 (Vanthor Marketplace display; shall-marketplace stable id)', 'packages/shall-marketplace/package.json:6 (Vanthor Marketplace description)', 'apps/local-runtime/src/app.js:10047 (Vanthor Marketplace routes)', 'packages/shall-store/migrations/0070-0071 SQL comments only historical'],
-    note: 'Display name is Vanthor Marketplace; installed skill id shall-marketplace remains stable. No active old display name in product source; external installed file ~/.dsh/skills/shall-marketplace/SKILL.md is outside the worktree and was not read.',
+    evidence: ['docs/guides/SHALL_MARKETPLACE_SKILL.md:1,3,11 (Vanthor Marketplace display; shall-marketplace stable id)', 'packages/shall-marketplace/package.json:6 (Vanthor Marketplace description)', 'apps/local-runtime/src/app.js:10211 (Vanthor Marketplace routes)', 'packages/shall-store/migrations/0070-0071 SQL comments only historical'],
+    note: 'Display name is Vanthor Marketplace; installed skill id shall-marketplace remains stable. External installed file ~/.dsh/skills/shall-marketplace/SKILL.md is outside the worktree and was not read.',
   },
   {
-    surface: 'macOS packaging Info.plist, launcher, icon, Swift host, README',
-    status: 'PASS_WITH_TECHNICAL_FILENAME_FLAGS',
-    evidence: [`packaging/macos/${LEGACY_APP_BUNDLE}/Contents/Info.plist (CFBundleDisplayName/CFBundleName Vanthor; executable Shall; icon Shall.icns; bundle id stable)`, 'packaging/macos/native/ShallHost.swift:1838-1840 (canonical first; legacy health names upgrade-only)', 'packaging/macos/README.md:13,19,22 (bundle filename compatibility note)', `packaging/macos/${LEGACY_APP_BUNDLE}/Contents/MacOS/Shall:49 (stable log dir)`],
-    note: 'Visible names are Vanthor; legacy bundle directory/executable/icon/log-dir and fallback names are protected technical identifiers. Filename/launcher docs flagged ACTIVE_TECHNICAL_DISPLAY_OR_FILENAME; migrate only with installer alias.',
+    surface: 'macOS packaging (Vanthor.app), launcher, icon, Swift host, README',
+    status: 'PASS_WITH_TECHNICAL_FILENAME_MIGRATION',
+    evidence: ['packaging/macos/Vanthor.app/Contents/Info.plist:7-8 (display/name Vanthor; executable Shall; icon Shall.icns; stable bundle id)', 'packaging/macos/Vanthor.app/Contents/MacOS/Shall:49 (stable log dir)', 'packaging/macos/native/ShallHost.swift:38,1839 (stable host log dir; legacy health names upgrade-only)', 'packaging/macos/README.md:15,24,26,28 (canonical Vanthor.app; legacy installed filename accepted only as migration alias)', 'docs/guides/MACOS_APP.md, docs/guides/LOCAL_DEPLOYMENT.md (W884 migration alias and rollback docs)'],
+    note: 'W879 migrated canonical installed app filenames to Vanthor.app / Vanthor Dev.app. Remaining legacy strings are stable executable/icon/bundle ids, log dirs, and legacy installed-filename migration aliases. The guard hit at Vanthor.app/Contents/MacOS/Shall:49 is the stable log dir; its allowlist entry still targets the pre-W879 path (lead/w678 reconcile).',
   },
   {
     surface: 'Windows portable launcher, host, scripts, README',
     status: 'PASS_WITH_STABLE_IDENTIFIERS',
-    evidence: ['packaging/windows/launcher-host.mjs:40-56 (canonical first; legacy health/config fallback)', 'packaging/windows/launch.ps1:53 (legacy health fallback), 109,172 (state dir/mutex)', 'packaging/windows/README.md:53-54,80 (stable data dirs)', 'scripts/v64-package-helpers.mjs:43-64 (display Vanthor; stable filename/log dir)'],
+    evidence: ['packaging/windows/launcher-host.mjs:40-56 (canonical first; legacy health/config fallback)', 'packaging/windows/launch.ps1:53 (legacy health fallback), 109,172 (state dir/mutex)', 'packaging/windows/README.md:53-54,80 (stable data dirs)', 'scripts/v64-package-helpers.mjs:43-65 (display Vanthor; stable filename/log dir/aliases)'],
     note: 'Visible launcher/README names are Vanthor; state dir, mutex, legacy config fallback and profile names are protected. No real Windows run performed by this audit.',
   },
   {
     surface: 'Remote relay pairing page (/pair) + QR label',
-    status: 'FAIL_ACTIVE_COPY',
-    evidence: ['apps/remote-relay/src/server.js:9,54-75,201,224', 'apps/remote-relay/src/qr-code.js:426'],
-    note: 'Active user-facing title/H1/body/help/error still use legacy short brand name; page renders legacy 53B logo + warm palette. Highest-priority remaining gap; owner w881-runtime-cli.',
+    status: 'PASS',
+    evidence: ['apps/remote-relay/src/server.js:64 (title Pair with Vanthor), 76-77 (H1/intro), 86 (help), 212 (offline error), 235 (banner)', 'apps/remote-relay/src/server.js:52-64 (approved Vanthor lockup and palette)', 'apps/remote-relay/src/qr-code.js:426 (Vanthor accessible QR label)', 'apps/remote-relay/src/server.js:30-33 (stable data/DB paths only)'],
+    note: 'W882 merged: active /pair copy, artwork and QR accessible label are Vanthor. Remaining four guard hits are stable data-path/DB identifiers.',
   },
   {
-    surface: 'Game reference served at /game/ (dist + Android wrapper)',
-    status: 'FAIL_ACTIVE_COPY_AND_ARTWORK',
-    evidence: ['game/reference/src/index.html:7,15,47; src/game.js:61-62,85; src/manifest.webmanifest:2', 'game/reference/dist/* same lines (served by loadGameReference)', 'game/reference/android/.../assets/www/* same + icon.svg:1-2', 'apps/local-runtime/src/app.js:14648-14650 (game icon routes still source legacy 53B art)'],
-    note: 'Visible title, subtitle, alt, footer, runtime title, manifest and Arabic copy still say the legacy short name; icon routes serve legacy 53B mascot art. No dedicated rebrand worker named for game; runtime worker w881 should confirm ownership. app.js icon fix waits for w876 release.',
+    surface: 'Game reference served at /game/ (src + dist + Android/iOS wrappers + icon routes)',
+    status: 'PASS',
+    evidence: ['game/reference/src/index.html:7,15,47; src/game.js:61-62,85; src/manifest.webmanifest:2', 'game/reference/dist/* same lines (regenerated, served by loadGameReference)', 'game/reference/android/.../assets/www/* same + approved Vanthor icon.svg/icons', 'apps/local-runtime/src/app.js:14815-14830 (gameIconRoutes serve approved Vanthor artwork)', 'game/reference/README.md:1 (Vanthor playable web reference slice; fixed by W878 final audit)'],
+    note: 'W882 + W876 follow-up merged: visible title, subtitle, alt, footer, runtime title, manifest, Arabic copy (فانثور) and icon routes are all Vanthor with approved artwork. Stable save/service-worker keys remain. No legacy short-name or legacy 53B artwork remains in the game files.',
   },
   {
     surface: 'Docs guides / root README / AGENTS / SECURITY',
     status: 'PARTIAL',
-    evidence: ['docs/guides/HANDOFF_EXPORT.md:68,73 stale legacy claim/excerpt', 'docs/guides/LOCAL_DEPLOYMENT.md bundle filename/launcher docs', 'docs/guides/MACOS_APP.md dated V6.3 installed bundle snapshot', 'README.md:89-107 labelled compatibility section', 'docs/guides/vanthor-identity.md compatibility contract'],
-    note: 'Most current docs use Vanthor with labelled compatibility notes; HANDOFF guide is stale (generator now Vanthor); bundle-filename docs flagged technical; dated evidence reports preserved.',
+    evidence: ['README.md:105 (stale current app-identity bullet; legacy installed filename should be a migration alias)', 'docs/guides/vanthor-identity.md:149 (stale currently-installed legacy bundle claim)', 'docs/guides/HANDOFF_EXPORT.md:68,73 (W883 updated to canonical Vanthor output)', 'docs/guides/LOCAL_DEPLOYMENT.md, MACOS_APP.md, packaging/macos/README.md (labelled migration alias/rollback docs)', 'README.md:95-107, AGENTS.md:5, SECURITY.md:9 (labelled compatibility sections)'],
+    note: 'Most current docs use Vanthor with labelled compatibility/migration notes; two P2 stale current-state lines remain (README.md:105, docs/guides/vanthor-identity.md:149), owned by w884/lead and outside W878 write scope. Dated evidence reports preserved.',
   },
   {
     surface: 'Operator CLI helpers / scripts',
-    status: 'PARTIAL',
-    evidence: ['scripts/local/worktree-hygiene.mjs:82,1512', 'scripts/local/worktree-inventory.mjs:104,554', 'scripts/local/security-scan.mjs:30', 'scripts/local/qualify-local-model.mjs:164', 'scripts/local/qualify-local-models-r249.mjs:1210', 'scripts/shall-app-bundle-update.mjs:46', 'scripts/shall-updates.mjs:1435', 'scripts/migrate-data-dir.mjs:229'],
-    note: 'Top-level scripts/shall.mjs help/version is canonical Vanthor; several local helper banners/help and one recovery message still use the legacy short product name (operator-facing copy, P2 except migration rollback P1). No user-facing command/script rename needed.',
+    status: 'PASS_WITH_STABLE_IDENTIFIERS',
+    evidence: ['scripts/local/worktree-hygiene.mjs:82,1512 (Vanthor headings)', 'scripts/local/worktree-inventory.mjs:104,554 (Vanthor headings)', 'scripts/local/security-scan.mjs:30 (Vanthor heading)', 'scripts/local/qualify-local-model.mjs:164, qualify-local-models-r249.mjs:1210 (Vanthor headings)', 'scripts/shall-app-bundle-update.mjs:46, scripts/shall-updates.mjs:1435 (Vanthor HELP_TEXT)', 'scripts/migrate-data-dir.mjs:229 (Stop Vanthor rollback instruction)'],
+    note: 'W881/W883 merged: all recorded helper headings, human-report banners and the migration rollback message now read Vanthor. Remaining three-word guard hits are stable paths/profile/health fallbacks/comments. Non-product QA selector/fixture/CI-label mentions are listed under nonProductShortFindings.',
   },
   {
     surface: 'Package metadata / descriptions',
-    status: 'PASS_REVIEW_ONLY',
-    evidence: ['package.json:3 displayName Vanthor; :6 parenthetical former-name note; :11 stable bin alias', 'package-lock.json bin alias records', 'packages/shall-marketplace/package.json:6 Vanthor Marketplace'],
-    note: 'Private root package description keeps a labelled "formerly" note; low-priority copy review only. Do not remove bin alias.',
+    status: 'PASS',
+    evidence: ['package.json:2-6 (name/displayName/description canonical Vanthor)', 'package.json:11 (deprecated kebab-case bin alias)', 'package-lock.json bin alias records', 'packages/shall-marketplace/package.json:6 Vanthor Marketplace'],
+    note: 'W883 removed the former-name parenthetical; only the deprecated bin alias is a guard hit. Do not remove the bin alias.',
   },
   {
-    surface: 'app.js / v3-client.js active worker files',
-    status: 'WAITING_ON_ACTIVE_WORKER',
-    evidence: ['apps/local-runtime/src/app.js:12 guard hits (258,262,288-289,294-297,299,987) all stable identifiers/comments; active legacy icon wiring 14648-14650', 'apps/local-runtime/src/v3-client.js:39 comment only; renderShallLogo stubs 51-60; no visible copy'],
-    note: 'w876-app-js and w877-v3-client own these files concurrently. No edits by w878; wait for release; list exact lines supplied in inventory waitingOn.',
+    surface: 'app.js / v3-client.js formerly active worker files',
+    status: 'PASS_WITH_STABLE_IDENTIFIERS_AND_COMMENTS',
+    evidence: ['apps/local-runtime/src/app.js (12 guard hits at 260,264,290-301,994 are stable data/profile/keychain/DB identifiers/comments; /game icons Vanthor at 14815-14830)', 'apps/local-runtime/src/v3-client.js:39 (legacy header comment kept as UI-harness slice marker); renderShallLogo feature-detect stubs 51-60; no visible copy'],
+    note: 'w876/w877 merged and released. No file is waiting on an active rebrand worker; app.js has no visible copy gap and v3-client.js is comment-only (intentional test-harness marker).',
+  },
+  {
+    surface: 'Legacy-brand guard / allowlist reconciliation (w678)',
+    status: 'RECONCILE_PENDING_W678',
+    evidence: ['apps/local-runtime/test/w876-vanthor-appjs-brand-followups.test.js:52,62 (unallowed test literal)', 'apps/local-runtime/test/w877-ops-center-ui.test.js:165,165,238 (unallowed test literals)', 'docs/implementation/workstreams/w876-g1-local-ai-app-injection.md:205 (unallowed dated record literal)', 'reports/evidence/w877-ops-center-ui-overview/live-run.txt:3 (unallowed evidence literal)', 'packaging/macos/Vanthor.app/Contents/MacOS/Shall:49 (stable log dir; allowlist entry BG-431 still targets pre-W879 path)'],
+    note: 'At integrated head 7e4c4a4e the guard reports 8 unallowed findings in 5 files, 1 allowlist path error (BG-431 points at the removed pre-W879 bundle path), 6 unused entries and 653/659 matched entries. W878 does not edit scripts/branding/allowlist.json; lead/w678 must reconcile those entries/tests and re-run the guard.',
   },
 ];
 
@@ -870,6 +845,7 @@ export function buildInventory({ root = ROOT } = {}) {
     const refs = findings.map((finding) => ({ line: finding.line, column: finding.column, variant: finding.variant }));
     const sampleLineRefs = [];
     for (const finding of findings.slice(0, 5)) sampleLineRefs.push(`${rel}:${finding.line}:${finding.column} [${finding.variant}]`);
+    const unallowedCount = findings.filter((finding) => !finding.allowlisted).length;
     files.push({
       path: rel,
       classification: meta.classification,
@@ -885,8 +861,10 @@ export function buildInventory({ root = ROOT } = {}) {
         entryIds: allowEntries.map((entry) => entry.id),
         category: allowEntries.length === 1 ? allowEntries[0].category : [...new Set(allowEntries.map((entry) => entry.category))],
         allowlisted: findings.every((finding) => finding.allowlisted),
+        unallowed: unallowedCount,
       },
       pathContainsLegacyBrand: createLegacyBrandRegex().test(rel),
+      ...(unallowedCount > 0 ? { reconciliation: { required: true, ownerWave: OWNER.w678, unallowedFindings: unallowedCount, note: 'Unallowed at final head; lead/w678 must reconcile the allowlist entry or the test/evidence literal. W878 does not edit the allowlist.' } } : {}),
       ...(meta.waitingOn ? { waitingOn: meta.waitingOn } : {}),
       ...(meta.copyReview ? { copyReview: meta.copyReview } : {}),
     });
@@ -1074,17 +1052,44 @@ export function buildInventory({ root = ROOT } = {}) {
 
   const activeCopyFiles = [...activeFiles.values()].sort((a, b) => a.path.localeCompare(b.path));
 
+  const residualUnallowedFindings = guardReport.findings
+    .filter((finding) => !finding.allowlisted)
+    .map((finding) => {
+      const record = fileByPath.get(finding.path);
+      return {
+        path: finding.path,
+        line: finding.line,
+        column: finding.column,
+        variant: finding.variant,
+        classification: record?.classification ?? CLASS.TEST_OR_GUARD,
+        recommendedAction: record?.recommendedAction ?? 'keep',
+        ownerWave: OWNER.w678,
+        resolution: 'Lead/w678 reconcile the allowlist entry or the test/evidence literal; do not weaken the guard or edit the allowlist from W878.',
+      };
+    });
+  const residualForReconciliation = {
+    owner: OWNER.w678,
+    status: 'PENDING_LEAD_W678_RECONCILIATION',
+    note: 'Residual guard/allowlist drift at the integrated head, captured read-only for w678. W878 did not edit scripts/branding/allowlist.json, pins or any test/evidence literal.',
+    unallowedFindings: residualUnallowedFindings,
+    allowlistErrors: (guardReport.allowlist.errors ?? []).map((error) => ({ code: error.code, entryId: error.entryId, field: error.field, message: error.message })),
+    unusedAllowlistEntryIds: guardReport.allowlist.unusedEntryIds ?? [],
+    allowlistRawEntries: guardReport.allowlist.rawEntries ?? null,
+    allowlistMatchedEntries: guardReport.summary.allowlistMatchedEntries,
+  };
+
   return {
     schema: AUDIT_SCHEMA,
     workstream: WORKSTREAM,
     targetBaseCommit: TARGET_BASE_COMMIT,
+    previousTargetBaseCommit: PREVIOUS_TARGET_BASE_COMMIT,
     boundary: {
       readOnly: true,
       trackedOnly: true,
       productEdits: false,
       pushOrNetwork: false,
       generatedEvidenceOnly: true,
-      note: 'Inventory is generated from tracked files at the target base; audit artifacts are excluded from short-form/footprint scans to keep counts stable. No product file was edited.',
+      note: 'Final post-merge refresh: inventory is generated from tracked files at integrated head 7e4c4a4e (after w876-w884 merged); audit artifacts are excluded from short-form/footprint scans to keep counts stable. W878 edited no product code, allowlist or pins; only audit artifacts, a tiny game README heading and its test were changed.',
     },
     definitions: {
       classifications: CLASSIFICATION_DEFS,
@@ -1144,6 +1149,13 @@ export function buildInventory({ root = ROOT } = {}) {
       activeFiles: activeCopyFiles.length,
       protectedIdentifierGroups: PROTECTED_IDENTIFIER_GROUPS.length,
       protectedIdentifiers: PROTECTED_IDENTIFIER_GROUPS.reduce((sum, group) => sum + group.identifiers.length, 0),
+      residual: {
+        unallowedFindings: residualUnallowedFindings.length,
+        filesWithUnallowedFindings: new Set(residualUnallowedFindings.map((finding) => finding.path)).size,
+        allowlistErrors: residualForReconciliation.allowlistErrors.length,
+        unusedAllowlistEntries: residualForReconciliation.unusedAllowlistEntryIds.length,
+        owner: 'lead/w678',
+      },
     },
     footprint,
     surfaceChecks: SURFACE_CHECKS,
@@ -1156,6 +1168,7 @@ export function buildInventory({ root = ROOT } = {}) {
       remainingVisibleLegacyStrings: activeGaps,
       nonProductShortFindings: nonProductShort,
     },
+    residualForReconciliation,
     shortFormIndex,
     protectedIdentifiers: protectedIdentifiers(),
   };
@@ -1224,6 +1237,7 @@ export function main(argv = process.argv.slice(2)) {
       `recommended actions: ${Object.entries(summary.recommendedActionTotals).map(([k, v]) => `${k}=${v}`).join(', ')}`,
       `short-form standalone Shall files: ${summary.shortForm.filesWithStandaloneShall}, mentions ${summary.shortForm.mentions}; active gap records ${summary.shortForm.activeGapRecords} in ${summary.shortForm.activeGapFiles} files; priorities ${JSON.stringify(summary.shortForm.priorities)}`,
       `active files (copy/technical/waiting plus short-form gaps): ${summary.activeFiles}; path hits ${summary.pathHits.files} (${summary.pathHits.pathOnlyFiles} path-only); protected identifiers ${summary.protectedIdentifiers} in ${summary.protectedIdentifierGroups} groups`,
+      `residual for lead/w678: ${summary.residual.unallowedFindings} unallowed findings in ${summary.residual.filesWithUnallowedFindings} files; ${summary.residual.allowlistErrors} allowlist error(s); ${summary.residual.unusedAllowlistEntries} unused allowlist entries`,
     ];
     process.stdout.write(`${lines.join('\n')}\n`);
     return 0;
