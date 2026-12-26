@@ -1,0 +1,10 @@
+---remote sha256---
+2881af9167107a1aeda3b8182c3bae241b8692255764aa05aac07c744b780b1f  /Users/shall/vanthor/repos/w855-437ac705-local.bundle
+---verify---
+The bundle contains this ref:
+70d9f5915d8833230736845c516f2c4a5ade18ea refs/heads/swarm/device-b-local-model-quality-ledger
+The bundle requires this ref:
+437ac70538c09d1d4de0fd290a07c91e93305117 
+The bundle uses this hash algorithm: sha1
+---heads---
+70d9f5915d8833230736845c516f2c4a5ade18ea refs/heads/swarm/device-b-local-model-quality-ledger

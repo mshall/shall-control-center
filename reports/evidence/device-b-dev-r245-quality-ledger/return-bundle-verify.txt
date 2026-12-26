@@ -1,0 +1,6 @@
+/Users/shall/vanthor/repos/w855-device-b-local-model-quality-ledger.bundle is okay
+The bundle contains this ref:
+684b53b12d84bd81d3d66a9d62b3112400ffe52f refs/heads/swarm/device-b-local-model-quality-ledger
+The bundle requires this ref:
+70d9f5915d8833230736845c516f2c4a5ade18ea 
+The bundle uses this hash algorithm: sha1
