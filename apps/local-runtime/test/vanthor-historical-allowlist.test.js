@@ -414,11 +414,25 @@ test('the round 244 historical-evidence block is BG-600..BG-606 (7 of the mixed 
 
 
 test('the round 245 historical-evidence block is BG-608..BG-620 inside the mixed BG-607..621 block', () => {
-  const round245 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 607);
+  const round245 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 607 && n <= 621;
+  });
   assert.equal(round245.length, 13);
   assert.deepEqual(round245.map((entry) => entry.id), round245.map((_, index) => `BG-${String(608 + index)}`));
   for (const entry of round245) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.ok(entry.path.startsWith('reports/evidence/device-b-'), entry.id);
+  }
+});
+
+
+test('the round 246 historical-evidence block is BG-623..BG-628 inside the mixed BG-622..628 block', () => {
+  const round246 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 622);
+  assert.equal(round246.length, 6);
+  assert.deepEqual(round246.map((entry) => entry.id), round246.map((_, index) => `BG-${String(623 + index)}`));
+  for (const entry of round246) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.ok(entry.path.startsWith('reports/evidence/device-b-distributed-ci-r246/'), entry.id);
   }
 });

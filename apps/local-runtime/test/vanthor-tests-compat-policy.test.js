@@ -106,7 +106,11 @@ const round244FollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 597 && n <= 606;
 });
-const round245FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 607);
+const round245FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 607 && n <= 621;
+});
+const round246FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 622);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -114,7 +118,7 @@ function lineAt(filePath, line) {
 
 test('compatibility-fixture entries are exact-path, reviewed and confined to test directories', () => {
   assert.equal(allowlist.schema, ALLOWLIST_SCHEMA);
-  assert.equal(compatibility.length, 161, 'reviewed test compatibility-fixture entries (155 reviewed + 4 final integration fixtures + 1 W761 source-parser anchor + 1 W852 packaged-layout fixture)');
+  assert.equal(compatibility.length, 162, 'reviewed test compatibility-fixture entries (155 reviewed + 4 final integration fixtures + 1 W761 source-parser anchor + 1 W852 packaged-layout fixture + 1 W859 packaged-store fixture)');
   assert.equal(new Set(compatibility.map((entry) => entry.id)).size, compatibility.length);
   for (const entry of compatibility) {
     assert.match(entry.path, TEST_PATH, entry.id);
@@ -741,6 +745,26 @@ test('the round 245 allowlist block is exact-path, contiguous BG-607..BG-621, na
   assert.equal(round245FollowUp.filter((entry) => entry.category === 'historical-evidence').length, 13);
   assert.ok(round245FollowUp.filter((entry) => entry.category === 'migration').every((entry) => entry.id === 'BG-607' || entry.id === 'BG-621'));
   for (const entry of round245FollowUp) {
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    for (const [field, len] of [['reason', 8], ['risk', 8], ['migrationStrategy', 8], ['reviewCondition', 8]]) assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= len, `${entry.id}.${field}`);
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
+  }
+});
+
+
+test('the round 246 allowlist block is exact-path, contiguous BG-622..BG-628 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(round246FollowUp.length, 7);
+  assert.deepEqual(round246FollowUp.map((entry) => entry.id), round246FollowUp.map((_, index) => `BG-${String(622 + index)}`));
+  assert.deepEqual(round246FollowUp.map((entry) => entry.path), [...round246FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  assert.equal(round246FollowUp.filter((entry) => entry.category === 'compatibility-fixture').length, 1);
+  assert.equal(round246FollowUp.filter((entry) => entry.category === 'historical-evidence').length, 6);
+  for (const entry of round246FollowUp) {
     assert.equal(entry.owner, 'Lead', entry.id);
     assert.equal(entry.variant, undefined, entry.id);
     assert.equal(entry.expires, undefined, entry.id);
