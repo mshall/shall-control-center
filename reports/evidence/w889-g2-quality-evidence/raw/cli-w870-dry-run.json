@@ -1,0 +1,169 @@
+{
+  "schema": "shall.localAIQualificationBuildReport.v1",
+  "contract": "dry-run-default; evidence written only if ledger qualified; 0600 atomic confined files",
+  "mode": "dry-run",
+  "asOf": 1798298000000,
+  "asOfIso": "2026-12-26T15:13:20.000Z",
+  "inputs": [
+    {
+      "path": "reports/evidence/local-model-qualification-r249/runs/gpt-oss-20b.json",
+      "format": "r249-run"
+    }
+  ],
+  "status": "insufficient_data",
+  "qualifies": false,
+  "evidenceWritten": false,
+  "wouldWriteEvidence": false,
+  "ledgerWritten": false,
+  "ledgerPath": "local-ai/qualification-ledger.v1.json",
+  "evidencePath": "local-ai/quality-evidence.v1.json",
+  "ledger": {
+    "exists": false,
+    "storedObservationCount": 11,
+    "addedObservations": 11,
+    "storedModelMetadataCount": 0,
+    "addedModelMetadata": 0
+  },
+  "evidence": null,
+  "evaluation": {
+    "now": 1798298000000,
+    "policy": {
+      "policyVersion": 1,
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "counts": {
+      "modelsEvaluated": 1,
+      "metadataModels": 0,
+      "observationsProvided": 11
+    },
+    "models": [
+      {
+        "id": "gpt-oss:20b",
+        "modelId": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "digestPrefix": "f38aa0c53da5",
+        "metadataPresent": false,
+        "qualifiedTaskClasses": [],
+        "qualifiedQualityTiers": [],
+        "observed": {
+          "observationCount": 11,
+          "passed": 11,
+          "total": 11,
+          "passRate": 1,
+          "passRatePpm": 1000000,
+          "newestCountedRecordedAt": 1798282360466,
+          "oldestCountedRecordedAt": 1798282290311,
+          "ageMs": 15639534
+        },
+        "expiresAt": null,
+        "classes": [
+          {
+            "taskClass": "repo_summary",
+            "riskTier": "low",
+            "status": "insufficient_data",
+            "qualified": false,
+            "passed": 1,
+            "total": 1,
+            "passRate": 1,
+            "passRatePpm": 1000000,
+            "observationCount": 1,
+            "newestCountedRecordedAt": 1798282290311,
+            "ageMs": 15709689,
+            "reasonCodes": [
+              "insufficient_samples"
+            ]
+          },
+          {
+            "taskClass": "docs_prep",
+            "riskTier": "low",
+            "status": "insufficient_data",
+            "qualified": false,
+            "passed": 2,
+            "total": 2,
+            "passRate": 1,
+            "passRatePpm": 1000000,
+            "observationCount": 2,
+            "newestCountedRecordedAt": 1798282345740,
+            "ageMs": 15654260,
+            "reasonCodes": [
+              "insufficient_samples"
+            ]
+          },
+          {
+            "taskClass": "review_prep",
+            "riskTier": "standard",
+            "status": "insufficient_data",
+            "qualified": false,
+            "passed": 1,
+            "total": 1,
+            "passRate": 1,
+            "passRatePpm": 1000000,
+            "observationCount": 1,
+            "newestCountedRecordedAt": 1798282352935,
+            "ageMs": 15647065,
+            "reasonCodes": [
+              "insufficient_samples"
+            ]
+          },
+          {
+            "taskClass": "structured_extraction",
+            "riskTier": "standard",
+            "status": "insufficient_data",
+            "qualified": false,
+            "passed": 2,
+            "total": 2,
+            "passRate": 1,
+            "passRatePpm": 1000000,
+            "observationCount": 2,
+            "newestCountedRecordedAt": 1798282360466,
+            "ageMs": 15639534,
+            "reasonCodes": [
+              "insufficient_samples"
+            ]
+          },
+          {
+            "taskClass": "codegen",
+            "riskTier": "high",
+            "status": "insufficient_data",
+            "qualified": false,
+            "passed": 4,
+            "total": 4,
+            "passRate": 1,
+            "passRatePpm": 1000000,
+            "observationCount": 4,
+            "newestCountedRecordedAt": 1798282336995,
+            "ageMs": 15663005,
+            "reasonCodes": [
+              "insufficient_samples"
+            ]
+          },
+          {
+            "taskClass": "tool_driving",
+            "riskTier": "high",
+            "status": "insufficient_data",
+            "qualified": false,
+            "passed": 1,
+            "total": 1,
+            "passRate": 1,
+            "passRatePpm": 1000000,
+            "observationCount": 1,
+            "newestCountedRecordedAt": 1798282322314,
+            "ageMs": 15677686,
+            "reasonCodes": [
+              "insufficient_samples"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": [
+    "Observations are evaluated only through the existing W855 localModelQualityLedger default policy (16 samples, >=0.90 pass rate, 7d max observation age, 24h qualification TTL, strict-only).",
+    "No model was invoked; no network, credentials, Kiorly or spend was used.",
+    "Dry-run only: no ledger or evidence file was created or modified."
+  ]
+}

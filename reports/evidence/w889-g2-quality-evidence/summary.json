@@ -1,0 +1,126 @@
+{
+  "schema": "shall.worker.evidence-summary.v1",
+  "worker": "w889-g2-quality-evidence",
+  "task": "P0 WAVE A G2 — persisted trusted local-AI qualification evidence + observation pipeline behind W876 G1 gate",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/g2-quality-evidence-pipeline",
+  "worktree": ".worktrees/worker-889-g2-quality-evidence",
+  "baseHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+  "asOf": "2026-12-26T14:26:00Z",
+  "labels": ["BUILT", "FIXTURE_TESTED", "LOCAL_ONLY", "NOT_MERGED", "NO_LIVE_MODEL_CALL", "NO_FULL_L4"],
+  "files": {
+    "new": [
+      "apps/local-runtime/src/localAIQualificationStore.js",
+      "apps/local-runtime/test/w889-g2-quality-evidence.test.js",
+      "scripts/local/build-local-ai-quality-evidence.mjs",
+      "docs/implementation/workstreams/w889-g2-quality-evidence.md",
+      "reports/evidence/w889-g2-quality-evidence/README.md",
+      "reports/evidence/w889-g2-quality-evidence/summary.json"
+    ],
+    "modified": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/localAIAppInjection.js"
+    ],
+    "untouched": [
+      "packages/shall-product/src/localModelQualityLedger.js",
+      "apps/local-runtime/src/localAIRuntimeAdmission.js",
+      "apps/local-runtime/src/goalPromptWorker.js",
+      "reports/evidence/local-model-qualification-r249/**",
+      "pins/R01/allowlist",
+      "v3-client/style"
+    ]
+  },
+  "contracts": {
+    "evidenceSchema": "shall.localAIQualityEvidence.v1",
+    "evidenceIssuer": "owner-local-qualification",
+    "defaultCanonicalEvidencePath": "<effectiveDataDir>/local-ai/quality-evidence.v1.json",
+    "envEvidencePath": "VANTHOR_LOCAL_AI_QUALITY_EVIDENCE (absolute normalized server-owned path; 0600 regular file, no symlink)",
+    "observationLedgerPath": "<dataDir>/local-ai/qualification-ledger.v1.json",
+    "observationLedgerSchema": "shall.localAIQualificationLedger.v1",
+    "observationInputSchema": "shall.localAIQualificationInput.v1",
+    "observationLedgerMaxBytes": 1048576,
+    "observationLedgerMaxObservations": 2048,
+    "maxModels": 64,
+    "evidenceFileMaxBytes": 262144,
+    "statusPath": "GET /api/v1/v7/local-ai/quality",
+    "statusSchema": "shall.localAIQualificationStatus.v1",
+    "ledgerPolicy": {
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "reload": "loaded once at app init; no HTTP mutation/reload endpoint; owner restarts/new app after explicit CLI --write",
+    "explicitW876Option": "unchanged object/path semantics (tests/operators), source:'explicit', not the canonical persisted registry",
+    "r249Adapter": "one executed task = one strict sample (passed 1 only for verdict pass, total 1); class totals max codegen 4 of 11 < 16 => insufficient_data"
+  },
+  "tests": {
+    "newSuite": {
+      "file": "apps/local-runtime/test/w889-g2-quality-evidence.test.js",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "exit": 0,
+      "raw": "raw/w889-g2-tests.txt"
+    },
+    "regression": {
+      "files": [
+        "apps/local-runtime/test/w876-g1-local-ai-app-injection.test.js",
+        "apps/local-runtime/test/w887-g1-schedule-admission.test.js",
+        "apps/local-runtime/test/w873-local-ai-runtime-admission.test.js",
+        "apps/local-runtime/test/w873-local-ai-admission-worker.test.js",
+        "apps/local-runtime/test/w870-local-model-qualification.test.js",
+        "apps/local-runtime/test/w872-local-token-cost-runtime.test.js",
+        "apps/local-runtime/test/w876-vanthor-appjs-brand-followups.test.js",
+        "packages/shall-product/test/localModelQualityLedger.test.js"
+      ],
+      "tests": 131,
+      "pass": 131,
+      "fail": 0,
+      "exit": 0,
+      "raw": "raw/regression-w876-w887-w873-w872-w870-ledger.txt"
+    },
+    "cliW870DryRun": {
+      "exit": 0,
+      "mode": "dry-run",
+      "status": "insufficient_data",
+      "qualifies": false,
+      "evidenceWritten": false,
+      "evidence": null,
+      "classSampleTotals": {
+        "repo_summary": 1,
+        "docs_prep": 2,
+        "review_prep": 1,
+        "structured_extraction": 2,
+        "codegen": 4,
+        "tool_driving": 1
+      },
+      "raw": "raw/cli-w870-dry-run.json"
+    }
+  },
+  "coverage": [
+    "observation builder: 15 insufficient; 16 at 15/16 qualifies only repo_summary/low; 14/16 unqualified",
+    "cumulative ledger: idempotent repeat, conflicting id/metadata rejected, later failing samples make old evidence ledger_mismatch and status shows passRate 16/18",
+    "freshness: >7d stale; >24h TTL stale; canonical reload expired; runtime tick expiry blocks",
+    "digest mismatch rejected at ingest; low-tier codegen inadmissible; tier inflation rejected; requiredTier high blocked; low allowed",
+    "canonical tamper: trusted:false, wrong issuer, old/future recordedAt, inflated tier, changed digest/weights, extra field, wrong mode, symlink file, oversize, symlinked dir; env relative/traversal/dot/symlink/wrong-mode/missing fail; valid external 0600 env loads",
+    "w870 raw r249 gpt-oss:20b run -> 11 one-sample observations, class counts <16, insufficient_data, no evidence file, CLI dry-run same",
+    "CLI dry-run creates nothing; --write 15 no evidence; cumulative +1 -> 16 qualifies and writes 0600 evidence; invalid args exit 1",
+    "E2E createApp canonical evidence at dataDir + trusted telemetry allows governed chat (1 fetch, usage row, completed lease); status GET 200 owner-legacy read-only no-store with model/digestPrefix/classes/tiers/observed/passRate/age/whyNotQualified; query ignored; POST 404",
+    "E2E fail-closed absent/untrusted issuer/trusted:false/symlink/oversize/wrong-mode/expired: blocked model_qualification_unknown, 0 fetch, 0 usage",
+    "owner-only handler: 401 signed out, 403 non-owner, 200 owner, 403 auth-before-method, 405 non-GET owner, legacy implicit owner, 500 fixed error with no internal detail"
+  ],
+  "residuals": [
+    "No real repeated gpt-oss:20b qualification sampling (w890 scope); no production qualification evidence file committed or auto-created",
+    "No live model call; fixture-tested only; real arm64 device-a still defers missing kiorly telemetry unless authorised telemetry supplied",
+    "Runtime does not probe installed Ollama digest at admission; evidence binds exact digest supplied by w890/operator; live digest re-verification not added",
+    "Qualification TTL 24h (unchanged ledger default) stricter than 7-day observation maxAge; model expiry is min across qualified classes",
+    "Owner-provisioned envelope without ledger trusted from recordedAt + 24h if file security + issuer/tier checks pass; ledger-backed operation normal path",
+    "Env path confinement root is resolved real parent; final symlink rejected; env is server-owned process config never request-derived",
+    "Loaded once at app init; no HTTP hot-reload/mutation; CLI writes need owner restart/new app; status GET re-evaluates read-only at injected clock",
+    "app.js 14962 -> 14979 lines (+17); existing Round-250 line-budget pins already drifted by W876, not refreshed (pins out of scope)",
+    "Single-writer lock is advisory among cooperative CLI/helper writers; atomic rename prevents torn reads, not lost updates by non-cooperating writers",
+    "No full L4, no push/PR/fetch/origin/gh, no pins/R01/allowlist edits, no v3-client/style/Kiorly"
+  ]
+}
