@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "b9dfc532e6f7e5089e257a6378bf90929761a6662789d1ca08c7914cb6095904",
+    "v3ClientSha256": "028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -3065,6 +3065,47 @@
       "beforeLines": 37728,
       "lines": 38588,
       "summary": "w844 budget forecast UI changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round243": {
+    "by": "w678-current-pins-round-243",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "320017227a58f708b1fa1d3fbecf2f46339e8f5a",
+    "asOf": "2026-12-26",
+    "reason": "Round 243 head 32001722 integrated w847 Storage admission UI in V7 Budget & hard limits (v3-client/v3-style + live evidence; w846 real-backend budget forecast live evidence only), tenth Device B localModelPoolController evidence. v3-client -> 39,549 lines / 3,258,693 bytes / 02851506… (was 38,588 / 3,190,513 / b9dfc532…); v3-style -> 2,763 lines / 226,074 bytes / 4af48d1a…; app.js unchanged 14,733 / 911,188 / 10d593c9…. Help source unchanged 624,421 / 0258c2a9….",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "b9dfc532e6f7e5089e257a6378bf90929761a6662789d1ca08c7914cb6095904",
+      "afterSha256": "028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a",
+      "beforeBytes": 3190513,
+      "bytes": 3258693,
+      "beforeLines": 38588,
+      "lines": 39549,
+      "summary": "w847 storage admission UI changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
     },
     "unchangedInputs": [
       "helpSourceSha256",

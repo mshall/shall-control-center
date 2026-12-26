@@ -2524,3 +2524,58 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,319 
 pass / 1 fail / 121 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 60. Round 243 head 32001722 — w847 Storage admission UI, w846 real-backend Budget forecast evidence, tenth Device B pool controller
+
+Round 243 head 32001722 = d76d8105 ancestry + w847 read-only Storage admission card in V7
+Budget & hard limits after the budget forecast (v3-client/v3-style + live evidence), w846
+real-backend Budget forecast OK live evidence (tests/docs only), and tenth Device B commit
+99ae873f localModelPoolController + evidence 8ba8f9b4/e75f0846. Actual pins:
+- **app.js unchanged — 14,733 lines / 911,188 bytes / `10d593c914813223023b251adc7576b5378bc7912fb06d4586625548eaa9e480`**
+- **v3-client -> 39,549 lines / 3,258,693 bytes / `028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a`**
+  (was 38588 / 3190513 / b9dfc532…)
+- **v3-style.css -> 2,763 lines / 226,074 bytes / `4af48d1ab01c54387e7f9abd04c1b238875a9ae43f8b8215ae7b546e092727d9`**
+  (was 2684 / 219195 / 2ab9cd17…)
+- Help source 624,421 / 0258c2a9… and shell 199,742 / c6846d53… unchanged.
+
+Refresh: app lines/bytes/sha and R05/ledger/build-observation/graph/v146 unchanged (app hash
+still matches the round 242 snapshot; validation passes). v3-client line/bytes/sha across six
+Help/QA tests; H08 `pinnedInputs.v3ClientSha256` → 02851506… and CURRENT_V3_CLIENT
+39549/3258693; added `pinRefreshW678Round243` (W772/W237/W239/W241/W242 blocks stay historical
+at their old sha/bytes/lines; live equality assertions rewired to the new block) in
+H08/triggers/QA-faultlab/QA-permission. H08 inventory snapshot/counts unchanged; Help suite
+passes. No route change: w847 is UI only and w846 tests/docs only; extraction/routing group
+unchanged 32/32.
+
+w847 style additions: UX audit block now has 8 @media rules (updated three tests: UX responsive
+6→8, UX mobile polish 6→8, vanthor-visual-a11y 6→8); token audit RTL logical-margin/padding
+mentions 66→68. No other geometry/height assertion change was needed. No product source edit.
+
+Allowlist: entry guard exit 1 with **17** unallowed findings in **11** new r243 evidence files:
+`device-b-dev-r243-pool-controller/{README.md,base-transfer.txt×2,evidence.json,local-state-before.txt}`;
+`device-b-git-gate-2026-12-25-r243/{arm64/host-facts.json,integration-result.json,refs-check.txt×5,x86_64/raw/README.md,x86_64/raw/base-transfer.txt×2,x86_64/raw/evidence.json,x86_64/raw/local-state-before.txt}`
+— recorded host worktree / repository paths. Added reviewed exact-path **BG-586..BG-596**
+(historical-evidence). Guard now exit 0: 4,209 findings / 4,209 allowlisted / 0 unallowed / 596
+entries / 0 unused/errors/expired. Policy tests bounded BG-580..585 and added BG-586..596 block.
+
+### Verification at 32001722 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-243 changed tests (4 files) | 95 tests · 91 pass · 0 fail · 4 skip |
+| all 12 modified/affected tests | 144 tests · 139 pass · 0 fail · 5 skip |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 48 tests · 48 pass |
+| legacy-brand guard | exit 0 · 4,209 findings all allowlisted · 596 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,345 tests / 4,219
+pass / 1 fail / 125 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.

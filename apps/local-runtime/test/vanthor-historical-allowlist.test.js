@@ -372,11 +372,25 @@ test('the round 240 historical-evidence block is BG-571..BG-579 dated Device B m
 
 
 test('the round 241 historical-evidence block is BG-580..BG-585 dated distributed CI records', () => {
-  const round241 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 580);
+  const round241 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 580 && n <= 585;
+  });
   assert.equal(round241.length, 6);
   assert.deepEqual(round241.map((entry) => entry.id), round241.map((_, index) => `BG-${String(580 + index)}`));
   for (const entry of round241) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.ok(entry.path.startsWith('reports/evidence/device-b-distributed-ci-r241/'), entry.id);
+  }
+});
+
+
+test('the round 243 historical-evidence block is BG-586..BG-596 dated Device B pool-controller gate records', () => {
+  const round243 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 586);
+  assert.equal(round243.length, 11);
+  assert.deepEqual(round243.map((entry) => entry.id), round243.map((_, index) => `BG-${String(586 + index)}`));
+  for (const entry of round243) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.ok(entry.path.startsWith('reports/evidence/device-b-'), entry.id);
   }
 });
