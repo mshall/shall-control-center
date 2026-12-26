@@ -1,0 +1,38 @@
+hostname=Mohameds-MBP
+whoami=shall
+uname_m=x86_64
+date_utc=2026-12-26T03:48:26Z
+worktree=/Users/shall/vanthor/work/device-b-budget-forecast
+branch=swarm/device-b-budget-forecast
+head=14546409a5c8b0e0985e32aa6b97701981d402e5
+tree=3594d97508d864dff2e35ed17382ff087ea21df7
+parent=101038f285673de2d0bd5ae6b75b280d528c5b09
+commits_in_range=1
+status_porcelain:
+diff_name_status:
+A	packages/shall-product/src/budgetForecast.js
+A	packages/shall-product/test/budgetForecast.test.js
+diff_check_exit=0
+ls_tree:
+100644 blob 7d4826e7104853c21b0e475d0d31cba3d02fff63	packages/shall-product/src/budgetForecast.js
+100644 blob f481f8a1a9f729de79aae68022ae616838915a7f	packages/shall-product/test/budgetForecast.test.js
+worktree_list:
+/Users/shall/vanthor/repos/vanthor.git                                      (bare)
+/Users/shall/vanthor/work/device-b-budget-forecast                          14546409a [swarm/device-b-budget-forecast]
+/Users/shall/vanthor/work/device-b-c1-clock                                 53fc1c32b [swarm/device-b-c1-approval-clock]
+/Users/shall/vanthor/work/device-b-change-impact                            81035bf0c [swarm/device-b-change-impact-planner]
+/Users/shall/vanthor/work/device-b-ci-cache-policy                          b294191a4 [swarm/device-b-ci-cache-policy]
+/Users/shall/vanthor/work/device-b-ci-placement                             714a5952d [swarm/device-b-ci-workload-placement]
+/Users/shall/vanthor/work/device-b-context-planner                          64764fbf9 [swarm/device-b-context-compression-planner]
+/Users/shall/vanthor/work/device-b-local-model-concurrency                  34c2503fd [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/vanthor/work/device-b-worktree-ownership                       1db46c911 [swarm/device-b-worktree-ownership-planner]
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
+other_worktree_heads:
+/Users/shall/vanthor/work/device-b-c1-clock 53fc1c32b
+/Users/shall/vanthor/work/device-b-change-impact 81035bf0c
+/Users/shall/vanthor/work/device-b-ci-cache-policy b294191a4
+/Users/shall/vanthor/work/device-b-ci-placement 714a5952d
+/Users/shall/vanthor/work/device-b-context-planner 64764fbf9
+/Users/shall/vanthor/work/device-b-local-model-concurrency 34c2503fd
+/Users/shall/vanthor/work/device-b-worktree-ownership 1db46c911

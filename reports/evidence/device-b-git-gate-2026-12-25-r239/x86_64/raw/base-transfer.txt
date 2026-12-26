@@ -1,0 +1,86 @@
+w835 base transfer into Device B (SSH alias vanthor-intel-worker, BatchMode=yes, no forwarding)
+================================================================================================
+
+Local coordination worktree : /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-835-device-b-budget-forecast
+Local branch               : swarm/device-b-budget-forecast
+Local HEAD (verified)      : 101038f285673de2d0bd5ae6b75b280d528c5b09
+Local tree                 : 5c532ce0fd97558214f808e231cc4ab2bd67d6c4
+Local parents              : e9bf83ccd8a72f2059fba75742e675766d7e52de 7198b5ccc62e68fa2cbbcd26c35cc84c5b47eea2
+Local HEAD subject         : Merge pull request #85 from mshall/local-first/2026-12-24-steer
+Commits in e9bf83cc..HEAD  : 14
+Bare repo on Device B      : /Users/shall/vanthor/repos/vanthor.git
+Incoming staging on B      : /Users/shall/vanthor/tmp/w835-budget-forecast/
+New worktree on Device B   : /Users/shall/vanthor/work/device-b-budget-forecast
+New branch on Device B     : swarm/device-b-budget-forecast
+
+Local state before transfer
+---------------------------
+$ git rev-parse --show-toplevel  -> /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-835-device-b-budget-forecast
+$ git branch --show-current      -> swarm/device-b-budget-forecast
+$ git rev-parse HEAD             -> 101038f285673de2d0bd5ae6b75b280d528c5b09
+$ git status --porcelain=v1      -> (empty, clean)
+Local worktree had NO product edits at this point.
+
+Remote state before transfer (read-only probe)
+----------------------------------------------
+hostname=Mohameds-MBP ; whoami=shall ; uname -m=x86_64 ; macOS 26.5.2
+/usr/local/bin/node --version : v24.15.0
+git --version                 : git version 2.50.1 (Apple Git-155)
+$ git --git-dir=$HOME/vanthor/repos/vanthor.git cat-file -t e9bf83ccd8a72f2059fba75742e675766d7e52de -> commit (prerequisite present)
+$ git --git-dir=... cat-file -t 101038f285673de2d0bd5ae6b75b280d528c5b09 -> fatal: could not get object info (target not present)
+$ git --git-dir=... branch --list "swarm/device-b-budget-forecast" -> (empty)
+$ git --git-dir=... show-ref | grep -i budget-forecast -> (empty)
+$ ls -ld $HOME/vanthor/work/device-b-budget-forecast -> No such file or directory
+Existing worktrees before transfer (untouched throughout):
+  /Users/shall/vanthor/repos/vanthor.git                                      (bare)
+  /Users/shall/vanthor/work/device-b-c1-clock                                 53fc1c32b [swarm/device-b-c1-approval-clock]
+  /Users/shall/vanthor/work/device-b-change-impact                            81035bf0c [swarm/device-b-change-impact-planner]
+  /Users/shall/vanthor/work/device-b-ci-cache-policy                          b294191a4 [swarm/device-b-ci-cache-policy]
+  /Users/shall/vanthor/work/device-b-ci-placement                             714a5952d [swarm/device-b-ci-workload-placement]
+  /Users/shall/vanthor/work/device-b-context-planner                          64764fbf9 [swarm/device-b-context-compression-planner]
+  /Users/shall/vanthor/work/device-b-local-model-concurrency                  34c2503fd [swarm/device-b-local-model-concurrency-policy]
+  /Users/shall/vanthor/work/device-b-worktree-ownership                       1db46c911 [swarm/device-b-worktree-ownership-planner]
+  /Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+  /Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
+
+Incremental base transfer bundle (local /tmp staging; intentionally not committed)
+--------------------------------------------------------------------------------
+Command:
+  git bundle create /tmp/w835-staging/base-101038f2.bundle \
+      e9bf83cc..swarm/device-b-budget-forecast
+path   : /tmp/w835-staging/base-101038f2.bundle
+bytes  : 1,586,280
+sha256 : 8f6eb6af0099cca9e857876b080f2dc746d8333852e85430901aa4b4c5981b58
+verify : okay — contains 101038f285673de2d0bd5ae6b75b280d528c5b09 refs/heads/swarm/device-b-budget-forecast;
+         requires e9bf83ccd8a72f2059fba75742e675766d7e52de
+Scp target on B : /Users/shall/vanthor/tmp/w835-budget-forecast/base-101038f2.bundle
+Remote sha256   : 8f6eb6af0099cca9e857876b080f2dc746d8333852e85430901aa4b4c5981b58 (matches)
+
+Remote fetch and worktree creation (all under ~/vanthor/)
+---------------------------------------------------------
+$ ssh ... 'mkdir -p "$HOME/vanthor/tmp/w835-budget-forecast"'
+$ scp ... /tmp/w835-staging/base-101038f2.bundle vanthor-intel-worker:/Users/shall/vanthor/tmp/w835-budget-forecast/base-101038f2.bundle
+$ git --git-dir=$HOME/vanthor/repos/vanthor.git bundle verify .../base-101038f2.bundle   -> okay (exit 0)
+$ git --git-dir=$HOME/vanthor/repos/vanthor.git fetch .../base-101038f2.bundle \
+      refs/heads/swarm/device-b-budget-forecast:refs/heads/swarm/device-b-budget-forecast
+  -> * [new branch]          swarm/device-b-budget-forecast -> swarm/device-b-budget-forecast
+$ git --git-dir=... rev-parse refs/heads/swarm/device-b-budget-forecast
+  101038f285673de2d0bd5ae6b75b280d528c5b09
+$ git --git-dir=... rev-parse refs/heads/swarm/device-b-budget-forecast^{tree}
+  5c532ce0fd97558214f808e231cc4ab2bd67d6c4 (matches local tree)
+$ git --git-dir=... worktree add "$HOME/vanthor/work/device-b-budget-forecast" swarm/device-b-budget-forecast
+  HEAD is now at 101038f28 Merge pull request #85 from mshall/local-first/2026-12-24-steer
+$ git -C $W rev-parse --show-toplevel -> /Users/shall/vanthor/work/device-b-budget-forecast
+$ git -C $W branch --show-current    -> swarm/device-b-budget-forecast
+$ git -C $W rev-parse HEAD           -> 101038f285673de2d0bd5ae6b75b280d528c5b09
+$ git -C $W rev-parse HEAD^{tree}    -> 5c532ce0fd97558214f808e231cc4ab2bd67d6c4
+$ git -C $W status --porcelain=v1    -> (empty, before authoring)
+
+Authoring transfer (two NEW files only)
+--------------------------------------
+scp local draft -> Device B worktree:
+  packages/shall-product/src/budgetForecast.js    1078 lines, sha256 6e75b64490e9fc0d5fe6d4d92173bc7bc4f2bce20cf90fe5413d3e5738562aca
+  packages/shall-product/test/budgetForecast.test.js 1156 lines, sha256 6ae6bab369a154dbb0f1ed17deecbeecc862e19c9eb07c9247500b82758f59ce
+Remote sha256 after scp matched both local draft hashes exactly.
+The authored files were never placed in the local product tree; only this
+coordination evidence directory was later written locally.
