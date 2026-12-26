@@ -482,13 +482,14 @@ test('V6.4 Stable + Development staged apps run side by side in one temp HOME wi
     ['stable', stablePort, join(base, 'stable-out')],
     ['development', devPort, join(base, 'development-out')],
   ]) {
+    const plan = channelPlan(role, { port: String(port) });
     channels[role] = {
       role,
-      plan: channelPlan(role, { port: String(port) }),
+      plan,
       port,
       outDir,
       manifestPath: join(outDir, 'package-manifest.json'),
-      appPath: join(outDir, `${role === 'stable' ? 'Shall Control Center' : 'Shall Control Center Dev'}.app`),
+      appPath: join(outDir, plan.appFileName),
       stateDir: join(home, 'Library', 'Application Support', role === 'stable' ? 'shall-control-center' : 'shall-control-center-dev'),
       hostLog: join(home, 'Library', 'Logs', role === 'stable' ? 'Shall Control Center' : 'Shall Control Center Dev', 'native-host.log'),
     };

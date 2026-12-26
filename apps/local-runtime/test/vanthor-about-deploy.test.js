@@ -12,7 +12,7 @@ import {
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const DEPLOY_SCRIPT = resolve(ROOT, 'scripts/deploy-macos-dev.sh');
@@ -23,7 +23,8 @@ const swift = readFileSync(SWIFT_SOURCE, 'utf8');
 
 const DEV_APP_NAME = 'Vanthor Dev';
 const DEV_BUNDLE_ID = 'com.shall.controlcenter.dev';
-const DEV_APP_FILE = 'Shall Control Center Dev.app';
+const DEV_APP_FILE = 'Vanthor Dev.app';
+const LEGACY_DEV_APP_FILE = 'Shall Control Center Dev.app';
 const OLD_COMMIT = 'a'.repeat(40);
 const OLD_VERSION = '0.0.9';
 
@@ -144,7 +145,7 @@ const PACKAGE_STUB = [
   "const commit = git(['rev-parse', 'HEAD']);",
   "const branch = git(['branch', '--show-current']);",
   "const dirty = git(['status', '--porcelain', '--untracked-files=no']).length > 0;",
-  "const app = path.join(output, 'Shall Control Center Dev.app');",
+  "const app = path.join(output, 'Vanthor Dev.app');",
   "const res = path.join(app, 'Contents/Resources');",
   "const mac = path.join(app, 'Contents/MacOS');",
   "const runtime = path.join(res, 'runtime');",
@@ -173,7 +174,7 @@ const PACKAGE_STUB = [
   "const nested = spawnSync('/usr/bin/codesign', ['--force', '--timestamp=none', '--sign', '-', path.join(mac, 'ShallHost')], { encoding: 'utf8' }); if (nested.status !== 0) die('nested codesign failed: ' + nested.stderr);",
   "const sign = spawnSync('/usr/bin/codesign', ['--force', '--timestamp=none', '--sign', '-', app], { encoding: 'utf8' }); if (sign.status !== 0) die('codesign failed: ' + sign.stderr);",
   "const sha = crypto.createHash('sha256').update(fs.readFileSync(infoPath)).digest('hex');",
-  "const manifest = { schema: 1, generator: 'fixture', generatedAt: new Date().toISOString(), channel: 'development', appName: 'Vanthor Dev', bundleId: 'com.shall.controlcenter.dev', version, build, port, profileName: 'shall-control-center-dev', signing: { mode: 'ad-hoc', developerId: false, notarized: false }, stagingOnly: true, source: { commit, branch, trackedDirty: dirty }, app: { directory: 'Shall Control Center Dev.app', fileCount: 1, symlinkCount: 0, files: [{ path: 'Contents/Resources/package-info.json', size: fs.statSync(infoPath).size, sha256: sha }] }, verification: { codesignVerified: true, plistLint: true, noPersonalData: true, helpBundle: true, structureMissing: [] }, dmg: null };",
+  "const manifest = { schema: 1, generator: 'fixture', generatedAt: new Date().toISOString(), channel: 'development', appName: 'Vanthor Dev', bundleId: 'com.shall.controlcenter.dev', version, build, port, profileName: 'shall-control-center-dev', signing: { mode: 'ad-hoc', developerId: false, notarized: false }, stagingOnly: true, source: { commit, branch, trackedDirty: dirty }, app: { directory: 'Vanthor Dev.app', fileCount: 1, symlinkCount: 0, files: [{ path: 'Contents/Resources/package-info.json', size: fs.statSync(infoPath).size, sha256: sha }] }, verification: { codesignVerified: true, plistLint: true, noPersonalData: true, helpBundle: true, structureMissing: [] }, dmg: null };",
   "fs.writeFileSync(path.join(output, 'package-manifest.json'), JSON.stringify(manifest, null, 2) + '\\n');",
   "console.log('fixture package: ' + app);",
   '',
@@ -233,7 +234,7 @@ function makeFakeRepo(base) {
   return { repo, head: git(repo, ['rev-parse', 'HEAD']) };
 }
 
-function writeAppFixture(appDir, { version, build, commit, branch, port, repo }) {
+function writeAppFixture(appDir, { version, build, commit, branch, port, repo, appName = 'Vanthor Dev' }) {
   const res = join(appDir, 'Contents/Resources');
   const mac = join(appDir, 'Contents/MacOS');
   const runtime = join(res, 'runtime');
@@ -262,7 +263,7 @@ function writeAppFixture(appDir, { version, build, commit, branch, port, repo })
     schema: 1,
     product: 'Vanthor',
     channel: 'development',
-    appName: 'Vanthor Dev',
+    appName,
     bundleId: 'com.shall.controlcenter.dev',
     version,
     build,
@@ -361,8 +362,12 @@ async function makeWorld(options = {}) {
   // Resolve symlinks now: the deploy script canonicalises --target-root, so
   // fixture processes must carry the same canonical app path in their argv.
   const resolvedTargetRoot = realpathSync(targetRoot);
-  const app = join(resolvedTargetRoot, DEV_APP_FILE);
-  writeAppFixture(app, { version: OLD_VERSION, build: '300', commit: OLD_COMMIT, branch: 'fixture-old', port, repo });
+  const legacyAppPath = join(resolvedTargetRoot, LEGACY_DEV_APP_FILE);
+  const app = join(resolvedTargetRoot, options.legacyApp ? LEGACY_DEV_APP_FILE : DEV_APP_FILE);
+  writeAppFixture(app, {
+    version: OLD_VERSION, build: '300', commit: OLD_COMMIT, branch: 'fixture-old', port, repo,
+    appName: options.oldAppName ?? 'Vanthor Dev',
+  });
   if (options.createDatabase !== false) {
     createDatabase(join(stateRoot, 'data/shall-control-center.db'), options.rows ?? [
       { id: 'old-done', status: 'completed' },
@@ -403,7 +408,7 @@ async function makeWorld(options = {}) {
   };
   mkdirSync(env.TMPDIR, { recursive: true });
   const world = {
-    tmp, repo, head, home, targetRoot: resolvedTargetRoot, stateRoot, app, port, dock, l4Log, env, logs,
+    tmp, repo, head, home, targetRoot: resolvedTargetRoot, stateRoot, app, legacyAppPath, port, dock, l4Log, env, logs,
     openLog, lsregisterLog, killallLog, fakeOpen, oldVersion: OLD_VERSION, oldCommit: OLD_COMMIT,
   };
   world.baseArgs = [
@@ -425,7 +430,8 @@ async function makeWorld(options = {}) {
 
 function scanWorldPids(world) {
   const result = run(process.execPath, [join(world.repo, 'scripts/local/deploy-macos-dev-helpers.mjs'), 'scan-processes',
-    '--app', world.app, '--run-json', join(world.stateRoot, 'run/local-runtime.json')], { env: world.env });
+    '--app', world.app, '--legacy-app', world.legacyAppPath,
+    '--run-json', join(world.stateRoot, 'run/local-runtime.json')], { env: world.env });
   if (result.status !== 0) return [];
   try {
     const parsed = JSON.parse(result.stdout);
@@ -513,7 +519,7 @@ test('VANTHOR ABOUT: built Swift host renders app name, version/build, full+shor
   try {
     const built = run('bash', [join(ROOT, 'scripts/build-macos-native-host.sh'), '--output', join(tmp, 'build')], { timeout: 300_000 });
     assert.equal(built.status, 0, built.stderr + built.stdout);
-    const binary = join(tmp, 'build', 'Shall Control Center.app', 'Contents/MacOS/ShallHost');
+    const binary = join(tmp, 'build', 'Vanthor.app', 'Contents/MacOS/ShallHost');
     assert.ok(existsSync(binary), 'native host executable built');
     const binaryBytes = readFileSync(binary);
     assert.ok(binaryBytes.includes(Buffer.from('package-info')), 'host binary carries package-info lookup');
@@ -942,6 +948,143 @@ test('VANTHOR DEPLOY: failed health/title verification rolls back the old app, d
     const lsLines = readFileSync(world.lsregisterLog, 'utf8').trim().split('\n');
     assert.ok(lsLines.length >= 2, 'LaunchServices re-registered the restored app');
     assert.ok(lsLines[lsLines.length - 1].includes('-f '));
+  } finally {
+    await cleanupWorld(world);
+  }
+});
+
+test('VANTHOR DEPLOY: legacy Shall Control Center Dev.app install migrates to Vanthor Dev.app with hidden old-name backup, legacy health/process alias, Dock relocation and untouched data', { skip: MACOS_DEPLOY_SKIP }, async () => {
+  const world = await makeWorld({
+    running: true,
+    legacyApp: true,
+    oldAppName: 'Shall Control Center Dev',
+    startEnv: { FAKE_TITLE: 'Shall Control Center Dev — Workspace' },
+  });
+  try {
+    const oldPid = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8')).pid;
+    assert.ok(pidAlive(oldPid));
+    const canonicalApp = join(world.targetRoot, DEV_APP_FILE);
+    const legacyActiveApp = world.legacyAppPath;
+    assert.ok(existsSync(legacyActiveApp), 'fixture starts from the legacy installed filename');
+    assert.equal(existsSync(canonicalApp), false, 'no canonical Vanthor Dev.app before migration');
+    assert.equal(run('/usr/bin/sqlite3', [join(world.stateRoot, 'data/shall-control-center.db'), 'select count(*) from prompt_runs']).stdout.trim(), '1');
+
+    const res = deployResult(world, ['--l4-log', world.l4Log, '--sha', world.head, '--restart']);
+    assert.equal(res.status, 0, `legacy migration deploy failed:\n${res.stderr}\n${res.stdout}`);
+    assert.match(res.stderr, /existing legacy app: .*migrating to Vanthor Dev\.app/);
+    assert.match(res.stderr, /stopping verified old host\/runtime gracefully \(SIGTERM\)/);
+    assert.match(res.stderr, /legacy app migrated to hidden backup: /);
+    assert.match(res.stderr, /Dock tile file-label updated to 'Vanthor Dev'/);
+    assert.match(res.stderr, /health verified: app=Vanthor Dev version=0\.1\.0/);
+    assert.match(res.stderr, /DEPLOYED Vanthor Dev 0\.1\.0 \(301\) commit /);
+
+    assert.equal(existsSync(canonicalApp), true, 'canonical Vanthor Dev.app installed');
+    assert.equal(existsSync(legacyActiveApp), false, 'legacy active filename retired to its hidden backup');
+    const entries = readdirSync(world.targetRoot);
+    const legacyBackups = entries.filter((name) => name.startsWith(`.${LEGACY_DEV_APP_FILE}.backup-`));
+    assert.equal(legacyBackups.length, 1, 'legacy bundle preserved under a hidden old-name backup');
+    const legacyBackup = join(world.targetRoot, legacyBackups[0]);
+    assert.equal(readPackageInfo(legacyBackup).sourceCommit, OLD_COMMIT);
+    assert.equal(readPackageInfo(legacyBackup).appName, 'Shall Control Center Dev');
+    assert.ok(!entries.some((name) => name.startsWith(`.${DEV_APP_FILE}.backup-`)), 'there was no previous canonical bundle to back up');
+    assert.ok(!entries.some((name) => name.startsWith('.shall-deploy-dev.')), 'staging dir cleaned up');
+
+    const installed = readPackageInfo(canonicalApp);
+    assert.equal(installed.sourceCommit, world.head);
+    assert.equal(installed.appName, DEV_APP_NAME);
+    assert.equal(jsonPlist(canonicalApp, 'CFBundleIdentifier'), DEV_BUNDLE_ID);
+    assert.equal(jsonPlist(canonicalApp, 'CFBundleDisplayName'), DEV_APP_NAME);
+
+    // Existing profile/data/log locations are untouched: same database path and rows.
+    assert.equal(run('/usr/bin/sqlite3', [join(world.stateRoot, 'data/shall-control-center.db'), 'select count(*) from prompt_runs']).stdout.trim(), '1');
+    assert.equal(existsSync(join(world.stateRoot, 'runtime-config')), true);
+    assert.equal(existsSync(join(world.stateRoot, 'cli-profile-config')), true);
+
+    const backupDir = join(world.stateRoot, 'deploy-backups', readdirSync(join(world.stateRoot, 'deploy-backups'))[0]);
+    const receipt = JSON.parse(readFileSync(join(backupDir, 'deploy-receipt.json'), 'utf8'));
+    assert.equal(receipt.sourceCommit, world.head);
+    assert.equal(receipt.target, canonicalApp);
+    assert.equal(realpathSync(receipt.previousAppBackup), realpathSync(legacyBackup));
+    assert.ok(receipt.legacyAppBackup, 'receipt records the legacy hidden backup');
+    assert.equal(realpathSync(receipt.legacyAppBackup), realpathSync(legacyBackup));
+    assert.equal(receipt.legacyAppMigrated, true);
+    assert.equal(receipt.appName, DEV_APP_NAME);
+
+    assert.equal(run('/usr/bin/plutil', ['-extract', 'persistent-apps.0.tile-data.file-label', 'raw', '-o', '-', world.dock]).stdout.trim(), 'Vanthor Dev');
+    const dockURL = run('/usr/bin/plutil', ['-extract', 'persistent-apps.0.tile-data.file-data._CFURLString', 'raw', '-o', '-', world.dock]).stdout.trim();
+    assert.equal(dockURL, `${pathToFileURL(realpathSync(canonicalApp)).href}/`, 'legacy Dock tile URL is relocated to the canonical Vanthor Dev.app');
+    assert.equal(run('/usr/bin/plutil', ['-extract', 'persistent-apps.1.tile-data.file-label', 'raw', '-o', '-', world.dock]).stdout.trim(), 'Other', 'other Dock tiles untouched');
+
+    assert.ok(!pidAlive(oldPid), 'old legacy host/runtime stopped after SIGTERM');
+    const openLines = readFileSync(world.openLog, 'utf8').trim().split('\n');
+    assert.equal(openLines.length, 2, 'fixture legacy start + new canonical relaunch');
+    assert.equal(resolve(openLines[0]), legacyActiveApp, 'initial fixture launch used the legacy installed path (now retired)');
+    assert.equal(realpathSync(openLines[1]), realpathSync(canonicalApp));
+    assert.ok(readFileSync(world.lsregisterLog, 'utf8').includes(`-f ${realpathSync(canonicalApp)}`), 'LaunchServices registered the canonical app');
+    const newHealth = await waitForHealth(world.port, (h) => h.version === '0.1.0');
+    assert.equal(newHealth.app, DEV_APP_NAME);
+  } finally {
+    await cleanupWorld(world);
+  }
+});
+
+test('VANTHOR DEPLOY: failed legacy migration rolls back to the original Shall Control Center Dev.app path, restores Dock/DB and keeps only the failed new bundle', { skip: MACOS_DEPLOY_SKIP }, async () => {
+  const world = await makeWorld({
+    running: true,
+    legacyApp: true,
+    oldAppName: 'Shall Control Center Dev',
+    startEnv: { FAKE_TITLE: 'Shall Control Center Dev — Workspace' },
+  });
+  try {
+    const oldPid = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8')).pid;
+    const canonicalApp = join(world.targetRoot, DEV_APP_FILE);
+    const legacyActiveApp = world.legacyAppPath;
+    const res = deployResult(
+      world,
+      ['--l4-log', world.l4Log, '--sha', world.head, '--restart', '--health-timeout', '2'],
+      { FAKE_TITLE: 'Not the product', FAKE_MUTATE_DB: '1' },
+    );
+    assert.notEqual(res.status, 0, 'broken title must fail the migration deployment');
+    assert.match(res.stderr, /ROLLING BACK to the previous app/);
+    assert.match(res.stderr, /previous legacy app restored at /);
+    assert.match(res.stderr, /ROLLED BACK/);
+    assert.match(res.stderr, /did not pass loopback health\/title\/commit verification/);
+
+    assert.ok(existsSync(legacyActiveApp), 'legacy bundle restored at its original installed path');
+    assert.equal(existsSync(canonicalApp), false, 'no canonical bundle left active after rollback');
+    const restored = readPackageInfo(legacyActiveApp);
+    assert.equal(restored.sourceCommit, OLD_COMMIT, 'old legacy app is back at the stable legacy path');
+    assert.equal(restored.version, OLD_VERSION);
+    assert.equal(restored.appName, 'Shall Control Center Dev');
+    const entries = readdirSync(world.targetRoot);
+    assert.ok(entries.includes(LEGACY_DEV_APP_FILE));
+    assert.ok(entries.some((name) => name.startsWith(`.${DEV_APP_FILE}.failed-`)), 'failed new canonical app kept for inspection');
+    assert.ok(!entries.some((name) => name.startsWith(`.${DEV_APP_FILE}.backup-`)));
+    assert.ok(!entries.some((name) => name.startsWith(`.${LEGACY_DEV_APP_FILE}.backup-`)), 'legacy backup consumed by rollback');
+    assert.ok(!pidAlive(oldPid));
+
+    const backupsRoot = join(world.stateRoot, 'deploy-backups');
+    const backupDir = join(backupsRoot, readdirSync(backupsRoot)[0]);
+    assert.ok(existsSync(join(backupDir, 'shall-control-center.db')));
+    assert.ok(existsSync(join(backupDir, 'com.apple.dock.plist')));
+    assert.equal(existsSync(join(backupDir, 'deploy-receipt.json')), false, 'no success receipt for a rolled-back migration');
+
+    const openLines = readFileSync(world.openLog, 'utf8').trim().split('\n');
+    assert.equal(openLines.length, 3, 'fixture legacy start + failed new canonical launch + rollback relaunch of the legacy bundle');
+    assert.equal(realpathSync(openLines[2]), realpathSync(openLines[0]), 'rollback relaunches the restored legacy bundle path');
+    assert.equal(realpathSync(openLines[2]), realpathSync(legacyActiveApp));
+    const oldAgain = await waitForHealth(world.port, (h) => h.version === OLD_VERSION, 8000);
+    assert.equal(oldAgain?.version, OLD_VERSION, 'old legacy app was relaunched after rollback');
+    assert.equal(oldAgain?.app, 'Shall Control Center Dev', 'relaunched old app still answers with its legacy health label');
+    // Pre-launch snapshot restored (1 row), then the relaunched old server appended its own row.
+    assert.equal(run('/usr/bin/sqlite3', [join(world.stateRoot, 'data/shall-control-center.db'), 'select count(*) from prompt_runs']).stdout.trim(), '2');
+
+    assert.equal(run('/usr/bin/plutil', ['-extract', 'persistent-apps.0.tile-data.file-label', 'raw', '-o', '-', world.dock]).stdout.trim(), 'Shall Control Center Dev', 'Dock label restored from the exported backup');
+    const dockURL = run('/usr/bin/plutil', ['-extract', 'persistent-apps.0.tile-data.file-data._CFURLString', 'raw', '-o', '-', world.dock]).stdout.trim();
+    assert.equal(realpathSync(fileURLToPath(dockURL)), realpathSync(legacyActiveApp), 'Dock tile URL restored to the legacy bundle path');
+    const lsLines = readFileSync(world.lsregisterLog, 'utf8').trim().split('\n');
+    assert.ok(lsLines.length >= 2, 'LaunchServices re-registered the restored app');
+    assert.ok(lsLines[lsLines.length - 1].includes(`-f ${realpathSync(legacyActiveApp)}`), 'LaunchServices re-registered the restored legacy path');
   } finally {
     await cleanupWorld(world);
   }

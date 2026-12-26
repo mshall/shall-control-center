@@ -2,7 +2,7 @@
 // prototype (scripts/shall-app-bundle-update.mjs).
 //
 // macOS only: every fixture is a fresh mkdtemp copy of the repo template
-// packaging/macos/Shall Control Center.app, ad-hoc signed by the test and
+// packaging/macos/Vanthor.app, ad-hoc signed by the test and
 // removed in t.after. The installed app is never opened, copied or launched.
 // This suite writes no evidence file (keeps the change additive/scoped).
 //
@@ -42,7 +42,7 @@ const HAS_TOOLS = existsSync('/usr/bin/codesign') && existsSync('/usr/bin/plutil
 const SKIP = IS_DARWIN && HAS_TOOLS ? false : 'macOS /usr/bin/codesign and /usr/bin/plutil are required for the app-bundle updater CLI';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const TEMPLATE_APP = join(REPO_ROOT, 'packaging/macos/Shall Control Center.app');
+const TEMPLATE_APP = join(REPO_ROOT, 'packaging/macos/Vanthor.app');
 const CLI_FILE = join(REPO_ROOT, 'scripts/shall-app-bundle-update.mjs');
 const PROTOTYPE_FILE = join(REPO_ROOT, 'scripts/app-bundle-updater.mjs');
 const ENGINE_FILE = join(REPO_ROOT, 'scripts/shall-updates.mjs');

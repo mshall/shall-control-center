@@ -9,8 +9,10 @@
 #   4. refuse while a prompt run is active or a child model process is alive
 #   5. back up old app + runtime database + runtime config + Dock prefs
 #   6. stop the verified old host/runtime gracefully (SIGTERM, --restart)
-#   7. replace ~/Applications/Shall Control Center Dev.app by rename in the
-#      same directory, keeping the technical filename, bundle id, profile/data
+#   7. replace ~/Applications/Vanthor Dev.app by rename in the same directory;
+#      a legacy ~/Applications/Shall Control Center Dev.app is preserved as a
+#      hidden backup and replaced by the canonical bundle, keeping the bundle
+#      id and the runtime profile/data/log directories
 #   8. register with LaunchServices, update the Dock tile file-label
 #   9. relaunch with `open`, wait for loopback health (app/version) and the
 #      "/" title, verify the installed package-info.json still names HEAD
@@ -37,16 +39,26 @@ PACKAGE_SCRIPT="$ROOT/scripts/package-macos-dmg.sh"
 APP_NAME="Vanthor Dev"
 BUNDLE_ID="com.shall.controlcenter.dev"
 PROFILE_NAME="shall-control-center-dev"
-APP_FILE_NAME="Shall Control Center Dev.app"
+APP_FILE_NAME="Vanthor Dev.app"
+LEGACY_APP_FILE_NAME="Shall Control Center Dev.app"
+LEGACY_APP_NAME="Shall Control Center Dev"
 DOCK_LABEL="Vanthor Dev"
 
 usage() {
   cat <<'EOF'
 Usage: scripts/deploy-macos-dev.sh [options]
 
-Safely build and install the Development channel (Vanthor Dev) over
-~/Applications/Shall Control Center Dev.app. The technical app filename, bundle
-id (com.shall.controlcenter.dev), runtime profile and user data are preserved.
+Safely build and install the Development channel (Vanthor Dev) at
+~/Applications/Vanthor Dev.app. Bundle id (com.shall.controlcenter.dev), runtime
+profile, data and log directories are preserved.
+
+Migration: if only the legacy installed bundle
+~/Applications/Shall Control Center Dev.app exists, it is stopped (with
+--restart) and moved to a hidden .Shall Control Center Dev.app.backup-* entry in
+the same directory, then the canonical Vanthor Dev.app is installed. A failed
+deployment restores the legacy bundle at its original path. Old legacy health
+labels (Shall Control Center Dev) and old process paths are accepted only while
+migrating; new packages always report Vanthor Dev.
 
 Guards (all refuse before anything is replaced):
   - a dirty/untracked worktree is always refused (there is no --allow-dirty)
@@ -235,6 +247,7 @@ TARGET_ROOT="$(to_abs "$TARGET_ROOT")" || die "cannot resolve --target-root"
 STATE_ROOT="$(to_abs "$STATE_ROOT")" || die "cannot resolve --state-root"
 DOCK_PLIST="$(to_abs "$DOCK_PLIST")" || die "cannot resolve --dock-plist"
 APP="$TARGET_ROOT/$APP_FILE_NAME"
+LEGACY_APP="$TARGET_ROOT/$LEGACY_APP_FILE_NAME"
 DB="$STATE_ROOT/data/shall-control-center.db"
 RUN_JSON="$STATE_ROOT/run/local-runtime.json"
 [ "$TARGET_ROOT" != "/" ] || die "refusing to use / as --target-root"
@@ -259,6 +272,8 @@ STAGE=""
 WORK_DIR=""
 BACKUP_DIR=""
 BACKUP_OLD_APP=""
+BACKUP_CANONICAL_APP=""
+BACKUP_LEGACY_APP=""
 TS="$(date +%Y%m%d-%H%M%S)"
 ROLLBACK_PENDING=0
 REPLACED_AT_TARGET=0
@@ -273,9 +288,9 @@ rollback_deploy() {
   set +e
   ROLLBACK_PENDING=0
   say "deployment failed after replacement — ROLLING BACK to the previous app"
-  local scan host runtime pids failed_dir
+  local scan host runtime pids failed_dir restored_old candidate
   if [ -d "$APP" ]; then
-    scan="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --run-json "$RUN_JSON" 2>/dev/null)"
+    scan="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --legacy-app "$LEGACY_APP" --run-json "$RUN_JSON" 2>/dev/null)"
     host="$(json_field "$scan" hostPids 2>/dev/null)"
     runtime="$(json_field "$scan" runtimePids 2>/dev/null)"
     pids="$(printf '%s %s' "$host" "$runtime" | xargs)"
@@ -285,20 +300,30 @@ rollback_deploy() {
       "$NODE_TOOL" "$HELPER" wait-stopped --pids "$pids" --timeout "$STOP_TIMEOUT" --port "$PORT" --app "$APP_NAME" >/dev/null 2>&1
     fi
   fi
-  if [ -n "$BACKUP_OLD_APP" ] && [ -d "$BACKUP_OLD_APP" ]; then
-    if [ "$REPLACED_AT_TARGET" = "1" ] && { [ -e "$APP" ] || [ -L "$APP" ]; }; then
-      failed_dir="$TARGET_ROOT/.$APP_FILE_NAME.failed-$TS-$$"
-      mv "$APP" "$failed_dir" 2>/dev/null && say "rollback: failed new app kept at $failed_dir"
-    fi
-    if mv "$BACKUP_OLD_APP" "$APP"; then
-      say "rollback: previous app restored at $APP"
-      BACKUP_OLD_APP=""
-    else
-      warn "ROLLBACK INCOMPLETE: could not restore $BACKUP_OLD_APP to $APP; backup is preserved"
-    fi
-  elif [ "$REPLACED_AT_TARGET" = "1" ] && { [ -e "$APP" ] || [ -L "$APP" ]; }; then
+  restored_old=""
+  if [ "$REPLACED_AT_TARGET" = "1" ] && { [ -e "$APP" ] || [ -L "$APP" ]; }; then
     failed_dir="$TARGET_ROOT/.$APP_FILE_NAME.failed-$TS-$$"
-    mv "$APP" "$failed_dir" 2>/dev/null && say "rollback: failed first install kept at $failed_dir (nothing left at $APP)"
+    mv "$APP" "$failed_dir" 2>/dev/null && say "rollback: failed new app kept at $failed_dir"
+  fi
+  if [ -n "$BACKUP_CANONICAL_APP" ] && [ -d "$BACKUP_CANONICAL_APP" ]; then
+    if mv "$BACKUP_CANONICAL_APP" "$APP"; then
+      say "rollback: previous app restored at $APP"
+      BACKUP_CANONICAL_APP=""
+      restored_old="$APP"
+    else
+      warn "ROLLBACK INCOMPLETE: could not restore $BACKUP_CANONICAL_APP to $APP; backup is preserved"
+    fi
+  fi
+  if [ -n "$BACKUP_LEGACY_APP" ] && [ -d "$BACKUP_LEGACY_APP" ]; then
+    if [ -e "$LEGACY_APP" ] || [ -L "$LEGACY_APP" ]; then
+      warn "ROLLBACK INCOMPLETE: unexpected entry at $LEGACY_APP; legacy backup preserved at $BACKUP_LEGACY_APP"
+    elif mv "$BACKUP_LEGACY_APP" "$LEGACY_APP"; then
+      say "rollback: previous legacy app restored at $LEGACY_APP"
+      BACKUP_LEGACY_APP=""
+      if [ -z "$restored_old" ]; then restored_old="$LEGACY_APP"; fi
+    else
+      warn "ROLLBACK INCOMPLETE: could not restore legacy app $BACKUP_LEGACY_APP to $LEGACY_APP; backup is preserved"
+    fi
   fi
   if [ "$LAUNCH_ATTEMPTED" = "1" ] && [ "$DB_BACKED_UP" = "1" ] && [ -f "$BACKUP_DIR/shall-control-center.db" ]; then
     if cp -p "$BACKUP_DIR/shall-control-center.db" "$DB.rollback.$$" && rm -f "$DB-wal" "$DB-shm" && mv -f "$DB.rollback.$$" "$DB"; then
@@ -320,15 +345,17 @@ rollback_deploy() {
     fi
     DOCK_CHANGED=0
   fi
-  if [ -d "$APP" ]; then
-    if [ -x "$LSREGISTER_BIN" ]; then "$LSREGISTER_BIN" -f "$APP" >/dev/null 2>&1 || true; fi
+  for candidate in "$APP" "$LEGACY_APP"; do
+    if [ -d "$candidate" ] && [ -x "$LSREGISTER_BIN" ]; then "$LSREGISTER_BIN" -f "$candidate" >/dev/null 2>&1 || true; fi
+  done
+  if [ -n "$restored_old" ] && [ -d "$restored_old" ]; then
     if [ "$OLD_WAS_RUNNING" = "1" ]; then
       if [ -x "$OPEN_BIN" ]; then
-        "$OPEN_BIN" -n "$APP" >/dev/null 2>&1 || warn "rollback: could not relaunch the old app; open it manually: $APP"
+        "$OPEN_BIN" -n "$restored_old" >/dev/null 2>&1 || warn "rollback: could not relaunch the old app; open it manually: $restored_old"
       fi
     fi
   fi
-  say "ROLLED BACK. Backups remain at $BACKUP_DIR${BACKUP_OLD_APP:+ and $BACKUP_OLD_APP}"
+  say "ROLLED BACK. Backups remain at $BACKUP_DIR${BACKUP_CANONICAL_APP:+ and $BACKUP_CANONICAL_APP}${BACKUP_LEGACY_APP:+ and $BACKUP_LEGACY_APP}"
   set -e
 }
 
@@ -400,6 +427,8 @@ fi
 # --- preflight: installed app, port health, processes, active work ------------
 PRE_INFO="$("$NODE_TOOL" "$HELPER" inspect-bundle --app "$APP")" || die "existing target at $APP is not a inspectable app bundle; refusing to replace it"
 APP_EXISTS="$(json_field "$PRE_INFO" exists)"
+PRE_LEGACY_INFO="$("$NODE_TOOL" "$HELPER" inspect-bundle --app "$LEGACY_APP")" || die "existing legacy target at $LEGACY_APP is not an inspectable app bundle; refusing to replace it"
+LEGACY_APP_EXISTS="$(json_field "$PRE_LEGACY_INFO" exists)"
 OLD_VERSION=""
 OLD_COMMIT=""
 if [ "$APP_EXISTS" = "true" ]; then
@@ -409,18 +438,32 @@ if [ "$APP_EXISTS" = "true" ]; then
   OLD_COMMIT="$(json_field "$PRE_INFO" packageInfo.sourceCommit)"
   [ -n "$OLD_VERSION" ] || OLD_VERSION="$(json_field "$PRE_INFO" shortVersion)"
   say "existing app: $APP (version ${OLD_VERSION:-unknown}, commit ${OLD_COMMIT:-unknown})"
-else
+elif [ "$LEGACY_APP_EXISTS" != "true" ]; then
   say "existing app: none at $APP (first install)"
+fi
+if [ "$LEGACY_APP_EXISTS" = "true" ]; then
+  IS_LEGACY_DEV_BUNDLE="$(json_field "$PRE_LEGACY_INFO" isDevBundle)"
+  [ "$IS_LEGACY_DEV_BUNDLE" = "true" ] || die "refusing to replace an unrelated legacy app at $LEGACY_APP (not bundle $BUNDLE_ID with a Shall/ShallHost executable)"
+  LEGACY_VERSION="$(json_field "$PRE_LEGACY_INFO" packageInfo.version)"
+  LEGACY_COMMIT="$(json_field "$PRE_LEGACY_INFO" packageInfo.sourceCommit)"
+  [ -n "$LEGACY_VERSION" ] || LEGACY_VERSION="$(json_field "$PRE_LEGACY_INFO" shortVersion)"
+  if [ "$APP_EXISTS" = "true" ]; then
+    say "legacy app: $LEGACY_APP (version ${LEGACY_VERSION:-unknown}, commit ${LEGACY_COMMIT:-unknown}) will also be moved to a hidden backup"
+  else
+    OLD_VERSION="$LEGACY_VERSION"
+    OLD_COMMIT="$LEGACY_COMMIT"
+    say "existing legacy app: $LEGACY_APP (version ${OLD_VERSION:-unknown}, commit ${OLD_COMMIT:-unknown}) — migrating to $APP_FILE_NAME"
+  fi
 fi
 
 PRE_HEALTH="$("$NODE_TOOL" "$HELPER" health --port "$PORT")" || die "loopback health probe failed"
 HEALTH_REACHABLE="$(json_field "$PRE_HEALTH" reachable)"
 HEALTH_APP="$(json_field "$PRE_HEALTH" health.app)"
-if [ "$HEALTH_REACHABLE" = "true" ] && [ "$HEALTH_APP" != "$APP_NAME" ]; then
-  die "port $PORT is answering as '${HEALTH_APP:-unknown}' (not $APP_NAME); refusing to stop or replace anything"
+if [ "$HEALTH_REACHABLE" = "true" ] && [ "$HEALTH_APP" != "$APP_NAME" ] && [ "$HEALTH_APP" != "$LEGACY_APP_NAME" ]; then
+  die "port $PORT is answering as '${HEALTH_APP:-unknown}' (not $APP_NAME); refusing to stop or replace anything (legacy alias '$LEGACY_APP_NAME' is accepted only while migrating)"
 fi
 
-SCAN="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --run-json "$RUN_JSON")" || die "could not inspect running processes"
+SCAN="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --legacy-app "$LEGACY_APP" --run-json "$RUN_JSON")" || die "could not inspect running processes"
 HOST_PIDS="$(json_field "$SCAN" hostPids)"
 RUNTIME_PIDS="$(json_field "$SCAN" runtimePids)"
 MODEL_SUMMARY="$(model_summary "$SCAN")"
@@ -467,13 +510,16 @@ if [ "$DRY_RUN" = "1" ]; then
   if [ "$APP_EXISTS" = "true" ]; then
     say "would back up old app -> $TARGET_ROOT/.$APP_FILE_NAME.backup-<timestamp> (version ${OLD_VERSION:-unknown}, commit ${OLD_COMMIT:-unknown})"
   fi
+  if [ "$LEGACY_APP_EXISTS" = "true" ]; then
+    say "would migrate legacy app -> $TARGET_ROOT/.$LEGACY_APP_FILE_NAME.backup-<timestamp> (version ${LEGACY_VERSION:-unknown}, commit ${LEGACY_COMMIT:-unknown}); install new app at $APP"
+  fi
   say "would build: scripts/package-macos-dmg.sh --channel development --output $TARGET_ROOT/.shall-deploy-dev.<tmp> --port $PORT --build $BUILD --no-dmg${VERSION:+ --version $VERSION}${BUNDLE_NODE:+ --node $BUNDLE_NODE}"
   say "would verify manifest + package-info.json against HEAD $HEAD_SHA (channel development, port $PORT, build $BUILD)"
   say "would back up data DB, runtime-config/cli-profile-config and Dock prefs -> $STATE_ROOT/deploy-backups/<timestamp>"
   if [ "$IS_RUNNING" = "1" ]; then
     say "would stop verified old host/runtime gracefully (SIGTERM): host=[$HOST_PIDS] runtime=[$RUNTIME_PIDS] (--restart accepted)"
   fi
-  say "would replace the app bundle by same-directory rename, register with LaunchServices, update the Dock tile file-label to '$DOCK_LABEL'"
+  say "would replace the app bundle by same-directory rename at $APP_FILE_NAME, register with LaunchServices, update the Dock tile file-label to '$DOCK_LABEL' (a legacy tile path is relocated to $APP)"
   say "would relaunch with open, wait up to ${HEALTH_TIMEOUT}s for health app='$APP_NAME' and '/' title, and verify installed package-info.json sourceCommit == HEAD"
   say "dry run OK — nothing changed"
   exit 0
@@ -532,19 +578,34 @@ if [ -f "$DOCK_PLIST" ]; then
   fi
 fi
 if [ "$APP_EXISTS" = "true" ]; then
-  BACKUP_OLD_APP="$TARGET_ROOT/.$APP_FILE_NAME.backup-$TS-$$"
+  BACKUP_CANONICAL_APP="$TARGET_ROOT/.$APP_FILE_NAME.backup-$TS-$$"
   suffix=1
-  while [ -e "$BACKUP_OLD_APP" ] || [ -L "$BACKUP_OLD_APP" ]; do
-    BACKUP_OLD_APP="$TARGET_ROOT/.$APP_FILE_NAME.backup-$TS-$$-$suffix"
+  while [ -e "$BACKUP_CANONICAL_APP" ] || [ -L "$BACKUP_CANONICAL_APP" ]; do
+    BACKUP_CANONICAL_APP="$TARGET_ROOT/.$APP_FILE_NAME.backup-$TS-$$-$suffix"
     suffix=$((suffix + 1))
   done
+fi
+if [ "$LEGACY_APP_EXISTS" = "true" ]; then
+  BACKUP_LEGACY_APP="$TARGET_ROOT/.$LEGACY_APP_FILE_NAME.backup-$TS-$$"
+  suffix=1
+  while [ -e "$BACKUP_LEGACY_APP" ] || [ -L "$BACKUP_LEGACY_APP" ]; do
+    BACKUP_LEGACY_APP="$TARGET_ROOT/.$LEGACY_APP_FILE_NAME.backup-$TS-$$-$suffix"
+    suffix=$((suffix + 1))
+  done
+fi
+if [ "$APP_EXISTS" = "true" ]; then
+  BACKUP_OLD_APP="$BACKUP_CANONICAL_APP"
+elif [ "$LEGACY_APP_EXISTS" = "true" ]; then
+  # The legacy bundle is the previous install being migrated; the receipt
+  # records it as previousAppBackup and also in legacyAppBackup.
+  BACKUP_OLD_APP="$BACKUP_LEGACY_APP"
 fi
 say "backups: $BACKUP_DIR${BACKUP_OLD_APP:+ (old app -> $BACKUP_OLD_APP after stop)}"
 
 # --- stop the verified old host/runtime gracefully (SIGTERM only) -------------
 if [ "$IS_RUNNING" = "1" ]; then
   # Refresh the verified process view right before signalling.
-  SCAN="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --run-json "$RUN_JSON")" || die "could not re-inspect running processes; nothing was stopped"
+  SCAN="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --legacy-app "$LEGACY_APP" --run-json "$RUN_JSON")" || die "could not re-inspect running processes; nothing was stopped"
   HOST_PIDS="$(json_field "$SCAN" hostPids)"
   RUNTIME_PIDS="$(json_field "$SCAN" runtimePids)"
   MODEL_SUMMARY="$(model_summary "$SCAN")"
@@ -555,7 +616,11 @@ if [ "$IS_RUNNING" = "1" ]; then
     for pid in $STOP_PIDS; do /bin/kill -TERM "$pid" 2>/dev/null || true; done
   fi
   if ! "$NODE_TOOL" "$HELPER" wait-stopped --pids "$STOP_PIDS" --timeout "$STOP_TIMEOUT" --port "$PORT" --app "$APP_NAME"; then
-    if [ -x "$OPEN_BIN" ] && [ -d "$APP" ]; then "$OPEN_BIN" -n "$APP" >/dev/null 2>&1 || true; fi
+    if [ -x "$OPEN_BIN" ]; then
+      if [ -d "$APP" ]; then "$OPEN_BIN" -n "$APP" >/dev/null 2>&1 || true
+      elif [ -d "$LEGACY_APP" ]; then "$OPEN_BIN" -n "$LEGACY_APP" >/dev/null 2>&1 || true
+      fi
+    fi
     die "old host/runtime did not stop gracefully within ${STOP_TIMEOUT}s; app bundle was not replaced"
   fi
   OLD_WAS_RUNNING=1
@@ -577,8 +642,12 @@ fi
 # --- atomic same-directory swap ------------------------------------------------
 ROLLBACK_PENDING=1
 if [ "$APP_EXISTS" = "true" ]; then
-  mv "$APP" "$BACKUP_OLD_APP" || die "could not move old app to $BACKUP_OLD_APP; nothing was replaced"
-  say "old app moved to backup: $BACKUP_OLD_APP"
+  mv "$APP" "$BACKUP_CANONICAL_APP" || die "could not move old app to $BACKUP_CANONICAL_APP; nothing was replaced"
+  say "old app moved to backup: $BACKUP_CANONICAL_APP"
+fi
+if [ "$LEGACY_APP_EXISTS" = "true" ]; then
+  mv "$LEGACY_APP" "$BACKUP_LEGACY_APP" || die "could not move legacy app to $BACKUP_LEGACY_APP; rolling back"
+  say "legacy app migrated to hidden backup: $BACKUP_LEGACY_APP"
 fi
 if ! mv "$SRC_APP" "$APP"; then
   die "could not move the staged app into place: $APP"
@@ -603,7 +672,7 @@ say "LaunchServices registered"
 # --- Dock tile file-label (backup retained) ------------------------------------
 if [ "$DOCK_BACKED_UP" = "1" ] && [ -f "$BACKUP_DIR/com.apple.dock.plist" ]; then
   DOCK_NEW="$WORK_DIR/dock-new.plist"
-  if DOCK_RESULT="$("$NODE_TOOL" "$HELPER" update-dock --exported-plist "$BACKUP_DIR/com.apple.dock.plist" --out "$DOCK_NEW" --app-path "$APP" --label "$DOCK_LABEL")"; then
+  if DOCK_RESULT="$("$NODE_TOOL" "$HELPER" update-dock --exported-plist "$BACKUP_DIR/com.apple.dock.plist" --out "$DOCK_NEW" --app-path "$APP" --legacy-app-path "$LEGACY_APP" --label "$DOCK_LABEL")"; then
     DOCK_MATCHED="$(json_field "$DOCK_RESULT" matched)"
     DOCK_CHANGED_COUNT="$(json_field "$DOCK_RESULT" changed)"
     if [ "${DOCK_CHANGED_COUNT:-0}" -gt 0 ]; then
@@ -640,8 +709,11 @@ say "health verified: app=$APP_NAME version=$NEW_VERSION title=${HEALTH_TITLE:-(
 
 # --- success -------------------------------------------------------------------
 ROLLBACK_PENDING=0
-"$NODE_TOOL" -e 'const fs=require("fs"); const [receipt, sha, branch, version, build, target, oldApp, dataDir, l4, skipped] = process.argv.slice(1); fs.writeFileSync(receipt, JSON.stringify({ schema: 1, deployedAt: new Date().toISOString(), sourceCommit: sha, sourceBranch: branch, appName: "Vanthor Dev", version, build, target, previousAppBackup: oldApp || null, backupDirectory: dataDir, l4Log: l4 || null, l4Skipped: skipped === "1" }, null, 2) + "\n", { mode: 0o600 });' "$BACKUP_DIR/deploy-receipt.json" "$HEAD_SHA" "$BRANCH_NAME" "$NEW_VERSION" "$BUILD" "$APP" "$BACKUP_OLD_APP" "$BACKUP_DIR" "$L4_LOG" "$SKIP_L4" || warn "could not write deploy receipt"
+"$NODE_TOOL" -e 'const fs=require("fs"); const [receipt, sha, branch, version, build, target, oldApp, legacyApp, legacyMigrated, dataDir, l4, skipped] = process.argv.slice(1); fs.writeFileSync(receipt, JSON.stringify({ schema: 1, deployedAt: new Date().toISOString(), sourceCommit: sha, sourceBranch: branch, appName: "Vanthor Dev", version, build, target, previousAppBackup: oldApp || null, legacyAppBackup: legacyApp || null, legacyAppMigrated: legacyMigrated === "true", backupDirectory: dataDir, l4Log: l4 || null, l4Skipped: skipped === "1" }, null, 2) + "\n", { mode: 0o600 });' "$BACKUP_DIR/deploy-receipt.json" "$HEAD_SHA" "$BRANCH_NAME" "$NEW_VERSION" "$BUILD" "$APP" "$BACKUP_OLD_APP" "$BACKUP_LEGACY_APP" "$LEGACY_APP_EXISTS" "$BACKUP_DIR" "$L4_LOG" "$SKIP_L4" || warn "could not write deploy receipt"
 say "DEPLOYED $APP_NAME $NEW_VERSION ($BUILD) commit $HEAD_SHA -> $APP"
 say "old app backup: ${BACKUP_OLD_APP:-none (first install)}; data/dock backup: $BACKUP_DIR"
+if [ "$LEGACY_APP_EXISTS" = "true" ]; then
+  say "migration: legacy $LEGACY_APP_FILE_NAME preserved at ${BACKUP_LEGACY_APP:-none}; canonical $APP_FILE_NAME is now active; data/profile/log directories unchanged"
+fi
 say "rollback: on any failure after replacement the old app is restored and relaunched"
 exit 0

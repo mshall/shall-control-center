@@ -62,7 +62,11 @@ case "$TARGET_ROOT" in
 esac
 if [ "$(/usr/bin/uname -s)" != "Darwin" ]; then die "This installer is for macOS only."; fi
 
-SRC="$ROOT/packaging/macos/Shall Control Center.app"
+# Canonical product bundle. The legacy installed filename is accepted only as a
+# migration alias: it is moved to a hidden backup and replaced by Vanthor.app.
+APP_FILE_NAME="Vanthor.app"
+LEGACY_APP_FILE_NAME="Shall Control Center.app"
+SRC="$ROOT/packaging/macos/$APP_FILE_NAME"
 [ -d "$SRC" ] || die "app template missing: $SRC"
 [ -f "$SRC/Contents/Info.plist" ] || die "app template Info.plist missing: $SRC"
 [ -f "$SRC/Contents/MacOS/Shall" ] || die "app template launcher missing: $SRC"
@@ -93,7 +97,8 @@ PORT_VALUE="$((10#$PORT_VALUE))"
 
 if ! mkdir -p "$TARGET_ROOT"; then die "cannot create target directory: $TARGET_ROOT"; fi
 TARGET_ROOT="$(cd -P "$TARGET_ROOT" && pwd)" || die "cannot resolve target directory: $TARGET_ROOT"
-APP="$TARGET_ROOT/Shall Control Center.app"
+APP="$TARGET_ROOT/$APP_FILE_NAME"
+LEGACY_APP="$TARGET_ROOT/$LEGACY_APP_FILE_NAME"
 SRC_REAL="$(cd -P "$SRC" && pwd)" || die "cannot resolve app template: $SRC"
 [ "$APP" != "$SRC_REAL" ] || die "refusing to install over the app template: $APP"
 
@@ -113,39 +118,55 @@ is_our_bundle() {
   return 0
 }
 
-HAD_PREVIOUS=0
+HAD_CANONICAL=0
+HAD_LEGACY=0
 if [ -e "$APP" ] || [ -L "$APP" ]; then
   if [ -L "$APP" ] || [ ! -d "$APP" ] || ! is_our_bundle "$APP"; then
     die "refusing to replace an unrelated target: $APP"
   fi
-  HAD_PREVIOUS=1
+  HAD_CANONICAL=1
+fi
+if [ -e "$LEGACY_APP" ] || [ -L "$LEGACY_APP" ]; then
+  if [ -L "$LEGACY_APP" ] || [ ! -d "$LEGACY_APP" ] || ! is_our_bundle "$LEGACY_APP"; then
+    die "refusing to replace an unrelated legacy target: $LEGACY_APP"
+  fi
+  HAD_LEGACY=1
 fi
 
 # Stage inside the destination directory so the final rename is on one
 # filesystem. Nothing in an existing target is touched until validation passes.
 WORK_DIR="$(mktemp -d "$TARGET_ROOT/.shall-macos-install.XXXXXX")" || die "cannot create staging directory under $TARGET_ROOT"
 cleanup() {
+  local status=$?
   if [ -n "${WORK_DIR:-}" ] && [ -d "$WORK_DIR" ]; then
     case "$WORK_DIR" in
       "$TARGET_ROOT"/.shall-macos-install.*) rm -rf -- "$WORK_DIR" ;;
       *) printf 'install-macos-app: refusing to clean unexpected staging path: %s\n' "$WORK_DIR" >&2 ;;
     esac
   fi
-  if [ -n "${BACKUP:-}" ] && [ -e "$BACKUP" ] && [ ! -e "$APP" ]; then
-    mv "$BACKUP" "$APP" || printf 'install-macos-app: automatic rollback failed; backup remains at %s\n' "$BACKUP" >&2
+  # On success, hidden backups intentionally stay behind for manual rollback
+  # (and the legacy filename intentionally stays absent). Only a failed install
+  # restores the previous bundle(s) to their original paths.
+  if [ "$status" -ne 0 ]; then
+    if [ -n "${BACKUP_CANONICAL:-}" ] && [ -e "$BACKUP_CANONICAL" ] && [ ! -e "$APP" ]; then
+      mv "$BACKUP_CANONICAL" "$APP" || printf 'install-macos-app: automatic rollback failed; backup remains at %s\n' "$BACKUP_CANONICAL" >&2
+    fi
+    if [ -n "${BACKUP_LEGACY:-}" ] && [ -e "$BACKUP_LEGACY" ] && [ ! -e "$LEGACY_APP" ]; then
+      mv "$BACKUP_LEGACY" "$LEGACY_APP" || printf 'install-macos-app: automatic rollback failed; legacy backup remains at %s\n' "$BACKUP_LEGACY" >&2
+    fi
   fi
 }
 trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
-STAGE_APP="$WORK_DIR/Shall Control Center.app"
+STAGE_APP="$WORK_DIR/$APP_FILE_NAME"
 EXECUTABLE_NAME="Shall"
 if [ -f "$ROOT/packaging/macos/native/ShallHost.swift" ] && [ -x "$ROOT/scripts/build-macos-native-host.sh" ]; then
   echo "Building native AppKit/WKWebView host (ad-hoc signed)..."
   /bin/bash "$ROOT/scripts/build-macos-native-host.sh" --output "$WORK_DIR/native-build" >/dev/null || die "native macOS host build failed"
-  [ -d "$WORK_DIR/native-build/Shall Control Center.app" ] || die "native host build did not produce an app"
-  mv "$WORK_DIR/native-build/Shall Control Center.app" "$STAGE_APP" || die "could not stage native host app"
+  [ -d "$WORK_DIR/native-build/$APP_FILE_NAME" ] || die "native host build did not produce an app"
+  mv "$WORK_DIR/native-build/$APP_FILE_NAME" "$STAGE_APP" || die "could not stage native host app"
   EXECUTABLE_NAME="ShallHost"
 else
   cp -R "$SRC" "$STAGE_APP" || die "could not copy the app template into staging"
@@ -196,35 +217,62 @@ fi
 [ -f "$CONFIG_FILE" ] && [ -r "$CONFIG_FILE" ] || die "staged runtime-config is missing or unreadable"
 is_our_bundle "$STAGE_APP" || die "staged bundle identity does not match Vanthor"
 
-BACKUP=""
-if [ "$HAD_PREVIOUS" -eq 1 ]; then
-  BACKUP="$TARGET_ROOT/.Shall Control Center.app.backup-$(date +%Y%m%d-%H%M%S)-$$"
-  BACKUP_COUNTER=1
-  while [ -e "$BACKUP" ] || [ -L "$BACKUP" ]; do
-    BACKUP="$TARGET_ROOT/.Shall Control Center.app.backup-$(date +%Y%m%d-%H%M%S)-$$-$BACKUP_COUNTER"
-    BACKUP_COUNTER=$((BACKUP_COUNTER + 1))
+BACKUP_CANONICAL=""
+BACKUP_LEGACY=""
+unique_backup_path() {
+  local base="$TARGET_ROOT/.$1.backup-$(date +%Y%m%d-%H%M%S)-$$" counter=1 candidate
+  candidate="$base"
+  while [ -e "$candidate" ] || [ -L "$candidate" ]; do
+    candidate="$base-$counter"
+    counter=$((counter + 1))
   done
-  mv "$APP" "$BACKUP" || die "could not move the previous bundle to a backup; nothing was replaced"
+  BACKUP_PATH="$candidate"
+}
+if [ "$HAD_CANONICAL" -eq 1 ]; then
+  unique_backup_path "$APP_FILE_NAME"
+  BACKUP_CANONICAL="$BACKUP_PATH"
+fi
+if [ "$HAD_LEGACY" -eq 1 ]; then
+  unique_backup_path "$LEGACY_APP_FILE_NAME"
+  BACKUP_LEGACY="$BACKUP_PATH"
+fi
+if [ "$HAD_CANONICAL" -eq 1 ]; then
+  mv "$APP" "$BACKUP_CANONICAL" || die "could not move the previous bundle to a backup; nothing was replaced"
+fi
+if [ "$HAD_LEGACY" -eq 1 ]; then
+  if ! mv "$LEGACY_APP" "$BACKUP_LEGACY"; then
+    # The EXIT trap restores the canonical backup moved above, if any.
+    die "could not move the legacy bundle to a backup; nothing was replaced"
+  fi
 fi
 if ! mv "$STAGE_APP" "$APP"; then
-  if [ -n "$BACKUP" ] && [ -e "$BACKUP" ]; then
-    mv "$BACKUP" "$APP" || die "install failed and rollback failed; backup remains at $BACKUP"
-  fi
+  # The EXIT trap restores every previous bundle that was moved aside.
   die "could not move the staged bundle into place"
 fi
 
-# Post-move verification; restore the previous bundle if the installed copy is
-# somehow incomplete.
+# Post-move verification; restore the previous bundle(s) if the installed copy is
+# somehow incomplete. The EXIT trap performs the restore from the named backups.
 if ! is_our_bundle "$APP" || [ ! -x "$APP/Contents/MacOS/$EXECUTABLE_NAME" ] || [ ! -r "$APP/Contents/Resources/runtime-config" ]; then
   mv "$APP" "$WORK_DIR/failed-install.app" || die "post-install validation failed; could not remove the broken install"
-  if [ -n "$BACKUP" ] && [ -e "$BACKUP" ]; then
-    mv "$BACKUP" "$APP" || die "post-install validation failed and rollback failed; backup remains at $BACKUP"
+  # Remove the broken target so the EXIT trap restores the previous bundle(s);
+  # restoring immediately also gives an accurate diagnostic below.
+  if [ -n "$BACKUP_CANONICAL" ] && [ -e "$BACKUP_CANONICAL" ]; then
+    mv "$BACKUP_CANONICAL" "$APP" || die "post-install validation failed and rollback failed; backup remains at $BACKUP_CANONICAL"
+    BACKUP_CANONICAL=""
+  fi
+  if [ -n "$BACKUP_LEGACY" ] && [ -e "$BACKUP_LEGACY" ]; then
+    mv "$BACKUP_LEGACY" "$LEGACY_APP" || die "post-install validation failed and legacy rollback failed; backup remains at $BACKUP_LEGACY"
+    BACKUP_LEGACY=""
   fi
   die "post-install validation failed; the previous bundle was restored"
 fi
 
 printf 'Installed: %s\nRepository: %s\nNode: %s\nConfig: %s\n' "$APP" "$ROOT" "$NODE_BIN" "$APP/Contents/Resources/runtime-config"
-if [ -n "$BACKUP" ]; then
-  printf 'Backup: %s\n' "$BACKUP"
+if [ -n "$BACKUP_CANONICAL" ]; then
+  printf 'Backup: %s\n' "$BACKUP_CANONICAL"
+fi
+if [ -n "$BACKUP_LEGACY" ]; then
+  printf 'Legacy backup: %s\n' "$BACKUP_LEGACY"
+  printf 'Migrated legacy bundle: %s -> %s (data directories untouched)\n' "$LEGACY_APP" "$BACKUP_LEGACY"
 fi
 printf 'Open: open "%s"\n' "$APP"
