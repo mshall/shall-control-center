@@ -302,6 +302,15 @@ test('W861 F6: a same-type directory replacement (different dev/ino) is also det
     fs.mkdirSync(sub, { recursive: true });
     writeSized(path.join(root, 'inside.bin'), 4);
     writeSized(path.join(sub, 'before.bin'), 4);
+    // Prepare the replacement directory BEFORE the swap outside the scanned
+    // root. Renaming it over the old directory guarantees a distinct inode
+    // even on filesystems that eagerly reuse an inode after rmdir+mkdir
+    // (e.g. the Linux overlay filesystem used by the L4 container). The old
+    // directory stays alive under a sibling name until the rename completes.
+    const replacement = path.join(base, 'replacement');
+    const displaced = path.join(base, 'displaced-sub');
+    fs.mkdirSync(replacement, { recursive: true });
+    writeSized(path.join(replacement, 'after-replacement.bin'), 777);
 
     let replaced = false;
     const replacingFs = {
@@ -310,9 +319,8 @@ test('W861 F6: a same-type directory replacement (different dev/ino) is also det
         const stat = fs.lstatSync(target, ...rest);
         if (!replaced && target === sub) {
           replaced = true;
-          fs.rmSync(sub, { recursive: true, force: true });
-          fs.mkdirSync(sub);
-          writeSized(path.join(sub, 'after-replacement.bin'), 777);
+          fs.renameSync(sub, displaced);
+          fs.renameSync(replacement, sub);
         }
         return stat;
       },
