@@ -1,0 +1,9 @@
+R01 real-source manifest — expected stale pin after W884
+
+Command (post-commit on branch swarm/vanthor-docs-paths-followup, clean tracked tree):
+  node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js
+Result: tests 6 · pass 5 · fail 1 · cancelled 0 · skipped 0 · todo 0 · EXIT:1
+Failure: "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked"
+Assertion: "real evidence source must match the current checkout" — fresh source-manifest fileCount 2608 vs recorded 2595.
+
+Expected residual: the committed R01 real-source manifest evidence at base HEAD c658fe2e predates W884's tracked docs/workstream/evidence (and already predates earlier integrated tracked changes present at that base). W884 did not edit R01 evidence, existing pins or the allowlist. Lead/w678 must refresh R01 after integration. Raw test output is not stored here because it quotes legacy-named packaging paths that would add an unallowlisted brand literal to this new evidence file.
