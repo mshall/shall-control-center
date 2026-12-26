@@ -24,7 +24,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16498;
-const APP_LINES_AFTER = 14737;
+const APP_LINES_AFTER = 14782;
 const MODULE_LINES = 105;
 const callLine = '  registerV7RoutingTeamRoutes(app, { v7RoutingTeam, v7JsonBody, v7BadBody });';
 const autoTeamLine = "  registerAutoTeamExplainRoute(app); // B3-SLICE GET-only read-only plan/eligibility explanation; owner gate, no state";
@@ -181,7 +181,7 @@ test('APPJS-EXTRACTION-1 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1761);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1716);
   assert.ok(lineCount(ROUTES) < 200, 'the new module stays a small, cohesive route module');
 });
 

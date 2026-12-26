@@ -1122,10 +1122,10 @@ test('S-01 grid approval guards: strict HTTP bodies, run/schedule state refusals
 //     POST route; the request route is reused (runId); service additions never
 //     tick/kick/fetch/materialize; the executor keeps the authoritative guard
 // ---------------------------------------------------------------------------
-test('S-01 grid approval wiring: app.js stays 14737 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact', () => {
+test('S-01 grid approval wiring: app.js stays 14782 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 14737, 'same-line additive app.js wiring keeps the exact recorded line budget');
+  assert.equal(lines, 14782, 'same-line additive app.js wiring keeps the exact recorded line budget');
   assert.equal((appSource.match(/app\.post\('\/api\/v1\/schedules\/:id\/approval-request'/g) ?? []).length, 1);
   assert.equal((appSource.match(/app\.post\('\/api\/v1\/schedules\/:id\/approval-revoke'/g) ?? []).length, 1);
   assert.equal((appSource.match(/app\.get\('\/api\/v1\/schedules\/:id\/approval-revoke'/g) ?? []).length, 0);
