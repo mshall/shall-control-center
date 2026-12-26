@@ -65,7 +65,19 @@ import {
   V7_MERGE_TRAIN_REVIEW_SCHEMA,
   V7_MERGE_TRAIN_REVIEW_DEFAULT_TTL_MS,
   V7_MERGE_TRAIN_REVIEW_MAX_TTL_MS,
+  findMergeTrainReviewAuthorization,
 } from './mergeTrainProviderRuntime.js';
+import {
+  V7_MERGE_TRAIN_DELIVERY_EVIDENCE_SCHEMA,
+  V7_MERGE_TRAIN_DELIVERY_EVIDENCE_DEFAULT_TTL_MS,
+  V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_TTL_MS,
+  V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_MAPPINGS,
+  V7_MERGE_TRAIN_DELIVERY_SEAL_SCHEMA,
+  MergeTrainDeliveryEvidenceError,
+  normalizeDeliveryEvidenceSubmission,
+  deliveryEvidenceAuthorizationBlockers,
+  buildAttemptDeliveryEvidence,
+} from './mergeTrainDeliveryEvidence.js';
 
 export const V7_INTEGRATION_STATE_SCHEMA = 'shall.v7Lifecycle.integration.state.v1';
 export const V7_INTEGRATION_STATE_VERSION = 1;
@@ -1904,6 +1916,288 @@ export function createV7LifecycleIntegration({
           candidateIds: Array.isArray(latestReview.candidateIds) ? [...latestReview.candidateIds] : [],
         } : null,
       },
+      deliveryEvidence: {
+        requiredForGovernedDelivery: (lifecycle.evidenceGatePolicy ?? 'governed') !== 'compat',
+        latest: (() => {
+          const list = Array.isArray(doc.mergeTrainDeliveryEvidenceAuthorizations)
+            ? doc.mergeTrainDeliveryEvidenceAuthorizations.filter(isRecord) : [];
+          const latest = list.length > 0 ? list[list.length - 1] : null;
+          if (!latest) return null;
+          return {
+            authorizationId: latest.authorizationId ?? null,
+            actorUserId: latest.actorUserId ?? null,
+            reviewAuthorizationId: latest.reviewAuthorizationId ?? null,
+            queueDigest: latest.queueDigest ?? null,
+            baseSha: latest.baseSha ?? null,
+            policyDigest: latest.policyDigest ?? null,
+            configDigest: latest.configDigest ?? null,
+            approvedAt: latest.approvedAt ?? null,
+            expiresAt: latest.expiresAt ?? null,
+            candidateIds: Array.isArray(latest.entries) ? latest.entries.map((entry) => entry.candidateId) : [],
+            criterionMappingCount: Array.isArray(latest.criteria) ? latest.criteria.length : 0,
+            negativeControlCount: Array.isArray(latest.negativeControls) ? latest.negativeControls.length : 0,
+          };
+        })(),
+      },
+    };
+  };
+
+  // ---- W813 governed composed-delivery evidence -----------------------------
+  // The lifecycle delivery evidence gate needs, for every merged train
+  // candidate, the composed candidateSha/baseSha, the exact criterion check
+  // results and the binding facts / negative controls / test versions. Those
+  // inputs can only come from the real configured CI result of the exact
+  // composed attempt; this owner-only workflow records WHICH trusted CI
+  // commands implement WHICH predeclared criterion (and its negative control),
+  // bound to the exact queue/base/policy/review candidate set and TTL.
+  const mergeTrainDeliveryEvidenceGoverned = () => (lifecycle.evidenceGatePolicy ?? 'governed') !== 'compat';
+
+  const fromDeliveryEvidenceError = (error) => {
+    if (!(error instanceof MergeTrainDeliveryEvidenceError)) return error;
+    const prefix = `${error.code}: `;
+    return new LifecycleIntegrationError(error.code, String(error.message ?? '').startsWith(prefix)
+      ? String(error.message).slice(prefix.length) : String(error.message ?? ''), error.status ?? 400, error.details ?? {});
+  };
+
+  const deliveryEvidenceConfigFor = (provider) => {
+    if (!provider || typeof provider.deliveryEvidenceConfig !== 'function') return null;
+    try {
+      const config = provider.deliveryEvidenceConfig();
+      if (!isRecord(config) || typeof config.configDigest !== 'string' || typeof config.suiteId !== 'string'
+        || !Array.isArray(config.commands) || config.commands.length === 0) return null;
+      return config;
+    } catch { return null; }
+  };
+
+  const deliveryEvidenceQueuedEntries = (doc, queue, queuedIds, review, repository, targetBranch) => {
+    const runIdForCandidate = new Map();
+    for (const [runId, binding] of Object.entries(doc.bindings ?? {})) {
+      if (!isRecord(binding)) continue;
+      if (binding.repository === repository && binding.targetBranch === targetBranch) {
+        runIdForCandidate.set(binding.candidateId, runId);
+      }
+    }
+    const reviewEntries = new Map((Array.isArray(review?.entries) ? review.entries : [])
+      .filter(isRecord).map((entry) => [entry.candidateId, entry]));
+    const entries = [];
+    for (const candidateId of queuedIds) {
+      const candidate = queue.candidates[candidateId];
+      const authEntry = reviewEntries.get(candidateId);
+      const runId = runIdForCandidate.get(candidateId);
+      if (!candidate || !authEntry || !runId) return null;
+      if (authEntry.candidateSha !== candidate.candidateSha) return null;
+      entries.push({
+        candidateId,
+        candidateSha: candidate.candidateSha,
+        treeHash: authEntry.treeHash,
+        candidateBaseSha: authEntry.candidateBaseSha ?? candidate.baseSha ?? null,
+        runId,
+      });
+    }
+    return entries;
+  };
+
+  const findActiveDeliveryEvidenceAuthorization = (doc, context, { checkEntries = true } = {}) => {
+    const list = Array.isArray(doc.mergeTrainDeliveryEvidenceAuthorizations)
+      ? doc.mergeTrainDeliveryEvidenceAuthorizations.filter(isRecord) : [];
+    let lastBlockers = ['delivery_evidence_authorization_missing'];
+    for (let index = list.length - 1; index >= 0; index -= 1) {
+      const authorization = list[index];
+      if (authorization.schema !== V7_MERGE_TRAIN_DELIVERY_EVIDENCE_SCHEMA) continue;
+      const blockers = deliveryEvidenceAuthorizationBlockers({
+        ...context,
+        authorization,
+        entries: checkEntries ? context.entries : (Array.isArray(authorization.entries) ? authorization.entries : []),
+      });
+      if (blockers.length === 0) return { authorization, blockerCodes: [] };
+      lastBlockers = blockers;
+    }
+    return { authorization: null, blockerCodes: lastBlockers };
+  };
+
+  const submitDeliveryEvidence = (body, { actor } = {}) => {
+    requireOwner(actor);
+    if (!isRecord(body)) fail('merge_train/invalid_body', 'a JSON object body is required', 400);
+    const allowed = ['repository', 'targetBranch', 'writerId', 'token', 'confirm', 'ttlMs',
+      'expectedQueueDigest', 'expectedReviewAuthorizationId', 'criteria', 'negativeControls'];
+    for (const key of Object.keys(body)) {
+      if (!allowed.includes(key)) fail('merge_train/invalid_body_field', 'the request body contains an unsupported field', 400);
+    }
+    if (typeof body.repository !== 'string' || !body.repository.trim()) {
+      fail('merge_train/repository_required', 'repository (local absolute path) is required', 400);
+    }
+    if (typeof body.targetBranch !== 'string' || !body.targetBranch.trim()) {
+      fail('merge_train/target_branch_required', 'targetBranch is required', 400);
+    }
+    if (typeof body.writerId !== 'string' || !body.writerId.trim() || body.writerId.length > 200) {
+      fail('merge_train/invalid_writer_id', 'writerId must be a non-empty string of at most 200 characters', 400);
+    }
+    if (!Number.isSafeInteger(body.token) || body.token < 1) {
+      fail('merge_train/invalid_token', 'token must be the positive integer ownership token of the current writer lease', 400);
+    }
+    if (body.confirm !== true) {
+      fail('merge_train/confirmation_required', 'recording merge-train delivery evidence requires confirm:true', 400);
+    }
+    if (body.ttlMs !== undefined && (!Number.isInteger(body.ttlMs) || body.ttlMs <= 0
+      || body.ttlMs > V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_TTL_MS)) {
+      fail('merge_train/invalid_delivery_evidence_ttl', 'ttlMs must be a positive integer no larger than 24h', 400);
+    }
+    if (typeof body.expectedQueueDigest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(body.expectedQueueDigest)) {
+      fail('merge_train/expected_queue_digest_required', 'expectedQueueDigest must be the sha256:<64 hex> digest of the queue state being bound', 400);
+    }
+    if (typeof body.expectedReviewAuthorizationId !== 'string' || !/^mtrev_[a-f0-9]{1,64}$/.test(body.expectedReviewAuthorizationId)) {
+      fail('merge_train/expected_review_authorization_required', 'expectedReviewAuthorizationId must name the live composed-candidate review authorization', 400);
+    }
+    if (!Array.isArray(body.criteria) || body.criteria.length > V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_MAPPINGS) {
+      fail('merge_train/delivery_evidence_criteria_required', 'criteria must be an array of criterion -> trusted CI command mappings', 400);
+    }
+    if (!Array.isArray(body.negativeControls) || body.negativeControls.length > V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_MAPPINGS) {
+      fail('merge_train/delivery_evidence_negative_controls_required', 'negativeControls must be an array of criterion -> trusted CI command mappings', 400);
+    }
+    const writerId = body.writerId.trim();
+    const token = body.token;
+
+    let repoRoot;
+    try { repoRoot = realpathSync(body.repository); }
+    catch { fail('merge_train/repository_missing', 'the target repository path does not exist', 400); }
+    if (!statSync(repoRoot).isDirectory()) fail('merge_train/repository_invalid', 'the target repository path is not a directory', 400);
+    const topTry = gitTry(repoRoot, ['rev-parse', '--show-toplevel']);
+    if (topTry.error || topTry.status !== 0) fail('merge_train/repository_invalid', 'the target repository path is not a git repository', 400);
+    const topReal = realpathSync(String(topTry.stdout).trim());
+    if (topReal !== repoRoot) fail('merge_train/repository_not_root', 'the target repository path must be the git worktree root', 400);
+    let canonicalRepository;
+    let targetBranch;
+    try { canonicalRepository = normalizeRepository(repoRoot); targetBranch = normalizeTargetBranch(body.targetBranch); }
+    catch (error) { throw fromQueueError(error); }
+    const target = { repository: canonicalRepository, targetBranch };
+
+    if (mergeTrainInFlight) fail('merge_train/in_progress', 'another merge train run is already in progress in this runtime', 409);
+
+    const doc = loadDoc();
+    const queue = getIntegrationQueue(doc.queue, target);
+    if (!queue) fail('merge_train/queue_missing', 'no integration queue exists for this repository and targetBranch', 409);
+    const at = clockMs();
+    try { assertQueueWriterAuthority(queue, { writerId, token, now: at }); }
+    catch (error) { throw mergeTrainError(error); }
+    const queueDigest = integrationQueueDigest(doc.queue);
+    if (body.expectedQueueDigest !== queueDigest) {
+      fail('merge_train/queue_changed_review_required',
+        'the persisted integration queue changed since it was read; read the current queue digest and review again',
+        409, { currentQueueDigest: queueDigest });
+    }
+
+    let policy = null;
+    try {
+      if (mergeTrainProvider && typeof mergeTrainProvider.policy === 'function') policy = mergeTrainProvider.policy({ repository: canonicalRepository, targetBranch, actor });
+      else if (localCIGateProviderInstance && typeof localCIGateProviderInstance.getPolicy === 'function') policy = localCIGateProviderInstance.getPolicy();
+    } catch { fail('merge_train/policy_unavailable', 'the owner-configured Local CI merge policy could not be read', 409); }
+    if (!isRecord(policy)) {
+      fail('merge_train/policy_missing', 'an owner-configured Local CI merge policy is required before delivery evidence can be bound', 409, {
+        missingProducers: ['owner_policy'],
+      });
+    }
+
+    const liveTip = readTargetRef(repoRoot, targetBranch);
+    if (!liveTip) fail('merge_train/target_ref_missing', 'the target branch ref could not be read', 409);
+    if (liveTip !== queue.baseSha) {
+      fail('merge_train/queue_base_stale',
+        'the queue base does not equal the live target tip; the queue must observe the current base before delivery evidence can be bound',
+        409, { queueBaseSha: queue.baseSha, liveTargetTipSha: liveTip });
+    }
+    const queuedIds = queue.candidateOrder.filter((candidateId) => queue.candidates[candidateId]?.status === 'queued');
+    if (queuedIds.length === 0) fail('merge_train/no_queued_candidates', 'there are no queued candidates to bind delivery evidence to', 409);
+    if (queuedIds.length > 200) fail('merge_train/too_many_candidates', 'at most 200 queued candidates may be bound at once', 409);
+
+    const review = findMergeTrainReviewAuthorization(doc, {
+      repository: canonicalRepository, targetBranch, baseSha: liveTip, policy, nowMs: at, queueDigest,
+    });
+    if (!review) {
+      fail('merge_train/composed_review_required',
+        'a live owner composed-candidate review authorization is required before delivery evidence can be bound',
+        409, { missingProducers: ['composed_candidate_owner_review'], requiredAction: 'POST /api/v1/v7/local-ci/merge-train/review' });
+    }
+    if (review.authorizationId !== body.expectedReviewAuthorizationId) {
+      fail('merge_train/delivery_evidence_review_mismatch',
+        'expectedReviewAuthorizationId does not match the live composed-candidate review authorization for the current queue state',
+        409, { currentReviewAuthorizationId: review.authorizationId });
+    }
+    const entries = deliveryEvidenceQueuedEntries(doc, queue, queuedIds, review, canonicalRepository, targetBranch);
+    if (!entries) {
+      fail('merge_train/delivery_evidence_review_incomplete',
+        'the live review authorization does not cover every currently queued candidate/tree/run', 409);
+    }
+    const config = deliveryEvidenceConfigFor(mergeTrainProvider);
+    if (!config) {
+      fail('merge_train/delivery_evidence_unavailable',
+        'no trusted merge-train CI command config is available to bind delivered criterion checks',
+        409, { missingProducers: ['merge_train_delivery_evidence_config'] });
+    }
+    const runsByRunId = new Map();
+    for (const entry of entries) {
+      const run = lifecycle.getRun(entry.runId);
+      if (run.status !== 'ready_for_integration' || run.stop) {
+        fail('merge_train/composed_review_candidate_not_ready', 'only ready_for_integration, non-stopped lifecycle runs may be bound', 409, { candidateId: entry.candidateId });
+      }
+      runsByRunId.set(entry.runId, run);
+    }
+    let mappings;
+    try {
+      mappings = normalizeDeliveryEvidenceSubmission({ body, commands: config.commands, entries, runsByRunId });
+    } catch (error) { throw fromDeliveryEvidenceError(error); }
+
+    const approvedAt = nowIso();
+    const ttlMs = Number.isInteger(body.ttlMs) ? body.ttlMs : V7_MERGE_TRAIN_DELIVERY_EVIDENCE_DEFAULT_TTL_MS;
+    const expiresAt = new Date(Date.parse(approvedAt) + ttlMs).toISOString();
+    const record = {
+      schema: V7_MERGE_TRAIN_DELIVERY_EVIDENCE_SCHEMA,
+      authorizationId: `mtevd_${randomBytes(9).toString('hex')}`,
+      actorUserId: actor.userId,
+      role: 'owner',
+      repository: canonicalRepository,
+      targetBranch,
+      baseSha: liveTip,
+      queueDigest,
+      policyId: policy.policyId,
+      policyVersion: policy.version,
+      policyDigest: localCISha256(policy),
+      reviewAuthorizationId: review.authorizationId,
+      configDigest: config.configDigest,
+      suiteId: config.suiteId,
+      approvedAt,
+      expiresAt,
+      entries,
+      criteria: mappings.criteria,
+      negativeControls: mappings.negativeControls,
+      source: 'owner-explicit-merge-train-delivery-evidence',
+    };
+    const existing = Array.isArray(doc.mergeTrainDeliveryEvidenceAuthorizations)
+      ? doc.mergeTrainDeliveryEvidenceAuthorizations.filter(isRecord) : [];
+    const live = existing.filter((item) => Number.isFinite(Date.parse(item.expiresAt)) && Date.parse(item.expiresAt) > at);
+    live.push(record);
+    doc.mergeTrainDeliveryEvidenceAuthorizations = live.slice(-25);
+    appendIntegrationAudit(doc, {
+      type: 'merge_train_delivery_evidence_approved',
+      actorUserId: actor.userId,
+      authorizationId: record.authorizationId,
+      reviewAuthorizationId: review.authorizationId,
+      queueDigest,
+      policyDigest: record.policyDigest,
+      configDigest: record.configDigest,
+      candidateIds: [...queuedIds],
+      criterionMappingCount: mappings.criteria.length,
+      negativeControlCount: mappings.negativeControls.length,
+      expiresAt,
+    });
+    saveDoc(doc);
+    return {
+      ok: true,
+      schema: V7_MERGE_TRAIN_DELIVERY_EVIDENCE_SCHEMA,
+      authorizationId: record.authorizationId,
+      deliveryEvidence: record,
+      queueDigest,
+      liveTipSha: liveTip,
+      queueBaseSha: queue.baseSha,
+      expiresAt,
     };
   };
 
@@ -2167,17 +2461,6 @@ export function createV7LifecycleIntegration({
       });
     }
 
-    // The orthogonal IMM-02 lifecycle delivery evidence gate (not the w781
-    // Local CI merge gate) needs the prospective delivered doc BEFORE the ref
-    // moves; a train composes its commits inside the run, so that precondition
-    // cannot be evaluated honestly here. Explicit compat is the same documented
-    // setting the w787 single-candidate app tests use; governed fails closed.
-    if ((lifecycle.evidenceGatePolicy ?? 'governed') !== 'compat') {
-      fail('merge_train/lifecycle_evidence_gate_precheck_unavailable',
-        'governed lifecycle delivery evidence-gate precheck cannot be evaluated for not-yet-composed train commits; the train fails closed before any ref movement',
-        409, { missingProducers: ['lifecycle_delivery_evidence_precheck_for_composed_commit'], evidenceGatePolicy: lifecycle.evidenceGatePolicy ?? 'governed' });
-    }
-
     const bindingByCandidate = new Map();
     for (const [runId, binding] of Object.entries(doc.bindings)) {
       if (!isRecord(binding)) continue;
@@ -2233,6 +2516,178 @@ export function createV7LifecycleIntegration({
       }
     }
 
+    // W813 — governed composed-delivery evidence precondition (BEFORE any CI or
+    // ref work). The immutable evidence inputs are the owner-recorded explicit
+    // criterion -> trusted CI command mappings, bound to this exact queue
+    // digest / base / policy / composed-candidate review / candidate entries /
+    // trusted CI config with a TTL. Missing/stale inputs fail closed with the
+    // exact missing producer + blocker codes. The actual measured check results
+    // are derived later, from the real CI result, before the ref may move.
+    if (mergeTrainDeliveryEvidenceGoverned()) {
+      const governedQueuedIds = queueBefore.candidateOrder
+        .filter((candidateId) => queueBefore.candidates[candidateId]?.status === 'queued');
+      if (governedQueuedIds.length > 0) {
+        const config = deliveryEvidenceConfigFor(provider);
+        if (!config) {
+          fail('merge_train/delivery_evidence_unavailable',
+            'governed lifecycle delivery requires a trusted merge-train CI command config for the delivery-evidence workflow',
+            409, { missingProducers: ['merge_train_delivery_evidence_config'], evidenceGatePolicy: lifecycle.evidenceGatePolicy ?? 'governed' });
+        }
+        const governedQueueDigest = integrationQueueDigest(doc.queue);
+        const governedLiveTip = readTargetRef(repoRoot, targetBranch);
+        const governedReview = findMergeTrainReviewAuthorization(doc, {
+          repository: canonicalRepository, targetBranch, baseSha: governedLiveTip, policy, nowMs: at, queueDigest: governedQueueDigest,
+        });
+        const governedEntries = governedReview
+          ? deliveryEvidenceQueuedEntries(doc, queueBefore, governedQueuedIds, governedReview, canonicalRepository, targetBranch) : null;
+        const foundEvidence = findActiveDeliveryEvidenceAuthorization(doc, {
+          repository: canonicalRepository, targetBranch,
+          queueDigest: governedQueueDigest, baseSha: governedLiveTip,
+          policyDigest: localCISha256(policy),
+          reviewAuthorizationId: governedReview?.authorizationId ?? null,
+          configDigest: config.configDigest, suiteId: config.suiteId,
+          entries: governedEntries ?? [], nowMs: at, actorUserId: actor.userId,
+        });
+        if (!foundEvidence.authorization) {
+          fail('merge_train/lifecycle_delivery_evidence_required',
+            'governed lifecycle delivery requires a live owner delivery-evidence authorization bound to the exact queue state/base/policy/review/candidates and trusted CI config',
+            409, {
+              missingProducers: ['lifecycle_delivery_evidence_authorization'],
+              blockerCodes: foundEvidence.blockerCodes,
+              requiredAction: 'POST /api/v1/v7/local-ci/merge-train/delivery-evidence',
+              evidenceGatePolicy: lifecycle.evidenceGatePolicy ?? 'governed',
+            });
+        }
+      }
+    }
+
+    // W813 — gateInputFor wrapper: after the trusted CI runner has measured the
+    // exact composed attempt and before the w781 gate may move the ref, derive
+    // the governed lifecycle delivery checks/options from the ACTUAL measured
+    // CI result and require the unchanged IMM-02 adapter gate to pass against
+    // the prospective composed delivered lifecycle doc + post-train queue state.
+    const baseGateInputFor = provider.gateInputFor;
+    const governedGateInputFor = async (ctx) => {
+      const gateInput = await baseGateInputFor(ctx);
+      if (!mergeTrainDeliveryEvidenceGoverned()) return gateInput;
+      const currentDoc = loadDoc();
+      const config = deliveryEvidenceConfigFor(provider);
+      if (!config) throw new Error('merge_train/governed_delivery_gate_blocked:delivery_evidence_config_missing');
+      const governedQueueDigest = integrationQueueDigest(currentDoc.queue);
+      const review = findMergeTrainReviewAuthorization(currentDoc, {
+        targetBranch: ctx.targetBranch ?? ctx.branch, baseSha: ctx.baseSha, policy: ctx.policy,
+        nowMs: clockMs(), queueDigest: governedQueueDigest,
+        entries: Array.isArray(ctx.entries) ? ctx.entries : null,
+      });
+      if (!review) throw new Error('merge_train/governed_delivery_gate_blocked:composed_review_missing');
+      const found = findActiveDeliveryEvidenceAuthorization(currentDoc, {
+        repository: canonicalRepository, targetBranch,
+        queueDigest: governedQueueDigest, baseSha: ctx.baseSha,
+        policyDigest: localCISha256(ctx.policy ?? policy),
+        reviewAuthorizationId: review.authorizationId,
+        configDigest: config.configDigest, suiteId: config.suiteId,
+        entries: [], nowMs: clockMs(), actorUserId: review.actorUserId,
+      }, { checkEntries: false });
+      const blockers = [...found.blockerCodes];
+      if (!found.authorization) {
+        throw new Error(`merge_train/governed_delivery_gate_blocked:${[...new Set(blockers)].slice(0, 20).join(',')}`);
+      }
+      const authorization = found.authorization;
+      const savedByCandidate = new Map((Array.isArray(authorization.entries) ? authorization.entries : [])
+        .filter(isRecord).map((entry) => [entry.candidateId, entry]));
+      const attemptEntries = [];
+      const runsByRunId = new Map();
+      for (const entry of Array.isArray(ctx.entries) ? ctx.entries : []) {
+        const record = bindingByCandidate.get(entry.candidateId) ?? null;
+        const saved = savedByCandidate.get(entry.candidateId) ?? null;
+        if (!record || !saved) { blockers.push('delivery_evidence_candidate_changed'); continue; }
+        if (saved.candidateSha !== entry.sourceCommitSha || saved.treeHash !== entry.sourceTreeHash) {
+          blockers.push('delivery_evidence_candidate_changed');
+          continue;
+        }
+        const run = lifecycle.getRun(record.runId);
+        runsByRunId.set(record.runId, run);
+        attemptEntries.push({ ...entry, runId: record.runId });
+      }
+      const derived = buildAttemptDeliveryEvidence({
+        authorization, ciResult: ctx.ciResult, commands: config.commands,
+        configDigest: config.configDigest, policyDigest: localCISha256(ctx.policy ?? policy),
+        entries: attemptEntries, runsByRunId,
+      });
+      const queueNow = getIntegrationQueue(currentDoc.queue, target);
+      const queueKey = integrationTargetKey(target);
+      const queueState = currentDoc.queue.queues[queueKey];
+      if (!queueNow || !queueState) throw new Error('merge_train/governed_delivery_gate_blocked:queue_state_missing');
+      for (const entry of attemptEntries) {
+        const per = derived.perCandidate[entry.candidateId];
+        if (!per || per.errors.length > 0 || !per.options) {
+          blockers.push(...(per?.errors ?? ['delivery_evidence_derivation_failed']));
+          continue;
+        }
+        const candidate = queueNow.candidates[entry.candidateId];
+        if (!candidate) { blockers.push('delivery_evidence_candidate_missing'); continue; }
+        let actualTree = null;
+        try { actualTree = gitOut(ctx.repoRoot, ['rev-parse', `${entry.appliedCommitSha}^{tree}`]).toLowerCase(); } catch { actualTree = null; }
+        if (actualTree !== entry.appliedTreeHash) { blockers.push('delivery_evidence_composed_tree_mismatch'); continue; }
+        const prospectiveCandidateSha = candidate.baseSha === entry.parentSha
+          ? candidate.candidateSha : entry.appliedCommitSha;
+        const checkNames = per.deliveryChecks.map((check) => check.name);
+        const prospectiveQueue = {
+          ...currentDoc.queue,
+          queues: {
+            ...currentDoc.queue.queues,
+            [queueKey]: {
+              ...queueState,
+              baseSha: entry.appliedCommitSha,
+              candidates: {
+                ...queueState.candidates,
+                [entry.candidateId]: {
+                  ...candidate, status: 'integrated', candidateSha: prospectiveCandidateSha, baseSha: entry.parentSha,
+                  integrated: {
+                    candidateSha: prospectiveCandidateSha, baseSha: entry.parentSha,
+                    integratedSha: entry.appliedCommitSha, checks: per.deliveryChecks,
+                  },
+                },
+              },
+            },
+          },
+        };
+        const prospectiveState = {
+          ...currentDoc, queue: prospectiveQueue,
+          bindings: {
+            ...currentDoc.bindings,
+            [entry.runId]: {
+              ...(currentDoc.bindings[entry.runId] ?? {}),
+              candidateSha: prospectiveCandidateSha, baseSha: entry.parentSha,
+              integratedSha: entry.appliedCommitSha, verifiedRefSha: entry.appliedCommitSha,
+            },
+          },
+        };
+        const delivery = {
+          integratedSha: entry.appliedCommitSha, verifiedRefSha: entry.appliedCommitSha,
+          repository: canonicalRepository, targetBranch, candidateId: entry.candidateId,
+          baseSha: entry.parentSha, checks: per.deliveryChecks.map(({ name, passed }) => ({ name, passed })),
+        };
+        let gate;
+        try {
+          gate = lifecycle.checkDeliveryEvidenceGate(entry.runId, {
+            delivery, evidenceGate: per.options, integrationState: prospectiveState,
+            prospective: { candidateSha: prospectiveCandidateSha, baseSha: entry.parentSha, checks: checkNames },
+          });
+        } catch (error) {
+          blockers.push(`evidence_gate_error:${typeof error?.code === 'string' ? error.code : 'evaluation_failed'}`);
+          continue;
+        }
+        if (!gate || gate.allowed !== true) {
+          blockers.push(...(Array.isArray(gate?.blockerCodes) && gate.blockerCodes.length > 0 ? gate.blockerCodes : ['evidence_gate_blocked']));
+        }
+      }
+      if (blockers.length > 0) {
+        throw new Error(`merge_train/governed_delivery_gate_blocked:${[...new Set(blockers)].slice(0, 20).join(',')}`);
+      }
+      return gateInput;
+    };
+
     const options = {
       queueState: doc.queue,
       repository: canonicalRepository,
@@ -2241,7 +2696,7 @@ export function createV7LifecycleIntegration({
       repoRoot,
       policy,
       ciRunner: provider.ciRunner,
-      gateInputFor: provider.gateInputFor,
+      gateInputFor: governedGateInputFor,
       now: at,
       writerId,
       token,
@@ -2259,7 +2714,7 @@ export function createV7LifecycleIntegration({
       catch (error) { throw mergeTrainError(error); }
 
       const outcome = runResult.outcome;
-      const state = runResult.state;
+      let state = runResult.state;
       const application = runResult.application;
 
       // Another writer changed the persisted queue while the async train was
@@ -2294,6 +2749,7 @@ export function createV7LifecycleIntegration({
       const targetKey = integrationTargetKey(target);
       let targetChecks = nextDoc.targetChecks[targetKey] ?? [];
       const atIso = nowIso();
+      let effectiveQueueDigestAfter = application.queueDigestAfter;
 
       for (const c of outcome.candidates) {
         if (c.disposition !== 'merged') continue;
@@ -2337,12 +2793,145 @@ export function createV7LifecycleIntegration({
             gateBindingDigest: c.gateBindingDigest ?? null,
             trainTipShaAfter: outcome.train.tipShaAfter,
             observedTargetTipSha: actualTip,
-            queueDigestAfter: application.queueDigestAfter,
+            queueDigestAfter: effectiveQueueDigestAfter,
           },
         };
         targetChecks = mergeChecks(targetChecks, binding.checks ?? []);
       }
       nextDoc.targetChecks[targetKey] = targetChecks;
+
+      // ---- W813 governed delivery seal + criterion checks ----------------
+      // For every merged candidate derive, from the ACTUAL measured CI result
+      // of its attempt, the criterion check results / negative-control outcomes
+      // / test versions and the exact evidence-gate options; seal them bound to
+      // the actual trainId + applied commit/tree/parent/queue digest. The
+      // persisted integrated queue candidate's checks are then augmented with
+      // the same measured criterion checks so the evidence adapter's queue
+      // cross-check sees the identical exact check set at delivery.
+      const governedDelivery = mergeTrainDeliveryEvidenceGoverned();
+      const governedDrafts = new Map();
+      if (governedDelivery && outcome.mergedCandidates.length > 0) {
+        const attemptsByRound = new Map((Array.isArray(outcome.train.attempts) ? outcome.train.attempts : [])
+          .map((attempt) => [attempt.round, attempt]));
+        const evidenceConfig = deliveryEvidenceConfigFor(provider);
+        if (!evidenceConfig) {
+          fail('merge_train/projection_inconsistent', 'trusted merge-train CI command config is missing after the train', 409);
+        }
+        const governedReview = findMergeTrainReviewAuthorization(nextDoc, {
+          repository: canonicalRepository, targetBranch, baseSha: outcome.queueBaseShaBefore,
+          policy, nowMs: clockMs(),
+        });
+        for (const c of outcome.candidates) {
+          if (c.disposition !== 'merged') continue;
+          const runId = runIdForCandidate.get(c.candidateId);
+          const attempt = attemptsByRound.get(c.round);
+          const appliedEntries = Array.isArray(attempt?.appliedEntries) ? attempt.appliedEntries : [];
+          if (!runId || !attempt || !attempt.ciResult) continue;
+          const attemptEntries = [];
+          const runsByRunId = new Map();
+          let entriesComplete = true;
+          for (const applied of appliedEntries) {
+            const rid = runIdForCandidate.get(applied.candidateId) ?? null;
+            if (!rid) { entriesComplete = false; break; }
+            attemptEntries.push({ ...applied, runId: rid });
+            runsByRunId.set(rid, lifecycle.getRun(rid));
+          }
+          if (!entriesComplete || !attemptEntries.some((entry) => entry.candidateId === c.candidateId)) continue;
+          const foundEvidence = governedReview
+            ? findActiveDeliveryEvidenceAuthorization(nextDoc, {
+              repository: canonicalRepository, targetBranch,
+              queueDigest: outcome.queueDigestBefore, baseSha: outcome.queueBaseShaBefore,
+              policyDigest: localCISha256(policy),
+              reviewAuthorizationId: governedReview.authorizationId,
+              configDigest: evidenceConfig.configDigest, suiteId: evidenceConfig.suiteId,
+              entries: [], nowMs: clockMs(), actorUserId: actor.userId,
+            }, { checkEntries: false })
+            : { authorization: null, blockerCodes: ['delivery_evidence_authorization_missing'] };
+          const authorization = foundEvidence.authorization;
+          if (!authorization) continue;
+          const derived = buildAttemptDeliveryEvidence({
+            authorization, ciResult: attempt.ciResult, commands: evidenceConfig.commands,
+            configDigest: evidenceConfig.configDigest, policyDigest: localCISha256(policy),
+            entries: attemptEntries, runsByRunId,
+          });
+          const per = derived.perCandidate[c.candidateId];
+          if (!per || per.errors.length > 0 || !per.options) continue;
+          const applied = attemptEntries.find((entry) => entry.candidateId === c.candidateId);
+          governedDrafts.set(c.candidateId, {
+            authorizationId: authorization.authorizationId,
+            reviewAuthorizationId: authorization.reviewAuthorizationId,
+            actorUserId: authorization.actorUserId,
+            trainId: c.trainId, round: c.round, candidateId: c.candidateId, runId,
+            appliedCommitSha: c.appliedCommitSha, appliedTreeHash: c.appliedTreeHash,
+            parentSha: applied.parentSha, sourceCommitSha: c.sourceCommitSha, sourceTreeHash: c.sourceTreeHash,
+            gateBindingDigest: c.gateBindingDigest ?? null,
+            criterionChecks: per.criterionChecks,
+            deliveryChecks: per.deliveryChecks,
+            options: per.options,
+            ciLogDigest: attempt.ciResult.logDigest ?? null,
+          });
+        }
+        if (governedDrafts.size > 0) {
+          const queueKeyValue = integrationTargetKey(target);
+          const currentQueue = state.queues[queueKeyValue];
+          if (currentQueue) {
+            const candidates = { ...currentQueue.candidates };
+            let changed = false;
+            for (const [candidateId, draft] of governedDrafts) {
+              const current = candidates[candidateId];
+              if (!current || !isRecord(current.integrated)) continue;
+              const existingChecks = Array.isArray(current.integrated.checks) ? current.integrated.checks : [];
+              const have = new Set(existingChecks.map((check) => check?.name));
+              const extra = draft.criterionChecks.filter((check) => !have.has(check.name) && !check.name.startsWith('merge-train:'));
+              candidates[candidateId] = {
+                ...current,
+                integrated: { ...current.integrated, checks: [...existingChecks, ...extra] },
+              };
+              changed = true;
+            }
+            if (changed) {
+              state = {
+                ...state,
+                queues: { ...state.queues, [queueKeyValue]: { ...currentQueue, candidates } },
+              };
+              nextDoc.queue = state;
+              effectiveQueueDigestAfter = integrationQueueDigest(state);
+              const seals = Array.isArray(nextDoc.mergeTrainDeliverySeals) ? [...nextDoc.mergeTrainDeliverySeals] : [];
+              for (const draft of governedDrafts.values()) {
+                seals.push({
+                  schema: V7_MERGE_TRAIN_DELIVERY_SEAL_SCHEMA,
+                  sealId: `mtseal_${randomBytes(9).toString('hex')}`,
+                  authorizationId: draft.authorizationId,
+                  reviewAuthorizationId: draft.reviewAuthorizationId,
+                  actorUserId: draft.actorUserId,
+                  trainId: draft.trainId, round: draft.round,
+                  candidateId: draft.candidateId, runId: draft.runId,
+                  appliedCommitSha: draft.appliedCommitSha, appliedTreeHash: draft.appliedTreeHash,
+                  parentSha: draft.parentSha,
+                  sourceCommitSha: draft.sourceCommitSha, sourceTreeHash: draft.sourceTreeHash,
+                  queueDigestBefore: outcome.queueDigestBefore,
+                  queueDigestAfter: effectiveQueueDigestAfter,
+                  gateBindingDigest: draft.gateBindingDigest,
+                  checks: draft.deliveryChecks.map(({ name, passed }) => ({ name, passed })),
+                  options: draft.options,
+                  ciLogDigest: draft.ciLogDigest,
+                  sealedAt: atIso,
+                });
+              }
+              nextDoc.mergeTrainDeliverySeals = seals.slice(-50);
+              for (const draft of governedDrafts.values()) {
+                const bindingNow = nextDoc.bindings[draft.runId];
+                if (isRecord(bindingNow) && isRecord(bindingNow.mergeTrain)) {
+                  nextDoc.bindings[draft.runId] = {
+                    ...bindingNow,
+                    mergeTrain: { ...bindingNow.mergeTrain, queueDigestAfter: effectiveQueueDigestAfter },
+                  };
+                }
+              }
+            }
+          }
+        }
+      }
 
       const summary = {
         schema: MERGE_TRAIN_RUN_SCHEMA,
@@ -2371,7 +2960,7 @@ export function createV7LifecycleIntegration({
         mergedCandidates: [...outcome.mergedCandidates],
         isolatedCandidates: [...outcome.isolatedCandidates],
         queueDigestBefore: outcome.queueDigestBefore,
-        queueDigestAfter: application.queueDigestAfter,
+        queueDigestAfter: effectiveQueueDigestAfter,
         queueBaseShaBefore: outcome.queueBaseShaBefore,
         delivered: [],
         deliveryPending: [],
@@ -2434,9 +3023,33 @@ export function createV7LifecycleIntegration({
           continue;
         }
         const baseSha = stateCandidate.integrated?.baseSha ?? stateCandidate.baseSha ?? null;
+        const deliveryChecks = stateCandidate.integrated?.checks ?? [];
+        let governedSeal = null;
+        if (governedDelivery) {
+          const seals = Array.isArray(nextDoc.mergeTrainDeliverySeals) ? nextDoc.mergeTrainDeliverySeals : [];
+          governedSeal = seals.find((seal) => isRecord(seal)
+            && seal.schema === V7_MERGE_TRAIN_DELIVERY_SEAL_SCHEMA
+            && seal.runId === runId && seal.appliedCommitSha === appliedSha) ?? null;
+          if (!governedSeal || !isRecord(governedSeal.options)) {
+            deliveryPending.push({ runId, candidateId: stateCandidate.id, reason: 'governed_delivery_seal_missing' });
+            continue;
+          }
+          const actualChecks = new Map(deliveryChecks.map((check) => [check?.name, check?.passed]));
+          const sealedChecks = Array.isArray(governedSeal.checks) ? governedSeal.checks : [];
+          const checksMatch = sealedChecks.length === actualChecks.size
+            && sealedChecks.every((check) => actualChecks.get(check.name) === check.passed);
+          if (!checksMatch) {
+            deliveryPending.push({ runId, candidateId: stateCandidate.id, reason: 'governed_delivery_seal_mismatch' });
+            continue;
+          }
+        }
+        const deliveryCheckNames = deliveryChecks.map((check) => check?.name).filter((name) => typeof name === 'string');
+        const currentCheckNames = Array.isArray(runNow.integration?.checks) ? runNow.integration.checks : [];
         try {
           if (runNow.integration?.candidateSha !== stateCandidate.candidateSha
-              || runNow.integration?.baseSha !== baseSha) {
+              || runNow.integration?.baseSha !== baseSha
+              || (governedDelivery && (currentCheckNames.length !== deliveryCheckNames.length
+                || currentCheckNames.some((name, index) => name !== deliveryCheckNames[index])))) {
             lifecycle.recordIntegrationAttempt(runId, {
               actor,
               type: 'integration_integrating',
@@ -2446,10 +3059,11 @@ export function createV7LifecycleIntegration({
                 baseSha,
                 integratedSha: appliedSha,
                 mergeTrain: true,
+                ...(governedDelivery ? { checks: deliveryCheckNames } : {}),
               },
             });
           }
-          lifecycle.recordIntegrationDelivered(runId, {
+          const delivered = lifecycle.recordIntegrationDelivered(runId, {
             actor,
             delivery: {
               integratedSha: appliedSha,
@@ -2457,10 +3071,12 @@ export function createV7LifecycleIntegration({
               repository: canonicalRepository,
               targetBranch,
               candidateId: stateCandidate.id,
-              checks: stateCandidate.integrated?.checks ?? [],
+              checks: deliveryChecks,
               baseSha,
             },
+            ...(governedDelivery ? { evidenceGate: governedSeal.options } : {}),
           });
+          void delivered;
           deliveredNow.push({ runId, candidateId: stateCandidate.id, integratedSha: appliedSha, baseSha });
         } catch (error) {
           deliveryPending.push({
@@ -2555,7 +3171,7 @@ export function createV7LifecycleIntegration({
     approvalRequired, approvalDigestFor: (input) => computeApprovalDigest(input),
     localCIMergeGateMode: resolvedLocalCIGateMode,
     status, enqueue, integrate, approve, lease, releaseResources, requeue, reject, snapshot,
-    runLocalMergeTrain, mergeTrainStatus, reviewMergeTrain,
+    runLocalMergeTrain, mergeTrainStatus, reviewMergeTrain, submitDeliveryEvidence,
     _loadDoc: loadDoc,
   };
 }

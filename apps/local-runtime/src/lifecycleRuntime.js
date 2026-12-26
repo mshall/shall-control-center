@@ -1614,13 +1614,42 @@ export function createV7LifecycleRuntime({
    * target ref so a blocked gate cannot leave the branch advanced while the
    * run stays undelivered.
    */
-  const checkDeliveryEvidenceGate = (runId, { delivery, evidenceGate, integrationState } = {}) => {
+  const checkDeliveryEvidenceGate = (runId, { delivery, evidenceGate, integrationState, prospective } = {}) => {
     if (!isRecord(delivery)) fail('lifecycle/invalid-delivery', 'a delivery object is required', 400);
     if (!isFullCommitSha(delivery.integratedSha)) fail('lifecycle/invalid-delivery', 'delivery.integratedSha must be a full commit id', 400);
     if (!nonEmptyString(delivery.repository) || !nonEmptyString(delivery.targetBranch)) fail('lifecycle/invalid-delivery', 'delivery needs repository and targetBranch', 400);
-    const doc = loadRun(runId);
+    let doc = loadRun(runId);
     if (doc.status !== 'ready_for_integration') fail('lifecycle/not-ready-for-integration', `the run must be ready_for_integration (current: ${doc.status})`, 409, { status: doc.status });
     if (!isRecord(doc.integration) || !nonEmptyString(doc.integration.candidateId)) fail('lifecycle/not-enqueued', 'the run has no enqueued integration candidate', 409);
+    // W813 — server-internal prospective composition override. A merge train
+    // composes a new commit from queued sources, so the persisted run still has
+    // the pre-compose candidateSha/baseSha when this READ-ONLY precondition is
+    // evaluated before the ref moves. Only the exact prospective fields may be
+    // overridden (never the run status, plan/evidence, receipts or delivery).
+    if (prospective !== undefined && prospective !== null) {
+      if (!isRecord(prospective)) fail('lifecycle/invalid-delivery', 'prospective must be an object', 400);
+      for (const key of Object.keys(prospective)) {
+        if (!['candidateSha', 'baseSha', 'checks'].includes(key)) {
+          fail('lifecycle/invalid-delivery', `prospective contains an unsupported field: ${key}`, 400);
+        }
+      }
+      const next = clone(doc);
+      if (prospective.candidateSha !== undefined) {
+        if (!isFullCommitSha(prospective.candidateSha)) fail('lifecycle/invalid-delivery', 'prospective.candidateSha must be a full commit id', 400);
+        next.integration.candidateSha = prospective.candidateSha;
+      }
+      if (prospective.baseSha !== undefined) {
+        if (!isFullCommitSha(prospective.baseSha)) fail('lifecycle/invalid-delivery', 'prospective.baseSha must be a full commit id', 400);
+        next.integration.baseSha = prospective.baseSha;
+      }
+      if (prospective.checks !== undefined) {
+        if (!Array.isArray(prospective.checks) || prospective.checks.some((name) => !nonEmptyString(name))) {
+          fail('lifecycle/invalid-delivery', 'prospective.checks must be an array of check names', 400);
+        }
+        next.integration.checks = [...prospective.checks];
+      }
+      doc = next;
+    }
     const summary = evaluateDeliveryEvidenceGate(doc, delivery, nowIso(), evidenceGate, integrationState);
     return { schema: V7_LIFECYCLE_EVIDENCE_GATE_SCHEMA, runId, ...summary };
   };
@@ -1679,6 +1708,13 @@ export function createV7LifecycleRuntime({
     if (isFullCommitSha(payload.candidateSha)) doc.integration.candidateSha = payload.candidateSha;
     if (isFullCommitSha(payload.baseSha)) doc.integration.baseSha = payload.baseSha;
     if (typeof payload.attempt === 'number') doc.integration.attempt = payload.attempt;
+    // W813 — a governed merge-train delivery declares the exact check set the
+    // integrated queue candidate attested (train checks + measured criterion
+    // checks). Only names are taken here; delivery checks carry passed bits and
+    // are compared to the persisted queue candidate by the evidence adapter.
+    if (Array.isArray(payload.checks) && payload.checks.every((name) => typeof name === 'string' && name)) {
+      doc.integration.checks = [...new Set(payload.checks)].slice(0, 200);
+    }
     doc.integration.lastOutcome = { type, at, ...payload };
     appendEvent(doc, type, payload);
     bump(doc); saveRun(doc);

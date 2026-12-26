@@ -90,4 +90,21 @@ export function registerMergeTrainReviewRoute(app, { integration, actorFor, erro
     try { return c.json(integration.reviewMergeTrain(parsed.body, { actor })); }
     catch (error) { return errorFor(c, error); }
   });
+
+  // W813 — owner-only governed composed-delivery evidence workflow. The owner
+  // explicitly maps each predeclared lifecycle criterion (and its mandatory
+  // negative control) to a command id in the trusted server-owned merge-train
+  // CI config, bound to the exact queue/base/policy/review/candidates/TTL.
+  // No request boolean, command, argv, policy, reviewer or verdict exists:
+  // actual check results come only from the measured CI result of the exact
+  // composed attempt. Registered here (same central owner-only /local-ci auth
+  // branch + shared 16 KiB strict body reader) so app.js needs no change.
+  app.post('/api/v1/v7/local-ci/merge-train/delivery-evidence', async (c) => {
+    const actor = actorFor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await readMergeTrainBody(c);
+    if (parsed.error) return c.json({ error: parsed.message, code: parsed.code }, parsed.status);
+    try { return c.json(integration.submitDeliveryEvidence(parsed.body, { actor })); }
+    catch (error) { return errorFor(c, error); }
+  });
 }
