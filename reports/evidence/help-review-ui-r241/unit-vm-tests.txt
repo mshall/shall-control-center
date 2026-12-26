@@ -1,0 +1,36 @@
+✔ W841 pure: bilingual text table is complete and the attestation label carries the Arabic phrase (0.601625ms)
+✔ W841 pure: zero-progress fixture paints the gate RED / not-ready and all critical counts (0.872584ms)
+✔ W841 pure: non-zero progress and all five status labels come from the backend verbatim (0.262625ms)
+✔ W841 pure: gate and source reviewed only turn good when the backend says true (0.18775ms)
+✔ W841 pure: writable:false shows the read-only store warning and renders no write form at all (0.368958ms)
+✔ W841 pure: writable form is default-empty, attestation unchecked and Confirm disabled until reviewer + decision + attestation (1.029333ms)
+✔ W841 pure: exact allowlist payload builders — boolean true, optional fields omitted, digest optional, comments have no attestation (0.137083ms)
+✔ W841 pure: hostile strings are escaped everywhere (titles, metadata, digest note, comments, help content, policy) (0.392209ms)
+✔ W841 pure: Arabic locale is RTL with Arabic labels and lang/dir on help content blocks (0.438666ms)
+✔ W841 pure: policy flags are shown truthfully (a false flag is never painted as true) (0.222875ms)
+✔ W841 pure: article selection metadata, digest and comment thread render safely; unavailable help content is honest (0.29ms)
+✔ W841 pure: long queues stay bounded (limit 50) and the truncation is stated (0.3165ms)
+✔ W841 pure: blocked notes are owner-only and never include a form; access reasons are honest (0.110583ms)
+✔ W841 pure: error renderers show status/code and the right recovery text for 400/403/409/503 (0.110583ms)
+✔ W841 pure: W841 CSS uses logical properties, theme variables only and a mobile breakpoint (0.177625ms)
+✔ W841 flow: owner sees exactly one GET on Settings open, one more on Refresh, and no polling (41.905041ms)
+✔ W841 flow: signed-out / non-owner / pending / locked sessions send NO GET and NO POST and show a blocked note (6.327ms)
+✔ W841 flow: writable:false hides the write forms and a forced submit sends no POST (6.318ms)
+✔ W841 flow: opening an article selects it, fetches EN+AR help content, and the form is never auto-submitted (9.707584ms)
+✔ W841 flow: explicit decision POST has the exact allowlist body, updates from the server response and resets the human checkbox (8.127ms)
+✔ W841 flow: 409 stale decision shows the conflict, refreshes metadata once and never re-sends the decision (9.390167ms)
+✔ W841 flow: 400 placeholder reviewer error is displayed verbatim, refreshes state once, and never retries (8.776708ms)
+✔ W841 flow: comment POST has no humanAttestation, never changes status, and renders the new thread (8.434542ms)
+✔ W841 flow: hostile fixture fields are escaped in the live client DOM strings (no injected markup) (14.302375ms)
+✔ W841 flow: help content unavailable shows an honest per-locale note instead of invented content (9.386917ms)
+✔ W841 flow: Arabic locale paints the RTL section and labels; status text is not colour-only (9.037458ms)
+✔ W841 flow: a GET 403 is section-local and Refresh recovers with one more GET (Settings stays intact) (6.124958ms)
+✔ W841 flow: Settings re-renders (e.g. search) do not re-fetch the review API (7.631125ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 195.657542

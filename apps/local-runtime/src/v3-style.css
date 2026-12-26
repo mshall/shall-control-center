@@ -2536,3 +2536,95 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .oe-ta-table { font-size: 11.5px; }
   #oe-ta-refresh { min-height: 38px; }
 }
+
+/* ==========================================================================
+   W841 — Help human review workspace inside the existing Settings surface.
+   Theme-variable surfaces only (no literal colours), logical CSS properties
+   for RTL, text-labelled statuses (never colour-only), mobile-safe wrapping.
+   ========================================================================== */
+.hr-section { min-width: 0; overflow-wrap: anywhere; grid-column: 1 / -1; }
+.hr-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.hr-head-copy { flex: 1 1 320px; min-width: 0; }
+.hr-head h3 { margin-bottom: 4px; }
+.hr-body { display: grid; gap: 12px; min-width: 0; }
+.hr-lastread { min-width: 0; }
+.hr-panel { display: grid; gap: 6px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.hr-panel > h4, .hr-panel > h5 { margin: 0; }
+.hr-queue-section > h4 { margin: 0 0 4px; }
+.hr-verdicts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.hr-verdict { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 650; min-width: 0; }
+.hr-verdict--bad { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, var(--line)); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.hr-verdict--good { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, var(--line)); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.hr-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px 8px; margin: 0; min-width: 0; }
+.hr-count { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; background: var(--surface); }
+.hr-count dt { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.hr-count dd { margin: 0; font-size: 18px; font-weight: 700; }
+.hr-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; margin: 0; min-width: 0; }
+.hr-dl > div { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 2px 8px; font-size: 12px; min-width: 0; }
+.hr-dl-wide { grid-column: 1 / -1; }
+.hr-dl dt { color: var(--muted); overflow-wrap: anywhere; }
+.hr-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.hr-dl code { overflow-wrap: anywhere; word-break: break-word; }
+.hr-queue { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px; min-width: 0; }
+.hr-article-btn { display: grid; gap: 3px; width: 100%; min-width: 0; text-align: start; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.hr-article-btn:hover { border-color: var(--line-strong); }
+.hr-article-btn:focus-visible, .hr-order-btn:focus-visible { outline: var(--shall-focus-ring); outline-offset: 2px; }
+.hr-article-btn.is-selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.hr-article-title { font-weight: 650; font-size: 13px; overflow-wrap: anywhere; }
+.hr-article-title-ar { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.hr-article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.hr-safety { overflow-wrap: anywhere; }
+.hr-status { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 650; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
+.hr-status--pending { color: var(--muted); }
+.hr-status--approved { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
+.hr-status--rejected { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, var(--line)); }
+.hr-status--changes-requested { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 45%, var(--line)); }
+.hr-status--stale { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 45%, var(--line)); background: color-mix(in srgb, var(--orange) 8%, transparent); }
+.hr-reviewer-order { margin: 0; padding-inline-start: 22px; display: grid; gap: 2px; font-size: 12px; min-width: 0; }
+.hr-order-btn { border: 0; background: transparent; color: var(--accent); padding: 0; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.hr-order-btn:hover { text-decoration: underline; }
+.hr-selected-panel { border-color: var(--line-strong); }
+.hr-selected { display: grid; gap: 8px; min-width: 0; }
+.hr-selected-titles { margin: 0; display: grid; gap: 2px; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.hr-thread { display: grid; gap: 4px; min-width: 0; }
+.hr-thread > h4, .hr-help-content > h4 { margin: 0; }
+.hr-comments { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.hr-comment { border-inline-start: 3px solid var(--line); padding-inline-start: 8px; min-width: 0; }
+.hr-comment-meta { margin: 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.hr-comment-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hr-stale-note { color: var(--orange); }
+.hr-help-content { display: grid; gap: 8px; min-width: 0; }
+.hr-help-locale { display: grid; gap: 6px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--surface); }
+.hr-help-locale h5 { margin: 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.hr-help-title { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.hr-help-section { display: grid; gap: 2px; min-width: 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--line); }
+.hr-help-section h6 { margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.hr-help-section p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hr-help-unavailable { border-style: dashed; }
+.hr-form { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.hr-fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.hr-fieldset legend { padding-inline: 4px; font-weight: 650; font-size: 13px; }
+.hr-field { display: grid; gap: 4px; min-width: 0; }
+.hr-field label { font-size: 12.5px; font-weight: 600; }
+.hr-input { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; font: inherit; }
+.hr-field-check { gap: 2px; }
+.hr-check-label { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+.hr-check-label input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; }
+.hr-check-label span { min-width: 0; overflow-wrap: anywhere; }
+.hr-digest-bound { display: grid; gap: 2px; min-width: 0; }
+.hr-digest-bound code { display: block; overflow-wrap: anywhere; word-break: break-word; font-size: 11px; }
+.hr-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.hr-nothing { margin: 0; }
+.hr-error, .hr-warn, .hr-blocked, .hr-notice { min-width: 0; overflow-wrap: anywhere; }
+.hr-error code { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .hr-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hr-dl > div { grid-template-columns: minmax(0, 1fr); }
+  .hr-dl dt { margin-top: 2px; }
+  .hr-queue { grid-template-columns: minmax(0, 1fr); }
+  .hr-head { align-items: stretch; }
+  .hr-head > button { min-height: 38px; }
+  .hr-article-btn { min-height: 44px; }
+  .hr-fieldset button { min-height: 40px; }
+  .hr-check-label input[type="checkbox"] { width: 20px; height: 20px; }
+}
