@@ -2634,3 +2634,54 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,356 
 pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 62. Round 245 head 720e5681 — w853 storage inventory scanner, w854 Help review promotion CLI, eleventh Device B quality ledger
+
+Round 245 head 720e5681 = 88f98752 ancestry + w853 bounded read-only storage inventory
+scanner and admission API default scan (storageInventoryScanner.js, storageAdmissionApi.js),
+w854 safe Help review store promotion CLI (`scripts/help-review-promote.mjs` + tests/docs) and
+eleventh Device B commit 684b53b1 localModelQualityLedger + evidence 49d84825/7c2cdec4. Pins:
+- **app.js -> 14,737 lines (unchanged) / 911,805 bytes / `866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2`**
+  (was 911521 / c0666296…; lines unchanged)
+- v3-client 39,549 / 3,258,693 / 02851506…; v3-style 2,763 / 226,074 / 4af48d1a…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across affected tests only; line pins stay 14737 and tight gates 14738.
+No route baseline change: w853 adds the scanner via the existing admission API/registrar, and
+extraction/routing group remains 32/32. R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS
+via `reconciledByW678Round245`; ledger `inputPinRefreshW678Round245`; build-observation
+appJsBytes 911805 / appJsLines 14737 + test sha; graph digest; v146 domHooks.appJs refreshed.
+
+Allowlist: entry guard exit 1 with **25** unallowed findings in **15** files. Added reviewed
+exact-path **BG-607..BG-621**: 2 `migration` entries — `docs/implementation/workstreams/help-review-store-promotion.md`
+(4 findings) and the --help examples in `scripts/help-review-promote.mjs` at lines 827-828
+(2 findings), narrow technical stable per-user Application Support Dev/Stable store paths only;
+13 `historical-evidence` entries — 19 host-path findings in `device-b-dev-r245-quality-ledger/`
+(README.md, base-transfer.txt, evidence.json, local-state-before.txt×2, local-verify.txt) and
+`device-b-git-gate-2026-12-25-r245/` (arm64/host-facts.json, integration-result.json,
+refs-check.txt×5, x86_64/raw/README.md, base-transfer.txt, evidence.json,
+local-state-before.txt×2, local-verify.txt). Guard now exit 0: 4,250 findings / 4,250
+allowlisted / 0 unallowed / 621 entries / 0 unused/errors/expired. Policy tests bounded
+BG-597..606 and added BG-607..621 block (2 migration + 13 historical).
+
+### Verification at 720e5681 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-245 changed tests (6 files) | 107 tests · 105 pass · 0 fail · 2 skip |
+| all 12 modified/affected tests | 163 tests · 163 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 52 tests · 52 pass |
+| legacy-brand guard | exit 0 · 4,250 findings all allowlisted · 621 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,387 tests / 4,259
+pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.

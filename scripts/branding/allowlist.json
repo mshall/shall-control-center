@@ -6060,6 +6060,156 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-607",
+      "path": "docs/implementation/workstreams/help-review-store-promotion.md",
+      "category": "migration",
+      "reason": "Current implementation documentation for the help-review promotion CLI quotes the stable legacy per-user Application Support Dev/Stable store paths; technical compatibility identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: stable per-user technical data-directory identifier; not product display copy.",
+      "migrationStrategy": "Keep the stable legacy per-user store path for on-disk compatibility; update the docs/examples when the data-directory migration lands.",
+      "reviewCondition": "re-review when the per-user store path or promotion CLI changes."
+    },
+    {
+      "id": "BG-608",
+      "path": "reports/evidence/device-b-dev-r245-quality-ledger/README.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence README records an absolute host worktree path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-609",
+      "path": "reports/evidence/device-b-dev-r245-quality-ledger/base-transfer.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence base-transfer log records local host worktree paths; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-610",
+      "path": "reports/evidence/device-b-dev-r245-quality-ledger/evidence.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence records localWorktree host path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-611",
+      "path": "reports/evidence/device-b-dev-r245-quality-ledger/local-state-before.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence pre-run local-state snapshot records local host worktree paths; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-612",
+      "path": "reports/evidence/device-b-dev-r245-quality-ledger/local-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence local-verify output records a host worktree verification path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-613",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/arm64/host-facts.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 Device B gate arm64 host-facts evidence records a host node_modules path under the lead worktree; historical machine-path metadata from the local-only gate capture.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-614",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/integration-result.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 Device B gate integration result records the host repository common directory path in replicaCommonDir; historical machine-path metadata from the local-only replica gate run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-615",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/refs-check.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 Device B gate refs-check output records host worktree paths in the local git worktree list; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-616",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/x86_64/raw/README.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence README records an absolute host worktree path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-617",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/x86_64/raw/base-transfer.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence base-transfer log records local host worktree paths; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-618",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/x86_64/raw/evidence.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence records localWorktree host path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-619",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/x86_64/raw/local-state-before.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence pre-run local-state snapshot records local host worktree paths; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-620",
+      "path": "reports/evidence/device-b-git-gate-2026-12-25-r245/x86_64/raw/local-verify.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 245 quality-ledger evidence local-verify output records a host worktree verification path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-621",
+      "path": "scripts/help-review-promote.mjs",
+      "category": "migration",
+      "reason": "Help review promotion CLI --help examples quote the stable legacy per-user Application Support Dev/Stable store paths it must promote; narrow technical path compatibility identifier.",
+      "owner": "Lead",
+      "risk": "low: stable per-user technical data-directory identifier; not product display copy.",
+      "migrationStrategy": "Keep the stable legacy per-user store path for on-disk compatibility; update the docs/examples when the data-directory migration lands.",
+      "reviewCondition": "re-review when the per-user store path or promotion CLI changes."
     }
   ]
 }
