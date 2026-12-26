@@ -146,7 +146,7 @@ resolved values to the child runtime under its unchanged legacy variable names
 | Other environment variables | all non-aliased `SHALL_*` names, including `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`, `SHALL_WORKTREE_ROOT` and the scheduler/resource variables |
 | Routes and API surface | all `/api/v1/...` routes; API request/response field names |
 | Data, storage and formats | `~/Library/Application Support/shall-control-center/`, `~/Library/Logs/Shall Control Center/`, `shall.v3.*` browser keys, `shall-handoff-v1`, `shall-context-package`, `shall-control-center.db` |
-| App and bundle identity | bundle id `com.shall.controlcenter.personal`, host `ShallHost`, `Shall.icns`, the currently installed `Shall Control Center.app` bundle name |
+| App and bundle identity | canonical install bundle names `Vanthor.app` / `Vanthor Dev.app` (legacy filename kept as migration alias only), bundle id `com.shall.controlcenter.personal`, host `ShallHost`, `Shall.icns` |
 | Repository, flags and skills | repository `mshall/shall-control-center`, the `SHALL_MARKETPLACE` feature flag, the installed skill id `shall-marketplace` (display name: Vanthor Marketplace) |
 | Runtime health identifier | the health `app` field: the CLI accepts canonical `Vanthor` and the legacy `Shall Control Center` channel value |
 

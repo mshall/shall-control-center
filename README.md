@@ -102,7 +102,7 @@ The naming migration uses canonical `vanthor` spellings for the CLI and its six 
 - legacy-only config/profile names: `SHALL_ROOT`, `SHALL_NODE_BIN`, `SHALL_PORT` (profile file keys), `PORT`, `SHALL_COCKPIT_AUTOSTART`, and the other non-aliased `SHALL_*` variables (e.g. `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`).
 - workspace packages and imports: `@shall/*`, `packages/shall-*`; the root package name is `vanthor`, with `bin` names `vanthor` and deprecated `shall-control-center`
 - storage and formats: `~/Library/Application Support/shall-control-center/`, `shall.v3.*` browser keys, `shall-handoff-v1`, `shall-context-package`
-- app identity: `Shall Control Center.app`, `ShallHost`, `Shall.icns`, bundle id `com.shall.controlcenter.personal`
+- app identity: `Vanthor.app` / `Vanthor Dev.app` canonical install bundle names (legacy filename kept as migration alias only), `ShallHost`, `Shall.icns`, bundle id `com.shall.controlcenter.personal`
 - repository, flags and skill ids: `mshall/shall-control-center`, `SHALL_MARKETPLACE`, `shall-marketplace` (display name Vanthor Marketplace)
 - runtime health `app` field: the CLI accepts canonical `Vanthor` and the legacy `Shall Control Center` channel value
 
