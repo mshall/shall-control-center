@@ -1,0 +1,53 @@
+schema=w824.device-b-worktree-ownership.base-transfer.v1
+task=DEVICE-B-WORKTREE-OWNERSHIP-PLANNER
+timeline_tree=tree-5b69afa374319480
+worker=w824-device-b-worktree-ownership
+
+local_worktree=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-824-device-b-worktree-ownership
+local_branch=swarm/device-b-worktree-ownership-planner
+local_head=32c6857b7e3b342b106419e45817f7c93143dcb2
+local_tree=56e368ee209424b111847d1a7eb40d43f835201d
+local_head_subject=Merge pull request #82 from mshall/local-first/2026-12-24-steer
+
+ssh_alias=vanthor-intel-worker
+ssh_options=BatchMode=yes StrictHostKeyChecking=yes ForwardAgent=no ClearAllForwardings=yes ConnectTimeout=15 ServerAliveInterval=10 ServerAliveCountMax=3
+remote_host=Mohameds-MBP (x86_64 Darwin, /usr/local/bin/node v24.15.0, git version 2.50.1)
+
+deviceB_bare_repo=~/vanthor/repos/vanthor.git
+deviceB_worktree=~/vanthor/work/device-b-worktree-ownership
+deviceB_branch=swarm/device-b-worktree-ownership-planner
+
+prerequisite_commit=b467ecc05a4fc34d23835e6bbee9db89a77a645a
+prerequisite_kind_on_B=commit (git cat-file -t)
+prerequisite_second_commit_present=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9 (commit)
+prerequisite_ancestor_of_32c6857b=yes
+incoming_bundle_range=b467ecc05a4fc34d23835e6bbee9db89a77a645a..refs/heads/swarm/device-b-worktree-ownership-planner
+incoming_bundle_commits=15
+incoming_bundle_head=32c6857b7e3b342b106419e45817f7c93143dcb2
+incoming_bundle_bytes=1234737
+incoming_bundle_sha256=8f90694a4920d5cab23e0a20f88b81b3147d8566b86a77074d5644d8c489290c
+incoming_bundle_local_path=/tmp/w824-worktree-ownership/device-b-worktree-ownership.bundle (staging artifact, intentionally not committed)
+incoming_bundle_remote_path=~/vanthor/tmp/w824-worktree-ownership/device-b-worktree-ownership.bundle
+incoming_bundle_sha256_on_B=8f90694a4920d5cab23e0a20f88b81b3147d8566b86a77074d5644d8c489290c (matched)
+incoming_bundle_verify_on_B=ok
+transfer_attempts=1 (mkdir/scp bounded retry loop max 3; no retries needed)
+remote_fetch_command=git -C ~/vanthor/repos/vanthor.git fetch ~/vanthor/tmp/w824-worktree-ownership/device-b-worktree-ownership.bundle refs/heads/swarm/device-b-worktree-ownership-planner:refs/heads/swarm/device-b-worktree-ownership-planner
+remote_worktree_add_command=git -C ~/vanthor/repos/vanthor.git worktree add ~/vanthor/work/device-b-worktree-ownership swarm/device-b-worktree-ownership-planner
+worktree_head_at_creation=32c6857b7e3b342b106419e45817f7c93143dcb2
+worktree_tree_at_creation=56e368ee209424b111847d1a7eb40d43f835201d
+worktree_branch_at_creation=swarm/device-b-worktree-ownership-planner
+worktree_status_at_creation=clean (0 entries)
+
+existing_device_b_worktrees_before=5 (device-b-c1-clock, device-b-change-impact, device-b-ci-cache-policy, device-b-ci-placement, device-b-context-planner)
+existing_detached_worktree_before=vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a (detached, pre-existing untracked SOURCE_COMMIT mtime 2026-12-26T04:49:44Z — predates this session; not touched)
+existing_device_b_worktrees_after=the same 5 at the same HEADs, all clean (0 entries)
+new_worktree_added=~/vanthor/work/device-b-worktree-ownership only
+writes_on_B=only under ~/vanthor/: worktree, ~/vanthor/tmp/w824-worktree-ownership, bare repo fetch + worktree add
+
+authored_via=SSH-coordinated authoring (files drafted in /tmp/w824-worktree-ownership locally, scp'd to B worktree, tests run on B, commit on B)
+local_product_edits=none
+push=no
+pr=no
+merge=no
+fetch_origin=no
+gh=no

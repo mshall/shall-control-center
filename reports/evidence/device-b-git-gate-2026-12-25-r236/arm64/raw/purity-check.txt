@@ -1,0 +1,16 @@
+w825 independent purity static check (comments stripped before matching)
+file: packages/shall-product/src/worktreeOwnershipPlanner.js
+sha256: cf88b8f8c94902cfd880e850a720920e298b9200d2af0aa0a1ae1a3ba4411ec4
+forbidden patterns checked: static import statement, dynamic import call, require(), Math.random, Date.now, zero-arg new Date(), timer API, network API, process, node builtin import, node I/O builtin specifier
+hits: 0
+hit names: NONE
+sideEffects_false_literal: present
+deletesAnything_false_literal: present
+autoMerge_false_literal: present
+performed_false_literal: present
+planWorktreeOwnership_export: present
+WORKTREE_OWNERSHIP_PLAN_SCHEMA_export: present
+default_export: present
+result: PASS
+note: comments (including the module-header purity documentation) are excluded; deterministic conversions from the injected now (Date.parse(value), new Date(nowMs).toISOString()) are allowed, not clock reads.
+esm_import_statement_test_regex_match: false

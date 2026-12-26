@@ -1,0 +1,13 @@
+{
+  "schema": "w825.device-b-worktree-ownership-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:f49d3c6c45389e4b7a39831429f28fca634cec4b44151a254877e02bd1e74fd6"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:2192a8a1481877b7a360467750b39438d637ddf3bd7b24979c97df64128709a7"
+  }
+}

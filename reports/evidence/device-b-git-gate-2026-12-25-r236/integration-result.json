@@ -1,0 +1,153 @@
+{
+  "schema": "w825.device-b-worktree-ownership-gate.integration-result.v1",
+  "generatedAt": "2026-12-26T01:42:54.351Z",
+  "localOnly": true,
+  "network": "none (no remote was used or fetched; replica origin remote removed; clone --shared from local common object dir)",
+  "gateNow": "2026-12-26T01:42:31.000Z",
+  "replicaRoot": "/tmp/w825-localci-replica",
+  "replicaCommonDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.git",
+  "targetRef": "refs/heads/swarm/device-b-worktree-ownership-planner",
+  "branch": "swarm/device-b-worktree-ownership-planner",
+  "candidate": {
+    "sha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "tree": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "parent": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "base": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "baseTree": "56e368ee209424b111847d1a7eb40d43f835201d",
+    "candidateId": "cand-device-b-worktree-ownership-1db46c91"
+  },
+  "before": {
+    "sha": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "tree": "56e368ee209424b111847d1a7eb40d43f835201d",
+    "head": "32c6857b7e3b342b106419e45817f7c93143dcb2"
+  },
+  "after": {
+    "sha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "tree": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "head": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "worktreeClean": true
+  },
+  "fastForward": {
+    "isDescendant": true,
+    "commitsInRange": 1
+  },
+  "updatedVia": "ff-merge",
+  "result": {
+    "status": "merged",
+    "merged": true,
+    "candidateId": "cand-device-b-worktree-ownership-1db46c91",
+    "candidateSha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "mergedSha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "mergedTreeHash": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "candidateTreeHash": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "treeMatchesCandidate": true,
+    "fastForward": true,
+    "targetRef": "refs/heads/swarm/device-b-worktree-ownership-planner",
+    "targetShaBefore": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "targetShaAfter": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "updatedVia": "ff-merge",
+    "gateDecision": {
+      "schema": "shall.localCI.mergeGateDecision.v1",
+      "version": 1,
+      "decision": "pass",
+      "allowed": true,
+      "code": "local_ci_merge_gate/passed",
+      "candidateId": "cand-device-b-worktree-ownership-1db46c91",
+      "evaluatedAt": "2026-12-26T01:42:31.000Z",
+      "findings": [],
+      "findingCodes": [],
+      "policyDigest": "sha256:e317ad6c1d5d0f1953fa8b3452b09b54d52cd189886851c2934243c3512dd0dd",
+      "candidateDigest": "sha256:0cdfa578315d31460642c96cbeac38bc67a4eac44fbfbeb567e88fbe33704523",
+      "evidenceDigest": "sha256:b56811bd73e3c473c8e6ff37061656f13dd361bdb1a96e32b828008229e658db",
+      "acceptedEvidenceIds": [
+        "ev-1db46c91-arm64-m5-controller",
+        "ev-1db46c91-x86_64-vanthor-intel-worker"
+      ],
+      "coverage": {
+        "arm64": {
+          "evidence": 1,
+          "tests": {
+            "worktree-ownership-planner-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        },
+        "x86_64": {
+          "evidence": 1,
+          "tests": {
+            "worktree-ownership-planner-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        }
+      },
+      "binding": {
+        "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+        "branch": "swarm/device-b-worktree-ownership-planner",
+        "candidateId": "cand-device-b-worktree-ownership-1db46c91",
+        "mergeTrainId": null,
+        "commitSha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+        "treeHash": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+        "baseSha": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+        "targetTipSha": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+        "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+        "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+        "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+        "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "policyDigest": "sha256:e317ad6c1d5d0f1953fa8b3452b09b54d52cd189886851c2934243c3512dd0dd",
+        "evidenceDigest": "sha256:b56811bd73e3c473c8e6ff37061656f13dd361bdb1a96e32b828008229e658db",
+        "suites": [
+          "device-b-worktree-ownership-arm64-w825",
+          "device-b-worktree-ownership-x86_64"
+        ],
+        "architectures": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "bindingDigest": "sha256:739313846fcec1d301b45cbdab432345adc951aa5f77de04eaa8d4b985a1820f"
+    },
+    "gateBindingDigest": "sha256:739313846fcec1d301b45cbdab432345adc951aa5f77de04eaa8d4b985a1820f"
+  },
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-worktree-ownership-gated",
+    "action": "created",
+    "before": null,
+    "after": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "tree": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "sharedHeadBefore": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "sharedHeadAfter": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "sharedBranchBefore": "swarm/device-b-worktree-ownership-gate",
+    "sharedBranchAfter": "swarm/device-b-worktree-ownership-gate"
+  },
+  "sharedRefs": {
+    "candidateBranch": {
+      "ref": "refs/heads/swarm/device-b-worktree-ownership-planner",
+      "shaBefore": "90dc19473b7c1526b9728feb5264445dff4f30bc",
+      "shaAfter": "90dc19473b7c1526b9728feb5264445dff4f30bc",
+      "note": "pre-existing evidence branch observed before/after; NOT moved by this gate (the /tmp replica only resets its own local branch to base)"
+    },
+    "verifyRef": {
+      "ref": "refs/w825-verify/device-b-worktree-ownership",
+      "sha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+      "note": "local verification ref created by the w825 bundle fetch (no checkout)"
+    },
+    "workerHead": {
+      "shaBefore": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+      "shaAfter": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+      "branchBefore": "swarm/device-b-worktree-ownership-gate",
+      "branchAfter": "swarm/device-b-worktree-ownership-gate",
+      "note": "this worker worktree HEAD/branch (not the Lead worktree); left unchanged by the gate"
+    }
+  }
+}
