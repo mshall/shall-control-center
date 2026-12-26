@@ -28,6 +28,13 @@ The direct equivalent is `vanthor start` / `vanthor status` / `vanthor logs` / `
 
 Mutable data now lives at `~/Library/Application Support/shall-control-center/data/`. For CLI-managed isolated tests/restores override it with `VANTHOR_DATA_DIR=/absolute/path` (legacy fallback `SHALL_DATA_DIR`; a directly launched server reads `SHALL_DATA_DIR`).
 
+## Installed macOS app
+
+- **Stable channel:** `~/Applications/Vanthor.app` — bundle id `com.shall.controlcenter.personal`, loopback port `3995`.
+- **Development channel:** `~/Applications/Vanthor Dev.app` — bundle id `com.shall.controlcenter.dev`, loopback port `3996`.
+
+The pre-W879 installed filenames are accepted only as migration aliases: the Stable installer or the guarded Development deploy moves an owned legacy bundle to a hidden timestamped backup, installs the canonical `Vanthor.app` / `Vanthor Dev.app`, and keeps the backup for rollback. Data and log directories, bundle ids, `ShallHost`, `Shall.icns` and ports are unchanged, so no data migration is needed. Actual installed state is recorded only after a real install or guarded deploy; the [macOS app guide](MACOS_APP.md) keeps the dated V6.3 snapshot as history, and [Local deployment of the Development app](LOCAL_DEPLOYMENT.md) documents the Development migration and rollback.
+
 ## Workspaces and projects
 
 - DSH workspace stored under the compatibility name `Shall`: `/Users/shall/Documents/Peraonal/Work/Shall`; project reference `Projects/Shall Control Center` is a symlink to the existing checkout.

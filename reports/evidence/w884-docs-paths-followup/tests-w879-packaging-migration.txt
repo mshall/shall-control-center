@@ -1,0 +1,13 @@
+✔ macOS packaging emits Vanthor.app / Vanthor Dev.app while stable technical identifiers stay unchanged (9.363125ms)
+✔ build, package, install, deploy and brand-asset scripts use the canonical template and app filenames with legacy aliases declared (1.519542ms)
+✔ Windows portable packaging keeps Vanthor launcher names and accepts pre-rename health/config labels only as upgrade aliases (0.608125ms)
+✔ deploy helper accepts the legacy installed filename for ownership and relocates a legacy Dock tile to the canonical app (246.367458ms)
+✔ operational observation documents Vanthor Dev.app as the default bundle and accepts the legacy alias (75.952375ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 425.539584

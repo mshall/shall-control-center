@@ -3,7 +3,7 @@
 **Status:** implemented, fixture-tested; local only.
 **Task:** `VANTHOR-ABOUT-DEPLOY` · **Tooling:** [deploy-macos-dev.sh](../../scripts/deploy-macos-dev.sh),
 [deploy-macos-dev-helpers.mjs](../../scripts/local/deploy-macos-dev-helpers.mjs)
-**As of:** 2026-12-25 (Asia/Dubai)
+**As of:** 2026-12-26 (Asia/Dubai) — W879 canonical app-filename migration applied to the tooling; the owner's live install is not re-verified by this guide.
 
 ## Rule
 
@@ -12,20 +12,35 @@ Development app has been replaced through this guarded flow and its health, titl
 and commit have been verified.** Source-checkout tests alone do not update the app
 the founder sees in the Dock.
 
+> **Canonical app filename (W879, integrated at `c658fe2e`, 2026-12-26).** New packages and installs use **`Vanthor Dev.app`** (Development) and **`Vanthor.app`** (Stable). The earlier installed bundle filenames are accepted **only as migration aliases** by the installer and this deploy flow. This guide documents the tooling behaviour; it does not assert that the owner's live installed app has already been migrated — only a real guarded deployment records that.
+
 This is the permanent local deployment rule for **Vanthor Dev** (development
 channel). It is deliberately narrow, fail-closed and local-only.
 
-| Item | Development channel (this guide) | Stable channel (not touched) |
+| Item | Development channel (this guide) | Stable channel (not touched by this flow) |
 | --- | --- | --- |
-| Installed app (stable technical filename) | `~/Applications/Shall Control Center Dev.app` | `~/Applications/Shall Control Center.app` |
+| Installed app (canonical filename, W879) | `~/Applications/Vanthor Dev.app` | `~/Applications/Vanthor.app` |
+| Legacy installed filename (migration alias only) | `~/Applications/Shall Control Center Dev.app` | `~/Applications/Shall Control Center.app` |
 | Visible name / Dock label | `Vanthor Dev` | `Vanthor` |
 | Bundle identifier | `com.shall.controlcenter.dev` | `com.shall.controlcenter.personal` |
 | Runtime profile / data | `~/Library/Application Support/shall-control-center-dev` | `~/Library/Application Support/shall-control-center` |
 | Loopback port | `3996` | `3995` |
 
-The technical filename, bundle id, profile directory, data and loopback port are
-preserved byte-for-byte across a deployment. Only the app bundle at the stable
-path is replaced.
+The canonical names are what new builds, `scripts/build-macos-native-host.sh`, `scripts/install-macos-app.sh` and `scripts/package-macos-dmg.sh` emit: the Stable template is `packaging/macos/Vanthor.app`, and the Development package is assembled as `Vanthor Dev.app`. Only the app bundle filename changes. The bundle ids, host executable, launcher, icon filename, profile/data directories, log directories, database name, loopback ports and `SHALL_*` environment/security names are preserved byte-for-byte across a deployment:
+
+- bundle identifiers `com.shall.controlcenter.dev` (Development) and `com.shall.controlcenter.personal` (Stable);
+- host executable `ShallHost`, launcher executable `Shall`, app icon `Shall.icns`;
+- data directories `~/Library/Application Support/shall-control-center-dev` and `~/Library/Application Support/shall-control-center` (`~/Library/Application Support/shall-control-center*`);
+- launcher log directory `~/Library/Application Support/Shall Control Center/Logs` and host log directories `~/Library/Logs/Shall Control Center*`;
+- runtime database `shall-control-center.db`, ports `3996`/`3995`, and the stable `SHALL_*` environment/security identifiers.
+
+No data migration is required for the app-filename migration: existing data, profile, logs and database are read from the unchanged directories.
+
+### Legacy installed-filename migration (W879)
+
+- A pre-W879 installed bundle found at `~/Applications/Shall Control Center Dev.app` (Development) or `~/Applications/Shall Control Center.app` (Stable install/upgrade) is treated as an owned bundle at a **migration alias path**, not as the current filename.
+- The installer (`scripts/install-macos-app.sh`, Stable) or this deploy flow (Development) moves the legacy bundle to a hidden timestamped same-directory backup — `~/Applications/.Shall Control Center.app.backup-<timestamp>-<pid>` (installer) or `~/Applications/.Shall Control Center Dev.app.backup-<timestamp>-<pid>` (deploy), with an optional `-<n>` suffix on a name collision — and then installs the canonical `Vanthor.app` / `Vanthor Dev.app`. New packages never emit the legacy filename.
+- A successful migration keeps the hidden backup for manual rollback. A failed installer run restores every previous bundle it moved aside to its original path and discards its staging. A failed deployment restores the previous canonical and/or legacy bundle(s) at their original path(s) and keeps the failed canonical Development bundle beside them as `.Vanthor Dev.app.failed-<timestamp>-<pid>` — see [Rollback](#rollback).
 
 ## Standard command
 
@@ -92,9 +107,14 @@ All of these are checked **before** anything is built, stopped or replaced:
 - **Port ownership** — loopback `127.0.0.1:3996/api/v1/health` must be either
   answerless or answering as `Vanthor Dev`. A foreign app on the port (for
   example `Vanthor` on 3995 by mistake) refuses without stopping anything.
-- **Verified old bundle** — an existing target must be a plain directory (not a
-  symlink) with bundle id `com.shall.controlcenter.dev` and a `Shall`/`ShallHost`
-  executable. Anything else refuses; the script never deletes an unrelated app.
+  The legacy health label `Shall Control Center Dev` is accepted only while
+  migrating an existing legacy install; new packages always report `Vanthor Dev`.
+- **Verified old bundle** — an existing canonical target
+  `~/Applications/Vanthor Dev.app`, and an existing legacy migration source
+  `~/Applications/Shall Control Center Dev.app`, must each be a plain directory
+  (not a symlink) with bundle id `com.shall.controlcenter.dev` and a
+  `Shall`/`ShallHost` executable. Anything else — at either path — refuses; the
+  script never deletes an unrelated app.
 - **Running app guard** — a live `Vanthor Dev` requires `--restart`.
 
 There is no `--force-restart` and the script never sends `SIGKILL`/`kill -9`.
@@ -111,9 +131,10 @@ the app bundle is not replaced.
      --port 3996 --build 301 --no-dmg
    ```
 
-   `<staging>` is a fresh `mktemp -d` directory under the target root (same
-   filesystem as the installed app). Progress output can be long; the final
-   machine checks are summarised below.
+   `<staging>` is `$TARGET_ROOT/.shall-deploy-dev.XXXXXX` — a fresh hidden
+   directory under the target root (same filesystem as the installed app) — and
+   the packager emits the canonical `Vanthor Dev.app` inside it. Progress output
+   can be long; the final machine checks are summarised below.
 
 2. **Verify staging metadata against HEAD** — `package-manifest.json` must say
    channel `development`, appName `Vanthor Dev`, bundle id
@@ -128,27 +149,38 @@ the app bundle is not replaced.
    identity is changed).
 
 3. **Back up before stopping or replacing**:
-   - old app → `~/Applications/.Shall Control Center Dev.app.backup-<timestamp>-<pid>`
-     (same directory and filesystem, so it is a rename not a copy);
+   - old canonical app, when `~/Applications/Vanthor Dev.app` exists →
+     `~/Applications/.Vanthor Dev.app.backup-<timestamp>-<pid>` (same directory
+     and filesystem, so it is a rename not a copy; an optional `-<n>` suffix
+     resolves a collision);
+   - legacy installed app, when migrating `~/Applications/Shall Control Center Dev.app`
+     → `~/Applications/.Shall Control Center Dev.app.backup-<timestamp>-<pid>`
+     (same hidden-backup pattern, optional `-<n>` suffix). The two backups are
+     independent: when both bundles exist, both are moved aside;
    - data → `~/Library/Application Support/shall-control-center-dev/deploy-backups/<timestamp>[-n]/`:
      - `shall-control-center.db` — consistent SQLite snapshot (`sqlite3 .backup`);
      - `runtime-config`, `cli-profile-config` — copies of the profile files;
      - `com.apple.dock.plist` — exported Dock preferences;
      - `deploy-receipt.json` — written only after a successful verified deployment
-       (commit, branch, version, build, target, app backup, backup dir, L4 log,
-       `l4Skipped`).
+       (commit, branch, version, build, target, `previousAppBackup`,
+       `legacyAppBackup`, `legacyAppMigrated`, backup dir, L4 log, `l4Skipped`).
    - After the old runtime stops gracefully, the DB snapshot is refreshed to the
      exact pre-launch state. The pre-stop snapshot remains if the refresh fails.
 
 4. **Stop the verified old host/runtime gracefully** (when `--restart`) — only
    PIDs whose command line contains the exact installed app's
    `Contents/MacOS/ShallHost` or `Contents/Resources/runtime/` path are
-   signalled, with `SIGTERM` only. The script waits until those PIDs exit and the
-   `Vanthor Dev` health endpoint stops answering.
+   signalled, with `SIGTERM` only. While migrating, processes at the legacy
+   installed path are attributable too; new-package processes are matched at the
+   canonical `Vanthor Dev.app` path. The script waits until those PIDs exit and
+   the `Vanthor Dev` health endpoint stops answering.
 
-5. **Replace by same-directory rename** — old app → backup, staged
-   `Shall Control Center Dev.app` → `~/Applications/Shall Control Center Dev.app`.
-   The technical path, bundle id, profile directory and data are unchanged.
+5. **Replace by same-directory rename** — the previous canonical app (if any)
+   and the legacy installed app (if any) go to their respective hidden backups;
+   then staged `Vanthor Dev.app` → `~/Applications/Vanthor Dev.app`. The bundle
+   id, profile directory, data, log directories and loopback port are unchanged.
+   After a successful migration the legacy filename is intentionally absent and
+   only the canonical `Vanthor Dev.app` is active.
 
 6. **Verify the installed bundle** — the installed `package-info.json` still
    names `HEAD`, the channel/version/build/port agree, `plutil -lint` passes and
@@ -159,16 +191,22 @@ the app bundle is not replaced.
 
 8. **Update the Dock tile's `file-label` to `Vanthor Dev`** — the exported Dock
    plist is backed up first; only tiles whose `_CFURLString` resolves to the
-   Development app path are changed (via `plutil -replace` on an exported copy),
-   preserving other keys and data blobs. The copy is imported with
-   `defaults import <dock plist>` and Dock is reloaded with `killall Dock`.
-   If there is no matching tile, the label needs no change. If the Dock plist is
-   missing/unreadable, the label step is skipped with a warning without rolling
-   back a good app.
+   Development app path — canonical `~/Applications/Vanthor Dev.app` or, while
+   migrating, the legacy `~/Applications/Shall Control Center Dev.app` — are
+   changed (via `plutil -replace` on an exported copy), preserving other keys and
+   data blobs. A matched legacy tile gets `file-label` `Vanthor Dev` and its
+   `_CFURLString` is relocated to the canonical `Vanthor Dev.app` bundle. The
+   copy is imported with `defaults import <dock plist>` and Dock is reloaded with
+   `killall Dock`. If there is no matching tile, the label needs no change. If
+   the Dock plist is missing/unreadable, the label step is skipped with a
+   warning without rolling back a good app.
 
-9. **Relaunch with `open -n <app>` and wait for verification** — loopback
+9. **Relaunch with `open -n <app>` and wait for verification** — `<app>` is the
+   canonical `~/Applications/Vanthor Dev.app`. Loopback
    `GET /api/v1/health` must answer `status:'ok'`, `app:'Vanthor Dev'` and the
-   `version` from the installed `package-info.json`; the installed
+   `version` from the installed `package-info.json` (the legacy health label is
+   accepted only while a migration is in flight; new packages always report
+   `Vanthor Dev`); the installed
    `package-info.json` is re-checked for `sourceCommit === HEAD` on every poll;
    `GET /` must return an HTML `<title>` containing `Vanthor` (the Development
    shell renders `Vanthor Dev — Workspace`). The health endpoint does not carry
@@ -177,8 +215,9 @@ the app bundle is not replaced.
    panel reads.
 
 10. **Success receipt + retained backups** — `deploy-receipt.json` is written in
-    the backup directory; old app, DB, configs and Dock backup are kept for
-    inspection/manual recovery.
+    the backup directory (`previousAppBackup`, `legacyAppBackup` and
+    `legacyAppMigrated` record which bundles were moved aside); old app(s), DB,
+    configs and Dock backup are kept for inspection/manual recovery.
 
 ## Rollback
 
@@ -188,25 +227,57 @@ verification — including a timeout) triggers automatic rollback:
 
 1. the failed new host/runtime is signalled with `SIGTERM` and waited for;
 2. the failed new bundle is moved to
-   `~/Applications/.Shall Control Center Dev.app.failed-<timestamp>-<pid>`
+   `~/Applications/.Vanthor Dev.app.failed-<timestamp>-<pid>`
    (kept for inspection, not left at the live path);
-3. the old app backup is renamed back to
-   `~/Applications/Shall Control Center Dev.app`;
+3. whichever previous bundles were moved aside are renamed back:
+   - a previous canonical `Vanthor Dev.app` is restored from
+     `~/Applications/.Vanthor Dev.app.backup-<timestamp>-<pid>[-n]` to
+     `~/Applications/Vanthor Dev.app`;
+   - a migrated legacy `Shall Control Center Dev.app` is restored from
+     `~/Applications/.Shall Control Center Dev.app.backup-<timestamp>-<pid>[-n]`
+     to its original legacy path `~/Applications/Shall Control Center Dev.app`;
+   on a first-time migration this leaves the legacy bundle back at
+   `~/Applications/Shall Control Center Dev.app` and no canonical bundle at
+   `~/Applications/Vanthor Dev.app`;
 4. if the new app had been launched, the runtime database and profile configs
    are restored from the pre-launch backup and the `-wal`/`-shm` side files are
    removed;
 5. the Dock plist is restored from its backup and Dock reloaded (when the label
-   had actually changed);
+   or the tile URL had actually changed);
 6. the restored app is re-registered with `lsregister` and, if it was running
    before deployment, relaunched with `open`;
 7. the script exits non-zero and prints `ROLLED BACK`.
 
-Backups remain under `<state>/deploy-backups/<timestamp>[-n]/`. The failed new
-bundle remains next to the installed app prefixed with `.` and `.failed-`; remove
-it manually only after inspection. If the process is killed before the script's
-`EXIT` trap can run (for example `kill -9` on the script), inspect the target
-directory and latest backup directory explicitly before doing anything else;
-prefer re-running the script's verified flow over ad-hoc copying.
+Backups remain under `<state>/deploy-backups/<timestamp>[-n]/`. Hidden app
+backups remain next to the installed app in `~/Applications`:
+`.Vanthor Dev.app.backup-*` for a previous canonical install and
+`.Shall Control Center Dev.app.backup-*` for a migrated legacy install. The
+failed new canonical bundle remains beside the restored app as `.Vanthor Dev.app.failed-*`;
+remove it manually only after inspection. If the process is killed before the
+script's `EXIT` trap can run (for example `kill -9` on the script), inspect the
+target directory and latest backup directory explicitly before doing anything
+else; prefer re-running the script's verified flow over ad-hoc copying.
+
+### Manual rollback after a successful migration
+
+A successful first-time migration keeps the hidden legacy backup; it does not
+delete it. To return to the legacy Development bundle manually:
+
+1. Quit `Vanthor Dev` fully; leave the runtime stopped as needed.
+2. Move `~/Applications/Vanthor Dev.app` aside (keep it while evaluating).
+3. Rename the hidden backup
+   `~/Applications/.Shall Control Center Dev.app.backup-<timestamp>-<pid>` back to
+   `~/Applications/Shall Control Center Dev.app`.
+4. Relaunch the restored legacy app. If the Dock tile was relocated to the
+   canonical bundle, re-pin the restored app or restore the saved
+   `<state>/deploy-backups/<timestamp>[-n]/com.apple.dock.plist`.
+
+Data, profile and log directories are untouched by the migration, so no data
+restore is required, and a later guarded deploy treats the legacy bundle as a
+migration source again. The Stable installer keeps the same hidden-backup
+pattern: its `.Shall Control Center.app.backup-<timestamp>-<pid>` can be renamed
+back to `~/Applications/Shall Control Center.app` after moving `Vanthor.app`
+aside.
 
 ## Native About panel
 
@@ -231,9 +302,9 @@ missing, unreadable, larger than 256 KiB or not a JSON object, the stock
 Read-only diagnostic over the same presentation logic:
 
 ```bash
-"$HOME/Applications/Shall Control Center Dev.app/Contents/MacOS/ShallHost" --about-info
+"$HOME/Applications/Vanthor Dev.app/Contents/MacOS/ShallHost" --about-info
 # or with a fixture path:
-"$HOME/Applications/Shall Control Center Dev.app/Contents/MacOS/ShallHost" --about-info /tmp/package-info.json
+"$HOME/Applications/Vanthor Dev.app/Contents/MacOS/ShallHost" --about-info /tmp/package-info.json
 ```
 
 It prints `about: package-info` with `appName`, `versionLine`, `fullCommit`,
@@ -302,6 +373,13 @@ queued/waiting report-only, child model process refusal, foreign port-owner
 refusal, successful install/backup/Dock/launch/health/title/commit verification,
 and rollback of app/data/Dock/relaunch after a bad title.
 
+The W879 app-filename behaviour itself — canonical `Vanthor.app` / `Vanthor Dev.app`
+packaging, legacy installed-filename migration, hidden backups and rollback — is
+covered by `apps/local-runtime/test/vanthor-packaging-migration.test.js` and the
+expanded `apps/local-runtime/test/v63-installer.test.js` and
+`apps/local-runtime/test/vanthor-about-deploy.test.js`, all against isolated
+fixtures.
+
 **Never test against the owner's live app, live state or real Dock.** The tests
 isolate everything with `--target-root`, `--state-root`, `--port`,
 `--dock-plist` and the test-only command overrides
@@ -316,8 +394,10 @@ isolate everything with `--target-root`, `--state-root`, `--port`,
 - No credentials, Keychain, OAuth, secret printing or environment dumps.
 - No signing identity / notarization change; the packager's ad-hoc signature is
   verified, never re-signed by this script.
-- No change to the Stable channel, the technical app filename, bundle id,
-  profile directory, user data or loopback port.
+- No change to the Stable channel install (`~/Applications/Vanthor.app`), bundle
+  id, profile directory, user data, log directories or loopback port; only the
+  Development app bundle path is migrated/replaced here. Stable is migrated by
+  the Stable installer/update flow, never by this script.
 - No automatic L4 execution and no fabricated evidence; `--skip-l4-check` is
   loud and leaves `l4Skipped: true` in the receipt.
 - No destructive force-stop; no `--allow-dirty`; no `--force-restart`.
