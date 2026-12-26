@@ -64,6 +64,18 @@ const { createApp } = await import('../src/app.js');
 const BASE = Date.parse('2026-06-01T00:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// W869: both model install routes now also pass through mandatory runtime
+// storage admission. The sink harness injects this trusted snapshot/inventory
+// fixture (the shipped policy stays authoritative; 500 GiB free of 1 TiB and
+// 1 GiB measured local-ai-models usage) so its boundary/egress assertions are
+// deterministic and never depend on the host's real ~/.ollama/models state.
+const STORAGE_RUNTIME_GIB = 1024 ** 3;
+const HEALTHY_STORAGE_ADMISSION = Object.freeze({
+  storageAdmissionSnapshot: Object.freeze({ totalBytes: 1024 * STORAGE_RUNTIME_GIB, freeBytes: 500 * STORAGE_RUNTIME_GIB }),
+  storageAdmissionInventory: Object.freeze({
+    categories: Object.freeze({ 'local-ai-models': Object.freeze({ bytes: 1 * STORAGE_RUNTIME_GIB, measured: true }) }),
+  }),
+});
 
 const CLIENT_ID = '1234567890-w298test.apps.googleusercontent.com';
 const CLIENT_SECRET = 'w298-test-only-client-secret';
@@ -1512,6 +1524,7 @@ async function withSinkValidationHarness(options, run) {
         allowHealthRepairs: true,
         v7BackupPassphrase: SINK_BACKUP_PASSPHRASE,
         modelInstallerSpawn: spawn.spawnImpl,
+        ...HEALTHY_STORAGE_ADMISSION,
         ...(options.ollamaRuntime ? { ollamaRuntime: options.ollamaRuntime } : {}),
       });
       const cleanup = async () => {

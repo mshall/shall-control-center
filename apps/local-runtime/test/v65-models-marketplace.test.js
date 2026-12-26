@@ -35,6 +35,21 @@ const HARDWARE = Object.freeze({
   basis: 'deterministic test hardware fixture',
 });
 
+// W869: runtime storage admission is default-on for both model install routes.
+// These trusted createApp seams keep the marketplace/auth tests deterministic
+// and independent of this host's real ~/.ollama/models measurement. The shipped
+// storage policy is still the authoritative policy; only the snapshot and the
+// measured inventory are injected (500 GiB free of 1 TiB, 1 GiB measured
+// local-ai-models usage). Enforcement itself is covered by
+// w869-storage-runtime-enforcement.test.js.
+const STORAGE_GIB = 1024 ** 3;
+const HEALTHY_STORAGE_ADMISSION = Object.freeze({
+  storageAdmissionSnapshot: Object.freeze({ totalBytes: 1024 * STORAGE_GIB, freeBytes: 500 * STORAGE_GIB }),
+  storageAdmissionInventory: Object.freeze({
+    categories: Object.freeze({ 'local-ai-models': Object.freeze({ bytes: 1 * STORAGE_GIB, measured: true }) }),
+  }),
+});
+
 const INSTALLED_FIXTURE = Object.freeze([
   {
     name: 'qwen2.5:0.5b', sizeBytes: 397 * MIB, quantization: 'Q4_K_M',
@@ -99,6 +114,7 @@ function bootModels({ runtime, spawn = createFakeSpawn(), directory = null, extr
     dbPath: join(dir, 'models.sqlite'), dataDir: dir, autoStartScheduler: false,
     ollamaRuntime: runtime, modelInstallerSpawn: spawn.spawnImpl,
     modelMarketplaceHardware: () => HARDWARE,
+    ...HEALTHY_STORAGE_ADMISSION,
     ...extra,
   });
   return { ...app, dir, spawn };
@@ -690,6 +706,7 @@ test('V6.5 models: model settings routes are fail-closed under auth — 401 sign
       dbPath: join(dir, 'models-auth.sqlite'), dataDir: dir, autoStartScheduler: false,
       authTestIdp: provider, ollamaRuntime: fake.runtime,
       modelInstallerSpawn: spawn.spawnImpl, modelMarketplaceHardware: () => HARDWARE,
+      ...HEALTHY_STORAGE_ADMISSION,
     });
     runtime.dir = dir;
     try {

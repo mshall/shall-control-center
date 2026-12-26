@@ -39,6 +39,17 @@ const { createApp } = await import('../src/app.js');
 const BASE = Date.parse('2026-06-01T00:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
 const STRONG_BACKUP_PASSPHRASE = 'synthetic-correct-horse-battery-staple-339';
+// W869: the legacy /api/v1/models/install route now also passes through
+// mandatory runtime storage admission. Trusted snapshot/inventory fixture
+// (shipped policy stays authoritative) keeps boundary assertions deterministic
+// and away from the host's real ~/.ollama/models measurement.
+const STORAGE_GIB = 1024 ** 3;
+const HEALTHY_STORAGE_ADMISSION = Object.freeze({
+  storageAdmissionSnapshot: Object.freeze({ totalBytes: 1024 * STORAGE_GIB, freeBytes: 500 * STORAGE_GIB }),
+  storageAdmissionInventory: Object.freeze({
+    categories: Object.freeze({ 'local-ai-models': Object.freeze({ bytes: 1 * STORAGE_GIB, measured: true }) }),
+  }),
+});
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function manifest(version = '1.0.0') {
@@ -67,6 +78,7 @@ async function withHarness(options, run) {
     v7BackupPassphrase: STRONG_BACKUP_PASSPHRASE,
     pluginAdapters: createCatalogAdapters(),
     ...(ollamaRuntime ? { ollamaRuntime } : {}),
+    ...HEALTHY_STORAGE_ADMISSION,
   });
   try {
     const { app, db, bootstrap } = runtime;

@@ -36,6 +36,18 @@ import { createApp } from '../src/app.js';
 const BASE = Date.parse('2026-06-01T00:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
 const MODEL_NAME = 'qwen2.5:0.5b';
+// W869: model installs now also pass through mandatory runtime storage
+// admission. This trusted snapshot/inventory fixture (shipped policy remains
+// authoritative: 500 GiB free of 1 TiB, 1 GiB measured local-ai-models usage)
+// keeps the boundary assertions below deterministic and independent of the
+// host's real ~/.ollama/models measurement.
+const STORAGE_GIB = 1024 ** 3;
+const HEALTHY_STORAGE_ADMISSION = Object.freeze({
+  storageAdmissionSnapshot: Object.freeze({ totalBytes: 1024 * STORAGE_GIB, freeBytes: 500 * STORAGE_GIB }),
+  storageAdmissionInventory: Object.freeze({
+    categories: Object.freeze({ 'local-ai-models': Object.freeze({ bytes: 1 * STORAGE_GIB, measured: true }) }),
+  }),
+});
 
 function makeInstallerSpawn() {
   const spawns = [];
@@ -81,6 +93,7 @@ async function withHarness(run) {
     v7EgressRegion: 'test-region',
     modelInstallerSpawn: spawn.spawnImpl,
     ollamaRuntime,
+    ...HEALTHY_STORAGE_ADMISSION,
   });
   try {
     const { app, db, bootstrap } = runtime;
