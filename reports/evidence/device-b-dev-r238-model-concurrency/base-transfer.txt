@@ -1,0 +1,112 @@
+w831 base transfer into Device B (existing SSH alias vanthor-intel-worker, BatchMode=yes)
+==============================================================================
+
+Local coordination worktree : /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-831-device-b-model-concurrency
+Local branch               : swarm/device-b-local-model-concurrency-policy
+Local HEAD (verified)      : e9bf83ccd8a72f2059fba75742e675766d7e52de
+Local tree                 : 83abc8c34157317a5d2514bda794e747b99c3582
+Local parent               : e3d06c629471899d19cf2804aa5cd6487b01ecf5
+Bare repo on Device B      : /Users/shall/vanthor/repos/vanthor.git
+Incoming staging file on B : /Users/shall/vanthor/repos/w831-e9bf83cc-local.bundle
+New worktree on Device B   : /Users/shall/vanthor/work/device-b-local-model-concurrency
+New branch on Device B     : swarm/device-b-local-model-concurrency-policy
+
+Local state before transfer
+---------------------------
+$ git -C <worktree> rev-parse --show-toplevel
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-831-device-b-model-concurrency
+$ git -C <worktree> branch --show-current
+swarm/device-b-local-model-concurrency-policy
+$ git -C <worktree> rev-parse HEAD
+e9bf83ccd8a72f2059fba75742e675766d7e52de
+
+Remote state before transfer
+----------------------------
+hostname: Mohameds-MBP ; whoami: shall ; uname -m: x86_64 ; macOS 26.5.2 (25F84)
+/usr/local/bin/node --version : v24.15.0
+git --version : git version 2.50.1 (Apple Git-155)
+$ git -C ~/vanthor/repos/vanthor.git cat-file -t e3d06c62   -> commit (prerequisite present)
+$ git -C ~/vanthor/repos/vanthor.git cat-file -t e9bf83cc   -> fatal: Not a valid object name e9bf83cc (not present)
+$ ls ~/vanthor/work/
+device-b-c1-clock device-b-change-impact device-b-ci-cache-policy device-b-ci-placement
+device-b-context-planner device-b-worktree-ownership
+vanthor-a26c2ad258c0018c6a1c99fca828ade510cfb399
+vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a
+vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5
+(8 existing worktrees; the target path did not exist; target branch did not exist)
+$ git -C ~/vanthor/repos/vanthor.git worktree list  -> 9 lines before (bare + 6 named + 2 detached, see above ls); no device-b-local-model-concurrency entry
+$ git -C ~/vanthor/repos/vanthor.git branch --list "swarm/device-b-local-model-concurrency-policy" -> (empty)
+$ git -C ~/vanthor/repos/vanthor.git show-ref | grep -i "worker-831|device-b-local-model-concurrency" -> (empty)
+
+Incremental transfer bundle (local, /tmp staging; not committed)
+-----------------------------------------------------------------
+Command:
+  git bundle create /tmp/w831/local-head-e3d06c62-e9bf83cc.bundle \
+      e3d06c629471899d19cf2804aa5cd6487b01ecf5..swarm/device-b-local-model-concurrency-policy
+  (a raw-SHA-only range is rejected by git bundle as an empty bundle; using the
+   branch ref as the bundle head produced the incremental bundle below)
+
+path   : /tmp/w831/local-head-e3d06c62-e9bf83cc.bundle
+bytes  : 2028443
+sha256 : 813999cf6a350bde9b378973c025a1b378ae6cc32e85fd22a4228d76bd571135
+head   : e9bf83ccd8a72f2059fba75742e675766d7e52de refs/heads/swarm/device-b-local-model-concurrency-policy
+requires: e3d06c629471899d19cf2804aa5cd6487b01ecf5
+git bundle list-heads: e9bf83ccd8a72f2059fba75742e675766d7e52de refs/heads/swarm/device-b-local-model-concurrency-policy
+git bundle verify: "... is okay" ; "The bundle contains this ref: e9bf83cc... refs/heads/swarm/device-b-local-model-concurrency-policy" ; "The bundle requires this ref: e3d06c62..."
+
+Transfer & install on Device B
+------------------------------
+$ scp -o BatchMode=yes -o ConnectTimeout=20 \
+    /tmp/w831/local-head-e3d06c62-e9bf83cc.bundle \
+    vanthor-intel-worker:vanthor/repos/w831-e9bf83cc-local.bundle
+(no retries needed; one attempt)
+
+$ ssh -o BatchMode=yes vanthor-intel-worker \
+    'cd ~/vanthor/repos && shasum -a 256 w831-e9bf83cc-local.bundle && \
+     git -C vanthor.git bundle verify ~/vanthor/repos/w831-e9bf83cc-local.bundle && \
+     git -C vanthor.git fetch ~/vanthor/repos/w831-e9bf83cc-local.bundle \
+       refs/heads/swarm/device-b-local-model-concurrency-policy:refs/heads/swarm/device-b-local-model-concurrency-policy && \
+     git -C vanthor.git rev-parse swarm/device-b-local-model-concurrency-policy^{commit} \
+       swarm/device-b-local-model-concurrency-policy^{tree}'
+813999cf6a350bde9b378973c025a1b378ae6cc32e85fd22a4228d76bd571135  w831-e9bf83cc-local.bundle
+... is okay (bundle verify; contains the ref above, requires e3d06c62)
+From /Users/shall/vanthor/repos/w831-e9bf83cc-local.bundle
+ * [new branch]      swarm/device-b-local-model-concurrency-policy -> swarm/device-b-local-model-concurrency-policy
+e9bf83ccd8a72f2059fba75742e675766d7e52de   (commit)
+83abc8c34157317a5d2514bda794e747b99c3582   (tree)
+
+$ ssh -o BatchMode=yes vanthor-intel-worker \
+    'set -e; test ! -e ~/vanthor/work/device-b-local-model-concurrency; \
+     git -C ~/vanthor/repos/vanthor.git worktree add ~/vanthor/work/device-b-local-model-concurrency \
+       swarm/device-b-local-model-concurrency-policy; \
+     cd ~/vanthor/work/device-b-local-model-concurrency; \
+     git rev-parse --show-toplevel; git branch --show-current; git rev-parse HEAD; git log --oneline -1'
+Preparing worktree (checking out 'swarm/device-b-local-model-concurrency-policy')
+HEAD is now at e9bf83ccd Merge pull request #84 from mshall/local-first/2026-12-24-steer
+/Users/shall/vanthor/work/device-b-local-model-concurrency
+swarm/device-b-local-model-concurrency-policy
+e9bf83ccd8a72f2059fba75742e675766d7e52de
+e9bf83ccd Merge pull request #84 from mshall/local-first/2026-12-24-steer
+
+Remote after-worktree state
+---------------------------
+HEAD e9bf83ccd8a72f2059fba75742e675766d7e52de
+branch swarm/device-b-local-model-concurrency-policy
+git status --short -> empty
+worktree list (paths only; see remote-state-after.txt):
+  /Users/shall/vanthor/repos/vanthor.git  (bare)
+  device-b-c1-clock
+  device-b-change-impact
+  device-b-ci-cache-policy
+  device-b-ci-placement
+  device-b-context-planner
+  device-b-local-model-concurrency   <- new, only addition
+  device-b-worktree-ownership
+  vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a (pre-existing detached)
+  vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5 (pre-existing detached)
+
+All SSH/scp calls were BatchMode=yes (no passwords), no port forwarding, no sudo,
+no router/Kiorly changes, no downloads/installs/network fetches; writes on Device B
+were only under ~/vanthor/ (repos bundle, bare repo ref update, new worktree,
+~/vanthor/evidence/device-b-dev-r238-model-concurrency/, ~/vanthor/tmp/w831-purity-check.mjs).
+No existing worktree, runtime directory, or model file was written.
