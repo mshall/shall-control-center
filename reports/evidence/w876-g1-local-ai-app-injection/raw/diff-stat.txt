@@ -1,0 +1,119 @@
+ apps/local-runtime/src/app.js                      | 239 +++++-
+ apps/local-runtime/src/localAIAppInjection.js      | 823 ++++++++++++++++++++
+ .../test/imm03-policy-authority.test.js            |   2 +
+ apps/local-runtime/test/localAIAdmissionFixture.js |  55 ++
+ apps/local-runtime/test/safety.test.js             |   3 +
+ ...v10-r05-queue-http-steer-fault-evidence.test.js |   1 +
+ .../test/v10-r05-steer-route-ui-validation.test.js |   4 +-
+ .../test/v10-r05-steer-route-ui.test.js            |   1 +
+ .../test/v5-memory-integration.test.js             |   2 +
+ apps/local-runtime/test/v6-model-routing.test.js   |   3 +-
+ apps/local-runtime/test/v64-exec-env.test.js       |   2 +
+ .../test/v64-shares-shared-write.test.js           |   1 +
+ .../test/v65-concurrency-fixes.test.js             |   1 +
+ .../test/v65-concurrency-stress.test.js            |   1 +
+ .../local-runtime/test/v65-goals-queue-api.test.js |   2 +-
+ apps/local-runtime/test/v65-queue-recovery.test.js |  10 +-
+ .../test/v65-tool-restrictions.test.js             |   2 +-
+ ...-a1-06-archived-destination-server-gate.test.js |   2 +-
+ .../v7-boundary-independent-validation.test.js     |   7 +-
+ apps/local-runtime/test/v7-context-prompt.test.js  |   3 +
+ .../test/v7-execution-boundary-facade.test.js      |   3 +-
+ .../local-runtime/test/v7-p001-integration.test.js |   2 +
+ .../v7-p002-queue-goals-characterization.test.js   |   6 +-
+ .../v7-p003-egress-approval-consume-once.test.js   |   3 +-
+ .../v7-p003-egress-consume-once-validation.test.js |   3 +-
+ .../test/v7-p003-policy-runtime.test.js            |   5 +-
+ .../test/v7-p003-runtime-permission-matrix.test.js |   3 +-
+ .../test/v7-p004-single-authority.test.js          |   2 +-
+ .../test/v7-p004-spending-runtime.test.js          |   6 +-
+ .../v7-p004-unified-spending-independent.test.js   |   1 +
+ .../test/v7-p005-integration-queue-runtime.test.js |   2 +
+ .../test/v7-p007-readiness-independent.test.js     |   2 +-
+ apps/local-runtime/test/v7-p009-stop-fixes.test.js |   2 +-
+ .../v7-p009-stop-independent-validation.test.js    |   2 +-
+ .../test/v7-p009-stop-runtime.test.js              |   2 +-
+ .../v7-p011-egress-channel-coverage-audit.test.js  |   3 +-
+ .../test/v7-p011-egress-runtime.test.js            |   2 +
+ .../test/v7-runtime-enforcement.test.js            |  12 +-
+ apps/local-runtime/test/v7-runtime-wiring.test.js  |   6 +-
+ .../test/v7-schedule-executor.test.js              |   6 +-
+ .../test/v7-schedule-grid-approval.test.js         |   2 +-
+ .../test/w794-global-swarm-admission-app.test.js   |   4 +
+ .../test/w799-admission-crash-recovery.test.js     |   2 +
+ .../test/w872-local-token-cost-runtime.test.js     |  29 +
+ .../test/w876-g1-local-ai-app-injection.test.js    | 837 +++++++++++++++++++++
+ apps/local-runtime/test/worktree-api.test.js       |   3 +-
+ .../workstreams/w876-g1-local-ai-app-injection.md  | 203 +++++
+ .../w876-g1-local-ai-app-injection/README.md       |  42 ++
+ .../raw/app-prompt-133-triage.txt                  | 134 ++++
+ .../raw/diff-check.txt                             |   0
+ .../raw/outcome-swarm-orchestration.txt            |  92 +++
+ .../raw/prompt-model-regression.txt                |  57 ++
+ .../raw/pure-local-model-policy-modules.txt        | 350 +++++++++
+ .../raw/round250-appjs-line-pins-not-refreshed.txt |  76 ++
+ .../raw/secret-scan.txt                            |   1 +
+ .../raw/swarm-admission-app-worker-crash.txt       |  27 +
+ .../raw/w872-token-capture-regression.txt          |  17 +
+ .../raw/w873-w870-admission-tests.txt              |  53 ++
+ .../raw/w876-g1-app-injection-tests.txt            |  20 +
+ 59 files changed, 3103 insertions(+), 83 deletions(-)
+M	apps/local-runtime/src/app.js
+A	apps/local-runtime/src/localAIAppInjection.js
+M	apps/local-runtime/test/imm03-policy-authority.test.js
+A	apps/local-runtime/test/localAIAdmissionFixture.js
+M	apps/local-runtime/test/safety.test.js
+M	apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js
+M	apps/local-runtime/test/v10-r05-steer-route-ui-validation.test.js
+M	apps/local-runtime/test/v10-r05-steer-route-ui.test.js
+M	apps/local-runtime/test/v5-memory-integration.test.js
+M	apps/local-runtime/test/v6-model-routing.test.js
+M	apps/local-runtime/test/v64-exec-env.test.js
+M	apps/local-runtime/test/v64-shares-shared-write.test.js
+M	apps/local-runtime/test/v65-concurrency-fixes.test.js
+M	apps/local-runtime/test/v65-concurrency-stress.test.js
+M	apps/local-runtime/test/v65-goals-queue-api.test.js
+M	apps/local-runtime/test/v65-queue-recovery.test.js
+M	apps/local-runtime/test/v65-tool-restrictions.test.js
+M	apps/local-runtime/test/v7-a1-06-archived-destination-server-gate.test.js
+M	apps/local-runtime/test/v7-boundary-independent-validation.test.js
+M	apps/local-runtime/test/v7-context-prompt.test.js
+M	apps/local-runtime/test/v7-execution-boundary-facade.test.js
+M	apps/local-runtime/test/v7-p001-integration.test.js
+M	apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js
+M	apps/local-runtime/test/v7-p003-egress-approval-consume-once.test.js
+M	apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js
+M	apps/local-runtime/test/v7-p003-policy-runtime.test.js
+M	apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js
+M	apps/local-runtime/test/v7-p004-single-authority.test.js
+M	apps/local-runtime/test/v7-p004-spending-runtime.test.js
+M	apps/local-runtime/test/v7-p004-unified-spending-independent.test.js
+M	apps/local-runtime/test/v7-p005-integration-queue-runtime.test.js
+M	apps/local-runtime/test/v7-p007-readiness-independent.test.js
+M	apps/local-runtime/test/v7-p009-stop-fixes.test.js
+M	apps/local-runtime/test/v7-p009-stop-independent-validation.test.js
+M	apps/local-runtime/test/v7-p009-stop-runtime.test.js
+M	apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js
+M	apps/local-runtime/test/v7-p011-egress-runtime.test.js
+M	apps/local-runtime/test/v7-runtime-enforcement.test.js
+M	apps/local-runtime/test/v7-runtime-wiring.test.js
+M	apps/local-runtime/test/v7-schedule-executor.test.js
+M	apps/local-runtime/test/v7-schedule-grid-approval.test.js
+M	apps/local-runtime/test/w794-global-swarm-admission-app.test.js
+M	apps/local-runtime/test/w799-admission-crash-recovery.test.js
+M	apps/local-runtime/test/w872-local-token-cost-runtime.test.js
+A	apps/local-runtime/test/w876-g1-local-ai-app-injection.test.js
+M	apps/local-runtime/test/worktree-api.test.js
+A	docs/implementation/workstreams/w876-g1-local-ai-app-injection.md
+A	reports/evidence/w876-g1-local-ai-app-injection/README.md
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/app-prompt-133-triage.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/diff-check.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/outcome-swarm-orchestration.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/prompt-model-regression.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/pure-local-model-policy-modules.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/round250-appjs-line-pins-not-refreshed.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/secret-scan.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/swarm-admission-app-worker-crash.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/w872-token-capture-regression.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/w873-w870-admission-tests.txt
+A	reports/evidence/w876-g1-local-ai-app-injection/raw/w876-g1-app-injection-tests.txt

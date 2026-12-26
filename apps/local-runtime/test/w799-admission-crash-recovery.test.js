@@ -317,6 +317,8 @@ test('W799 crash-restart (real createApp + scheduler): a persisted active lease 
   let ctxB = null;
   const makeApp = (worker) => createApp({
     dbPath, dataDir, autoStartScheduler: true,
+    // W876: this crash-recovery suite exercises the GLOBAL SWARM lease with a stubbed worker; local-AI admission is out of scope (explicit opt-out).
+    localAIAdmissionMode: 'off',
     v7Now: () => clock.now, v7HostResourceFacts: () => ({}), v7WatchdogTickMs: 0,
     scheduler: {
       concurrency: 2, perProjectConcurrency: 2, pollMs: 10, heartbeatMs: 40, leaseMs: 200, monitorMs: 20,

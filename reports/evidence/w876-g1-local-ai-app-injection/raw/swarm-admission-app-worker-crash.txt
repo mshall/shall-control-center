@@ -1,0 +1,27 @@
+✔ W794 governed default: the real scheduler path admits at most 7 concurrent prompt workers, defers the 8th/9th without calling their innerWorker, and admits the next when a lease frees (3404.509917ms)
+✔ W794 compat opt-out (legacy tests only): globalSwarmAdmissionMode=compat skips the prompt-worker gate so all 9 scheduled prompts run concurrently (342.542375ms)
+✔ W794 owner-only routes: anon 401, non-owner 403, loopback-IdP owner 200; status is token-free and accurate; owner revoke stops the stale holder; no secrets echoed (285.192167ms)
+✔ W794 request identity: server-owned prompt id / work item / device only — prompt priority, role, requested_role, metadata and parent_prompt_id are ignored (1.589834ms)
+✔ W794 worker: 7 internal leases admitted; 8th is deferred retryable with no innerWorker call; a release admits the next; all leases release on completion (39.075583ms)
+✔ W794 worker: an explicitly acquired Lead lease takes the reserved seat (total 8); the next internal worker is denied capacity and admitted after a slot frees (27.733167ms)
+✔ W794 lead-first: a pre-acquired Lead lease still leaves all 7 normal seats for internal workers (total 8) (59.706875ms)
+✔ W794 worker: a long-running innerWorker keeps its lease alive via periodic fenced renewal past the TTL, then releases it (570.101625ms)
+✔ W794 worker: an owner revoke stops renewal; the stale holder cannot renew or release and the outcome is not masked (53.802625ms)
+✔ W794 worker: a thrown innerWorker still releases the fenced lease and rethrows; the next attempt is admitted (10.599666ms)
+✔ W794 expiry/crash reclaim: after TTL an abandoned lease expires; a retry with a fresh token is admitted and the old token is refused (69.060917ms)
+✔ W794 nested child helper: carries the parent lease id, is counted toward the cap and depth, and is refused at max-depth / capacity (34.200583ms)
+✔ W794 withNestedSwarmChildLease runs with a fenced child lease and releases it on success and throw (19.516458ms)
+✔ W794 gates run before admission: pause/stop blockers, watchdog escalation and a policy claim deny never acquire a lease (14.514459ms)
+✔ W794 a capacity denial releases the existing spending/policy reservation without starting innerWorker (11.198584ms)
+✔ W794 source audit: ONE scheduler seam; every wrapper delegates through goalAwarePromptWorker; sanitize strips tokens (4.649667ms)
+✔ W799 crash-recovery: a re-claimed run revokes its orphaned active lease, acquires a fresh fenced lease at the unchanged cap, and completes (27.840875ms)
+✔ W799 safety: an attempt-1 duplicate or a foreign lease is never displaced; normal admission/release is unchanged (20.445084ms)
+✔ W799 crash-restart (real createApp + scheduler): a persisted active lease does not block the recovered claim; the old token is revoked and the new one released (336.095875ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4414.47425

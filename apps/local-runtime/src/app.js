@@ -69,6 +69,8 @@ import {
 } from './localCIEvidenceStore.js';
 import { createMergeTrainProviderSetup, registerMergeTrainReviewRoute, registerMergeTrainMissionViewRoute, readMergeTrainBody } from './mergeTrainProviderRoutes.js';
 import { createGlobalSwarmAdmissionRuntime, createPromptSwarmAdmissionGate, registerGlobalSwarmAdmissionRoutes, resolveGlobalSwarmAdmissionMode } from './globalSwarmAdmissionRuntime.js';
+import { resolveLocalAIRuntimeAdmissionMode } from './localAIRuntimeAdmission.js'; // W876 G1 — local-AI runtime admission mode (W873 coordinator)
+import { createLocalAIRuntimeInjection } from './localAIAppInjection.js'; // W876 G1 — trusted quality/telemetry/classifier + per-call lease fence
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
@@ -878,6 +880,11 @@ export function createApp({
   globalSwarmAdmissionDeviceId = null,
   globalSwarmAdmissionService = null,
   globalSwarmAdmissionFactory = null,
+  // W876 (G1) — local-AI runtime admission (W873). Governed DEFAULT for local-model prompt runs; `off` is the explicit compat opt-out. Trusted qualification is server-owned (`localAIQualityEvidence`: object or JSON path with trusted marker; absent/invalid blocks local runs `model_qualification_unknown`). `localAITelemetry` is an optional server-owned telemetry snapshot/fn override (never request-derived); by default real host facts + injected clock are used. `localAIAdmissionOptions` may tune slots/TTL/policy only.
+  localAIAdmissionMode = undefined,
+  localAIQualityEvidence = null,
+  localAITelemetry = null,
+  localAIAdmissionOptions = null,
   v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
   v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
   v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
@@ -4665,6 +4672,34 @@ export function createApp({
       const ctx = JSON.parse(run.context_json ?? 'null');
       if (!ctx || ctx.projectId !== run.project_id) throw new Error('run has no valid immutable execution context');
       const lifecycleLink = lifecycleLinkFromRun(run);
+      // W876 (G1) — per-call local-AI admission fence. Null when the gate is
+      // explicitly off. Shares the W873 coordinator + attempt-scoped request id
+      // with the claim-time goalPromptWorker gate (an already-admitted run is an
+      // idempotent lease replay, never a second slot).
+      const localAIFence = v7LocalAIInjection.createRunFence(run);
+      const localAISettle = (handle, outcome = 'succeeded', reason = 'model-call-finished') => {
+        if (!localAIFence || !handle) return null;
+        const settled = localAIFence.settle(handle, outcome, reason);
+        if (settled && settled.decision !== 'allowed') {
+          try { pushStep(run.id, 'Local AI admission', `lease ${outcome === 'succeeded' ? 'completion' : 'release'} refused: ${String(settled.reasonCode ?? 'not-released')}${settled.detail ? ` · ${settled.detail}` : ''}`.slice(0, 1000)); } catch { /* best effort */ }
+        }
+        return settled;
+      };
+      const localAIStopOutcome = (decision, phase = 'local model call') => {
+        const decisionName = decision?.decision === 'queued' || decision?.decision === 'deferred' ? decision.decision : 'blocked';
+        const reasonCode = String(decision?.reasonCode ?? 'local_ai_admission_error').slice(0, 80);
+        const detail = typeof decision?.detail === 'string' ? decision.detail.slice(0, 300) : null;
+        try { pushStep(run.id, 'Local AI admission', `${decisionName}: ${reasonCode}${detail ? ` · ${detail}` : ''} · per-call ${phase}`.slice(0, 1000)); } catch { /* best effort */ }
+        if (decisionName === 'blocked') {
+          return { status: 'blocked', error: `local AI admission blocked: ${reasonCode}${detail ? ` (${detail})` : ''}`.slice(0, 1000), code: reasonCode, localAIAdmission: { decision: 'blocked', reasonCode, detail } };
+        }
+        let delayMs = 1000;
+        try { if (v7LocalAIAdmissionGate && typeof v7LocalAIAdmissionGate.retryDelayMs === 'function') delayMs = Number(v7LocalAIAdmissionGate.retryDelayMs(Number(run.attempts ?? 0) || 0)); } catch { delayMs = 1000; }
+        if (!Number.isFinite(delayMs) || delayMs < 1) delayMs = 1000;
+        delayMs = Math.min(300000, Math.max(1, Math.floor(delayMs)));
+        try { v7PromptDeferRetry(run, delayMs); } catch { /* the scheduler poll still retries the queued row */ }
+        return { status: 'queued', error: `local AI admission ${decisionName}: ${reasonCode}`.slice(0, 1000), code: `local_ai_admission/${decisionName}`, retryAfterMs: delayMs, localAIAdmission: { decision: decisionName, reasonCode, detail } };
+      };
       // V6.4 A09: re-derive — never snapshot — the initiating principal's
       // authority at claim time. A shared grant that was revoked/expired (or a
       // principal that lost the role) blocks the run before any work item,
@@ -4849,6 +4884,19 @@ export function createApp({
           if (i > 0) pushStep(run.id, 'Automatic routing fallback', `attempting "${candidate.identifier}" after "${candidates[i - 1].identifier}" failed; still local-only, no paid fallback`);
           pushStep(run.id, 'Dispatch', `local conversational model "${candidate.identifier}" via Ollama chat (read-only)`);
           const callOrdinal = ++chatCallOrdinal;
+          // W876 — per-call local-AI admission fence BEFORE the model HTTP call.
+          // The enqueued model replays the claim-time attempt lease (owned=false,
+          // released by goalPromptWorker.finally with the real worker outcome). A
+          // fallback candidate opens its own call-scoped lease (owned=true, settled
+          // here). A refusal returns a visible blocked/queued outcome without
+          // calling the model.
+          let localCallHandle = null;
+          if (localAIFence) {
+            const chatTaskClass = localAIFence.claimRequest ? localAIFence.claimRequest.taskClass : '';
+            const opened = localAIFence.open({ taskClass: chatTaskClass, modelId: candidate.identifier });
+            if (!opened.ok) return localAIStopOutcome(opened.decision, 'chat dispatch');
+            localCallHandle = opened.handle;
+          }
           try {
             const out = await chatModelCall({ model: candidate.identifier, messages, signal: runSignal, contextWindow: 16_384 });
             // W872 (G3): the capture-aware default adapter returns { content, usage };
@@ -4864,12 +4912,38 @@ export function createApp({
                 callOrdinal, usage: adapterUsage, extra: { candidateIndex: i },
               });
             }
+            // W876: settle the per-call fence AFTER the W872 usage capture so a real
+            // completed inference is always accounted even if lease settlement is
+            // refused. Claim-owned leases are settled by goalPromptWorker.finally.
+            if (localCallHandle) {
+              const abortedNow = Boolean(signal.aborted || permissionRevoked());
+              if (abortedNow) {
+                if (localCallHandle.owned) localAISettle(localCallHandle, 'cancelled', 'chat-model-call-cancelled');
+                localCallHandle = null;
+              } else if (answer == null || String(answer).trim() === '') {
+                const canFallback = !explicitSelection && i < candidates.length - 1;
+                if (localCallHandle.owned) localAISettle(localCallHandle, 'failed', 'chat-empty-response');
+                else if (canFallback) localAIFence.abandonReused(localCallHandle, 'chat-empty-response');
+                localCallHandle = null;
+                throw new Error('model returned an empty response');
+              } else {
+                if (localCallHandle.owned) localAISettle(localCallHandle, 'succeeded', 'chat-model-call-finished');
+                localCallHandle = null;
+              }
+            }
             if (permissionRevoked()) return revokedResult();
             if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
             if (answer == null || String(answer).trim() === '') throw new Error('model returned an empty response');
             pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(answer).length} chars · no work item created`);
             return { status: 'completed', output: String(answer).slice(0, 40_000), model: candidate.identifier };
           } catch (error) {
+            if (localCallHandle) {
+              const abortedNow = Boolean(signal.aborted || permissionRevoked());
+              const willFallback = !abortedNow && !explicitSelection && i < candidates.length - 1;
+              if (localCallHandle.owned) localAISettle(localCallHandle, abortedNow ? 'cancelled' : 'failed', 'chat-model-call-error');
+              else if (willFallback) localAIFence.abandonReused(localCallHandle, 'chat-candidate-fallback');
+              localCallHandle = null;
+            }
             if (permissionRevoked()) return revokedResult();
             if (signal.aborted) throw error; lastError = error;
             pushStep(run.id, 'Model attempt failed', `${candidate.identifier}: ${error.message}`);
@@ -5047,13 +5121,44 @@ export function createApp({
       }
 
       const modelId = decision.capacity.identifier;
+      // W876 (G1) — per-call local-AI admission fence for the controlled coding
+      // agent: one attempt-scoped lease covers all model turns of this attempt
+      // and is checked again before every model turn (cooperative drain).
+      // Claim-admitted runs replay the claim lease (owned by goalPromptWorker);
+      // a first execute/autonomous attempt whose destination was decided at run
+      // time owns its lease here and settles it from the real result.
+      let localCodingHandle = null;
+      let localCodingStop = null;
+      const openLocalCodingAdmission = () => {
+        if (!localAIFence || localCodingHandle !== null || localCodingStop !== null) return;
+        const opened = localAIFence.open({ taskClass: 'codegen', modelId: typeof modelId === 'string' ? modelId : '' });
+        if (!opened.ok) { localCodingStop = opened.decision; return; }
+        localCodingHandle = opened.handle;
+        try {
+          pushStep(run.id, 'Local AI admission', `${opened.handle.reused ? 'lease replayed for per-call coding fence' : 'per-call lease acquired'}: slot ${opened.handle.lease.slotId ?? 'n/a'} · attempt ${opened.handle.lease.attempt ?? 'n/a'} · expiresAt ${opened.handle.lease.expiresAt ?? 'n/a'}`.slice(0, 1000));
+        } catch { /* best effort */ }
+      };
+      const guardLocalCodingAdmission = () => {
+        if (!localAIFence) return;
+        if (localCodingStop === null && localCodingHandle === null) openLocalCodingAdmission();
+        if (localCodingStop === null && localCodingHandle !== null) {
+          const guarded = localAIFence.guard(localCodingHandle);
+          if (!guarded.ok) localCodingStop = guarded.decision; else localCodingHandle = guarded.handle;
+        }
+        if (localCodingStop !== null) {
+          const error = new Error(`local AI admission ${localCodingStop.decision ?? 'blocked'}: ${localCodingStop.reasonCode ?? 'local_ai_admission_error'}`);
+          error.code = `local_ai_admission/${localCodingStop.decision ?? 'blocked'}`;
+          throw error;
+        }
+      };
       pushStep(run.id, 'Dispatch', `controlled local coding agent · model "${modelId}" · on-device`);
       collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId, executionId: ctx.executionId, role: selected.role } });
       let codingCallOrdinal = 0;
       const modelCall = codingModelCall
-        ? async (args) => { assertPermissionStillValid(); return codingModelCall({ model: modelId, ...args }); }
+        ? async (args) => { assertPermissionStillValid(); guardLocalCodingAdmission(); return codingModelCall({ model: modelId, ...args }); }
         : async (args) => {
           assertPermissionStillValid();
+          guardLocalCodingAdmission();
           const callOrdinal = ++codingCallOrdinal;
           // W872 (G3): capture-aware loopback adapter. Returns { content, usage };
           // LocalCodingAgent reads raw.content and keeps its exact agent loop.
@@ -5100,31 +5205,64 @@ export function createApp({
         moveWorkItem(run.id, wiId, 'blocked', `Execution policy blocked dispatch (${v7AgentPolicyBlocked.code}); no coding agent was started.`);
         return v7AgentPolicyBlocked;
       }
-      const agent = codingAgentOverride ?? new LocalCodingAgent({
-        modelCall,
-        ...(lifecycleCommandRunner ? { commandRunner: lifecycleCommandRunner } : {}),
-      });
-      const executionEnvironment = buildExecutionEnvironment(ctx, {
-        mode: executionEnvironmentMode,
-        tempRoot: join(runtimeDataDir, 'execution-env'),
-      });
-      ensureExecutionEnvironment(executionEnvironment);
-      const approvedMemory = memoryContextForProject(run.project_id);
-      if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
-      const agentResult = await agent.run({
-        task: run.prompt_text + (approvedMemory?.text ?? '') + promptContextText, directory: target.directory, signal: runSignal,
-        verification: { requiredChange: true },
-        limits: ctx.executionPolicy ?? {},
-        environment: executionEnvironment,
-        onEvent: (event) => {
-          if (cancelled()) return;
-          if (event.type === 'model_turn') pushStep(run.id, 'Agent turn', `${event.iteration}`);
-          else if (event.type === 'tool_result') pushStep(run.id, `Tool ${event.tool}`, event.ok ? 'ok' : `error: ${event.error}`);
-          else if (event.type === 'finish_refused') pushStep(run.id, 'Finish refused', event.reason);
-          else if (event.type === 'verification_started') pushStep(run.id, 'Verification', event.argv.join(' '));
-          else if (event.type === 'verification_finished') pushStep(run.id, 'Verification result', `exit ${event.exitCode}`);
-        },
-      });
+      // W876 — local-AI admission BEFORE the coding agent (and therefore before
+      // any model turn or tool side effect) is started.
+      openLocalCodingAdmission();
+      if (localCodingStop !== null) {
+        const stop = localAIStopOutcome(localCodingStop, 'coding dispatch');
+        if (stop.status === 'blocked') moveWorkItem(run.id, wiId, 'blocked', `Local AI admission blocked dispatch (${stop.code}); no coding agent was started.`.slice(0, 1000));
+        else moveWorkItem(run.id, wiId, 'waiting_for_resources', `Local AI admission deferred dispatch (${stop.code}).`.slice(0, 1000));
+        return stop;
+      }
+      let agentResult;
+      try {
+        const agent = codingAgentOverride ?? new LocalCodingAgent({
+          modelCall,
+          ...(lifecycleCommandRunner ? { commandRunner: lifecycleCommandRunner } : {}),
+        });
+        const executionEnvironment = buildExecutionEnvironment(ctx, {
+          mode: executionEnvironmentMode,
+          tempRoot: join(runtimeDataDir, 'execution-env'),
+        });
+        ensureExecutionEnvironment(executionEnvironment);
+        const approvedMemory = memoryContextForProject(run.project_id);
+        if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
+        agentResult = await agent.run({
+          task: run.prompt_text + (approvedMemory?.text ?? '') + promptContextText, directory: target.directory, signal: runSignal,
+          verification: { requiredChange: true },
+          limits: ctx.executionPolicy ?? {},
+          environment: executionEnvironment,
+          onEvent: (event) => {
+            if (cancelled()) return;
+            if (event.type === 'model_turn') pushStep(run.id, 'Agent turn', `${event.iteration}`);
+            else if (event.type === 'tool_result') pushStep(run.id, `Tool ${event.tool}`, event.ok ? 'ok' : `error: ${event.error}`);
+            else if (event.type === 'finish_refused') pushStep(run.id, 'Finish refused', event.reason);
+            else if (event.type === 'verification_started') pushStep(run.id, 'Verification', event.argv.join(' '));
+            else if (event.type === 'verification_finished') pushStep(run.id, 'Verification result', `exit ${event.exitCode}`);
+          },
+        });
+      } catch (error) {
+        if (localCodingHandle) { localAISettle(localCodingHandle, (signal.aborted || permissionRevoked()) ? 'cancelled' : 'failed', 'coding-agent-threw'); localCodingHandle = null; }
+        throw error;
+      }
+      // W876 — the per-turn admission guard stopped the agent (gate closed,
+      // lease lost or request invalidated): no further model call ran; return a
+      // visible blocked/queued outcome and release any lease this fence owns.
+      if (localCodingStop !== null) {
+        if (localCodingHandle) { localAISettle(localCodingHandle, 'failed', 'local-ai-admission-stop'); localCodingHandle = null; }
+        const stop = localAIStopOutcome(localCodingStop, 'coding model call');
+        if (stop.status === 'blocked') moveWorkItem(run.id, wiId, 'blocked', `Local AI admission blocked a coding model call (${stop.code}); further model calls were stopped.`.slice(0, 1000));
+        else moveWorkItem(run.id, wiId, 'waiting_for_resources', `Local AI admission deferred a coding model call (${stop.code}).`.slice(0, 1000));
+        return stop;
+      }
+      // W876 — settle the per-call lease from the real agent outcome. A
+      // claim-owned lease is released by goalPromptWorker.finally instead.
+      if (localCodingHandle) {
+        const settleOutcome = (permissionRevoked() || cancelled() || agentResult.status === 'cancelled') ? 'cancelled'
+          : (['verified', 'implemented_unverified'].includes(agentResult.status) ? 'succeeded' : 'failed');
+        localAISettle(localCodingHandle, settleOutcome, 'coding-agent-finished');
+        localCodingHandle = null;
+      }
       if (permissionRevoked()) return revokedResult();
       checkpointForAgent(run, ctx, wiId, decision, agentResult);
       const printable = agentResult.summary ?? (agentResult.changedFiles?.length ? `Changed: ${agentResult.changedFiles.join(', ')}` : 'No summary returned');
@@ -5316,23 +5454,47 @@ export function createApp({
   });
   // P0-GLOBAL-SWARM-ADMISSION (W794): governed gate for goalPromptWorker (null in
   // compat); deferRetry stores the bounded delay in prompt_runs.scheduled_for.
+  // W876 (G1): ONE bounded scheduled_for retry writer shared by the global-swarm
+  // gate, the local-AI admission gate and the per-call local fence (unchanged
+  // semantics: only a still-running row is deferred).
+  const v7PromptDeferRetry = (run, delayMs) => {
+    let nowMs = Number(v7NowFn());
+    if (typeof scheduler?.now === 'function') {
+      try { const s = Number(scheduler.now()); if (Number.isFinite(s)) nowMs = s; } catch { /* use app clock */ }
+    }
+    if (!Number.isFinite(nowMs)) nowMs = Date.now();
+    const until = new Date(nowMs + Math.max(1, Math.floor(Number(delayMs) || 1))).toISOString();
+    const changed = db.prepare("UPDATE prompt_runs SET scheduled_for = ?, updated_at = ? WHERE id = ? AND status = 'running'")
+      .run(until, new Date(nowMs).toISOString(), run.id);
+    return Number(changed.changes ?? 0) === 1;
+  };
   const v7SwarmAdmissionGate = v7GlobalSwarmAdmissionMode === 'governed'
     ? createPromptSwarmAdmissionGate({
       admission: v7GlobalSwarmAdmission,
       deviceId: v7GlobalSwarmAdmissionDeviceId,
-      deferRetry: (run, delayMs) => {
-        let nowMs = Number(v7NowFn());
-        if (typeof scheduler?.now === 'function') {
-          try { const s = Number(scheduler.now()); if (Number.isFinite(s)) nowMs = s; } catch { /* use app clock */ }
-        }
-        if (!Number.isFinite(nowMs)) nowMs = Date.now();
-        const until = new Date(nowMs + Math.max(1, Math.floor(Number(delayMs) || 1))).toISOString();
-        const changed = db.prepare("UPDATE prompt_runs SET scheduled_for = ?, updated_at = ? WHERE id = ? AND status = 'running'")
-          .run(until, new Date(nowMs).toISOString(), run.id);
-        return Number(changed.changes ?? 0) === 1;
-      },
+      deferRetry: v7PromptDeferRetry,
     })
     : null;
+  // W876 (G1) — authoritative local-AI runtime admission (W873). Governed by
+  // default; `off` is the explicit compat opt-out. The coordinator composes
+  // ONLY: the injected clock, real host-facts telemetry (v7LiveHostFacts,
+  // created below; read at call time), a server-owned trusted qualification
+  // source and the server-owned run classifier. No model is qualified by name.
+  // The SAME coordinator serves the claim-time goalPromptWorker gate and the
+  // per-call lease fence inside runPromptRun (shared slot accounting + reused
+  // attempt-scoped request id).
+  const v7LocalAIAdmissionMode = resolveLocalAIRuntimeAdmissionMode(localAIAdmissionMode);
+  const v7LocalAIInjection = createLocalAIRuntimeInjection({
+    now: v7NowFn, db, mode: v7LocalAIAdmissionMode,
+    qualityEvidence: localAIQualityEvidence,
+    telemetryOverride: localAITelemetry,
+    hostFacts: () => v7LiveHostFacts(),
+    admissionOptions: localAIAdmissionOptions,
+    deferRetry: v7PromptDeferRetry,
+    deterministicReview: (run) => { try { return Boolean(lifecycleLinkFromRun(run) && v7Lifecycle); } catch { return false; } },
+  });
+  const v7LocalAIAdmission = v7LocalAIInjection.admission;
+  const v7LocalAIAdmissionGate = v7LocalAIInjection.gate;
   // -------------------------------------------------------------------------
   // V7.1 P0-09 — stop / pause / drain / cancel / emergency runtime ledger.
   // ONE workforce_settings row v7.stopControl.state.v1 (sha256 tamper-evident,
@@ -5397,6 +5559,8 @@ export function createApp({
     goals, GoalError, pushStep,
     // P0-GLOBAL-SWARM-ADMISSION (W794): null only in the explicit compat opt-out.
     swarmAdmission: v7SwarmAdmissionGate,
+    // W876 (G1): governed W873 local-AI admission gate (null only when mode 'off').
+    localAIAdmission: v7LocalAIAdmissionGate,
     live: {
       runtime: () => v7Runtime,
       spending: () => v7Spending,
@@ -9563,7 +9727,7 @@ export function createApp({
   });
 
   // --- Local model installs (spec §63): owner-confirmed in the UI, executed on
-  // the owner behalf by the Control Center through the real ollama CLI. Jobs are
+  // the owner behalf by Vanthor through the real ollama CLI. Jobs are
   // in-memory; progress is parsed from actual CLI output, never simulated. W869: both install routes are guarded by mandatory runtime storage admission (default ON, no opt-out flag; see storageRuntimeAdmission.js) — authoritative policy + statfs snapshot + measured inventory (explicit seam or fresh bounded scanner) + the same evaluateAdmission core; a refusal returns fixed 409/503 { error, code, details }, creates no job, spawns nothing, writes no storage and records only one bounded refusal audit row. The storage seams below are the same trusted server-owned storageAdmission* options as the read-only API. ---
   const installJobs = new Map(); const modelInstallStorageAdmission = createStorageRuntimeAdmission({ policy: storageAdmissionPolicy, policyPath: storageAdmissionPolicyPath, snapshot: storageAdmissionSnapshot, inventory: storageAdmissionInventory, deviceId: storageAdmissionDeviceId, scan: storageAdmissionScan, volumePath: storageAdmissionVolumePath ?? runtimeDataDir, now: v7NowFn }); const modelInstallAdmission = createModelInstallAdmissionCoordinator({ installJobs, preflightModelInstall: modelInstallStorageAdmission.preflightModelInstall }); const recordModelInstallAdmissionRefusal = (c, decision) => { try { db.prepare('INSERT INTO audit_events (id, ts, user_id, project_id, action, payload_json) VALUES (?,?,?,?,?,?)').run(`sadmit_${randomUUID().slice(0, 12)}`, typeof decision.checkedAt === 'string' ? decision.checkedAt : new Date().toISOString(), c.get('authContext')?.principal?.userId ?? bootstrap.owner.id, null, 'storage_admission.model_install_blocked', JSON.stringify(buildModelInstallRefusalAuditPayload(decision))); } catch { /* audit is best effort; a failed audit insert can never turn a refusal into an allow */ } };
   const runtimeErrorStatus = (error) => /timeout/.test(error?.code ?? '') ? 504
@@ -14645,8 +14809,23 @@ export function createApp({
     try { const count = (sql) => db.prepare(sql).get()?.c ?? 0; const counts = { projects: count('SELECT COUNT(*) c FROM projects'), games: gameStudio.listGames().length, activeLocalModels: count("SELECT COUNT(*) c FROM models WHERE source='ollama' AND lifecycle IN ('active','qualified')"), detectedEngines: gameStudio.listEngines().filter((e) => e.status !== 'not_detected').length, queuedPrompts: count("SELECT COUNT(*) c FROM prompt_runs WHERE status='queued'"), runningPrompts: count("SELECT COUNT(*) c FROM prompt_runs WHERE status='running'"), migrations: count('SELECT COUNT(*) c FROM schema_migrations') }; return c.body(renderOwnerReportHtml({ brand, counts, generatedAt: new Date().toISOString() }), 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); } catch (error) { return c.json({ error: error.message }, 400); }
   });
   app.get('/game', (c) => c.redirect('/game/', 302));
-  const gameIconRoutes = { '/game/icon.svg': ['/icon.svg', 'image/svg+xml; charset=utf-8'], '/game/icon-192.png': ['/assets/brand/icon-192.png', 'image/png'], '/game/icon-512.png': ['/assets/brand/icon-512.png', 'image/png'] };
-  for (const [gameRoute, [brandRoute, gameType]] of Object.entries(gameIconRoutes)) { const asset = branding.assets.get(brandRoute); if (!asset) throw new Error(`Game reference icon source missing: ${brandRoute}`); app.get(gameRoute, (c) => c.body(asset.bytes, 200, { 'content-type': gameType, 'cache-control': 'no-cache' })); }
+  // VANTHOR game-reference icons: serve the approved brand/vanthor artwork (SVG
+  // app icon + PWA PNGs), never the legacy 53B art/assets/brand bytes. Same
+  // route set, content types and `cache-control: no-cache` behaviour as before.
+  const gameIconRoutes = {
+    '/game/icon.svg': ['brand/vanthor/app-icons/svg/vanthor-app-icon-light.svg', 'image/svg+xml; charset=utf-8'],
+    '/game/icon-192.png': ['brand/vanthor/app-icons/pwa/icon-192.png', 'image/png'],
+    '/game/icon-512.png': ['brand/vanthor/app-icons/pwa/icon-512.png', 'image/png'],
+  };
+  for (const [gameRoute, [vanthorSource, gameType]] of Object.entries(gameIconRoutes)) {
+    let gameIconBytes;
+    try {
+      const absolute = resolve(SOURCE_ROOT, vanthorSource);
+      if (!statSync(absolute).isFile()) throw new Error('not a file');
+      gameIconBytes = readFileSync(absolute);
+    } catch { throw new Error(`Game reference icon source missing: ${vanthorSource}`); }
+    app.get(gameRoute, (c) => c.body(gameIconBytes, 200, { 'content-type': gameType, 'cache-control': 'no-cache' }));
+  }
   for (const [route, asset] of gameReference.files) {
     app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
   }
@@ -14754,6 +14933,7 @@ self.addEventListener('fetch', (e) => {
     v7MergeTrainProvider: v7MergeTrainProviderEffective, v7MergeTrainCiConfig: v7MergeTrainCiConfigResolved, v7MergeTrainCiConfigError,
     v7GlobalSwarmAdmissionMode, v7GlobalSwarmAdmission, v7GlobalSwarmAdmissionDeviceId,
     globalSwarmAdmission: v7GlobalSwarmAdmission,
+    v7LocalAIAdmissionMode, v7LocalAIAdmission, v7LocalAIAdmissionGate, v7LocalAIQuality: v7LocalAIInjection.quality,
     v7Egress,
     v7Policy,
     v7Boundary,

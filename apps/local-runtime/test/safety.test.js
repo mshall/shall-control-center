@@ -5,11 +5,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 
 function boot(opts = {}) {
   const { scheduler, ...rest } = opts;
   return createApp({
     dbPath: ':memory:', ...rest,
+    // W876: governed local-AI admission is on by default; these tests exercise the ALLOWED local path.
+    ...localAIAdmissionTestOptions(['qwen3-coder:30b']),
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 3000, monitorMs: 15, ...scheduler },
   });
 }

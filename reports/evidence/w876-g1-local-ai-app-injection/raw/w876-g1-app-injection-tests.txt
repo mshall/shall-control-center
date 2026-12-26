@@ -1,0 +1,20 @@
+✔ W876-U1 trusted quality evidence is strictly validated (object + bounded path); untrusted/invalid qualifies nothing (4.5395ms)
+✔ W876-U2 classifyRun uses persisted run/capacity fields only; provider -> null; unknown local mode fails closed (0.724541ms)
+✔ W876-U3 telemetry builder maps real host facts; Kiorly is never derived (device-a defers); missing facts stay omitted (0.652875ms)
+✔ W876-U4 call fence replays the claim lease, renews on clock advance, settles owned leases and refuses stale completion (19.156458ms)
+✔ W876-A1 governed default without trusted quality blocks local runs: no model call, no token usage, visible reason (248.26875ms)
+✔ W876-A2 trusted quality + telemetry allows the real app path; claim lease held/released; W872 token capture unaffected (186.988208ms)
+✔ W876-A3 unknown telemetry fails closed as defer_unknown_telemetry queued via scheduled_for (override and real host-facts builder) (348.08775ms)
+✔ W876-A4 policy capacity blocks local runs: CI running (device-b), Kiorly active (device-a), thermal/battery defer via scheduled_for (697.25775ms)
+✔ W876-A5 execute/autonomous local coding is admitted per-call (first attempt, route decided at run time): fence around the real LocalCodingAgent, W872 turns captured, lease completed (1059.929417ms)
+✔ W876-A6 per-call coding fence fails closed without trusted quality (no agent, no model call, no tokens); claim-classified local route reuses the same lease (570.532292ms)
+✔ W876-A7 non-local provider-classified run is not gated by local admission; explicit mode off restores the legacy path unchanged (371.654542ms)
+✔ W876-A8 invalid/untrusted localAIQualityEvidence never qualifies a local run (fails closed, no model call) (191.869542ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4090.665833

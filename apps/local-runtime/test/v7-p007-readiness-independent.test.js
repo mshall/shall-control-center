@@ -109,7 +109,7 @@ function makeRuntime(options = {}, { dir = null } = {}) {
   const dataDir = join(base, 'data');
   mkdirSync(dataDir, { recursive: true });
   const dbPath = join(base, 'readiness.sqlite');
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath,
     dataDir,
     autoStartScheduler: false,

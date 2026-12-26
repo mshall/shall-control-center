@@ -88,6 +88,8 @@ test('W794 governed default: the real scheduler path admits at most 7 concurrent
     let calls = 0;
     runtime = createApp({
       dbPath: paths.dbPath, dataDir: paths.dataDir, autoStartScheduler: false,
+      // W876: this suite tests the GLOBAL SWARM gate with a stubbed worker; local-AI admission is out of scope (explicit opt-out).
+      localAIAdmissionMode: 'off',
       v7HostResourceFacts: () => ({}), v7WatchdogTickMs: 0,
       scheduler: {
         concurrency: 12, perProjectConcurrency: 12, pollMs: 10, leaseMs: 60000,
@@ -180,6 +182,8 @@ test('W794 compat opt-out (legacy tests only): globalSwarmAdmissionMode=compat s
     runtime = createApp({
       dbPath: paths.dbPath, dataDir: paths.dataDir, autoStartScheduler: false,
       globalSwarmAdmissionMode: 'compat',
+      // W876: local-AI admission is out of scope for this global-swarm compat suite.
+      localAIAdmissionMode: 'off',
       v7HostResourceFacts: () => ({}), v7WatchdogTickMs: 0,
       scheduler: {
         concurrency: 12, perProjectConcurrency: 12, pollMs: 10, leaseMs: 60000,

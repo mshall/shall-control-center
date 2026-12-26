@@ -21,9 +21,38 @@ import { createLocalUsageLedger } from '@shall/shall-inference';
 
 const CHAT_URL = 'http://127.0.0.1:11434/api/chat';
 
+// W876 G1 — W873 local-AI runtime admission is now governed by default in
+// app.js. These token-capture tests exercise the ALLOWED local-model path, so
+// they supply explicit, synthetic, trusted qualification evidence for the exact
+// model identifiers seeded below plus a synthetic healthy device telemetry
+// fixture (never real model/quality evidence, never Kiorly data). No assertion
+// of this file changed.
+const W876_GIB = 1024 ** 3;
+const W876_TRUSTED_MODELS = [
+  'qwen2.5-test:latest', 'failing-model:test', 'a-bad-model', 'b-good-model',
+  'shared-local-model:test', 'retry-model:test', 'qwen3-coder:test',
+];
+const W876_SYNTHETIC_QUALITY = {
+  schema: 'shall.localAIQualityEvidence.v1', trusted: true, issuer: 'w872-test-fixture',
+  models: W876_TRUSTED_MODELS.map((id) => ({
+    id, digest: 'c'.repeat(64), weightsBytes: 5 * W876_GIB, contextTokensPerSlot: 4096,
+    qualifiedTaskClasses: ['repo_summary', 'docs_prep', 'review_prep', 'codegen'],
+    qualifiedQualityTiers: ['low', 'standard', 'high'],
+  })),
+};
+function w876SyntheticTelemetry({ now }) {
+  return {
+    id: 'device-a', architecture: 'arm64', totalMemoryBytes: 64 * W876_GIB, availableMemoryBytes: 24 * W876_GIB,
+    cpuCount: 18, loadAverage1m: 0.5, thermal: 'nominal', power: { onAc: true, source: 'ac' },
+    kiorly: { active: false, priority: 'normal', loadPerCore: 0.1 }, observedAt: now,
+  };
+}
+
 function boot() {
   return createApp({
     dbPath: ':memory:', autoStartScheduler: true,
+    localAIQualityEvidence: W876_SYNTHETIC_QUALITY,
+    localAITelemetry: w876SyntheticTelemetry,
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 3000, monitorMs: 15 },
   });
 }

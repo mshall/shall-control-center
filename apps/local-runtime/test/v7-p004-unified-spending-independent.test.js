@@ -93,6 +93,7 @@ function newRuntime({
   const effectiveDir = dir ?? mkdtempSync(join(tmpdir(), 'shall-w370-independent-'));
   const effectiveDbPath = dbPath ?? join(effectiveDir, 'v7-independent-spending.db');
   const options = {
+    localAIAdmissionMode: 'off', // W876: this suite drives a stubbed worker / spending gates; local-AI admission out of scope
     dbPath: effectiveDbPath,
     dataDir: effectiveDir,
     autoStartScheduler,

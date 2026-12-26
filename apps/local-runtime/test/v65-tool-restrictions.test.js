@@ -44,7 +44,7 @@ async function req(app, path, { method = 'GET', body } = {}) {
 }
 
 function runtime(options = {}) {
-  return createApp({ dbPath: ':memory:', autoStartScheduler: false, pluginHealthTimeoutMs: 60, pluginHealthCacheTtlMs: 0, ...options });
+  return createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */ dbPath: ':memory:', autoStartScheduler: false, pluginHealthTimeoutMs: 60, pluginHealthCacheTtlMs: 0, ...options });
 }
 
 async function createWorkspaceProject(app, name) {

@@ -1,0 +1,10 @@
+✔ W876-brand-1 game reference icons serve approved Vanthor artwork with unchanged 200/content-type/no-cache semantics (9.459291ms)
+✔ W876-brand-2 app.js has no active legacy product-name copy (including comments); stable identifiers/compat literals kept (4.178208ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 527.991542

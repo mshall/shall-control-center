@@ -33,7 +33,7 @@ function makeRuntime({
     if (typeof worker === 'function') return worker(run, ctx, workerState.calls.length - 1);
     return { status: 'completed', output: 'scheduled fixture output' };
   };
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: effectiveDbPath,
     dataDir: effectiveDir,
     autoStartScheduler,
@@ -763,7 +763,7 @@ test('V7 schedule executor: autoRunSchedules is opt-in; default off, explicit tr
     // Default: autoStartScheduler ticks occurrences, but the executor is not
     // wired into the timer and the queued run stays queued (no prompt).
     const defaultWorker = { calls: 0 };
-    let raw = createApp({
+    let raw = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath, dataDir: dir, autoStartScheduler: true, scheduleNow: () => T(DUE),
       scheduleLateGraceMs: 60_000, scheduleTickMs: 60_000,
       proactiveScanIntervalMs: 0, v7WatchdogTickMs: 0,
@@ -787,7 +787,7 @@ test('V7 schedule executor: autoRunSchedules is opt-in; default off, explicit tr
 
     // Explicit opt-in: the existing schedule tick now also runs the executor.
     const optInWorker = { calls: 0 };
-    raw = createApp({
+    raw = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath, dataDir: dir, autoStartScheduler: true, autoRunSchedules: true,
       scheduleNow: () => T(DUE), scheduleLateGraceMs: 60_000, scheduleTickMs: 60_000,
       proactiveScanIntervalMs: 0, v7WatchdogTickMs: 0,
