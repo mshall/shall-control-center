@@ -1,0 +1,412 @@
+{
+  "ok": true,
+  "schema": "shall.tokenAccounting.api.v1",
+  "view": {
+    "schema": "shall.tokenAccounting.api.v1",
+    "generatedAt": "2026-12-26T04:31:03.874Z",
+    "scope": {
+      "projectId": "p_w837_token_live_empty",
+      "workspaceId": "w_7ac1bb7cca746edf"
+    },
+    "window": {
+      "from": "2026-11-26T04:31:03.874Z",
+      "to": "2026-12-26T04:31:03.874Z",
+      "field": "recordedAt",
+      "bounds": "inclusive",
+      "windowDays": 30
+    },
+    "source": {
+      "table": "resource_usage",
+      "totalRows": 0,
+      "usableRows": 0,
+      "invalidRows": 0,
+      "totalRowsInWindow": 0,
+      "includedRows": 0,
+      "truncated": false,
+      "rowsOutsideWindow": 0,
+      "excluded": {
+        "beforeFrom": 0,
+        "afterTo": 0,
+        "afterCutoff": 0,
+        "undated": 0
+      }
+    },
+    "recordsWithCounts": 0,
+    "recordsWithoutTokenCounts": 0,
+    "provenance": {
+      "measured": 0,
+      "estimated": 0,
+      "unavailable": 0
+    },
+    "provenanceSemantics": {
+      "providerReported": false,
+      "appRecorded": true,
+      "measured": "numeric token counts recorded on a resource_usage row; NOT provider-verified",
+      "estimated": "row cost_class is local_estimated",
+      "unavailable": "row cost_class is unavailable or no token counts were recorded",
+      "note": "No provider API, invoice or DSH session log was consulted."
+    },
+    "totals": {
+      "records": 0,
+      "byProvenance": {
+        "measured": 0,
+        "estimated": 0,
+        "unavailable": 0
+      },
+      "measured": {
+        "records": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cachedInputTokens": null,
+        "cacheWriteInputTokens": null,
+        "reasoningTokens": null,
+        "totalTokens": 0,
+        "expandedTotalTokens": 0,
+        "recordsWithoutTokenCounts": 0,
+        "recordsWithExpandedTotal": 0,
+        "fieldCoverage": {
+          "inputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "outputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cachedInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cacheWriteInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "reasoningTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "totalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "expandedTotalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          }
+        }
+      },
+      "estimated": {
+        "records": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cachedInputTokens": null,
+        "cacheWriteInputTokens": null,
+        "reasoningTokens": null,
+        "totalTokens": 0,
+        "expandedTotalTokens": 0,
+        "recordsWithoutTokenCounts": 0,
+        "recordsWithExpandedTotal": 0,
+        "fieldCoverage": {
+          "inputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "outputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cachedInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cacheWriteInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "reasoningTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "totalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "expandedTotalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          }
+        }
+      },
+      "unavailable": {
+        "records": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cachedInputTokens": null,
+        "cacheWriteInputTokens": null,
+        "reasoningTokens": null,
+        "totalTokens": 0,
+        "expandedTotalTokens": 0,
+        "recordsWithoutTokenCounts": 0,
+        "recordsWithExpandedTotal": 0,
+        "fieldCoverage": {
+          "inputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "outputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cachedInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cacheWriteInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "reasoningTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "totalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "expandedTotalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          }
+        }
+      },
+      "combined": {
+        "records": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cachedInputTokens": null,
+        "cacheWriteInputTokens": null,
+        "reasoningTokens": null,
+        "totalTokens": 0,
+        "expandedTotalTokens": 0,
+        "recordsWithoutTokenCounts": 0,
+        "recordsWithExpandedTotal": 0,
+        "fieldCoverage": {
+          "inputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "outputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cachedInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "cacheWriteInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "reasoningTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "totalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          },
+          "expandedTotalTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 0,
+            "available": false
+          }
+        }
+      },
+      "overlapRiskRecords": 0,
+      "warnings": {},
+      "fieldCoverage": {
+        "inputTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        },
+        "outputTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        },
+        "cachedInputTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        },
+        "cacheWriteInputTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        },
+        "reasoningTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        },
+        "totalTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        },
+        "expandedTotalTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 0,
+          "available": false
+        }
+      },
+      "cachedInputTokens": null,
+      "cacheWriteInputTokens": null,
+      "reasoningTokens": null
+    },
+    "fieldCoverage": {
+      "inputTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      },
+      "outputTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      },
+      "cachedInputTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      },
+      "cacheWriteInputTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      },
+      "reasoningTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      },
+      "totalTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      },
+      "expandedTotalTokens": {
+        "recordsWithValue": 0,
+        "recordsWithoutValue": 0,
+        "available": false
+      }
+    },
+    "groups": {
+      "byTask": [],
+      "byStatus": [],
+      "byProvider": [],
+      "byModel": [],
+      "byDevice": [],
+      "byOverhead": [],
+      "byTaskType": [],
+      "byStage": [],
+      "byAgent": [],
+      "byPeriod": []
+    },
+    "tokensPerSuccessfulTask": {
+      "status": "insufficient_data",
+      "value": null,
+      "formula": "sum(measured.totalTokens for records with taskId) / count(distinct taskId with at least one success===true record)",
+      "numerator": {
+        "measuredTotalTokens": 0,
+        "measuredTokenRecords": 0,
+        "untaskedMeasuredRecordsWithCounts": 0
+      },
+      "denominator": {
+        "successfulTasks": 0,
+        "successfulTaskIds": [],
+        "tasksObserved": 0,
+        "tasksWithoutSuccess": 0
+      },
+      "estimated": {
+        "value": null,
+        "status": "insufficient_data",
+        "totalTokens": 0,
+        "tokenRecords": 0
+      },
+      "insufficientReasons": [
+        "no_successful_tasks",
+        "no_measured_token_counts"
+      ],
+      "notes": [
+        "value uses measured provenance only; estimated tokens are reported separately under .estimated",
+        "records without a taskId are excluded from numerator and denominator (counted under excluded.untaskedRecords)",
+        "every record carrying a successful taskId contributes its measured tokens (failed attempts included: total measured spend)",
+        "success is caller-declared (success:true or a status in SUCCESS_STATUSES); it is never inferred from token data"
+      ],
+      "excluded": {
+        "untaskedRecords": 0,
+        "unavailableRecords": 0,
+        "recordsWithoutTokenCounts": 0
+      },
+      "window": {
+        "from": "2026-11-26T04:31:03.874Z",
+        "to": "2026-12-26T04:31:03.874Z",
+        "cutoff": null,
+        "field": "recordedAt",
+        "bounds": "inclusive"
+      }
+    },
+    "limitations": [
+      "Read-only: reads local resource_usage rows for the explicit project and window only; no provider API, network, invoice, DSH session log, workspace sweep or write is performed.",
+      "resource_usage records only tokens_input and tokens_output. cachedInputTokens, cacheWriteInputTokens and reasoningTokens are not recorded: totals are null (never zero-filled or inferred) and fieldCoverage.recordsWithValue is 0.",
+      "device and overheadKind are not recorded columns: every record is reported as device \"unknown\" and overheadKind \"unknown\"; no inference from provider, retry_count or task_type is applied.",
+      "provider and model are the recorded resource_usage column values only; null becomes the group key \"unattributed\". They are not verified provider identities.",
+      "provenance \"measured\" is an app-ledger label for recorded numeric counts; it is not provider-reported or provider-verified usage (providerReported:false).",
+      "resource_usage has no success/status or task id column, so tokensPerSuccessfulTask is insufficient_data and must not be rendered as 0.",
+      "A single dedicated SELECT reads every resource_usage row for the project (no LIMIT 1000) and the pure applyMeasurementWindow runs on those rows. No row cap is applied, so source.truncated is false and includedRows === totalRowsInWindow.",
+      "The window is inclusive on normalized recordedAt. Rows whose recorded_at or token values cannot be normalized are excluded from totals and counted in source.invalidRows; rows without a usable timestamp are counted in source.excluded.undated.",
+      "DSH session usage (for example the 75M turn badge) is not app resource_usage and is never read, imported or presented by this route.",
+      "tokenAccounting module: Provider token fields differ by vendor and API version; PROVIDER_TOKEN_SEMANTICS is an overridable default convention, not a verification of the live provider schema.",
+      "tokenAccounting module: totalTokens is reported input + reported output (or the provider-reported total when no split exists). cachedInputTokens / cacheWriteInputTokens / reasoningTokens are never added to totalTokens; expandedTotalTokens adds them only where tokenSemantics says they are separate.",
+      "tokenAccounting module: Measured, estimated and unavailable provenance are bucketed separately; `combined` mixes them for display only and must not be presented as measured.",
+      "tokenAccounting module: tokensPerSuccessfulTask uses a caller-supplied success status only. It is null with status \"insufficient_data\" when there is no successful task or no measured token count.",
+      "tokenAccounting module: Records without recordedAt are excluded from a windowed aggregation and counted under excluded.undated.",
+      "tokenAccounting module: No provider API was called and no network, clock, database or file I/O is used by this module."
+    ],
+    "notes": [
+      "totalTokens = inputTokens + outputTokens (reported_input_plus_output); cached, cache-write and reasoning counts are never added to it.",
+      "fieldCoverage.recordsWithValue counts included records with a non-null value for that field; recordsWithValue 0 means the field is not recorded (render \"not recorded\", not 0).",
+      "provenance buckets are separate: measured = counted resource_usage row, estimated = cost_class local_estimated, unavailable = cost_class unavailable or no token counts; combined mixes them for display only.",
+      "No provider token usage recorded in the selected window (0 records included)."
+    ]
+  }
+}

@@ -1,0 +1,1325 @@
+{
+  "kind": "w837-token-accounting-ui-real-live-smoke",
+  "startedAt": "2026-12-26T04:31:03.874Z",
+  "finishedAt": "2026-12-26T04:31:13.920Z",
+  "ok": true,
+  "branch": "swarm/token-ui-live-real-backend",
+  "head": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+  "mode": "local-only; temp file SQLite + fresh temp dataDir + dynamic loopback port; REAL w833 token-accounting route in createApp runtime; loopback test IdP signed-in owner; synthetic resource_usage rows seeded through OutcomeEconomicsService.recordUsage; real Chromium; no production data",
+  "route": "/api/v1/outcome-economics/token-accounting",
+  "routeServedBy": "real createApp runtime route (app.js registerTokenAccountingRoute -> tokenAccountingApi.js); NO Playwright route fulfilment — page.route is never called",
+  "playwrightRouteHandlersInstalledForTokenAccounting": 0,
+  "runtime": {
+    "db": "temp file SQLite (w837-live.db)",
+    "dataDir": "fresh temp dir",
+    "port": 65364,
+    "schedulerStarted": false,
+    "auth": "configured: loopback test IdP, signed-in instance owner"
+  },
+  "seed": {
+    "workspaceId": "w_7ac1bb7cca746edf",
+    "now": "2026-12-26T04:31:03.874Z",
+    "windowDays": 30,
+    "projects": {
+      "populated": {
+        "id": "p_w837_token_live_populated",
+        "name": "W837 Token Live Populated",
+        "resourceUsageRows": 11
+      },
+      "empty": {
+        "id": "p_w837_token_live_empty",
+        "name": "W837 Token Live Empty",
+        "resourceUsageRows": 0
+      },
+      "many": {
+        "id": "p_w837_token_live_many",
+        "name": "W837 Token Live 1200",
+        "resourceUsageRows": 1200
+      }
+    },
+    "expected": {
+      "populated": {
+        "totalRows": 11,
+        "usableRows": 11,
+        "invalidRows": 0,
+        "totalRowsInWindow": 9,
+        "includedRows": 9,
+        "rowsOutsideWindow": 2,
+        "recordsWithCounts": 6,
+        "recordsWithoutTokenCounts": 3,
+        "provenance": {
+          "measured": 4,
+          "estimated": 2,
+          "unavailable": 3
+        },
+        "measured": {
+          "records": 4,
+          "inputTokens": 3110,
+          "outputTokens": 1555,
+          "totalTokens": 4665
+        },
+        "estimated": {
+          "records": 2,
+          "inputTokens": 5000,
+          "outputTokens": 400,
+          "totalTokens": 5400
+        },
+        "combined": {
+          "records": 9,
+          "inputTokens": 8110,
+          "outputTokens": 1955,
+          "totalTokens": 10065,
+          "recordsWithoutTokenCounts": 3
+        }
+      },
+      "empty": {
+        "totalRows": 0,
+        "totalRowsInWindow": 0,
+        "includedRows": 0,
+        "recordsWithCounts": 0,
+        "recordsWithoutTokenCounts": 0
+      },
+      "many": {
+        "totalRows": 1200,
+        "usableRows": 1200,
+        "invalidRows": 0,
+        "totalRowsInWindow": 1200,
+        "includedRows": 1200,
+        "rowsOutsideWindow": 0,
+        "recordsWithCounts": 1200,
+        "recordsWithoutTokenCounts": 0,
+        "provenance": {
+          "measured": 1200,
+          "estimated": 0,
+          "unavailable": 0
+        },
+        "measured": {
+          "records": 1200,
+          "inputTokens": 1200,
+          "outputTokens": 2400,
+          "totalTokens": 3600
+        },
+        "combined": {
+          "records": 1200,
+          "inputTokens": 1200,
+          "outputTokens": 2400,
+          "totalTokens": 3600,
+          "recordsWithoutTokenCounts": 0
+        }
+      }
+    },
+    "seededThrough": "runtime.outcomeEconomics.recordUsage(...) — app-owned OutcomeEconomicsService validation/insert path"
+  },
+  "requests": {
+    "pageTokenAccounting": [
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_populated"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_populated"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_populated"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_empty"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_many"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_populated"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": "?projectId=p_w837_token_live_populated"
+      }
+    ],
+    "serverHits": [
+      {
+        "at": "2026-12-26T04:31:04.934Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 107416,
+        "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:07.044Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 107416,
+        "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:07.485Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 107416,
+        "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:08.901Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": true,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 107416,
+        "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:09.031Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_empty",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 10607,
+        "bodySha256": "7db1fb8a585576ef340e09b4afd84dcbd4f2fdd8d762370fa952d5a24709d0ef",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:09.637Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_many",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 61634,
+        "bodySha256": "dd7547e1191e0144f5cf1d777bba46ef8dcde9b6fe33f046690253adbe30297f",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:10.182Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 107416,
+        "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:10.522Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 107416,
+        "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T04:31:13.467Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": true,
+        "status": 403,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 132,
+        "bodySha256": "8dde73b63eaf1fbf06eba9a2edb19818ea67b995b7f639c6ab0749786e4b27f0",
+        "envelopeOk": false
+      },
+      {
+        "at": "2026-12-26T04:31:13.468Z",
+        "method": "GET",
+        "path": "/api/v1/outcome-economics/token-accounting",
+        "query": "?projectId=p_w837_token_live_populated",
+        "sameOrigin": true,
+        "hasSessionCookie": false,
+        "accept": "application/json",
+        "probe": true,
+        "status": 401,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 53,
+        "bodySha256": "8947a56641105802fa412ab5ecdc1be110c369456e33eb4324de769781cd1e19",
+        "envelopeOk": false
+      }
+    ],
+    "nonOwner": {
+      "total": 65,
+      "tokenAccounting": 0
+    },
+    "signedOutTotal": 24
+  },
+  "responseDigests": [
+    {
+      "via": "page GET #1 (Outcome Economics open)",
+      "projectId": "p_w837_token_live_populated",
+      "status": 200,
+      "bytes": 107416,
+      "sha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7"
+    },
+    {
+      "via": "page GET #2 (Refresh)",
+      "projectId": "p_w837_token_live_populated",
+      "status": 200,
+      "bytes": 107416,
+      "sha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7"
+    },
+    {
+      "via": "page GET #3 (Refresh)",
+      "projectId": "p_w837_token_live_populated",
+      "status": 200,
+      "bytes": 107416,
+      "sha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7"
+    },
+    {
+      "via": "page GET #4 (project picker -> empty)",
+      "projectId": "p_w837_token_live_empty",
+      "status": 200,
+      "bytes": 10607,
+      "sha256": "7db1fb8a585576ef340e09b4afd84dcbd4f2fdd8d762370fa952d5a24709d0ef"
+    },
+    {
+      "via": "page GET #5 (project picker -> 1200-row project)",
+      "projectId": "p_w837_token_live_many",
+      "status": 200,
+      "bytes": 61634,
+      "sha256": "dd7547e1191e0144f5cf1d777bba46ef8dcde9b6fe33f046690253adbe30297f"
+    },
+    {
+      "via": "page GET #6 (project picker -> populated again)",
+      "projectId": "p_w837_token_live_populated",
+      "status": 200,
+      "bytes": 107416,
+      "sha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7"
+    },
+    {
+      "via": "page GET #7 (Arabic locale reload)",
+      "projectId": "p_w837_token_live_populated",
+      "status": 200,
+      "bytes": 107416,
+      "sha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7"
+    }
+  ],
+  "contract": {
+    "schema": "shall.tokenAccounting.api.v1",
+    "envelopeKeys": [
+      "ok",
+      "schema",
+      "view"
+    ],
+    "viewKeys": [
+      "fieldCoverage",
+      "generatedAt",
+      "groups",
+      "limitations",
+      "notes",
+      "provenance",
+      "provenanceSemantics",
+      "recordsWithCounts",
+      "recordsWithoutTokenCounts",
+      "schema",
+      "scope",
+      "source",
+      "tokensPerSuccessfulTask",
+      "totals",
+      "window"
+    ],
+    "windowKeys": [
+      "bounds",
+      "field",
+      "from",
+      "to",
+      "windowDays"
+    ],
+    "sourceKeys": [
+      "excluded",
+      "includedRows",
+      "invalidRows",
+      "rowsOutsideWindow",
+      "table",
+      "totalRows",
+      "totalRowsInWindow",
+      "truncated",
+      "usableRows"
+    ],
+    "totalsKeys": [
+      "byProvenance",
+      "cacheWriteInputTokens",
+      "cachedInputTokens",
+      "combined",
+      "estimated",
+      "fieldCoverage",
+      "measured",
+      "overlapRiskRecords",
+      "reasoningTokens",
+      "records",
+      "unavailable",
+      "warnings"
+    ],
+    "bucketKeys": [
+      "cacheWriteInputTokens",
+      "cachedInputTokens",
+      "expandedTotalTokens",
+      "fieldCoverage",
+      "inputTokens",
+      "outputTokens",
+      "reasoningTokens",
+      "records",
+      "recordsWithExpandedTotal",
+      "recordsWithoutTokenCounts",
+      "totalTokens"
+    ],
+    "groupKeys": [
+      "byAgent",
+      "byDevice",
+      "byModel",
+      "byOverhead",
+      "byPeriod",
+      "byProvider",
+      "byStage",
+      "byStatus",
+      "byTask",
+      "byTaskType"
+    ],
+    "fieldCoverageKeys": [
+      "cacheWriteInputTokens",
+      "cachedInputTokens",
+      "expandedTotalTokens",
+      "inputTokens",
+      "outputTokens",
+      "reasoningTokens",
+      "totalTokens"
+    ],
+    "tokensPerSuccessfulTaskStatus": "insufficient_data"
+  },
+  "checks": {
+    "noPolling": {
+      "idleWindowMs": 1200,
+      "requestsAfterIdleWindow": 1,
+      "note": "no polling timer: no further token-accounting GET before any explicit Refresh/Enter",
+      "afterExplicitReads": 3
+    },
+    "initialPopulated": {
+      "viewPresent": true,
+      "heading": "Token accounting",
+      "readOnly": "Read-only",
+      "refresh": {
+        "text": "Refresh",
+        "type": "button",
+        "disabled": false
+      },
+      "window": {
+        "from": "2026-11-26T04:31:03.874Z",
+        "to": "2026-12-26T04:31:03.874Z",
+        "days": "30",
+        "generatedAt": "2026-12-26T04:31:03.874Z"
+      },
+      "source": {
+        "table": "resource_usage",
+        "totalRows": "11",
+        "usableRows": "11",
+        "invalidRows": "0",
+        "totalRowsInWindow": "9",
+        "includedRows": "9",
+        "rowsOutsideWindow": "2",
+        "truncated": "no",
+        "excluded": "beforeFrom 2 · afterTo 0 · afterCutoff 0 · undated 0"
+      },
+      "scope": {
+        "project": "p_w837_token_live_populated",
+        "workspace": "w_7ac1bb7cca746edf"
+      },
+      "recordsWithCounts": "6",
+      "recordsWithoutTokenCounts": "3",
+      "overlapRisk": "0",
+      "provenance": {
+        "measured": "measured 4",
+        "estimated": "estimated 2",
+        "unavailable": "unavailable 3"
+      },
+      "bucketNames": [
+        "measured",
+        "estimated",
+        "unavailable",
+        "combined"
+      ],
+      "keyMetrics": {
+        "measuredInput": {
+          "unavailable": null,
+          "value": "3,110",
+          "text": "Input tokens3,110recorded on 4 of 4 records"
+        },
+        "measuredOutput": {
+          "unavailable": null,
+          "value": "1,555",
+          "text": "Output tokens1,555recorded on 4 of 4 records"
+        },
+        "measuredTotal": {
+          "unavailable": null,
+          "value": "4,665",
+          "text": "Total tokens4,665recorded on 4 of 4 records"
+        },
+        "estimatedInput": {
+          "unavailable": null,
+          "value": "5,000",
+          "text": "Input tokens5,000recorded on 2 of 2 records"
+        },
+        "estimatedTotal": {
+          "unavailable": null,
+          "value": "5,400",
+          "text": "Total tokens5,400recorded on 2 of 2 records"
+        },
+        "combinedInput": {
+          "unavailable": null,
+          "value": "8,110",
+          "text": "Input tokens8,110recorded on 6 of 9 records"
+        },
+        "combinedOutput": {
+          "unavailable": null,
+          "value": "1,955",
+          "text": "Output tokens1,955recorded on 6 of 9 records"
+        },
+        "combinedTotal": {
+          "unavailable": null,
+          "value": "10,065",
+          "text": "Total tokens10,065recorded on 6 of 9 records"
+        },
+        "measuredCached": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Cached input tokensUnavailable — not recordedno record reports this field"
+        },
+        "measuredReasoning": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Reasoning tokensUnavailable — not recordedno record reports this field"
+        },
+        "combinedCached": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Cached input tokensUnavailable — not recordedno record reports this field"
+        },
+        "combinedReasoning": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Reasoning tokensUnavailable — not recordedno record reports this field"
+        }
+      },
+      "groupDimensions": {
+        "byTask": 1,
+        "byStatus": 1,
+        "byProvider": 4,
+        "byModel": 4,
+        "byDevice": 1,
+        "byOverhead": 1,
+        "byTaskType": 3,
+        "byStage": 1,
+        "byAgent": 1,
+        "byPeriod": 6
+      },
+      "groupSample": {
+        "heading": "by provider — showing 4 of 4",
+        "rows": [
+          [
+            "anthropic",
+            "2",
+            "165",
+            "—",
+            "0"
+          ],
+          [
+            "ollama",
+            "2",
+            "—",
+            "5,400",
+            "0"
+          ],
+          [
+            "openai",
+            "3",
+            "4,500",
+            "—",
+            "1"
+          ],
+          [
+            "unattributed",
+            "2",
+            "—",
+            "—",
+            "2"
+          ]
+        ]
+      },
+      "tps": {
+        "status": "insufficient_data",
+        "text": "Tokens per successful task: insufficient data (no_successful_tasks, no_measured_token_counts) — not zero."
+      },
+      "limitationsCount": 15,
+      "notesCount": 4,
+      "empty": false,
+      "emptyText": "",
+      "error": null,
+      "blocked": null,
+      "metricCount": 15,
+      "bucketCount": 4,
+      "groupCount": 10,
+      "selection": {
+        "href": "http://127.0.0.1:65364/v3?workspaceId=w_7ac1bb7cca746edf&experience=chat&view=outcomes&projectId=p_w837_token_live_populated",
+        "urlProjectId": "p_w837_token_live_populated",
+        "urlView": "outcomes",
+        "selectValue": "p_w837_token_live_populated",
+        "selectOptions": [
+          {
+            "value": "",
+            "text": "All projects"
+          },
+          {
+            "value": "p_w837_token_live_empty",
+            "text": "W837 Token Live Empty"
+          },
+          {
+            "value": "p_w837_token_live_many",
+            "text": "W837 Token Live 1200"
+          },
+          {
+            "value": "p_w837_token_live_populated",
+            "text": "W837 Token Live Populated"
+          }
+        ],
+        "scopeProjectText": "p_w837_token_live_populated",
+        "viewHeading": "Outcome Economics"
+      },
+      "routeQuery": "?projectId=p_w837_token_live_populated",
+      "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+      "bytes": 107416
+    },
+    "groupsAndLimitationsOpen": {
+      "groupsOpen": true,
+      "groupDims": 10,
+      "groupRows": 23,
+      "limitationsOpen": true,
+      "limitationItems": 15,
+      "noteItems": 4
+    },
+    "afterRefreshClick": {
+      "requests": 2,
+      "viewPresent": true,
+      "refresh": {
+        "text": "Refresh",
+        "type": "button",
+        "disabled": false
+      }
+    },
+    "afterEnter": {
+      "requests": 3,
+      "viewPresent": true
+    },
+    "requests": {
+      "initial": 1,
+      "afterRefreshClick": 2,
+      "afterEnter": 3,
+      "afterEmptySelect": 4,
+      "afterManySelect": 5,
+      "afterPopulatedReselect": 6,
+      "afterArabicReload": 7,
+      "pageTokenAccounting": 7,
+      "serverTokenAccountingHits": 7
+    },
+    "emptyProject": {
+      "viewPresent": true,
+      "heading": "Token accounting",
+      "readOnly": "Read-only",
+      "refresh": {
+        "text": "Refresh",
+        "type": "button",
+        "disabled": false
+      },
+      "window": {
+        "from": "2026-11-26T04:31:03.874Z",
+        "to": "2026-12-26T04:31:03.874Z",
+        "days": "30",
+        "generatedAt": "2026-12-26T04:31:03.874Z"
+      },
+      "source": {
+        "table": "resource_usage",
+        "totalRows": "0",
+        "usableRows": "0",
+        "invalidRows": "0",
+        "totalRowsInWindow": "0",
+        "includedRows": "0",
+        "rowsOutsideWindow": "0",
+        "truncated": "no",
+        "excluded": "beforeFrom 0 · afterTo 0 · afterCutoff 0 · undated 0"
+      },
+      "scope": {
+        "project": "p_w837_token_live_empty",
+        "workspace": "w_7ac1bb7cca746edf"
+      },
+      "recordsWithCounts": "0",
+      "recordsWithoutTokenCounts": "0",
+      "overlapRisk": "0",
+      "provenance": {
+        "measured": "measured 0",
+        "estimated": "estimated 0",
+        "unavailable": "unavailable 0"
+      },
+      "bucketNames": [],
+      "keyMetrics": {
+        "measuredInput": null,
+        "measuredOutput": null,
+        "measuredTotal": null,
+        "estimatedInput": null,
+        "estimatedTotal": null,
+        "combinedInput": null,
+        "combinedOutput": null,
+        "combinedTotal": null,
+        "measuredCached": null,
+        "measuredReasoning": null,
+        "combinedCached": null,
+        "combinedReasoning": null
+      },
+      "groupDimensions": {},
+      "groupSample": null,
+      "tps": {
+        "status": null,
+        "text": ""
+      },
+      "limitationsCount": 15,
+      "notesCount": 4,
+      "empty": true,
+      "emptyText": "No provider token usage recorded (0 rows)The app usage ledger has no recorded rows for this window. No token totals or charts are shown.",
+      "error": null,
+      "blocked": null,
+      "metricCount": 0,
+      "bucketCount": 0,
+      "groupCount": 0,
+      "selection": {
+        "href": "http://127.0.0.1:65364/v3?workspaceId=w_7ac1bb7cca746edf&experience=chat&view=outcomes&projectId=p_w837_token_live_empty",
+        "urlProjectId": "p_w837_token_live_empty",
+        "urlView": "outcomes",
+        "selectValue": "p_w837_token_live_empty",
+        "selectOptions": [
+          {
+            "value": "",
+            "text": "All projects"
+          },
+          {
+            "value": "p_w837_token_live_empty",
+            "text": "W837 Token Live Empty"
+          },
+          {
+            "value": "p_w837_token_live_many",
+            "text": "W837 Token Live 1200"
+          },
+          {
+            "value": "p_w837_token_live_populated",
+            "text": "W837 Token Live Populated"
+          }
+        ],
+        "scopeProjectText": "p_w837_token_live_empty",
+        "viewHeading": "Outcome Economics"
+      },
+      "routeQuery": "?projectId=p_w837_token_live_empty",
+      "bodySha256": "7db1fb8a585576ef340e09b4afd84dcbd4f2fdd8d762370fa952d5a24709d0ef",
+      "bytes": 10607
+    },
+    "manyProject": {
+      "viewPresent": true,
+      "heading": "Token accounting",
+      "readOnly": "Read-only",
+      "refresh": {
+        "text": "Refresh",
+        "type": "button",
+        "disabled": false
+      },
+      "window": {
+        "from": "2026-11-26T04:31:03.874Z",
+        "to": "2026-12-26T04:31:03.874Z",
+        "days": "30",
+        "generatedAt": "2026-12-26T04:31:03.874Z"
+      },
+      "source": {
+        "table": "resource_usage",
+        "totalRows": "1,200",
+        "usableRows": "1,200",
+        "invalidRows": "0",
+        "totalRowsInWindow": "1,200",
+        "includedRows": "1,200",
+        "rowsOutsideWindow": "0",
+        "truncated": "no",
+        "excluded": "beforeFrom 0 · afterTo 0 · afterCutoff 0 · undated 0"
+      },
+      "scope": {
+        "project": "p_w837_token_live_many",
+        "workspace": "w_7ac1bb7cca746edf"
+      },
+      "recordsWithCounts": "1,200",
+      "recordsWithoutTokenCounts": "0",
+      "overlapRisk": "0",
+      "provenance": {
+        "measured": "measured 1,200",
+        "estimated": "estimated 0",
+        "unavailable": "unavailable 0"
+      },
+      "bucketNames": [
+        "measured",
+        "estimated:empty",
+        "unavailable:empty",
+        "combined"
+      ],
+      "keyMetrics": {
+        "measuredInput": {
+          "unavailable": null,
+          "value": "1,200",
+          "text": "Input tokens1,200recorded on 1200 of 1200 records"
+        },
+        "measuredOutput": {
+          "unavailable": null,
+          "value": "2,400",
+          "text": "Output tokens2,400recorded on 1200 of 1200 records"
+        },
+        "measuredTotal": {
+          "unavailable": null,
+          "value": "3,600",
+          "text": "Total tokens3,600recorded on 1200 of 1200 records"
+        },
+        "estimatedInput": null,
+        "estimatedTotal": null,
+        "combinedInput": {
+          "unavailable": null,
+          "value": "1,200",
+          "text": "Input tokens1,200recorded on 1200 of 1200 records"
+        },
+        "combinedOutput": {
+          "unavailable": null,
+          "value": "2,400",
+          "text": "Output tokens2,400recorded on 1200 of 1200 records"
+        },
+        "combinedTotal": {
+          "unavailable": null,
+          "value": "3,600",
+          "text": "Total tokens3,600recorded on 1200 of 1200 records"
+        },
+        "measuredCached": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Cached input tokensUnavailable — not recordedno record reports this field"
+        },
+        "measuredReasoning": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Reasoning tokensUnavailable — not recordedno record reports this field"
+        },
+        "combinedCached": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Cached input tokensUnavailable — not recordedno record reports this field"
+        },
+        "combinedReasoning": {
+          "unavailable": "1",
+          "value": "",
+          "text": "Reasoning tokensUnavailable — not recordedno record reports this field"
+        }
+      },
+      "groupDimensions": {
+        "byTask": 1,
+        "byStatus": 1,
+        "byProvider": 2,
+        "byModel": 2,
+        "byDevice": 1,
+        "byOverhead": 1,
+        "byTaskType": 1,
+        "byStage": 1,
+        "byAgent": 1,
+        "byPeriod": 1
+      },
+      "groupSample": {
+        "heading": "by provider — showing 2 of 2",
+        "rows": [
+          [
+            "anthropic",
+            "600",
+            "1,800",
+            "—",
+            "0"
+          ],
+          [
+            "openai",
+            "600",
+            "1,800",
+            "—",
+            "0"
+          ]
+        ]
+      },
+      "tps": {
+        "status": "insufficient_data",
+        "text": "Tokens per successful task: insufficient data (no_successful_tasks, no_measured_token_counts) — not zero."
+      },
+      "limitationsCount": 15,
+      "notesCount": 4,
+      "empty": false,
+      "emptyText": "",
+      "error": null,
+      "blocked": null,
+      "metricCount": 10,
+      "bucketCount": 4,
+      "groupCount": 10,
+      "selection": {
+        "href": "http://127.0.0.1:65364/v3?workspaceId=w_7ac1bb7cca746edf&experience=chat&view=outcomes&projectId=p_w837_token_live_many",
+        "urlProjectId": "p_w837_token_live_many",
+        "urlView": "outcomes",
+        "selectValue": "p_w837_token_live_many",
+        "selectOptions": [
+          {
+            "value": "",
+            "text": "All projects"
+          },
+          {
+            "value": "p_w837_token_live_empty",
+            "text": "W837 Token Live Empty"
+          },
+          {
+            "value": "p_w837_token_live_many",
+            "text": "W837 Token Live 1200"
+          },
+          {
+            "value": "p_w837_token_live_populated",
+            "text": "W837 Token Live Populated"
+          }
+        ],
+        "scopeProjectText": "p_w837_token_live_many",
+        "viewHeading": "Outcome Economics"
+      },
+      "routeQuery": "?projectId=p_w837_token_live_many",
+      "bodySha256": "dd7547e1191e0144f5cf1d777bba46ef8dcde9b6fe33f046690253adbe30297f",
+      "bytes": 61634
+    },
+    "arabic": {
+      "viewPresent": true,
+      "heading": "محاسبة الرموز",
+      "readOnly": "للقراءة فقط",
+      "refresh": {
+        "text": "تحديث",
+        "type": "button",
+        "disabled": false
+      },
+      "window": {
+        "from": "2026-11-26T04:31:03.874Z",
+        "to": "2026-12-26T04:31:03.874Z",
+        "days": "30",
+        "generatedAt": "2026-12-26T04:31:03.874Z"
+      },
+      "source": {
+        "table": "resource_usage",
+        "totalRows": "11",
+        "usableRows": "11",
+        "invalidRows": "0",
+        "totalRowsInWindow": "9",
+        "includedRows": "9",
+        "rowsOutsideWindow": "2",
+        "truncated": "لا",
+        "excluded": "beforeFrom 2 · afterTo 0 · afterCutoff 0 · undated 0"
+      },
+      "scope": {
+        "project": "p_w837_token_live_populated",
+        "workspace": "w_7ac1bb7cca746edf"
+      },
+      "recordsWithCounts": "6",
+      "recordsWithoutTokenCounts": "3",
+      "overlapRisk": "0",
+      "provenance": {
+        "measured": "measured 4",
+        "estimated": "estimated 2",
+        "unavailable": "unavailable 3"
+      },
+      "bucketNames": [
+        "measured",
+        "estimated",
+        "unavailable",
+        "combined"
+      ],
+      "keyMetrics": {
+        "measuredInput": {
+          "unavailable": null,
+          "value": "3,110",
+          "text": "رموز الإدخال3,110مسجَّل على 4 من 4 سجلًا"
+        },
+        "measuredOutput": {
+          "unavailable": null,
+          "value": "1,555",
+          "text": "رموز الإخراج1,555مسجَّل على 4 من 4 سجلًا"
+        },
+        "measuredTotal": {
+          "unavailable": null,
+          "value": "4,665",
+          "text": "إجمالي الرموز4,665مسجَّل على 4 من 4 سجلًا"
+        },
+        "estimatedInput": {
+          "unavailable": null,
+          "value": "5,000",
+          "text": "رموز الإدخال5,000مسجَّل على 2 من 2 سجلًا"
+        },
+        "estimatedTotal": {
+          "unavailable": null,
+          "value": "5,400",
+          "text": "إجمالي الرموز5,400مسجَّل على 2 من 2 سجلًا"
+        },
+        "combinedInput": {
+          "unavailable": null,
+          "value": "8,110",
+          "text": "رموز الإدخال8,110مسجَّل على 6 من 9 سجلًا"
+        },
+        "combinedOutput": {
+          "unavailable": null,
+          "value": "1,955",
+          "text": "رموز الإخراج1,955مسجَّل على 6 من 9 سجلًا"
+        },
+        "combinedTotal": {
+          "unavailable": null,
+          "value": "10,065",
+          "text": "إجمالي الرموز10,065مسجَّل على 6 من 9 سجلًا"
+        },
+        "measuredCached": {
+          "unavailable": "1",
+          "value": "",
+          "text": "رموز الإدخال المخزّنة مؤقتًاغير متاح — غير مسجَّللا سجل يُبلغ عن هذا الحقل"
+        },
+        "measuredReasoning": {
+          "unavailable": "1",
+          "value": "",
+          "text": "رموز الاستدلالغير متاح — غير مسجَّللا سجل يُبلغ عن هذا الحقل"
+        },
+        "combinedCached": {
+          "unavailable": "1",
+          "value": "",
+          "text": "رموز الإدخال المخزّنة مؤقتًاغير متاح — غير مسجَّللا سجل يُبلغ عن هذا الحقل"
+        },
+        "combinedReasoning": {
+          "unavailable": "1",
+          "value": "",
+          "text": "رموز الاستدلالغير متاح — غير مسجَّللا سجل يُبلغ عن هذا الحقل"
+        }
+      },
+      "groupDimensions": {
+        "byTask": 1,
+        "byStatus": 1,
+        "byProvider": 4,
+        "byModel": 4,
+        "byDevice": 1,
+        "byOverhead": 1,
+        "byTaskType": 3,
+        "byStage": 1,
+        "byAgent": 1,
+        "byPeriod": 6
+      },
+      "groupSample": {
+        "heading": "by provider — عرض 4 من 4",
+        "rows": [
+          [
+            "anthropic",
+            "2",
+            "165",
+            "—",
+            "0"
+          ],
+          [
+            "ollama",
+            "2",
+            "—",
+            "5,400",
+            "0"
+          ],
+          [
+            "openai",
+            "3",
+            "4,500",
+            "—",
+            "1"
+          ],
+          [
+            "unattributed",
+            "2",
+            "—",
+            "—",
+            "2"
+          ]
+        ]
+      },
+      "tps": {
+        "status": "insufficient_data",
+        "text": "الرموز لكل مهمة ناجحة: بيانات غير كافية (no_successful_tasks, no_measured_token_counts) — ليست صفرًا."
+      },
+      "limitationsCount": 15,
+      "notesCount": 4,
+      "empty": false,
+      "emptyText": "",
+      "error": null,
+      "blocked": null,
+      "metricCount": 15,
+      "bucketCount": 4,
+      "groupCount": 10,
+      "selection": {
+        "href": "http://127.0.0.1:65364/v3?workspaceId=w_7ac1bb7cca746edf&experience=chat&view=outcomes&projectId=p_w837_token_live_populated",
+        "urlProjectId": "p_w837_token_live_populated",
+        "urlView": "outcomes",
+        "selectValue": "p_w837_token_live_populated",
+        "selectOptions": [
+          {
+            "value": "",
+            "text": "كل المشاريع"
+          },
+          {
+            "value": "p_w837_token_live_empty",
+            "text": "W837 Token Live Empty"
+          },
+          {
+            "value": "p_w837_token_live_many",
+            "text": "W837 Token Live 1200"
+          },
+          {
+            "value": "p_w837_token_live_populated",
+            "text": "W837 Token Live Populated"
+          }
+        ],
+        "scopeProjectText": "p_w837_token_live_populated",
+        "viewHeading": "اقتصاد النتائج"
+      },
+      "routeQuery": "?projectId=p_w837_token_live_populated",
+      "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7"
+    },
+    "mobile": {
+      "width": 390,
+      "docScroll": 0,
+      "viewScroll": 0,
+      "sectionScroll": 0,
+      "left": 12,
+      "right": 378,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "tableWrapOverflow": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "requestAudit": {
+      "observationStartIndex": 61,
+      "observedRequests": 105,
+      "nonGetRequests": 0,
+      "tokenAccountingPageRequests": 7,
+      "tokenAccountingServerHits": 7,
+      "otherOutcomeEconomicsRequests": 15,
+      "perPath": {
+        "/v3": 2,
+        "/v3/style.css": 2,
+        "/v3/client.js": 2,
+        "/v3/experienceRoute.js": 2,
+        "/v3/pluginDiscover.js": 2,
+        "/v3/updateCenter.js": 2,
+        "/v3/logoMotion.js": 2,
+        "/v3/settingsRegistry.js": 2,
+        "/v3/sidebarModel.js": 2,
+        "/v3/workspaceTree.js": 2,
+        "/v3/workspaceTreeUi.js": 2,
+        "/v3/render/index.js": 2,
+        "/v3/richResponses.js": 2,
+        "/v3/render/schema.js": 2,
+        "/v3/render/parse.js": 2,
+        "/v3/render/render.js": 2,
+        "/v3/render/inline.js": 2,
+        "/v3/render/escape.js": 2,
+        "/v3/render/text.js": 2,
+        "/v3/render/ids.js": 2,
+        "/v3/render/list-table.js": 2,
+        "/v3/render/preferences.js": 2,
+        "/v3/rich.css": 2,
+        "/api/v1/auth/status": 2,
+        "/api/v1/auth/me": 2,
+        "/api/v1/outbox": 2,
+        "/api/v1/models": 2,
+        "/api/v1/workforce/roles": 2,
+        "/api/v1/workspaces": 2,
+        "/api/v1/projects": 2,
+        "/api/v1/conversations": 5,
+        "/api/v1/outcome-economics/analytics": 5,
+        "/api/v1/outcome-economics/outcomes": 5,
+        "/api/v1/outcome-economics/usage": 5,
+        "/api/v1/outcome-economics/token-accounting": 7,
+        "/api/v1/workspace-tree": 5,
+        "/api/v1/permissions/status": 5,
+        "/api/v1/inbox": 2,
+        "/api/v1/plugins/catalog": 2,
+        "/api/v1/plugins/adapters/status": 2,
+        "/api/v1/emergency/stops": 2
+      }
+    },
+    "noMutationRequests": true,
+    "noPageErrors": true,
+    "baselineAbortedPluginStatusRequests": 1,
+    "baselineUpdatesStatus503": 0
+  },
+  "screenshots": [
+    "desktop-1440-token-accounting-real-en.png",
+    "desktop-1440-token-accounting-real-en-scroll2.png",
+    "desktop-1440-token-accounting-real-empty-en.png",
+    "desktop-1440-token-accounting-real-1200-en.png",
+    "desktop-1440-token-accounting-real-rtl-ar.png",
+    "desktop-1440-token-accounting-real-rtl-ar-scroll2.png",
+    "mobile-390-token-accounting-real-rtl-ar.png",
+    "mobile-390-token-accounting-real-rtl-ar-scroll2.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-token-accounting-real-en.png": "35f52d90aa9e301af3e6bed7cfff6ce8d9724dc2a234d7a4fc233a6ce7f16d25",
+    "desktop-1440-token-accounting-real-en-scroll2.png": "adfb73b2edc5752709dba6ce03c04438665a19700cd2d588ed58d16af8c96296",
+    "desktop-1440-token-accounting-real-empty-en.png": "73457e6efbb60e08b075dd700eea84dddc99f108c87ab15b1f0b757430418f4b",
+    "desktop-1440-token-accounting-real-1200-en.png": "b1f9f4e395b1668ec664398dabb9954c19466b8e65d96748019586c64f34b49d",
+    "desktop-1440-token-accounting-real-rtl-ar.png": "221de151defe368b3f3dab933366f8fa17a43e02b4e8771af1b915c9aed29f37",
+    "desktop-1440-token-accounting-real-rtl-ar-scroll2.png": "c6a1216d3228faac3dd269ef74adaafc47785f0098312782a972febc4ada1acf",
+    "mobile-390-token-accounting-real-rtl-ar.png": "d1d3714b8ee4d91faf0301dd2995b0c07de80d4e950fd8458150912a3b68ea6c",
+    "mobile-390-token-accounting-real-rtl-ar-scroll2.png": "707bd63865e9ce44b3ed98a3543069928381e9759e7dc00ee005a7c21e751bc0"
+  },
+  "authGate": {
+    "owner": {
+      "signedIn": true,
+      "isInstanceOwner": true,
+      "uiTokenAccountingRequests": 7,
+      "serverHits": 7,
+      "status": 200,
+      "directProbeStatus": 200
+    },
+    "nonOwner": {
+      "signedIn": true,
+      "isInstanceOwner": false,
+      "uiTokenAccountingRequests": 0,
+      "serverHitsDuringNonOwnerSession": 0,
+      "hasTokenSection": false,
+      "outcomeEconomicsAnalyticsDenied": true,
+      "viewText": "Could not load this view membership role does not permit cost on this project Retry",
+      "directProbeStatus": 403,
+      "directProbeCode": "authz/route-not-wired",
+      "allRequests": 65,
+      "serverErrors": [
+        "403 http://127.0.0.1:65364/api/v1/outcome-economics/analytics?projectId=p_w837_token_live_populated",
+        "403 http://127.0.0.1:65364/api/v1/outcome-economics/usage?projectId=p_w837_token_live_populated"
+      ]
+    },
+    "signedOut": {
+      "signInLandingVisible": true,
+      "uiTokenAccountingRequests": 0,
+      "directProbeStatus": 401,
+      "directProbeCode": "auth/not-signed-in"
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "serverErrors": [],
+  "requestFailures": [
+    "http://127.0.0.1:65364/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "limits": [
+    "Headless Chromium desktop 1440×900 and mobile 390×844 viewport emulation only; no physical device or screen-reader pass is claimed.",
+    "Temp file SQLite + fresh temp dataDir + loopback test IdP + dynamic loopback port; projects and resource_usage rows are synthetic and seeded via the app-owned OutcomeEconomicsService.recordUsage. No production data, provider API, invoice, DSH session log, external network, credential or spend.",
+    "Read-only only: the signed-in observation window contains GET/HEAD/OPTIONS only; zero mutation requests. The token-accounting contract is GET-only.",
+    "Auth mode is auth-configured signed-in instance owner via the loopback test IdP. The legacy local-owner (auth unconfigured) UI flow is covered by W834 existing opt-in live smoke (synthetic route) and the W834 VM flow tests; not re-run here.",
+    "No full L4, no pin/R01 edits, no product code edits; the negative control is a separate runtime with a server-level 404 simulation and is not part of this main evidence."
+  ],
+  "browser": "161.0.8219.4",
+  "backendProbe": {
+    "ownerStatus": 200,
+    "bodySha256": "92762bead9dae1391ee4b0fcc1e2bf0680d6b8b774b0ef290fb85b82bd9837c7",
+    "sameAsUiResponse": true
+  },
+  "requestSecrets": {
+    "sessionCookieValueRecorded": false,
+    "cookiesRecorded": false
+  }
+}
