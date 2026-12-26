@@ -1,0 +1,33 @@
+local_head_before_evidence=e9bf83ccd8a72f2059fba75742e675766d7e52de
+local_branch=swarm/device-b-local-model-concurrency-policy
+bundle_sha256=86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-831-device-b-model-concurrency/reports/evidence/device-b-dev-r238-model-concurrency/device-b-local-model-concurrency.bundle is okay
+The bundle contains this ref:
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 refs/heads/swarm/device-b-local-model-concurrency-policy
+The bundle requires this ref:
+e9bf83ccd8a72f2059fba75742e675766d7e52de 
+The bundle uses this hash algorithm: sha1
+bundle_verify_exit=0
+temp_verify_commit=34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+temp_verify_tree=1733bc79186c73af3cd2ad4e48f7f482e237290a
+temp_verify_parent=e9bf83ccd8a72f2059fba75742e675766d7e52de
+temp_verify_parent_is_base=e9bf83ccd8a72f2059fba75742e675766d7e52de yes
+commits_in_range=1
+== diff --name-status ==
+A	packages/shall-product/src/localModelConcurrencyPolicy.js
+A	packages/shall-product/test/localModelConcurrencyPolicy.test.js
+== diff --stat ==
+ .../src/localModelConcurrencyPolicy.js             | 1165 +++++++++++++++++
+ .../test/localModelConcurrencyPolicy.test.js       | 1368 ++++++++++++++++++++
+ 2 files changed, 2533 insertions(+)
+== diff --check ==
+diff_check_exit=0
+== verify commit message ==
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+1733bc79186c73af3cd2ad4e48f7f482e237290a
+e9bf83ccd8a72f2059fba75742e675766d7e52de
+vanthor-intel-worker <vanthor-intel-worker@local>
+2026-12-26T06:55:40+04:00
+feat(ai): shared local-model worker concurrency policy with CI/Kiorly and quality guards
+== local worktree status after verify ==
+?? reports/evidence/device-b-dev-r238-model-concurrency/

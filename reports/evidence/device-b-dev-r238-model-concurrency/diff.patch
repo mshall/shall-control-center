@@ -1,0 +1,2545 @@
+diff --git a/packages/shall-product/src/localModelConcurrencyPolicy.js b/packages/shall-product/src/localModelConcurrencyPolicy.js
+new file mode 100644
+index 00000000..3c3b473c
+--- /dev/null
++++ b/packages/shall-product/src/localModelConcurrencyPolicy.js
+@@ -0,0 +1,1165 @@
++// Shared local-model worker concurrency policy — PURE PLANNER (unwired).
++//
++// Task: DEVICE-B-LOCAL-MODEL-CONCURRENCY-POLICY · tree tree-5b69afa374319480
++//
++// What this module does
++// ---------------------
++// planLocalModelConcurrency({ now, device, model, requests, policy, state })
++// answers one narrow question:
++//
++//   "One local model instance is already loaded on a device. How many worker
++//    slots may share it right now, which requests continue, which are admitted,
++//    which are deferred, and which already-running requests should be asked to
++//    yield — and why?"
++//
++// It is the inner sharing layer underneath the existing per-device admission
++// planner in localAIResourceScheduler.js (planLocalAIAdmission). It does NOT
++// replace or duplicate that plan: the outer scheduler decides whether a device
++// may run local inference at all; this module decides how many callers may
++// share ONE already-loaded model instance on that device. Callers should still
++// run planLocalAIAdmission first.
++//
++// Evidence and defaults (Device B, Intel macOS i7-9750H, 12 logical cores,
++// 16 GiB RAM, qwen2.5:0.5b, num_ctx 2048):
++//   - w818 / DEVICE-B-LOCAL-AI-CONCURRENCY measured N=1,2,3,4 on ONE loaded
++//     qwen2.5:0.5b (16/16 requests HTTP 200, four slots decoding at once,
++//     /api/ps stayed at one model, available memory never below
++//     6,071,611,392 bytes ≈ 5.65 GiB, baseline 6.20 GiB, configured floor
++//     4 GiB). Highest level TESTED SAFE: N=4. No level above 4 was tested.
++//   - Default configured ceiling is 2 shared slots. A caller may raise
++//     policy.maxSlots up to the evidence-tested cap 4 for Device B, but only
++//     when a measured-parallelism record applies and the memory fit allows it.
++//   - Memory is counted as: weights once + runtime overhead once
++//     + (KV/work overhead per slot * slots). Per-slot overhead is caller
++//     supplied when available; otherwise it is a conservative policy estimate
++//     (contextTokensPerSlot * kvBytesPerTokenPerSlot +
++//     workerOverheadBytesPerSlot), never a measurement.
++//   - Quality is NOT inferred here. The caller must pass
++//     model.qualifiedTaskClasses from its model registry. For the measured
++//     qwen2.5:0.5b fixture the registry helper
++//     DEVICE_B_QWEN_0_5B_QUALIFICATION lists only low-risk helper classes
++//     (repo_summary, docs_prep) because the w818 strict oracle was 0/16: it is
++//     NOT qualified for codegen, structured extraction or tool driving.
++//     Unknown or missing qualification fails closed.
++//   - CI running/pending always wins on Device B (slotsAllowed 0; active work
++//     is asked to yield). On shared Device A, Kiorly high priority / active or
++//     high Kiorly load defers. Unknown telemetry, unknown thermal/power state,
++//     serious/critical thermal, battery power (by default), and CPU load per
++//     core at/above the configured threshold fail closed.
++//   - Multi-slot sharing is only allowed on device profiles declared
++//     dedicatedToVanthor (Device B). Device A is capped at one slot and is
++//     guarded by the Kiorly telemetry. A device without a profile is ineligible.
++//   - Throughput/speedup is never inferred. Only the caller-supplied
++//     measuredParallelism record is used, and only as a cap. No claim about
++//     DSH subagents or cloud workers is made: this plan is about plain local
++//     worker slots sharing one loaded model instance.
++//
++// What this module is NOT (by construction)
++// -----------------------------------------
++//   - ZERO imports: no fs, net, os, subprocesses, clock reads, randomness,
++//     timers or environment reads. `now` is explicit caller input (epoch ms).
++//   - Advisory only: decisions are recommendations for the owning runtime.
++//     Nothing here kills, pauses, loads, unloads or signals a worker/model.
++//   - No DSH subagent spawning and no cloud anything.
++//   - Pure and deterministic: same input → same frozen report. Input objects
++//     and state are not mutated. Request order does not change the result.
++//   - Hysteresis is intentionally absent; every call evaluates the supplied
++//     snapshot. Configure the caller's polling/backoff if needed.
++//
++// `state` round-trip
++// ------------------
++// Pass the previous report.state back as input.state. It records the active
++// requests (id + slot + admittedAt) and firstSeenAt for aging. An active id
++// that is missing from `requests` is recommended to yield (request_absent).
++// `state` is tied to the device/model passed in the previous call; callers
++// should start fresh state when either changes.
++//
++// Reason codes are in LOCAL_MODEL_CONCURRENCY_REASON_CODES. Every decision has
++// one reasonCode, a detail string or null, and an advisory recommendation.
++
++export const LOCAL_MODEL_CONCURRENCY_POLICY_VERSION = 1;
++export const LOCAL_MODEL_CONCURRENCY_REPORT_FORMAT = 'shall-local-model-concurrency-plan';
++export const LOCAL_MODEL_CONCURRENCY_REPORT_VERSION = 1;
++export const LOCAL_MODEL_CONCURRENCY_STATE_VERSION = 1;
++
++const GIB = 1024 ** 3;
++const MIB = 1024 ** 2;
++const KIB = 1024;
++
++/**
++ * Task classes a local-model request may declare. The model registry decides
++ * which of these a given model is qualified for, via
++ * model.qualifiedTaskClasses. Unknown classes fail closed.
++ */
++export const LOCAL_MODEL_CONCURRENCY_TASK_CLASSES = Object.freeze([
++  'repo_summary',
++  'docs_prep',
++  'review_prep',
++  'structured_extraction',
++  'codegen',
++  'tool_driving',
++]);
++
++/** Optional per-request quality labels a registry may qualify. */
++export const LOCAL_MODEL_CONCURRENCY_QUALITY_TIERS = Object.freeze(['low', 'standard', 'high']);
++
++/** Thermal states accepted as valid telemetry. */
++export const LOCAL_MODEL_CONCURRENCY_THERMAL_STATES = Object.freeze(['nominal', 'fair', 'serious', 'critical']);
++
++/**
++ * Explicit reason codes. Defer and preempt decisions use the same vocabulary;
++ * `outcome` says whether a running request should yield or a queued one waits.
++ */
++export const LOCAL_MODEL_CONCURRENCY_REASON_CODES = Object.freeze({
++  ADMIT: 'admit_shared_model_slot',
++  CONTINUE: 'continue_shared_model_slot',
++  DEFER_CI: 'defer_ci_priority',
++  DEFER_KIORLY: 'defer_kiorly_priority',
++  DEFER_MEMORY: 'defer_memory',
++  DEFER_THERMAL: 'defer_thermal',
++  DEFER_POWER: 'defer_power',
++  DEFER_CAPACITY: 'defer_capacity',
++  DEFER_BACKPRESSURE: 'defer_backpressure',
++  DEFER_UNKNOWN_TELEMETRY: 'defer_unknown_telemetry',
++  DEFER_DEVICE_NOT_ELIGIBLE: 'defer_device_not_eligible',
++  DEFER_INCOMPATIBLE: 'defer_incompatible',
++  DEFER_UNKNOWN_MODEL: 'defer_unknown_model',
++  DEFER_MODEL_QUALITY: 'defer_model_quality',
++  DEFER_INVALID_REQUEST: 'defer_invalid_request',
++});
++
++const RC = LOCAL_MODEL_CONCURRENCY_REASON_CODES;
++
++/**
++ * Evidence constants read from
++ * reports/evidence/device-b-local-ai-r235/run-evidence.json (w818, tree
++ * tree-5b69afa374319480). These are inputs to the policy, not claims of
++ * current hardware state. 6071611392 bytes is the minimum available-memory
++ * sample across all 55 snapshots of the N=1..4 run (baseline 6658605056).
++ */
++export const DEVICE_B_LOCAL_MODEL_EVIDENCE = Object.freeze({
++  source: 'reports/evidence/device-b-local-ai-r235/run-evidence.json',
++  task: 'DEVICE-B-LOCAL-AI-CONCURRENCY',
++  modelId: 'qwen2.5:0.5b',
++  weightsBytes: 397822176,
++  contextTokensPerSlot: 2048,
++  testedLevels: Object.freeze([1, 2, 3, 4]),
++  maxTestedConcurrent: 4,
++  memoryFloorBytes: 4 * GIB,
++  minAvailableMemoryBytesObserved: 6071611392,
++  baselineAvailableMemoryBytes: 6658605056,
++  loadedModelBytes: 577304001,
++  strictQualityPasses: 0,
++  strictQualityTotal: 16,
++  qualityVerdict: 'PARTIAL_NOT_QUALIFIED_FOR_STRICT_ORACLE',
++});
++
++/** Highest concurrency level actually tested on Device B: 4. Not a promise. */
++export const DEVICE_B_TESTED_SAFE_MAX_SLOTS = DEVICE_B_LOCAL_MODEL_EVIDENCE.maxTestedConcurrent;
++
++/**
++ * Model-registry qualification for the w818 fixture. Pass its
++ * qualifiedTaskClasses through explicitly (model.qualifiedTaskClasses); this
++ * module never auto-applies a qualification by model name. The strict oracle
++ * was 0/16, so only low-risk helper drafts are listed and caller validation is
++ * required. Codegen, structured extraction and tool driving are intentionally
++ * absent → the planner defers them with defer_model_quality.
++ */
++export const DEVICE_B_QWEN_0_5B_QUALIFICATION = Object.freeze({
++  modelId: DEVICE_B_LOCAL_MODEL_EVIDENCE.modelId,
++  qualifiedTaskClasses: Object.freeze(['repo_summary', 'docs_prep']),
++  qualifiedQualityTiers: Object.freeze(['low']),
++  requiresCallerValidation: true,
++  strictQualityPasses: 0,
++  strictQualityTotal: 16,
++  evidenceSource: DEVICE_B_LOCAL_MODEL_EVIDENCE.source,
++  note: 'PARTIAL / NOT_QUALIFIED under the strict oracle: low-risk helper drafts only, with caller validation; not complex codegen, structured extraction or tool driving.',
++});
++
++/** Declares the relationship to the existing per-device admission planner. */
++export const LOCAL_MODEL_CONCURRENCY_COMPOSITION = Object.freeze({
++  outerAdmissionPlanner: 'localAIResourceScheduler.planLocalAIAdmission',
++  innerPlanner: 'localModelConcurrencyPolicy.planLocalModelConcurrency',
++  replacesOuterAdmission: false,
++  scope: 'shared_worker_slots_for_one_already_loaded_local_model_instance',
++});
++
++export class LocalModelConcurrencyPolicyError extends Error {
++  constructor(code, message) {
++    super(message);
++    this.name = 'LocalModelConcurrencyPolicyError';
++    this.code = code;
++  }
++}
++
++function isRecord(value) {
++  return value !== null && typeof value === 'object' && !Array.isArray(value);
++}
++function isFiniteNumber(value) {
++  return typeof value === 'number' && Number.isFinite(value);
++}
++function isNonNegativeFinite(value) {
++  return isFiniteNumber(value) && value >= 0;
++}
++function isPositiveFinite(value) {
++  return isFiniteNumber(value) && value > 0;
++}
++function isPositiveInteger(value) {
++  return Number.isInteger(value) && value > 0;
++}
++function isNonNegativeInteger(value) {
++  return Number.isInteger(value) && value >= 0;
++}
++function compareIds(a, b) {
++  return a < b ? -1 : a > b ? 1 : 0;
++}
++function deepFreeze(value, seen = new Set()) {
++  if (value === null || typeof value !== 'object') return value;
++  if (seen.has(value)) return value;
++  seen.add(value);
++  for (const key of Object.keys(value)) deepFreeze(value[key], seen);
++  return Object.freeze(value);
++}
++function invalidPolicy(message) {
++  throw new LocalModelConcurrencyPolicyError('invalid_policy', message);
++}
++
++const DEFAULT_DEVICE_PROFILE = Object.freeze({
++  maxSlots: 64,
++  hardMaxSlots: 64,
++  memoryFloorBytes: 0,
++  requiredArchitectures: Object.freeze([]),
++  requiresCiTelemetry: false,
++  requiresKiorlyTelemetry: false,
++  dedicatedToVanthor: false,
++  evidenceMaxSlots: null,
++});
++
++/**
++ * Default policy. Notes:
++ *  - maxSlots (2) is the configured per-device worker-slot ceiling; Device B's
++ *    profile allows up to the evidence cap 4 only when a caller raises this.
++ *  - hardMaxSlots (4) mirrors the highest tested Device B level. Device B is
++ *    additionally pinned to DEVICE_B_TESTED_SAFE_MAX_SLOTS regardless of
++ *    overrides.
++ *  - unmeasuredMaxSlots (1): without an applicable measuredParallelism record
++ *    the planner never shares the model with more than one worker.
++ *  - memoryFloorBytes (2 GiB) combines with the device profile floor via max():
++ *    Device B's profile floor is 4 GiB, Device A's is 2 GiB.
++ *  - allowOnBattery is false: battery/unknown power fails closed.
++ *  - aging mirrors the existing scheduler's deterministic queue aging.
++ */
++export const LOCAL_MODEL_CONCURRENCY_POLICY = deepFreeze({
++  version: LOCAL_MODEL_CONCURRENCY_POLICY_VERSION,
++  maxSlots: 2,
++  hardMaxSlots: 4,
++  unmeasuredMaxSlots: 1,
++  memoryFloorBytes: 2 * GIB,
++  kvBytesPerTokenPerSlot: 64 * KIB,
++  workerOverheadBytesPerSlot: 128 * MIB,
++  runtimeOverheadBytes: 0,
++  cpuLoadPerCoreDefer: 1.0,
++  telemetryMaxAgeMs: 120_000,
++  clockSkewToleranceMs: 5_000,
++  agingIntervalMs: 60_000,
++  agingBoost: 10,
++  maxAgingBoost: 100,
++  starvationDeadlineMs: 300_000,
++  maxQueueDepth: 16,
++  allowOnBattery: false,
++  batteryDeferPercent: 25,
++  kiorlyLoadPerCoreBlock: 0.8,
++  kiorlyBlockPriorities: Object.freeze(['high']),
++  thermalBlockStates: Object.freeze(['serious', 'critical']),
++  defaultPriority: 100,
++  devicePolicies: {
++    'device-b': Object.freeze({
++      maxSlots: 4,
++      hardMaxSlots: 4,
++      memoryFloorBytes: 4 * GIB,
++      requiredArchitectures: Object.freeze(['x64']),
++      requiresCiTelemetry: true,
++      requiresKiorlyTelemetry: false,
++      dedicatedToVanthor: true,
++      evidenceMaxSlots: 4,
++    }),
++    'device-a': Object.freeze({
++      maxSlots: 1,
++      hardMaxSlots: 1,
++      memoryFloorBytes: 2 * GIB,
++      requiredArchitectures: Object.freeze(['arm64']),
++      requiresCiTelemetry: false,
++      requiresKiorlyTelemetry: true,
++      dedicatedToVanthor: false,
++      evidenceMaxSlots: null,
++    }),
++  },
++});
++
++const NUMERIC_POLICY_KEYS = Object.freeze([
++  'maxSlots', 'hardMaxSlots', 'unmeasuredMaxSlots', 'memoryFloorBytes',
++  'kvBytesPerTokenPerSlot', 'workerOverheadBytesPerSlot', 'runtimeOverheadBytes',
++  'cpuLoadPerCoreDefer', 'telemetryMaxAgeMs', 'clockSkewToleranceMs',
++  'agingIntervalMs', 'agingBoost', 'maxAgingBoost', 'starvationDeadlineMs',
++  'maxQueueDepth', 'batteryDeferPercent', 'kiorlyLoadPerCoreBlock', 'defaultPriority',
++]);
++
++function mergeDeviceProfile(base, override, id) {
++  if (!isRecord(override)) invalidPolicy(`devicePolicies.${id} must be a plain object`);
++  const out = {
++    maxSlots: base.maxSlots,
++    hardMaxSlots: base.hardMaxSlots,
++    memoryFloorBytes: base.memoryFloorBytes,
++    requiredArchitectures: [...(Array.isArray(base.requiredArchitectures) ? base.requiredArchitectures : [])],
++    requiresCiTelemetry: base.requiresCiTelemetry === true,
++    requiresKiorlyTelemetry: base.requiresKiorlyTelemetry === true,
++    dedicatedToVanthor: base.dedicatedToVanthor === true,
++    evidenceMaxSlots: base.evidenceMaxSlots === null || base.evidenceMaxSlots === undefined ? null : base.evidenceMaxSlots,
++  };
++  for (const key of ['maxSlots', 'hardMaxSlots']) {
++    if (override[key] !== undefined) out[key] = override[key];
++  }
++  if (override.memoryFloorBytes !== undefined) out.memoryFloorBytes = override.memoryFloorBytes;
++  for (const key of ['requiresCiTelemetry', 'requiresKiorlyTelemetry', 'dedicatedToVanthor']) {
++    if (override[key] !== undefined) out[key] = override[key];
++  }
++  if (override.evidenceMaxSlots !== undefined) out.evidenceMaxSlots = override.evidenceMaxSlots;
++  if (override.requiredArchitectures !== undefined) {
++    if (!Array.isArray(override.requiredArchitectures)) invalidPolicy(`devicePolicies.${id}.requiredArchitectures must be an array`);
++    out.requiredArchitectures = override.requiredArchitectures.map((a) => {
++      const normalized = normalizeArch(a);
++      if (normalized === null) invalidPolicy(`devicePolicies.${id}.requiredArchitectures contains an unknown architecture`);
++      return normalized;
++    });
++  }
++  for (const key of ['maxSlots', 'hardMaxSlots']) {
++    if (!Number.isInteger(out[key]) || out[key] < 0 || out[key] > 64) invalidPolicy(`devicePolicies.${id}.${key} must be an integer in 0..64`);
++  }
++  if (!isNonNegativeFinite(out.memoryFloorBytes)) invalidPolicy(`devicePolicies.${id}.memoryFloorBytes must be a finite number >= 0`);
++  for (const key of ['requiresCiTelemetry', 'requiresKiorlyTelemetry', 'dedicatedToVanthor']) {
++    if (typeof out[key] !== 'boolean') invalidPolicy(`devicePolicies.${id}.${key} must be a boolean`);
++  }
++  if (out.evidenceMaxSlots !== null && (!Number.isInteger(out.evidenceMaxSlots) || out.evidenceMaxSlots < 1 || out.evidenceMaxSlots > 64)) {
++    invalidPolicy(`devicePolicies.${id}.evidenceMaxSlots must be null or an integer in 1..64`);
++  }
++  return out;
++}
++
++/**
++ * Merge caller policy overrides onto LOCAL_MODEL_CONCURRENCY_POLICY. Invalid
++ * policy is a programming error and throws LocalModelConcurrencyPolicyError
++ * ('invalid_policy'); telemetry problems never throw — they fail closed inside
++ * the plan. Returns a deeply frozen policy object.
++ */
++export function resolveLocalModelConcurrencyPolicy(overrides) {
++  const base = LOCAL_MODEL_CONCURRENCY_POLICY;
++  if (overrides === undefined || overrides === null) return base;
++  if (!isRecord(overrides)) invalidPolicy('policy must be a plain object');
++
++  const merged = { ...base };
++  for (const key of NUMERIC_POLICY_KEYS) {
++    if (overrides[key] !== undefined) {
++      if (!isFiniteNumber(overrides[key])) invalidPolicy(`${key} must be a finite number`);
++      merged[key] = overrides[key];
++    }
++  }
++  if (overrides.allowOnBattery !== undefined) {
++    if (typeof overrides.allowOnBattery !== 'boolean') invalidPolicy('allowOnBattery must be a boolean');
++    merged.allowOnBattery = overrides.allowOnBattery;
++  }
++  if (overrides.thermalBlockStates !== undefined) {
++    if (!Array.isArray(overrides.thermalBlockStates)) invalidPolicy('thermalBlockStates must be an array');
++    merged.thermalBlockStates = overrides.thermalBlockStates.map((state) => {
++      if (typeof state !== 'string' || !LOCAL_MODEL_CONCURRENCY_THERMAL_STATES.includes(state)) invalidPolicy('thermalBlockStates contains an unknown state');
++      return state;
++    });
++  }
++  if (overrides.kiorlyBlockPriorities !== undefined) {
++    if (!Array.isArray(overrides.kiorlyBlockPriorities)) invalidPolicy('kiorlyBlockPriorities must be an array');
++    merged.kiorlyBlockPriorities = overrides.kiorlyBlockPriorities.map((p) => {
++      if (typeof p !== 'string' || p.trim() === '') invalidPolicy('kiorlyBlockPriorities must contain non-empty strings');
++      return p.trim().toLowerCase();
++    });
++  }
++
++  if (!Number.isInteger(merged.maxSlots) || merged.maxSlots < 0 || merged.maxSlots > 64) invalidPolicy('maxSlots must be an integer in 0..64');
++  if (!Number.isInteger(merged.hardMaxSlots) || merged.hardMaxSlots < 0 || merged.hardMaxSlots > 64) invalidPolicy('hardMaxSlots must be an integer in 0..64');
++  if (!Number.isInteger(merged.unmeasuredMaxSlots) || merged.unmeasuredMaxSlots < 0 || merged.unmeasuredMaxSlots > 64) invalidPolicy('unmeasuredMaxSlots must be an integer in 0..64');
++  for (const key of ['memoryFloorBytes', 'runtimeOverheadBytes', 'workerOverheadBytesPerSlot', 'telemetryMaxAgeMs', 'clockSkewToleranceMs', 'agingBoost', 'maxAgingBoost', 'starvationDeadlineMs']) {
++    if (!isNonNegativeFinite(merged[key])) invalidPolicy(`${key} must be a finite number >= 0`);
++  }
++  for (const key of ['kvBytesPerTokenPerSlot', 'cpuLoadPerCoreDefer', 'agingIntervalMs', 'kiorlyLoadPerCoreBlock']) {
++    if (!isPositiveFinite(merged[key])) invalidPolicy(`${key} must be a finite number > 0`);
++  }
++  if (!Number.isInteger(merged.maxQueueDepth) || merged.maxQueueDepth < 0) invalidPolicy('maxQueueDepth must be an integer >= 0');
++  if (!isFiniteNumber(merged.batteryDeferPercent) || merged.batteryDeferPercent < 0 || merged.batteryDeferPercent > 100) invalidPolicy('batteryDeferPercent must be in 0..100');
++  if (!isFiniteNumber(merged.defaultPriority)) invalidPolicy('defaultPriority must be finite');
++
++  const resolvedDevices = {};
++  for (const [id, profile] of Object.entries(base.devicePolicies)) resolvedDevices[id] = { ...profile, requiredArchitectures: [...profile.requiredArchitectures] };
++  if (overrides.devicePolicies !== undefined) {
++    if (!isRecord(overrides.devicePolicies)) invalidPolicy('devicePolicies must be a plain object');
++    for (const [id, override] of Object.entries(overrides.devicePolicies)) {
++      if (typeof id !== 'string' || id.trim() === '') invalidPolicy('devicePolicies keys must be device ids');
++      const template = resolvedDevices[id] ?? DEFAULT_DEVICE_PROFILE;
++      const profile = mergeDeviceProfile(template, override, id);
++      if (id === 'device-b') {
++        // The evidence-tested cap is fixed; an override can only tighten it.
++        profile.evidenceMaxSlots = Math.min(profile.evidenceMaxSlots === null ? DEVICE_B_TESTED_SAFE_MAX_SLOTS : profile.evidenceMaxSlots, DEVICE_B_TESTED_SAFE_MAX_SLOTS);
++      }
++      resolvedDevices[id] = profile;
++    }
++  }
++  merged.devicePolicies = resolvedDevices;
++  for (const key of ['thermalBlockStates', 'kiorlyBlockPriorities']) merged[key] = [...merged[key]];
++  return deepFreeze(merged);
++}
++
++function normalizeArch(value) {
++  if (typeof value !== 'string') return null;
++  const v = value.trim().toLowerCase();
++  if (v === 'x64' || v === 'x86_64' || v === 'amd64') return 'x64';
++  if (v === 'arm64' || v === 'aarch64') return 'arm64';
++  if (v === 'x86' || v === 'ia32') return 'x86';
++  if (v === 'arm') return 'arm';
++  return null;
++}
++
++/**
++ * Estimate the memory a shared loaded model needs. `weightsBytes` is counted
++ * once; per-slot KV/work overhead is either caller-supplied
++ * (`perSlotMemoryBytes`, preferred: measured or vendor estimate) or derived as
++ * `contextTokensPerSlot * kvBytesPerTokenPerSlot + workerOverheadBytesPerSlot`.
++ * Returns null when required metadata is missing or invalid (fail closed).
++ */
++export function estimateSharedModelMemory(model, policy = LOCAL_MODEL_CONCURRENCY_POLICY) {
++  const p = isRecord(policy) ? policy : LOCAL_MODEL_CONCURRENCY_POLICY;
++  if (!isRecord(model)) return null;
++  if (!isPositiveFinite(model.weightsBytes)) return null;
++  if (!isPositiveInteger(model.contextTokensPerSlot)) return null;
++  if (model.perSlotMemoryBytes !== undefined && !isPositiveFinite(model.perSlotMemoryBytes)) return null;
++  if (model.kvBytesPerTokenPerSlot !== undefined && !isPositiveFinite(model.kvBytesPerTokenPerSlot)) return null;
++  if (model.workerOverheadBytesPerSlot !== undefined && !isNonNegativeFinite(model.workerOverheadBytesPerSlot)) return null;
++  if (model.runtimeOverheadBytes !== undefined && !isNonNegativeFinite(model.runtimeOverheadBytes)) return null;
++
++  const kvPerToken = model.kvBytesPerTokenPerSlot !== undefined ? model.kvBytesPerTokenPerSlot : p.kvBytesPerTokenPerSlot;
++  const workOverhead = model.workerOverheadBytesPerSlot !== undefined ? model.workerOverheadBytesPerSlot : p.workerOverheadBytesPerSlot;
++  let perSlotOverheadBytes;
++  let perSlotOverheadSource;
++  if (model.perSlotMemoryBytes !== undefined) {
++    perSlotOverheadBytes = Math.ceil(model.perSlotMemoryBytes);
++    perSlotOverheadSource = 'supplied';
++  } else {
++    perSlotOverheadBytes = Math.ceil(model.contextTokensPerSlot * kvPerToken + workOverhead);
++    perSlotOverheadSource = 'estimated';
++  }
++  const weightsBytes = Math.ceil(model.weightsBytes);
++  const runtimeOverheadBytes = model.runtimeOverheadBytes !== undefined ? Math.ceil(model.runtimeOverheadBytes) : p.runtimeOverheadBytes;
++  if (!isPositiveFinite(perSlotOverheadBytes) || !Number.isFinite(weightsBytes) || !Number.isFinite(runtimeOverheadBytes)) return null;
++  return {
++    weightsBytes,
++    runtimeOverheadBytes,
++    contextTokensPerSlot: model.contextTokensPerSlot,
++    kvBytesPerTokenPerSlot: kvPerToken,
++    workerOverheadBytesPerSlot: workOverhead,
++    perSlotOverheadBytes,
++    perSlotOverheadSource,
++    requiredForOneSlotBytes: weightsBytes + runtimeOverheadBytes + perSlotOverheadBytes,
++  };
++}
++
++function emptyTelemetry() {
++  return {
++    architecture: null,
++    architectureMismatch: null,
++    totalMemoryBytes: null,
++    availableMemoryBytes: null,
++    cpuCount: null,
++    loadAverage1m: null,
++    thermal: null,
++    powerSource: null,
++    batteryPercent: null,
++    ci: null,
++    kiorly: null,
++    observedAt: null,
++    stale: false,
++    staleDetail: null,
++    measured: [],
++    unknown: [],
++  };
++}
++
++function readDeviceTelemetry(device, profile, now, policy) {
++  const out = emptyTelemetry();
++  const measured = out.measured;
++  const unknown = out.unknown;
++  const mark = (name, ok) => {
++    if (ok) measured.push(name);
++    else unknown.push(name);
++    return ok;
++  };
++
++  const arch = normalizeArch(device.architecture !== undefined ? device.architecture : device.arch);
++  mark('architecture', arch !== null);
++  out.architecture = arch;
++  if (arch !== null && Array.isArray(profile.requiredArchitectures) && profile.requiredArchitectures.length > 0) {
++    if (!profile.requiredArchitectures.includes(arch)) out.architectureMismatch = `architecture_mismatch:${arch}`;
++  }
++
++  const total = isPositiveFinite(device.totalMemoryBytes) ? device.totalMemoryBytes : null;
++  mark('totalMemoryBytes', total !== null);
++  out.totalMemoryBytes = total;
++  let available = null;
++  if (isNonNegativeFinite(device.availableMemoryBytes)) {
++    available = total !== null && device.availableMemoryBytes > total ? null : device.availableMemoryBytes;
++  }
++  mark('availableMemoryBytes', available !== null);
++  out.availableMemoryBytes = available;
++
++  let cpuCount = null;
++  if (isPositiveInteger(device.cpuCount)) cpuCount = device.cpuCount;
++  else if (isRecord(device.cpu) && isPositiveInteger(device.cpu.count)) cpuCount = device.cpu.count;
++  else if (isRecord(device.cpu) && isPositiveInteger(device.cpu.cores)) cpuCount = device.cpu.cores;
++  mark('cpuCount', cpuCount !== null);
++  out.cpuCount = cpuCount;
++
++  let loadAverage1m = null;
++  if (isNonNegativeFinite(device.loadAverage1m)) loadAverage1m = device.loadAverage1m;
++  else if (isRecord(device.cpu) && isNonNegativeFinite(device.cpu.loadAverage1m)) loadAverage1m = device.cpu.loadAverage1m;
++  else if (Array.isArray(device.loadAverage) && isNonNegativeFinite(device.loadAverage[0])) loadAverage1m = device.loadAverage[0];
++  mark('loadAverage1m', loadAverage1m !== null);
++  out.loadAverage1m = loadAverage1m;
++
++  const thermalRaw = isRecord(device.thermal) ? device.thermal.state : device.thermal;
++  const thermal = typeof thermalRaw === 'string' && LOCAL_MODEL_CONCURRENCY_THERMAL_STATES.includes(thermalRaw.trim().toLowerCase())
++    ? thermalRaw.trim().toLowerCase()
++    : null;
++  mark('thermal', thermal !== null);
++  out.thermal = thermal;
++
++  let powerSource = null;
++  if (typeof device.power === 'string') {
++    if (device.power === 'ac' || device.power === 'battery') powerSource = device.power;
++  } else if (isRecord(device.power)) {
++    if (device.power.source === 'ac' || device.power.source === 'battery') powerSource = device.power.source;
++    else if (device.power.onAc === true) powerSource = 'ac';
++    else if (device.power.onAc === false) powerSource = 'battery';
++  }
++  mark('powerSource', powerSource !== null);
++  out.powerSource = powerSource;
++
++  let batteryPercent = null;
++  if (isFiniteNumber(device.batteryPercent) && device.batteryPercent >= 0 && device.batteryPercent <= 100) batteryPercent = device.batteryPercent;
++  else if (isRecord(device.power) && isFiniteNumber(device.power.batteryPercent) && device.power.batteryPercent >= 0 && device.power.batteryPercent <= 100) batteryPercent = device.power.batteryPercent;
++  else if (isRecord(device.battery) && isFiniteNumber(device.battery.percent) && device.battery.percent >= 0 && device.battery.percent <= 100) batteryPercent = device.battery.percent;
++  out.batteryPercent = batteryPercent;
++  if (powerSource === 'battery' && policy.allowOnBattery === true) mark('batteryPercent', batteryPercent !== null);
++
++  if (profile.requiresCiTelemetry === true) {
++    const c = isRecord(device.ci) ? device.ci : null;
++    if (c !== null && isNonNegativeInteger(c.pending) && isNonNegativeInteger(c.running)) {
++      out.ci = { pending: c.pending, running: c.running };
++      measured.push('ci');
++    } else {
++      unknown.push('ci');
++    }
++  }
++
++  if (profile.requiresKiorlyTelemetry === true) {
++    const k = isRecord(device.kiorly) ? device.kiorly : null;
++    if (k !== null && typeof k.active === 'boolean') {
++      out.kiorly = {
++        active: k.active,
++        priority: typeof k.priority === 'string' && k.priority.trim() !== '' ? k.priority.trim().toLowerCase() : 'normal',
++        loadPerCore: isNonNegativeFinite(k.loadPerCore) ? k.loadPerCore : null,
++      };
++      measured.push('kiorly');
++    } else {
++      unknown.push('kiorly');
++    }
++  }
++
++  if (device.observedAt !== undefined && device.observedAt !== null) {
++    if (isFiniteNumber(device.observedAt)) {
++      out.observedAt = device.observedAt;
++      if (now - device.observedAt > policy.telemetryMaxAgeMs) {
++        out.stale = true;
++        out.staleDetail = 'telemetry_stale';
++      } else if (device.observedAt - now > policy.clockSkewToleranceMs) {
++        out.stale = true;
++        out.staleDetail = 'telemetry_from_future';
++      }
++    } else {
++      out.stale = true;
++      out.staleDetail = 'telemetry_observedAt_invalid';
++    }
++  }
++
++  return out;
++}
++
++const RECOMMENDATION_BY_REASON = Object.freeze({
++  [RC.DEFER_CI]: 'retry_when_ci_idle',
++  [RC.DEFER_KIORLY]: 'retry_when_kiorly_yields',
++  [RC.DEFER_MEMORY]: 'retry_with_more_free_memory',
++  [RC.DEFER_THERMAL]: 'retry_when_thermal_nominal',
++  [RC.DEFER_POWER]: 'retry_on_ac_power',
++  [RC.DEFER_CAPACITY]: 'retry_when_capacity_available',
++  [RC.DEFER_BACKPRESSURE]: 'retry_later',
++  [RC.DEFER_UNKNOWN_TELEMETRY]: 'retry_with_fresh_telemetry',
++  [RC.DEFER_DEVICE_NOT_ELIGIBLE]: 'use_eligible_device',
++  [RC.DEFER_INCOMPATIBLE]: 'use_compatible_device',
++  [RC.DEFER_UNKNOWN_MODEL]: 'supply_model_memory_metadata',
++  [RC.DEFER_MODEL_QUALITY]: 'requires_stronger_model',
++  [RC.DEFER_INVALID_REQUEST]: 'fix_request',
++});
++
++function makeBlocker(reasonCode, detail) {
++  return { reasonCode, detail, recommendation: RECOMMENDATION_BY_REASON[reasonCode] ?? 'retry_when_clear' };
++}
++
++function evaluateDeviceBlocker(tele, policy, profile) {
++  if (tele.unknown.length > 0) {
++    return makeBlocker(RC.DEFER_UNKNOWN_TELEMETRY, `missing_telemetry:${tele.unknown.join(',')}`);
++  }
++  if (tele.stale) return makeBlocker(RC.DEFER_UNKNOWN_TELEMETRY, tele.staleDetail ?? 'telemetry_stale');
++  if (tele.architectureMismatch !== null) return makeBlocker(RC.DEFER_INCOMPATIBLE, tele.architectureMismatch);
++
++  if (tele.kiorly !== null) {
++    if (tele.kiorly.active === true) return makeBlocker(RC.DEFER_KIORLY, 'kiorly_active');
++    if (policy.kiorlyBlockPriorities.includes(tele.kiorly.priority)) return makeBlocker(RC.DEFER_KIORLY, 'kiorly_priority_high');
++    if (tele.kiorly.loadPerCore !== null && tele.kiorly.loadPerCore >= policy.kiorlyLoadPerCoreBlock) return makeBlocker(RC.DEFER_KIORLY, 'kiorly_load_high');
++  }
++
++  if (tele.ci !== null && (tele.ci.pending > 0 || tele.ci.running > 0)) {
++    return makeBlocker(RC.DEFER_CI, `ci_running=${tele.ci.running};ci_pending=${tele.ci.pending}`);
++  }
++
++  if (tele.thermal !== null && policy.thermalBlockStates.includes(tele.thermal)) {
++    return makeBlocker(RC.DEFER_THERMAL, `thermal_${tele.thermal}`);
++  }
++
++  if (tele.powerSource === 'battery') {
++    if (policy.allowOnBattery !== true) return makeBlocker(RC.DEFER_POWER, 'on_battery_not_allowed');
++    if (tele.batteryPercent === null) return makeBlocker(RC.DEFER_UNKNOWN_TELEMETRY, 'missing_telemetry:batteryPercent');
++    if (tele.batteryPercent <= policy.batteryDeferPercent) return makeBlocker(RC.DEFER_POWER, `battery_below_${policy.batteryDeferPercent}pct`);
++  }
++
++  if (tele.cpuCount !== null && tele.loadAverage1m !== null && tele.loadAverage1m / tele.cpuCount >= policy.cpuLoadPerCoreDefer) {
++    return makeBlocker(RC.DEFER_CAPACITY, 'cpu_load_per_core');
++  }
++  return null;
++}
++
++function readMeasuredParallelism(model, deviceId, modelId, contextTokensPerSlot, policy) {
++  const fallback = policy.unmeasuredMaxSlots;
++  const mp = model.measuredParallelism;
++  if (mp === undefined || mp === null) {
++    return { provided: false, applies: false, maxConcurrent: null, testedLevels: null, effectiveMax: fallback, detail: 'not_provided' };
++  }
++  let maxConcurrent = null;
++  let testedLevels = null;
++  let mismatch = null;
++  if (isPositiveInteger(mp)) {
++    maxConcurrent = mp;
++  } else if (isRecord(mp)) {
++    if (Array.isArray(mp.testedLevels) && mp.testedLevels.length > 0 && mp.testedLevels.every(isPositiveInteger)) {
++      testedLevels = mp.testedLevels.slice();
++    }
++    if (isPositiveInteger(mp.maxConcurrent)) maxConcurrent = mp.maxConcurrent;
++    else if (testedLevels !== null) maxConcurrent = Math.max(...testedLevels);
++    if (maxConcurrent !== null && testedLevels !== null) maxConcurrent = Math.min(maxConcurrent, Math.max(...testedLevels));
++    if (typeof mp.deviceId === 'string' && mp.deviceId !== deviceId) mismatch = 'device_mismatch';
++    else if (typeof mp.modelId === 'string' && mp.modelId !== modelId) mismatch = 'model_mismatch';
++    else if (isPositiveInteger(mp.contextTokensPerSlot) && contextTokensPerSlot !== null && mp.contextTokensPerSlot !== contextTokensPerSlot) mismatch = 'context_mismatch';
++  } else {
++    return { provided: true, applies: false, maxConcurrent: null, testedLevels: null, effectiveMax: fallback, detail: 'measurement_invalid' };
++  }
++  if (maxConcurrent === null || mismatch !== null) {
++    return {
++      provided: true,
++      applies: false,
++      maxConcurrent: null,
++      testedLevels,
++      effectiveMax: fallback,
++      detail: mismatch ?? 'measurement_invalid',
++    };
++  }
++  return { provided: true, applies: true, maxConcurrent, testedLevels, effectiveMax: maxConcurrent, detail: null };
++}
++
++function readModelInfo(model, deviceId, policy) {
++  const m = isRecord(model) ? model : {};
++  const modelId = typeof m.id === 'string' && m.id.trim() !== '' ? m.id.trim() : null;
++  const memoryEstimate = estimateSharedModelMemory(m, policy);
++  const contextTokensPerSlot = isPositiveInteger(m.contextTokensPerSlot) ? m.contextTokensPerSlot : null;
++  let memoryError = null;
++  if (memoryEstimate === null) memoryError = 'model_memory_metadata_unknown';
++  let qualityBlock = null;
++  let qualifiedTaskClasses = null;
++  if (Array.isArray(m.qualifiedTaskClasses) && m.qualifiedTaskClasses.every((v) => typeof v === 'string' && v !== '')) {
++    qualifiedTaskClasses = m.qualifiedTaskClasses.slice();
++  } else {
++    qualityBlock = 'model_qualification_unknown';
++  }
++  let qualifiedQualityTiers = null;
++  if (m.qualifiedQualityTiers !== undefined) {
++    if (Array.isArray(m.qualifiedQualityTiers) && m.qualifiedQualityTiers.every((v) => typeof v === 'string')) {
++      qualifiedQualityTiers = m.qualifiedQualityTiers.slice();
++    } else if (qualityBlock === null) {
++      qualityBlock = 'quality_tier_qualification_invalid';
++    }
++  }
++  const measured = readMeasuredParallelism(m, deviceId, modelId, contextTokensPerSlot, policy);
++  return { modelId, memoryEstimate, memoryError, qualityBlock, qualifiedTaskClasses, qualifiedQualityTiers, measured, contextTokensPerSlot };
++}
++
++function normalizeState(state) {
++  const s = isRecord(state) ? state : {};
++  const active = [];
++  const activeIds = new Set();
++  if (Array.isArray(s.active)) {
++    for (const e of s.active) {
++      if (!isRecord(e) || typeof e.requestId !== 'string' || e.requestId === '' || activeIds.has(e.requestId)) continue;
++      activeIds.add(e.requestId);
++      active.push({
++        requestId: e.requestId,
++        slot: Number.isInteger(e.slot) && e.slot >= 0 ? e.slot : null,
++        admittedAt: isFiniteNumber(e.admittedAt) ? e.admittedAt : null,
++        taskClass: typeof e.taskClass === 'string' ? e.taskClass : null,
++      });
++    }
++  }
++  const seen = {};
++  if (isRecord(s.seen)) {
++    for (const [id, value] of Object.entries(s.seen)) {
++      if (isRecord(value) && isFiniteNumber(value.firstSeenAt)) seen[id] = { firstSeenAt: value.firstSeenAt };
++    }
++  }
++  return { active, seen };
++}
++
++function prepareRequests(rawRequests, now, prev, policy, modelInfo) {
++  const byId = new Map();
++  let ignored = 0;
++  for (const raw of rawRequests) {
++    if (!isRecord(raw) || typeof raw.id !== 'string' || raw.id === '') {
++      ignored += 1;
++      continue;
++    }
++    if (byId.has(raw.id)) {
++      ignored += 1;
++      continue;
++    }
++    byId.set(raw.id, raw);
++  }
++  const ids = [...byId.keys()].sort(compareIds);
++  const prepared = [];
++  for (const id of ids) {
++    const raw = byId.get(id);
++    let rejection = null;
++    const taskClass = typeof raw.taskClass === 'string' ? raw.taskClass : null;
++    const priorityOk = raw.priority === undefined || isFiniteNumber(raw.priority);
++    const queuedAtOk = raw.queuedAt === undefined || isFiniteNumber(raw.queuedAt);
++    if (!priorityOk) rejection = { reasonCode: RC.DEFER_INVALID_REQUEST, detail: 'priority_not_finite', recommendation: 'fix_request' };
++    else if (!queuedAtOk) rejection = { reasonCode: RC.DEFER_INVALID_REQUEST, detail: 'queuedAt_not_finite', recommendation: 'fix_request' };
++    else if (taskClass === null || taskClass === '' || !LOCAL_MODEL_CONCURRENCY_TASK_CLASSES.includes(taskClass)) {
++      rejection = { reasonCode: RC.DEFER_MODEL_QUALITY, detail: 'unknown_task_class', recommendation: 'requires_stronger_model' };
++    } else if (modelInfo.qualifiedTaskClasses === null || !modelInfo.qualifiedTaskClasses.includes(taskClass)) {
++      rejection = { reasonCode: RC.DEFER_MODEL_QUALITY, detail: 'task_class_not_qualified', recommendation: 'requires_stronger_model' };
++    } else if (raw.qualityTier !== undefined) {
++      if (typeof raw.qualityTier !== 'string' || !LOCAL_MODEL_CONCURRENCY_QUALITY_TIERS.includes(raw.qualityTier)) {
++        rejection = { reasonCode: RC.DEFER_MODEL_QUALITY, detail: 'unknown_quality_tier', recommendation: 'requires_stronger_model' };
++      } else if (modelInfo.qualifiedQualityTiers === null) {
++        rejection = { reasonCode: RC.DEFER_MODEL_QUALITY, detail: 'quality_tier_unverified', recommendation: 'requires_stronger_model' };
++      } else if (!modelInfo.qualifiedQualityTiers.includes(raw.qualityTier)) {
++        rejection = { reasonCode: RC.DEFER_MODEL_QUALITY, detail: 'quality_tier_not_qualified', recommendation: 'requires_stronger_model' };
++      }
++    }
++
++    const prevSeen = prev.seen[id] && prev.seen[id].firstSeenAt <= now ? prev.seen[id].firstSeenAt : null;
++    let firstSeenAt = prevSeen !== null ? prevSeen : now;
++    if (raw.queuedAt !== undefined && isFiniteNumber(raw.queuedAt) && raw.queuedAt < firstSeenAt) firstSeenAt = raw.queuedAt;
++    const waitedMs = Math.max(0, now - firstSeenAt);
++    const steps = Math.floor(waitedMs / policy.agingIntervalMs);
++    const agingBoost = Math.min(policy.maxAgingBoost, steps * policy.agingBoost);
++    const priority = raw.priority !== undefined && isFiniteNumber(raw.priority) ? raw.priority : policy.defaultPriority;
++    prepared.push({
++      id,
++      taskClass,
++      priority,
++      effectivePriority: priority + agingBoost,
++      waitedMs,
++      agingBoost,
++      starved: waitedMs >= policy.starvationDeadlineMs,
++      firstSeenAt,
++      qualityTier: raw.qualityTier !== undefined ? raw.qualityTier : null,
++      rejection,
++    });
++  }
++  return { prepared, ignored };
++}
++
++function baseDecisionFor(p, entry) {
++  return {
++    requestId: p ? p.id : entry.requestId,
++    outcome: null,
++    slot: null,
++    taskClass: p ? (p.taskClass ?? null) : (entry && entry.taskClass ? entry.taskClass : null),
++    priority: p ? p.priority : null,
++    effectivePriority: p ? p.effectivePriority : null,
++    waitedMs: p ? p.waitedMs : 0,
++    agingBoost: p ? p.agingBoost : 0,
++    starved: p ? p.starved : false,
++    queueRank: null,
++    waitPosition: null,
++    reasonCode: null,
++    detail: null,
++    recommendation: null,
++  };
++}
++
++function applyRejection(decision, rejection) {
++  decision.outcome = 'defer';
++  decision.reasonCode = rejection.reasonCode;
++  decision.detail = rejection.detail;
++  decision.recommendation = rejection.recommendation;
++  return decision;
++}
++
++/**
++ * Pure planner. See the module header for inputs and semantics.
++ *
++ * @param {object} input
++ * @param {number} input.now       injected epoch-ms clock (finite number)
++ * @param {object} [input.device]  device descriptor + telemetry snapshot
++ * @param {object} [input.model]   model metadata + measured parallelism + qualification
++ * @param {Array}  [input.requests] queued and (when state.active) running requests
++ * @param {object} [input.policy]  overrides for LOCAL_MODEL_CONCURRENCY_POLICY
++ * @param {object} [input.state]   previous report.state
++ * @returns {object} a deeply frozen, JSON-serialisable plan report
++ */
++export function planLocalModelConcurrency(input = {}) {
++  if (!isRecord(input)) throw new LocalModelConcurrencyPolicyError('invalid_input', 'planLocalModelConcurrency expects an object');
++  const now = input.now;
++  if (!isFiniteNumber(now)) throw new LocalModelConcurrencyPolicyError('invalid_clock', 'now must be a finite epoch-millisecond number (injected clock)');
++  const policy = resolveLocalModelConcurrencyPolicy(input.policy);
++
++  const device = isRecord(input.device) ? input.device : null;
++  const deviceId = device !== null && typeof device.id === 'string' && device.id.trim() !== '' ? device.id.trim() : null;
++  const profile = deviceId !== null && isRecord(policy.devicePolicies[deviceId]) ? policy.devicePolicies[deviceId] : null;
++  const model = isRecord(input.model) ? input.model : {};
++  const rawRequests = Array.isArray(input.requests) ? input.requests : [];
++  const prev = normalizeState(input.state);
++
++  const tele = device !== null && profile !== null ? readDeviceTelemetry(device, profile, now, policy) : emptyTelemetry();
++  const modelInfo = readModelInfo(model, deviceId, policy);
++  const memoryEstimate = modelInfo.memoryEstimate;
++  const floorBytes = profile !== null ? Math.max(policy.memoryFloorBytes, profile.memoryFloorBytes) : null;
++  const available = tele.availableMemoryBytes;
++
++  let budgetAboveFloorBytes = null;
++  let maxFitSlots = 0;
++  if (memoryEstimate !== null && isFiniteNumber(available) && floorBytes !== null) {
++    budgetAboveFloorBytes = available - floorBytes - memoryEstimate.weightsBytes - memoryEstimate.runtimeOverheadBytes;
++    maxFitSlots = budgetAboveFloorBytes < 0 ? 0 : Math.floor(budgetAboveFloorBytes / memoryEstimate.perSlotOverheadBytes);
++  }
++
++  const measured = modelInfo.measured;
++  let effectiveCap = null;
++  if (profile !== null) {
++    let cap = Math.min(policy.maxSlots, policy.hardMaxSlots, profile.maxSlots, profile.hardMaxSlots, measured.effectiveMax);
++    if (deviceId === 'device-b') cap = Math.min(cap, DEVICE_B_TESTED_SAFE_MAX_SLOTS);
++    else if (profile.evidenceMaxSlots !== null) cap = Math.min(cap, profile.evidenceMaxSlots);
++    if (profile.dedicatedToVanthor !== true) cap = Math.min(cap, 1);
++    if (!Number.isFinite(cap) || cap < 0) cap = 0;
++    effectiveCap = Math.floor(cap);
++  }
++
++  let blocker = null;
++  if (device === null) blocker = makeBlocker(RC.DEFER_UNKNOWN_TELEMETRY, 'missing_telemetry:device');
++  else if (deviceId === null) blocker = makeBlocker(RC.DEFER_UNKNOWN_TELEMETRY, 'missing_telemetry:device.id');
++  else if (profile === null) blocker = makeBlocker(RC.DEFER_DEVICE_NOT_ELIGIBLE, `unknown_device_profile:${deviceId}`);
++  else {
++    blocker = evaluateDeviceBlocker(tele, policy, profile);
++    if (blocker === null && modelInfo.memoryError !== null) blocker = makeBlocker(RC.DEFER_UNKNOWN_MODEL, modelInfo.memoryError);
++    if (blocker === null && modelInfo.qualityBlock !== null) blocker = makeBlocker(RC.DEFER_MODEL_QUALITY, modelInfo.qualityBlock);
++    if (blocker === null && isFiniteNumber(available) && floorBytes !== null && available < floorBytes) {
++      blocker = makeBlocker(RC.DEFER_MEMORY, 'below_memory_floor');
++    }
++    if (blocker === null && maxFitSlots < 1) blocker = makeBlocker(RC.DEFER_MEMORY, 'model_exceeds_memory_budget');
++    if (blocker === null && effectiveCap !== null && effectiveCap < 1) blocker = makeBlocker(RC.DEFER_CAPACITY, 'concurrency_cap_zero');
++  }
++
++  const slotsAllowed = blocker === null && effectiveCap !== null ? Math.min(effectiveCap, maxFitSlots) : 0;
++
++  const { prepared, ignored } = prepareRequests(rawRequests, now, prev, policy, modelInfo);
++  const preparedById = new Map(prepared.map((p) => [p.id, p]));
++  const activeSet = new Set(prev.active.map((e) => e.requestId));
++  const decisionById = new Map();
++  const nextActive = [];
++  const admissionOrder = [];
++  let waiting = 0;
++  let backpressureRejected = 0;
++  let oldestWaitMs = null;
++
++  if (blocker !== null) {
++    for (const entry of prev.active) {
++      const p = preparedById.get(entry.requestId) ?? null;
++      const decision = baseDecisionFor(p, entry);
++      decision.outcome = 'preempt';
++      decision.reasonCode = blocker.reasonCode;
++      decision.detail = blocker.detail;
++      decision.recommendation = 'drain_cooperatively_release_slot';
++      decisionById.set(decision.requestId, decision);
++    }
++    for (const p of prepared) {
++      if (activeSet.has(p.id)) continue;
++      const decision = baseDecisionFor(p, null);
++      decision.outcome = 'defer';
++      decision.reasonCode = blocker.reasonCode;
++      decision.detail = blocker.detail;
++      decision.recommendation = blocker.recommendation;
++      decisionById.set(p.id, decision);
++    }
++  } else {
++    const memoryLimited = maxFitSlots < effectiveCap;
++    const slotUsed = new Array(slotsAllowed).fill(null);
++
++    const activeEligible = [];
++    for (const entry of prev.active) {
++      const p = preparedById.get(entry.requestId) ?? null;
++      if (p === null) {
++        const decision = baseDecisionFor(null, entry);
++        decision.outcome = 'preempt';
++        decision.reasonCode = RC.DEFER_INVALID_REQUEST;
++        decision.detail = 'request_absent';
++        decision.recommendation = 'drain_cooperatively_release_slot';
++        decisionById.set(entry.requestId, decision);
++        continue;
++      }
++      if (p.rejection !== null) {
++        const decision = baseDecisionFor(p, entry);
++        decision.outcome = 'preempt';
++        decision.reasonCode = p.rejection.reasonCode;
++        decision.detail = p.rejection.detail;
++        decision.recommendation = 'drain_cooperatively_release_slot';
++        decisionById.set(p.id, decision);
++        continue;
++      }
++      activeEligible.push({ entry, p });
++    }
++    activeEligible.sort((a, b) => {
++      if (a.p.effectivePriority !== b.p.effectivePriority) return b.p.effectivePriority - a.p.effectivePriority;
++      const aa = a.entry.admittedAt ?? now;
++      const ba = b.entry.admittedAt ?? now;
++      if (aa !== ba) return aa - ba;
++      return compareIds(a.p.id, b.p.id);
++    });
++    for (const { entry, p } of activeEligible) {
++      let slot = -1;
++      if (Number.isInteger(entry.slot) && entry.slot >= 0 && entry.slot < slotsAllowed && slotUsed[entry.slot] === null) {
++        slot = entry.slot;
++      } else {
++        for (let i = 0; i < slotsAllowed; i += 1) {
++          if (slotUsed[i] === null) { slot = i; break; }
++        }
++      }
++      if (slot < 0) {
++        const decision = baseDecisionFor(p, entry);
++        decision.outcome = 'preempt';
++        decision.reasonCode = memoryLimited ? RC.DEFER_MEMORY : RC.DEFER_CAPACITY;
++        decision.detail = memoryLimited ? 'memory_budget_reduced_slots' : 'slots_reduced_by_cap';
++        decision.recommendation = 'drain_cooperatively_release_slot';
++        decisionById.set(p.id, decision);
++        continue;
++      }
++      slotUsed[slot] = p.id;
++      nextActive.push({ requestId: p.id, slot, taskClass: p.taskClass, admittedAt: isFiniteNumber(entry.admittedAt) ? entry.admittedAt : now });
++      const decision = baseDecisionFor(p, entry);
++      decision.outcome = 'continue';
++      decision.slot = slot;
++      decision.reasonCode = RC.CONTINUE;
++      decision.recommendation = 'keep_running_in_shared_model_slot';
++      decisionById.set(p.id, decision);
++    }
++
++    const queued = prepared.filter((p) => !activeSet.has(p.id));
++    for (const p of queued) {
++      if (p.rejection !== null) decisionById.set(p.id, applyRejection(baseDecisionFor(p, null), p.rejection));
++    }
++    const candidates = queued.filter((p) => p.rejection === null).sort((a, b) => {
++      if (a.effectivePriority !== b.effectivePriority) return b.effectivePriority - a.effectivePriority;
++      if (a.firstSeenAt !== b.firstSeenAt) return a.firstSeenAt - b.firstSeenAt;
++      return compareIds(a.id, b.id);
++    });
++    for (let i = 0; i < candidates.length; i += 1) {
++      const p = candidates[i];
++      const rank = i + 1;
++      const free = slotUsed.indexOf(null);
++      if (free !== -1) {
++        slotUsed[free] = p.id;
++        nextActive.push({ requestId: p.id, slot: free, taskClass: p.taskClass, admittedAt: now });
++        admissionOrder.push(p.id);
++        const decision = baseDecisionFor(p, null);
++        decision.outcome = 'admit';
++        decision.slot = free;
++        decision.queueRank = rank;
++        decision.reasonCode = RC.ADMIT;
++        decision.recommendation = 'run_in_shared_model_slot';
++        decisionById.set(p.id, decision);
++        continue;
++      }
++      waiting += 1;
++      const waitPosition = waiting;
++      const overDepth = waitPosition > policy.maxQueueDepth;
++      if (overDepth) backpressureRejected += 1;
++      if (oldestWaitMs === null || p.waitedMs > oldestWaitMs) oldestWaitMs = p.waitedMs;
++      const decision = baseDecisionFor(p, null);
++      decision.outcome = 'defer';
++      decision.queueRank = rank;
++      decision.waitPosition = waitPosition;
++      if (overDepth) {
++        decision.reasonCode = RC.DEFER_BACKPRESSURE;
++        decision.detail = 'queue_depth_exceeded';
++        decision.recommendation = 'retry_later';
++      } else {
++        decision.reasonCode = memoryLimited ? RC.DEFER_MEMORY : RC.DEFER_CAPACITY;
++        decision.detail = memoryLimited ? 'memory_budget_exhausted' : 'slots_busy_at_cap';
++        decision.recommendation = RECOMMENDATION_BY_REASON[decision.reasonCode];
++      }
++      decisionById.set(p.id, decision);
++    }
++  }
++
++  const decisions = [...decisionById.values()].sort((a, b) => compareIds(a.requestId, b.requestId));
++  const admittedCount = decisions.filter((d) => d.outcome === 'admit').length;
++  const continuedCount = decisions.filter((d) => d.outcome === 'continue').length;
++  const preemptedCount = decisions.filter((d) => d.outcome === 'preempt').length;
++  const deferredCount = decisions.filter((d) => d.outcome === 'defer').length;
++  const slotsUsed = admittedCount + continuedCount;
++
++  const requiredBytes = memoryEstimate === null
++    ? null
++    : memoryEstimate.weightsBytes + memoryEstimate.runtimeOverheadBytes + slotsAllowed * memoryEstimate.perSlotOverheadBytes;
++  const headroomBytes = requiredBytes !== null && isFiniteNumber(available) ? available - requiredBytes : null;
++  const acceptedWaiting = waiting - backpressureRejected;
++
++  const nextActiveSorted = [...nextActive].sort((a, b) => compareIds(a.requestId, b.requestId));
++  const nextSeen = {};
++  for (const p of prepared) nextSeen[p.id] = { firstSeenAt: p.firstSeenAt };
++  const nextState = {
++    version: LOCAL_MODEL_CONCURRENCY_STATE_VERSION,
++    updatedAt: now,
++    deviceId,
++    modelId: modelInfo.modelId,
++    active: nextActiveSorted,
++    seen: nextSeen,
++  };
++
++  const report = {
++    format: LOCAL_MODEL_CONCURRENCY_REPORT_FORMAT,
++    version: LOCAL_MODEL_CONCURRENCY_REPORT_VERSION,
++    now,
++    scope: LOCAL_MODEL_CONCURRENCY_COMPOSITION.scope,
++    deviceId,
++    modelId: modelInfo.modelId,
++    blocked: blocker !== null,
++    blocker,
++    slotsAllowed,
++    slotsUsed,
++    slotsFree: slotsAllowed - slotsUsed,
++    limits: {
++      policyMaxSlots: policy.maxSlots,
++      policyHardMaxSlots: policy.hardMaxSlots,
++      unmeasuredMaxSlots: policy.unmeasuredMaxSlots,
++      deviceProfileMaxSlots: profile !== null ? profile.maxSlots : null,
++      deviceProfileHardMaxSlots: profile !== null ? profile.hardMaxSlots : null,
++      deviceEvidenceMaxSlots: profile !== null ? profile.evidenceMaxSlots : null,
++      dedicatedToVanthor: profile !== null ? profile.dedicatedToVanthor === true : null,
++      measuredMaxConcurrent: measured.applies ? measured.maxConcurrent : null,
++      effectiveCap,
++      memoryFitSlots: maxFitSlots,
++      slotsAllowed,
++    },
++    memory: {
++      totalMemoryBytes: tele.totalMemoryBytes,
++      availableMemoryBytes: available,
++      memoryFloorBytes: floorBytes,
++      weightsBytes: memoryEstimate !== null ? memoryEstimate.weightsBytes : null,
++      runtimeOverheadBytes: memoryEstimate !== null ? memoryEstimate.runtimeOverheadBytes : null,
++      contextTokensPerSlot: memoryEstimate !== null ? memoryEstimate.contextTokensPerSlot : null,
++      kvBytesPerTokenPerSlot: memoryEstimate !== null ? memoryEstimate.kvBytesPerTokenPerSlot : null,
++      workerOverheadBytesPerSlot: memoryEstimate !== null ? memoryEstimate.workerOverheadBytesPerSlot : null,
++      perSlotOverheadBytes: memoryEstimate !== null ? memoryEstimate.perSlotOverheadBytes : null,
++      perSlotOverheadSource: memoryEstimate !== null ? memoryEstimate.perSlotOverheadSource : null,
++      budgetAboveFloorBytes,
++      maxFitSlots,
++      slotsCounted: slotsAllowed,
++      requiredBytes,
++      headroomBytes,
++      floorSatisfied: headroomBytes !== null && floorBytes !== null ? headroomBytes >= floorBytes : null,
++    },
++    measuredParallelism: {
++      provided: measured.provided,
++      applies: measured.applies,
++      maxConcurrent: measured.maxConcurrent,
++      testedLevels: measured.testedLevels,
++      effectiveMaxSlots: measured.effectiveMax,
++      detail: measured.detail,
++    },
++    telemetry: {
++      architecture: tele.architecture,
++      measured: tele.measured,
++      unknown: tele.unknown,
++      stale: tele.stale,
++      staleDetail: tele.staleDetail,
++      observedAt: tele.observedAt,
++    },
++    queue: {
++      waiting,
++      acceptedWaiting,
++      maxQueueDepth: policy.maxQueueDepth,
++      saturated: waiting > 0 && acceptedWaiting >= policy.maxQueueDepth,
++      backpressureRejected,
++      oldestWaitMs,
++    },
++    counts: {
++      requested: rawRequests.length,
++      considered: prepared.length,
++      ignoredRequests: ignored,
++      admitted: admittedCount,
++      continued: continuedCount,
++      preempted: preemptedCount,
++      deferred: deferredCount,
++    },
++    decisions,
++    admissionOrder,
++    state: nextState,
++    sideEffects: false,
++    advisoryOnly: true,
++    boundaries: {
++      spawnsWorkers: false,
++      spawnsSubagents: false,
++      usesCloud: false,
++      killsOrSignalsWorkers: false,
++      loadsOrUnloadsModels: false,
++      readsClockOrRandomness: false,
++      startsTimers: false,
++      performsActions: false,
++    },
++    claims: {
++      measuredSpeedup: null,
++      concurrencySpeedupAssumed: false,
++      speedupClaim: 'not_asserted',
++    },
++    evidence: {
++      source: DEVICE_B_LOCAL_MODEL_EVIDENCE.source,
++      testedSafeMaxConcurrent: DEVICE_B_TESTED_SAFE_MAX_SLOTS,
++      memoryFloorBytesDeviceB: DEVICE_B_LOCAL_MODEL_EVIDENCE.memoryFloorBytes,
++      minAvailableMemoryBytesObserved: DEVICE_B_LOCAL_MODEL_EVIDENCE.minAvailableMemoryBytesObserved,
++    },
++  };
++
++  return deepFreeze(report);
++}
+diff --git a/packages/shall-product/test/localModelConcurrencyPolicy.test.js b/packages/shall-product/test/localModelConcurrencyPolicy.test.js
+new file mode 100644
+index 00000000..fbd9ae7b
+--- /dev/null
++++ b/packages/shall-product/test/localModelConcurrencyPolicy.test.js
+@@ -0,0 +1,1368 @@
++// Deterministic tests for the pure shared local-model concurrency planner.
++// Task: DEVICE-B-LOCAL-MODEL-CONCURRENCY-POLICY · tree tree-5b69afa374319480
++//
++// Run on Device B with:
++//   /usr/local/bin/node --test packages/shall-product/test/localModelConcurrencyPolicy.test.js
++//
++// No network, no timers, no randomness, no file writes; every clock value is
++// injected. The only file read is this module's own source for the purity guard.
++
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import {
++  DEVICE_B_LOCAL_MODEL_EVIDENCE,
++  DEVICE_B_QWEN_0_5B_QUALIFICATION,
++  DEVICE_B_TESTED_SAFE_MAX_SLOTS,
++  LOCAL_MODEL_CONCURRENCY_COMPOSITION,
++  LOCAL_MODEL_CONCURRENCY_POLICY,
++  LOCAL_MODEL_CONCURRENCY_QUALITY_TIERS,
++  LOCAL_MODEL_CONCURRENCY_REASON_CODES as RC,
++  LOCAL_MODEL_CONCURRENCY_REPORT_FORMAT,
++  LOCAL_MODEL_CONCURRENCY_TASK_CLASSES,
++  LocalModelConcurrencyPolicyError,
++  estimateSharedModelMemory,
++  planLocalModelConcurrency,
++  resolveLocalModelConcurrencyPolicy,
++} from '../src/localModelConcurrencyPolicy.js';
++
++const GIB = 1024 ** 3;
++const MIB = 1024 ** 2;
++const NOW = 1_800_000_000_000;
++const WEIGHTS = 397_822_176;
++const PER_SLOT_DEFAULT = 2048 * 64 * 1024 + 128 * MIB; // 268,435,456
++const FLOOR_B = 4 * GIB;
++const FLOOR_A = 2 * GIB;
++
++function deviceB(overrides = {}) {
++  return {
++    id: 'device-b',
++    architecture: 'x64',
++    totalMemoryBytes: 16 * GIB,
++    availableMemoryBytes: 6 * GIB,
++    cpuCount: 12,
++    loadAverage1m: 2.4,
++    ci: { running: 0, pending: 0 },
++    thermal: 'nominal',
++    power: { onAc: true },
++    observedAt: NOW - 1_000,
++    ...overrides,
++  };
++}
++
++function deviceA(overrides = {}) {
++  return {
++    id: 'device-a',
++    architecture: 'arm64',
++    totalMemoryBytes: 64 * GIB,
++    availableMemoryBytes: 32 * GIB,
++    cpuCount: 18,
++    loadAverage1m: 2.0,
++    thermal: 'nominal',
++    power: { onAc: true },
++    kiorly: { active: false, priority: 'normal', loadPerCore: null },
++    observedAt: NOW - 1_000,
++    ...overrides,
++  };
++}
++
++function qwen(overrides = {}) {
++  return {
++    id: 'qwen2.5:0.5b',
++    weightsBytes: WEIGHTS,
++    contextTokensPerSlot: 2048,
++    measuredParallelism: {
++      maxConcurrent: 4,
++      testedLevels: [1, 2, 3, 4],
++      deviceId: 'device-b',
++      modelId: 'qwen2.5:0.5b',
++      contextTokensPerSlot: 2048,
++    },
++    qualifiedTaskClasses: ['repo_summary', 'docs_prep'],
++    qualifiedQualityTiers: ['low'],
++    ...overrides,
++  };
++}
++
++function req(id, extra = {}) {
++  return { id, taskClass: 'repo_summary', priority: 100, queuedAt: NOW - 1_000, ...extra };
++}
++
++function reqs(ids, extra = {}) {
++  return ids.map((id) => req(id, extra));
++}
++
++function call(overrides = {}) {
++  return planLocalModelConcurrency({
++    now: NOW,
++    device: deviceB(),
++    model: qwen(),
++    requests: [],
++    ...overrides,
++  });
++}
++
++function decisionsById(report) {
++  return new Map(report.decisions.map((d) => [d.requestId, d]));
++}
++
++// ---------------------------------------------------------------------------
++// Policy shape and evidence-based caps
++// ---------------------------------------------------------------------------
++
++test('report format/version and default policy shape are stable', () => {
++  const report = call({ requests: reqs(['a', 'b']), policy: { maxSlots: 1 } });
++  assert.equal(report.format, LOCAL_MODEL_CONCURRENCY_REPORT_FORMAT);
++  assert.equal(report.version, 1);
++  assert.equal(report.scope, 'shared_worker_slots_for_one_already_loaded_local_model_instance');
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.version, 1);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.maxSlots, 2);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.hardMaxSlots, 4);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-b'].maxSlots, 4);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-b'].memoryFloorBytes, FLOOR_B);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-b'].requiresCiTelemetry, true);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-b'].dedicatedToVanthor, true);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-a'].maxSlots, 1);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-a'].memoryFloorBytes, FLOOR_A);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-a'].requiresKiorlyTelemetry, true);
++  assert.deepEqual(LOCAL_MODEL_CONCURRENCY_COMPOSITION, {
++    outerAdmissionPlanner: 'localAIResourceScheduler.planLocalAIAdmission',
++    innerPlanner: 'localModelConcurrencyPolicy.planLocalModelConcurrency',
++    replacesOuterAdmission: false,
++    scope: 'shared_worker_slots_for_one_already_loaded_local_model_instance',
++  });
++});
++
++test('w818 evidence constants and qualification are encoded from the run evidence', () => {
++  assert.equal(DEVICE_B_TESTED_SAFE_MAX_SLOTS, 4);
++  assert.deepEqual([...DEVICE_B_LOCAL_MODEL_EVIDENCE.testedLevels], [1, 2, 3, 4]);
++  assert.equal(DEVICE_B_LOCAL_MODEL_EVIDENCE.memoryFloorBytes, FLOOR_B);
++  assert.equal(DEVICE_B_LOCAL_MODEL_EVIDENCE.minAvailableMemoryBytesObserved, 6071611392);
++  assert.equal(DEVICE_B_LOCAL_MODEL_EVIDENCE.baselineAvailableMemoryBytes, 6658605056);
++  assert.ok(DEVICE_B_LOCAL_MODEL_EVIDENCE.minAvailableMemoryBytesObserved >= 5.6 * GIB);
++  assert.equal(DEVICE_B_LOCAL_MODEL_EVIDENCE.strictQualityPasses, 0);
++  assert.equal(DEVICE_B_LOCAL_MODEL_EVIDENCE.strictQualityTotal, 16);
++
++  const q = DEVICE_B_QWEN_0_5B_QUALIFICATION;
++  assert.equal(q.modelId, 'qwen2.5:0.5b');
++  assert.deepEqual([...q.qualifiedTaskClasses], ['repo_summary', 'docs_prep']);
++  assert.equal(q.requiresCallerValidation, true);
++  assert.ok(!q.qualifiedTaskClasses.includes('codegen'));
++  assert.ok(!q.qualifiedTaskClasses.includes('structured_extraction'));
++  assert.ok(!q.qualifiedTaskClasses.includes('tool_driving'));
++  assert.equal(DEVICE_B_LOCAL_MODEL_EVIDENCE.source, 'reports/evidence/device-b-local-ai-r235/run-evidence.json');
++
++  assert.ok(LOCAL_MODEL_CONCURRENCY_TASK_CLASSES.includes('repo_summary'));
++  assert.deepEqual([...LOCAL_MODEL_CONCURRENCY_QUALITY_TIERS], ['low', 'standard', 'high']);
++});
++
++// ---------------------------------------------------------------------------
++// N = 1..4 sharing one loaded model under 6 GiB available and a 4 GiB floor
++// ---------------------------------------------------------------------------
++
++test('N=1..4 shared slots fit one model under 6 GiB available with a 4 GiB floor', () => {
++  const requests = reqs(['r1', 'r2', 'r3', 'r4']);
++  for (const n of [1, 2, 3, 4]) {
++    const report = call({ requests, policy: { maxSlots: n } });
++    assert.equal(report.blocked, false, `n=${n}`);
++    assert.equal(report.blocker, null, `n=${n}`);
++    assert.equal(report.slotsAllowed, n, `n=${n}`);
++    assert.equal(report.slotsUsed, n, `n=${n}`);
++    assert.equal(report.slotsFree, 0, `n=${n}`);
++    assert.equal(report.memory.maxFitSlots, 6, `n=${n} memory alone allows 6`);
++    assert.equal(report.memory.memoryFloorBytes, FLOOR_B);
++    assert.equal(report.memory.weightsBytes, WEIGHTS);
++    assert.equal(report.memory.perSlotOverheadBytes, PER_SLOT_DEFAULT);
++    assert.equal(report.memory.requiredBytes, WEIGHTS + n * PER_SLOT_DEFAULT);
++    assert.equal(report.memory.headroomBytes, 6 * GIB - (WEIGHTS + n * PER_SLOT_DEFAULT));
++    assert.ok(report.memory.headroomBytes >= FLOOR_B, `n=${n} headroom stays above floor`);
++    assert.equal(report.memory.floorSatisfied, true);
++    assert.equal(report.counts.admitted, n);
++    assert.equal(report.counts.deferred, 4 - n);
++    assert.deepEqual(report.admissionOrder, ['r1', 'r2', 'r3', 'r4'].slice(0, n));
++    assert.equal(report.decisions.filter((d) => d.outcome === 'admit').length, n);
++  }
++});
++
++test('conservative default is 2 shared slots even though 4 are measured and fit', () => {
++  const report = call({ requests: reqs(['a', 'b', 'c', 'd']) });
++  assert.equal(report.slotsAllowed, 2);
++  assert.equal(report.slotsUsed, 2);
++  assert.equal(report.limits.measuredMaxConcurrent, 4);
++  assert.equal(report.limits.effectiveCap, 2);
++  assert.equal(report.counts.deferred, 2);
++  const deferred = report.decisions.filter((d) => d.outcome === 'defer');
++  assert.ok(deferred.every((d) => d.reasonCode === RC.DEFER_CAPACITY));
++  assert.ok(deferred.every((d) => d.detail === 'slots_busy_at_cap'));
++});
++
++test('policy maxSlots above the evidence cap clamps to 4 on Device B', () => {
++  const report = call({ requests: reqs(['a', 'b', 'c', 'd', 'e']), policy: { maxSlots: 12 } });
++  assert.equal(report.slotsAllowed, 4);
++  assert.equal(report.limits.effectiveCap, 4);
++  assert.equal(report.limits.deviceEvidenceMaxSlots, 4);
++  assert.equal(report.counts.admitted, 4);
++  assert.equal(report.counts.deferred, 1);
++});
++
++test('Device B evidence cap of 4 holds even when policy, profile and measurement all claim 8', () => {
++  const model = qwen({ measuredParallelism: { maxConcurrent: 8 } });
++  const report = call({
++    model,
++    requests: reqs(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']),
++    policy: {
++      maxSlots: 8,
++      hardMaxSlots: 8,
++      devicePolicies: { 'device-b': { maxSlots: 8, hardMaxSlots: 8, evidenceMaxSlots: 8 } },
++    },
++  });
++  assert.equal(report.limits.measuredMaxConcurrent, 8);
++  assert.equal(report.slotsAllowed, 4);
++  assert.equal(report.counts.admitted, 4);
++});
++
++test('an applicable measuredParallelism record caps slots below the policy cap', () => {
++  const model = qwen({ measuredParallelism: { maxConcurrent: 2, testedLevels: [1, 2] } });
++  const report = call({ model, requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  assert.equal(report.slotsAllowed, 2);
++  assert.equal(report.measuredParallelism.applies, true);
++  assert.equal(report.measuredParallelism.maxConcurrent, 2);
++  assert.equal(report.counts.admitted, 2);
++});
++
++test('absent measuredParallelism fails closed to one shared slot', () => {
++  const model = qwen({ measuredParallelism: undefined });
++  const report = call({ model, requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  assert.equal(report.slotsAllowed, 1);
++  assert.equal(report.measuredParallelism.provided, false);
++  assert.equal(report.measuredParallelism.detail, 'not_provided');
++  assert.equal(report.limits.effectiveCap, 1);
++  assert.equal(report.counts.admitted, 1);
++});
++
++test('unmeasuredMaxSlots is configurable but still bounded by the other caps', () => {
++  const model = qwen({ measuredParallelism: undefined });
++  const report = call({ model, requests: reqs(['a', 'b', 'c']), policy: { maxSlots: 4, unmeasuredMaxSlots: 2 } });
++  assert.equal(report.slotsAllowed, 2);
++  const capped = call({ model, requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 2, unmeasuredMaxSlots: 3 } });
++  assert.equal(capped.slotsAllowed, 2);
++});
++
++test('a measurement for another device, model or context does not apply (falls back to 1)', () => {
++  const wrongDevice = qwen({ measuredParallelism: { maxConcurrent: 4, deviceId: 'device-a' } });
++  const r1 = call({ model: wrongDevice, requests: reqs(['a', 'b']), policy: { maxSlots: 4 } });
++  assert.equal(r1.slotsAllowed, 1);
++  assert.equal(r1.measuredParallelism.applies, false);
++  assert.equal(r1.measuredParallelism.detail, 'device_mismatch');
++
++  const wrongModel = qwen({ measuredParallelism: { maxConcurrent: 4, modelId: 'llama3:8b' } });
++  const r2 = call({ model: wrongModel, requests: reqs(['a', 'b']), policy: { maxSlots: 4 } });
++  assert.equal(r2.slotsAllowed, 1);
++  assert.equal(r2.measuredParallelism.detail, 'model_mismatch');
++
++  const wrongContext = qwen({ measuredParallelism: { maxConcurrent: 4, contextTokensPerSlot: 4096 } });
++  const r3 = call({ model: wrongContext, requests: reqs(['a', 'b']), policy: { maxSlots: 4 } });
++  assert.equal(r3.slotsAllowed, 1);
++  assert.equal(r3.measuredParallelism.detail, 'context_mismatch');
++});
++
++test('a malformed measuredParallelism record falls back to one slot (fail safe)', () => {
++  for (const bad of ['four', { maxConcurrent: 0 }, { maxConcurrent: 1.5 }, { maxConcurrent: -1 }]) {
++    const report = call({ model: qwen({ measuredParallelism: bad }), requests: reqs(['a', 'b']), policy: { maxSlots: 4 } });
++    assert.equal(report.slotsAllowed, 1, JSON.stringify(bad));
++    assert.equal(report.measuredParallelism.applies, false);
++  }
++});
++
++// ---------------------------------------------------------------------------
++// Memory fit: weights once + per-slot KV/work overhead, hard floor
++// ---------------------------------------------------------------------------
++
++test('memory pressure reduces slots before the policy cap and reports defer_memory', () => {
++  const available = FLOOR_B + WEIGHTS + Math.floor(2.5 * PER_SLOT_DEFAULT);
++  const report = call({
++    device: deviceB({ availableMemoryBytes: available }),
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 4 },
++  });
++  assert.equal(report.memory.maxFitSlots, 2);
++  assert.equal(report.slotsAllowed, 2);
++  assert.equal(report.slotsUsed, 2);
++  assert.equal(report.limits.effectiveCap, 4);
++  const deferred = report.decisions.filter((d) => d.outcome === 'defer');
++  assert.equal(deferred.length, 2);
++  for (const d of deferred) {
++    assert.equal(d.reasonCode, RC.DEFER_MEMORY);
++    assert.equal(d.detail, 'memory_budget_exhausted');
++    assert.equal(d.recommendation, 'retry_with_more_free_memory');
++  }
++  assert.equal(report.memory.floorSatisfied, true);
++  assert.ok(report.memory.headroomBytes >= FLOOR_B);
++});
++
++test('exact floor boundary allows one slot and one byte less fails closed with defer_memory', () => {
++  const exact = FLOOR_B + WEIGHTS + PER_SLOT_DEFAULT;
++  const fits = call({ device: deviceB({ availableMemoryBytes: exact }), requests: reqs(['a']), policy: { maxSlots: 4 } });
++  assert.equal(fits.blocker, null);
++  assert.equal(fits.slotsAllowed, 1);
++  assert.equal(fits.memory.maxFitSlots, 1);
++  assert.equal(fits.memory.requiredBytes, WEIGHTS + PER_SLOT_DEFAULT);
++  assert.equal(fits.memory.headroomBytes, FLOOR_B);
++  assert.equal(fits.memory.floorSatisfied, true);
++
++  const short = call({ device: deviceB({ availableMemoryBytes: exact - 1 }), requests: reqs(['a']), policy: { maxSlots: 4 } });
++  assert.equal(short.blocked, true);
++  assert.equal(short.slotsAllowed, 0);
++  assert.equal(short.slotsUsed, 0);
++  assert.equal(short.blocker.reasonCode, RC.DEFER_MEMORY);
++  assert.equal(short.blocker.detail, 'model_exceeds_memory_budget');
++  assert.equal(short.decisions[0].outcome, 'defer');
++  assert.equal(short.decisions[0].reasonCode, RC.DEFER_MEMORY);
++});
++
++test('model bigger than the budget is blocked with defer_memory', () => {
++  const report = call({
++    device: deviceB({ availableMemoryBytes: 6 * GIB }),
++    model: qwen({ weightsBytes: 2 * GIB }),
++    requests: reqs(['a']),
++    policy: { maxSlots: 4 },
++  });
++  assert.equal(report.blocked, true);
++  assert.equal(report.slotsAllowed, 0);
++  assert.equal(report.blocker.reasonCode, RC.DEFER_MEMORY);
++  assert.equal(report.blocker.detail, 'model_exceeds_memory_budget');
++  assert.equal(report.memory.maxFitSlots, 0);
++  assert.deepEqual(report.decisions.map((d) => d.reasonCode), [RC.DEFER_MEMORY]);
++});
++
++test('available memory below the floor fails closed with below_memory_floor', () => {
++  const report = call({ device: deviceB({ availableMemoryBytes: FLOOR_B - 1 }), requests: reqs(['a']) });
++  assert.equal(report.blocker.reasonCode, RC.DEFER_MEMORY);
++  assert.equal(report.blocker.detail, 'below_memory_floor');
++  assert.equal(report.slotsAllowed, 0);
++});
++
++test('caller-supplied perSlotMemoryBytes overrides the KV/work estimate', () => {
++  const supplied = 600 * MIB;
++  const report = call({
++    model: qwen({ perSlotMemoryBytes: supplied }),
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 4 },
++  });
++  assert.equal(report.memory.perSlotOverheadBytes, supplied);
++  assert.equal(report.memory.perSlotOverheadSource, 'supplied');
++  assert.equal(report.memory.maxFitSlots, 2);
++  assert.equal(report.slotsAllowed, 2);
++  assert.equal(report.memory.requiredBytes, WEIGHTS + 2 * supplied);
++});
++
++test('contextTokensPerSlot scales the per-slot KV estimate and can reduce slots', () => {
++  const low = estimateSharedModelMemory(qwen(), LOCAL_MODEL_CONCURRENCY_POLICY);
++  const high = estimateSharedModelMemory(qwen({ contextTokensPerSlot: 4096 }), LOCAL_MODEL_CONCURRENCY_POLICY);
++  assert.equal(high.perSlotOverheadBytes - low.perSlotOverheadBytes, 2048 * 64 * 1024);
++  assert.equal(low.perSlotOverheadSource, 'estimated');
++  assert.equal(high.contextTokensPerSlot, 4096);
++
++  const report = call({
++    model: qwen({ contextTokensPerSlot: 8192, measuredParallelism: { maxConcurrent: 4 } }),
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 4 },
++  });
++  // 8192 * 64 KiB + 128 MiB = 640 MiB per slot; 6 GiB - 4 GiB - weights leaves 2 slots.
++  assert.equal(report.memory.perSlotOverheadBytes, 8192 * 64 * 1024 + 128 * MIB);
++  assert.equal(report.memory.maxFitSlots, 2);
++  assert.equal(report.slotsAllowed, 2);
++});
++
++test('weights are counted once while per-slot overhead is counted per allowed slot', () => {
++  const one = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 1 } });
++  const four = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  assert.equal(one.slotsAllowed, 1);
++  assert.equal(four.slotsAllowed, 4);
++  assert.equal(four.memory.requiredBytes - one.memory.requiredBytes, 3 * PER_SLOT_DEFAULT);
++  assert.equal(one.memory.weightsBytes, WEIGHTS);
++  assert.equal(four.memory.weightsBytes, WEIGHTS);
++});
++
++test('runtimeOverheadBytes is counted once and does not change per-slot overhead', () => {
++  const runtimeOverheadBytes = 100 * MIB;
++  const base = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  const report = call({ model: qwen({ runtimeOverheadBytes }), requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  assert.equal(report.memory.runtimeOverheadBytes, runtimeOverheadBytes);
++  assert.equal(report.memory.perSlotOverheadBytes, base.memory.perSlotOverheadBytes);
++  assert.equal(report.memory.requiredBytes - base.memory.requiredBytes, runtimeOverheadBytes);
++});
++
++test('a policy floor above the device floor raises the required headroom', () => {
++  const report = call({
++    device: deviceB({ availableMemoryBytes: 6 * GIB }),
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 4, memoryFloorBytes: 5 * GIB },
++  });
++  assert.equal(report.memory.memoryFloorBytes, 5 * GIB);
++  assert.equal(report.memory.maxFitSlots, 2); // (6 GiB - 5 GiB - weights) / 256 MiB
++  assert.equal(report.slotsAllowed, 2);
++  assert.equal(report.memory.floorSatisfied, true);
++});
++
++test('missing or invalid model memory metadata fails closed with defer_unknown_model', () => {
++  const noWeights = qwen();
++  delete noWeights.weightsBytes;
++  const r1 = call({ model: noWeights, requests: reqs(['a']) });
++  assert.equal(r1.blocked, true);
++  assert.equal(r1.blocker.reasonCode, RC.DEFER_UNKNOWN_MODEL);
++  assert.equal(r1.slotsAllowed, 0);
++  assert.equal(r1.decisions[0].reasonCode, RC.DEFER_UNKNOWN_MODEL);
++
++  const noContext = qwen();
++  delete noContext.contextTokensPerSlot;
++  const r2 = call({ model: noContext, requests: reqs(['a']) });
++  assert.equal(r2.blocker.reasonCode, RC.DEFER_UNKNOWN_MODEL);
++
++  const badSlot = call({ model: qwen({ perSlotMemoryBytes: 'large' }), requests: reqs(['a']) });
++  assert.equal(badSlot.blocker.reasonCode, RC.DEFER_UNKNOWN_MODEL);
++
++  const zeroWeights = call({ model: qwen({ weightsBytes: 0 }), requests: reqs(['a']) });
++  assert.equal(zeroWeights.blocker.reasonCode, RC.DEFER_UNKNOWN_MODEL);
++
++  assert.equal(estimateSharedModelMemory({}), null);
++  assert.equal(estimateSharedModelMemory(null), null);
++});
++
++// ---------------------------------------------------------------------------
++// CI / Kiorly / thermal / power / CPU telemetry guards
++// ---------------------------------------------------------------------------
++
++test('CI running or pending blocks Device B with defer_ci_priority and preempts active work', () => {
++  const first = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  assert.equal(first.slotsUsed, 4);
++
++  for (const ci of [{ running: 1, pending: 0 }, { running: 0, pending: 1 }, { running: 2, pending: 3 }]) {
++    const report = call({
++      device: deviceB({ ci }),
++      requests: reqs(['a', 'b', 'c', 'd']),
++      policy: { maxSlots: 4 },
++      state: first.state,
++      now: NOW + 1_000,
++    });
++    assert.equal(report.blocked, true);
++    assert.equal(report.slotsAllowed, 0);
++    assert.equal(report.slotsUsed, 0);
++    assert.equal(report.blocker.reasonCode, RC.DEFER_CI);
++    assert.equal(report.blocker.recommendation, 'retry_when_ci_idle');
++    assert.equal(report.counts.preempted, 4);
++    assert.equal(report.counts.continued, 0);
++    assert.equal(report.counts.admitted, 0);
++    for (const d of report.decisions) {
++      assert.equal(d.outcome, 'preempt');
++      assert.equal(d.reasonCode, RC.DEFER_CI);
++      assert.equal(d.recommendation, 'drain_cooperatively_release_slot');
++    }
++    assert.equal(report.state.active.length, 0);
++    assert.ok(report.blocker.detail.startsWith('ci_running='));
++  }
++});
++
++test('CI pending defers queued requests with zero slots and never admits', () => {
++  const report = call({ device: deviceB({ ci: { running: 0, pending: 1 } }), requests: reqs(['a', 'b', 'c']) });
++  assert.equal(report.slotsAllowed, 0);
++  assert.equal(report.slotsUsed, 0);
++  assert.equal(report.counts.admitted, 0);
++  assert.ok(report.decisions.every((d) => d.outcome === 'defer' && d.reasonCode === RC.DEFER_CI));
++});
++
++test('CI idle restores capacity; CI missing or malformed fails closed as unknown telemetry', () => {
++  const idle = call({ device: deviceB({ ci: { running: 0, pending: 0 } }), requests: reqs(['a', 'b']) });
++  assert.equal(idle.blocked, false);
++  assert.equal(idle.slotsAllowed, 2);
++
++  const missing = deviceB();
++  delete missing.ci;
++  const r1 = call({ device: missing, requests: reqs(['a']) });
++  assert.equal(r1.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.ok(r1.blocker.detail.includes('ci'));
++  assert.equal(r1.slotsAllowed, 0);
++
++  const negative = call({ device: deviceB({ ci: { running: -1, pending: 0 } }), requests: reqs(['a']) });
++  assert.equal(negative.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  const badType = call({ device: deviceB({ ci: { running: 0, pending: '0' } }), requests: reqs(['a']) });
++  assert.equal(badType.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++});
++
++test('CI priority wins over memory pressure in blocker precedence', () => {
++  const report = call({
++    device: deviceB({ availableMemoryBytes: FLOOR_B - 1, ci: { running: 1, pending: 0 } }),
++    requests: reqs(['a']),
++  });
++  assert.equal(report.blocker.reasonCode, RC.DEFER_CI);
++});
++
++test('Device A is capped at one slot and still admits one when Kiorly is at normal priority', () => {
++  const report = call({ device: deviceA(), requests: reqs(['a', 'b', 'c']), policy: { maxSlots: 4 } });
++  assert.equal(report.blocked, false);
++  assert.equal(report.slotsAllowed, 1);
++  assert.equal(report.slotsUsed, 1);
++  assert.equal(report.counts.admitted, 1);
++  assert.equal(report.limits.dedicatedToVanthor, false);
++  assert.equal(report.memory.memoryFloorBytes, FLOOR_A);
++});
++
++test('Device A high-priority Kiorly defers all work and preempts active work', () => {
++  const first = call({ device: deviceA(), requests: reqs(['a']), policy: { maxSlots: 1 } });
++  assert.equal(first.slotsUsed, 1);
++  const report = call({
++    device: deviceA({ kiorly: { active: false, priority: 'high', loadPerCore: null } }),
++    requests: reqs(['a']),
++    policy: { maxSlots: 1 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  assert.equal(report.slotsAllowed, 0);
++  assert.equal(report.blocker.reasonCode, RC.DEFER_KIORLY);
++  assert.equal(report.blocker.detail, 'kiorly_priority_high');
++  assert.equal(report.decisions[0].outcome, 'preempt');
++  assert.equal(report.decisions[0].reasonCode, RC.DEFER_KIORLY);
++});
++
++test('Device A active Kiorly and high Kiorly load both defer', () => {
++  const active = call({ device: deviceA({ kiorly: { active: true, priority: 'normal', loadPerCore: null } }), requests: reqs(['a']) });
++  assert.equal(active.blocker.reasonCode, RC.DEFER_KIORLY);
++  assert.equal(active.blocker.detail, 'kiorly_active');
++
++  const loaded = call({ device: deviceA({ kiorly: { active: false, priority: 'normal', loadPerCore: 0.8 } }), requests: reqs(['a']) });
++  assert.equal(loaded.blocker.reasonCode, RC.DEFER_KIORLY);
++  assert.equal(loaded.blocker.detail, 'kiorly_load_high');
++});
++
++test('Device A missing Kiorly telemetry fails closed', () => {
++  const d = deviceA();
++  delete d.kiorly;
++  const report = call({ device: d, requests: reqs(['a']) });
++  assert.equal(report.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.ok(report.blocker.detail.includes('kiorly'));
++  assert.equal(report.slotsAllowed, 0);
++});
++
++test('Device A has a 2 GiB floor while Device B keeps the 4 GiB floor for identical memory', () => {
++  const available = FLOOR_A + WEIGHTS + PER_SLOT_DEFAULT;
++  const a = call({ device: deviceA({ availableMemoryBytes: available }), requests: reqs(['a']), policy: { maxSlots: 2 } });
++  assert.equal(a.blocked, false);
++  assert.equal(a.slotsAllowed, 1);
++  assert.equal(a.memory.memoryFloorBytes, FLOOR_A);
++  assert.equal(a.memory.headroomBytes, FLOOR_A);
++
++  const b = call({ device: deviceB({ availableMemoryBytes: available }), requests: reqs(['a']), policy: { maxSlots: 2 } });
++  assert.equal(b.blocked, true);
++  assert.equal(b.slotsAllowed, 0);
++  assert.equal(b.blocker.reasonCode, RC.DEFER_MEMORY);
++  assert.equal(b.memory.memoryFloorBytes, FLOOR_B);
++});
++
++test('thermal: nominal/fair are allowed, serious/critical fail closed, unknown/missing fail closed', () => {
++  for (const state of ['nominal', 'fair']) {
++    const report = call({ device: deviceB({ thermal: state }), requests: reqs(['a', 'b']) });
++    assert.equal(report.blocked, false, state);
++    assert.equal(report.slotsAllowed, 2, state);
++  }
++  for (const state of ['serious', 'critical']) {
++    const report = call({ device: deviceB({ thermal: state }), requests: reqs(['a']) });
++    assert.equal(report.blocker.reasonCode, RC.DEFER_THERMAL, state);
++    assert.equal(report.slotsAllowed, 0, state);
++    assert.equal(report.decisions[0].reasonCode, RC.DEFER_THERMAL, state);
++  }
++  const unknown = call({ device: deviceB({ thermal: 'unknown' }), requests: reqs(['a']) });
++  assert.equal(unknown.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.ok(unknown.blocker.detail.includes('thermal'));
++
++  const missing = deviceB();
++  delete missing.thermal;
++  assert.equal(call({ device: missing, requests: reqs(['a']) }).blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++});
++
++test('power: AC is required by default, battery is defer_power, unknown power fails closed', () => {
++  const onAc = call({ device: deviceB({ power: 'ac' }), requests: reqs(['a', 'b']) });
++  assert.equal(onAc.blocked, false);
++
++  const battery = call({ device: deviceB({ power: { onAc: false, batteryPercent: 80 } }), requests: reqs(['a']) });
++  assert.equal(battery.blocker.reasonCode, RC.DEFER_POWER);
++  assert.equal(battery.blocker.detail, 'on_battery_not_allowed');
++  assert.equal(battery.slotsAllowed, 0);
++
++  const unknown = call({ device: deviceB({ power: { onAc: null } }), requests: reqs(['a']) });
++  assert.equal(unknown.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.ok(unknown.blocker.detail.includes('powerSource'));
++
++  const missing = deviceB();
++  delete missing.power;
++  assert.equal(call({ device: missing, requests: reqs(['a']) }).blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++});
++
++test('allowOnBattery=true still enforces the battery percentage threshold', () => {
++  const ok = call({
++    device: deviceB({ power: { onAc: false, batteryPercent: 50 } }),
++    requests: reqs(['a', 'b']),
++    policy: { allowOnBattery: true },
++  });
++  assert.equal(ok.blocked, false);
++  assert.equal(ok.slotsAllowed, 2);
++
++  const low = call({
++    device: deviceB({ power: { onAc: false, batteryPercent: 10 } }),
++    requests: reqs(['a']),
++    policy: { allowOnBattery: true },
++  });
++  assert.equal(low.blocker.reasonCode, RC.DEFER_POWER);
++  assert.equal(low.blocker.detail, 'battery_below_25pct');
++
++  const noPercent = call({
++    device: deviceB({ power: { onAc: false } }),
++    requests: reqs(['a']),
++    policy: { allowOnBattery: true },
++  });
++  assert.equal(noPercent.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.ok(noPercent.blocker.detail.includes('batteryPercent'));
++});
++
++test('missing required telemetry fields fail closed individually with defer_unknown_telemetry', () => {
++  const cases = [
++    ['architecture', 'architecture'],
++    ['totalMemoryBytes', 'totalMemoryBytes'],
++    ['availableMemoryBytes', 'availableMemoryBytes'],
++    ['cpuCount', 'cpuCount'],
++    ['loadAverage1m', 'loadAverage1m'],
++    ['thermal', 'thermal'],
++    ['power', 'powerSource'],
++    ['ci', 'ci'],
++  ];
++  for (const [field, token] of cases) {
++    const d = deviceB();
++    delete d[field];
++    const report = call({ device: d, requests: reqs(['a']) });
++    assert.equal(report.blocked, true, field);
++    assert.equal(report.slotsAllowed, 0, field);
++    assert.equal(report.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY, field);
++    assert.ok(report.blocker.detail.startsWith('missing_telemetry:'), field);
++    assert.ok(report.blocker.detail.includes(token), `${field} -> ${report.blocker.detail}`);
++    assert.equal(report.telemetry.unknown.includes(token), true, field);
++  }
++});
++
++test('architecture mismatch fails closed as incompatible; alias x86_64 is accepted on Device B', () => {
++  const mismatch = call({ device: deviceB({ architecture: 'arm64' }), requests: reqs(['a']) });
++  assert.equal(mismatch.blocker.reasonCode, RC.DEFER_INCOMPATIBLE);
++  assert.equal(mismatch.blocker.detail, 'architecture_mismatch:arm64');
++  assert.equal(mismatch.slotsAllowed, 0);
++
++  const alias = call({ device: deviceB({ architecture: 'x86_64' }), requests: reqs(['a', 'b']) });
++  assert.equal(alias.blocked, false);
++  assert.equal(alias.telemetry.architecture, 'x64');
++
++  const unknown = call({ device: deviceB({ architecture: 'mips' }), requests: reqs(['a']) });
++  assert.equal(unknown.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.ok(unknown.blocker.detail.includes('architecture'));
++});
++
++test('telemetry staleness and future timestamps fail closed when observedAt is supplied', () => {
++  const stale = call({ device: deviceB({ observedAt: NOW - 120_001 }), requests: reqs(['a']) });
++  assert.equal(stale.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.equal(stale.blocker.detail, 'telemetry_stale');
++  assert.equal(stale.telemetry.stale, true);
++
++  const future = call({ device: deviceB({ observedAt: NOW + 5_001 }), requests: reqs(['a']) });
++  assert.equal(future.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.equal(future.blocker.detail, 'telemetry_from_future');
++
++  const bad = call({ device: deviceB({ observedAt: 'now' }), requests: reqs(['a']) });
++  assert.equal(bad.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.equal(bad.blocker.detail, 'telemetry_observedAt_invalid');
++
++  const fresh = call({ device: deviceB({ observedAt: NOW - 1_000 }), requests: reqs(['a']) });
++  assert.equal(fresh.blocked, false);
++
++  const omitted = deviceB();
++  delete omitted.observedAt;
++  const noStamp = call({ device: omitted, requests: reqs(['a', 'b']) });
++  assert.equal(noStamp.blocked, false);
++});
++
++test('unknown device profile, missing device and missing device id fail closed', () => {
++  const unknown = call({
++    device: deviceB({ id: 'device-z' }),
++    requests: reqs(['a']),
++  });
++  assert.equal(unknown.blocker.reasonCode, RC.DEFER_DEVICE_NOT_ELIGIBLE);
++  assert.ok(unknown.blocker.detail.includes('unknown_device_profile'));
++  assert.equal(unknown.slotsAllowed, 0);
++
++  const noDevice = call({ device: undefined, requests: reqs(['a']) });
++  assert.equal(noDevice.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.equal(noDevice.blocker.detail, 'missing_telemetry:device');
++
++  const noId = call({ device: deviceB({ id: '' }), requests: reqs(['a']) });
++  assert.equal(noId.blocker.reasonCode, RC.DEFER_UNKNOWN_TELEMETRY);
++  assert.equal(noId.blocker.detail, 'missing_telemetry:device.id');
++});
++
++test('CPU load per core at or above the threshold defers; just below it admits', () => {
++  const hot = call({ device: deviceB({ loadAverage1m: 12 }), requests: reqs(['a']) });
++  assert.equal(hot.blocker.reasonCode, RC.DEFER_CAPACITY);
++  assert.equal(hot.blocker.detail, 'cpu_load_per_core');
++  assert.equal(hot.slotsAllowed, 0);
++
++  const edge = call({ device: deviceB({ loadAverage1m: 12 * 1.0 }), requests: reqs(['a']) });
++  assert.equal(edge.blocker.reasonCode, RC.DEFER_CAPACITY);
++
++  const busyButBelow = call({ device: deviceB({ loadAverage1m: 11.9 }), requests: reqs(['a', 'b']) });
++  assert.equal(busyButBelow.blocked, false);
++  assert.equal(busyButBelow.slotsAllowed, 2);
++
++  const thresholdOverride = call({ device: deviceB({ loadAverage1m: 2.4 }), requests: reqs(['a']), policy: { cpuLoadPerCoreDefer: 0.1 } });
++  assert.equal(thresholdOverride.blocker.reasonCode, RC.DEFER_CAPACITY);
++});
++
++// ---------------------------------------------------------------------------
++// Model quality / task class / quality tier
++// ---------------------------------------------------------------------------
++
++test('unknown model qualification fails closed with defer_model_quality', () => {
++  const missing = qwen();
++  delete missing.qualifiedTaskClasses;
++  const r1 = call({ model: missing, requests: reqs(['a']) });
++  assert.equal(r1.blocked, true);
++  assert.equal(r1.blocker.reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(r1.blocker.detail, 'model_qualification_unknown');
++  assert.equal(r1.slotsAllowed, 0);
++  assert.equal(r1.decisions[0].reasonCode, RC.DEFER_MODEL_QUALITY);
++
++  const invalid = call({ model: qwen({ qualifiedTaskClasses: 'repo_summary' }), requests: reqs(['a']) });
++  assert.equal(invalid.blocker.reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(invalid.slotsAllowed, 0);
++});
++
++test('qwen2.5:0.5b registry qualification admits only repo_summary and docs_prep', () => {
++  const model = qwen({
++    qualifiedTaskClasses: [...DEVICE_B_QWEN_0_5B_QUALIFICATION.qualifiedTaskClasses],
++    qualifiedQualityTiers: [...DEVICE_B_QWEN_0_5B_QUALIFICATION.qualifiedQualityTiers],
++  });
++  const allowed = call({
++    model,
++    requests: [req('summary', { taskClass: 'repo_summary' }), req('docs', { taskClass: 'docs_prep' })],
++  });
++  assert.equal(allowed.counts.admitted, 2);
++  assert.ok(allowed.decisions.every((d) => d.outcome === 'admit' && d.reasonCode === RC.ADMIT));
++
++  const denied = call({
++    model,
++    requests: [
++      req('codegen', { taskClass: 'codegen', priority: 500 }),
++      req('extract', { taskClass: 'structured_extraction', priority: 400 }),
++      req('tools', { taskClass: 'tool_driving', priority: 300 }),
++      req('review', { taskClass: 'review_prep', priority: 200 }),
++    ],
++  });
++  assert.equal(denied.blocked, false);
++  assert.equal(denied.slotsAllowed, 2);
++  assert.equal(denied.slotsUsed, 0);
++  assert.equal(denied.counts.deferred, 4);
++  for (const d of denied.decisions) {
++    assert.equal(d.outcome, 'defer');
++    assert.equal(d.reasonCode, RC.DEFER_MODEL_QUALITY);
++    assert.equal(d.detail, 'task_class_not_qualified');
++    assert.equal(d.recommendation, 'requires_stronger_model');
++  }
++});
++
++test('quality-denied requests do not consume a slot that an allowed helper can use', () => {
++  const report = call({
++    policy: { maxSlots: 1 },
++    requests: [
++      req('complex', { taskClass: 'codegen', priority: 10_000 }),
++      req('helper', { taskClass: 'repo_summary', priority: 1 }),
++    ],
++  });
++  const byId = decisionsById(report);
++  assert.equal(byId.get('helper').outcome, 'admit');
++  assert.equal(byId.get('complex').outcome, 'defer');
++  assert.equal(byId.get('complex').reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(report.slotsUsed, 1);
++  assert.deepEqual(report.admissionOrder, ['helper']);
++});
++
++test('an empty qualifiedTaskClasses list is a known qualification that denies every class', () => {
++  const report = call({ model: qwen({ qualifiedTaskClasses: [] }), requests: reqs(['a', 'b']) });
++  assert.equal(report.blocked, false);
++  assert.equal(report.slotsAllowed, 2);
++  assert.equal(report.slotsUsed, 0);
++  assert.ok(report.decisions.every((d) => d.outcome === 'defer' && d.detail === 'task_class_not_qualified'));
++});
++
++test('unknown taskClass is rejected with defer_model_quality / unknown_task_class', () => {
++  const report = call({ requests: [req('a', { taskClass: 'quantum_optimizer' })] });
++  assert.equal(report.decisions[0].outcome, 'defer');
++  assert.equal(report.decisions[0].reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(report.decisions[0].detail, 'unknown_task_class');
++  assert.equal(report.decisions[0].recommendation, 'requires_stronger_model');
++});
++
++test('optional qualityTier must be qualified by the model or it is deferred', () => {
++  const low = call({ requests: [req('a', { qualityTier: 'low' })], policy: { maxSlots: 1 } });
++  assert.equal(low.decisions[0].outcome, 'admit');
++
++  const high = call({ requests: [req('a', { qualityTier: 'high' })], policy: { maxSlots: 1 } });
++  assert.equal(high.decisions[0].outcome, 'defer');
++  assert.equal(high.decisions[0].reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(high.decisions[0].detail, 'quality_tier_not_qualified');
++
++  const bogus = call({ requests: [req('a', { qualityTier: 'ultra' })] });
++  assert.equal(bogus.decisions[0].detail, 'unknown_quality_tier');
++
++  const noTiers = qwen();
++  delete noTiers.qualifiedQualityTiers;
++  const unverified = call({ model: noTiers, requests: [req('a', { qualityTier: 'low' })] });
++  assert.equal(unverified.decisions[0].outcome, 'defer');
++  assert.equal(unverified.decisions[0].detail, 'quality_tier_unverified');
++
++  const noTierField = call({ model: noTiers, requests: [req('a')], policy: { maxSlots: 1 } });
++  assert.equal(noTierField.decisions[0].outcome, 'admit');
++});
++
++test('an active request whose task class is no longer qualified is preempted with defer_model_quality', () => {
++  const first = call({ requests: [req('a', { taskClass: 'repo_summary' })], policy: { maxSlots: 1 } });
++  assert.equal(first.slotsUsed, 1);
++  const second = call({
++    model: qwen({ qualifiedTaskClasses: [] }),
++    requests: [req('a', { taskClass: 'repo_summary' })],
++    policy: { maxSlots: 1 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  assert.equal(second.slotsUsed, 0);
++  assert.equal(second.decisions[0].outcome, 'preempt');
++  assert.equal(second.decisions[0].reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(second.decisions[0].detail, 'task_class_not_qualified');
++  assert.equal(second.decisions[0].recommendation, 'drain_cooperatively_release_slot');
++});
++
++// ---------------------------------------------------------------------------
++// Priority, deterministic aging, tie-breaks and queue backpressure
++// ---------------------------------------------------------------------------
++
++test('higher priority is admitted first and queueRank reflects the ranked queue', () => {
++  const report = call({
++    policy: { maxSlots: 1 },
++    requests: [
++      req('low', { priority: 100 }),
++      req('high', { priority: 300 }),
++      req('mid', { priority: 200 }),
++    ],
++  });
++  const byId = decisionsById(report);
++  assert.equal(byId.get('high').outcome, 'admit');
++  assert.equal(byId.get('high').queueRank, 1);
++  assert.equal(byId.get('mid').outcome, 'defer');
++  assert.equal(byId.get('mid').queueRank, 2);
++  assert.equal(byId.get('mid').waitPosition, 1);
++  assert.equal(byId.get('low').queueRank, 3);
++  assert.equal(byId.get('low').waitPosition, 2);
++  assert.deepEqual(report.admissionOrder, ['high']);
++  assert.equal(report.queue.waiting, 2);
++  assert.equal(report.queue.saturated, false);
++});
++
++test('deterministic aging lets an older low-priority request overtake a fresher higher-priority one', () => {
++  const report = call({
++    policy: { maxSlots: 1 },
++    requests: [
++      req('old', { priority: 100, queuedAt: NOW - 5 * 60_000 }),
++      req('fresh', { priority: 140, queuedAt: NOW }),
++    ],
++  });
++  const byId = decisionsById(report);
++  assert.equal(byId.get('old').outcome, 'admit');
++  assert.equal(byId.get('old').waitedMs, 300_000);
++  assert.equal(byId.get('old').agingBoost, 50);
++  assert.equal(byId.get('old').effectivePriority, 150);
++  assert.equal(byId.get('old').starved, true);
++  assert.equal(byId.get('fresh').effectivePriority, 140);
++  assert.equal(byId.get('fresh').starved, false);
++  assert.deepEqual(report.admissionOrder, ['old']);
++});
++
++test('aging boost is capped at maxAgingBoost', () => {
++  const report = call({
++    policy: { maxSlots: 1 },
++    requests: [req('ancient', { priority: 100, queuedAt: NOW - 10 * 3_600_000 })],
++  });
++  const d = report.decisions[0];
++  assert.equal(d.agingBoost, 100);
++  assert.equal(d.effectivePriority, 200);
++  assert.equal(d.starved, true);
++  assert.equal(d.outcome, 'admit');
++});
++
++test('tie-breaks are deterministic: earlier queuedAt first, then request id', () => {
++  const byTime = decisionsById(call({
++    policy: { maxSlots: 1 },
++    requests: [
++      req('later', { priority: 200, queuedAt: NOW - 1_000 }),
++      req('earlier', { priority: 200, queuedAt: NOW - 5_000 }),
++    ],
++  }));
++  assert.equal(byTime.get('earlier').outcome, 'admit');
++  assert.equal(byTime.get('later').outcome, 'defer');
++
++  const byId = decisionsById(call({
++    policy: { maxSlots: 1 },
++    requests: [
++      req('b', { priority: 200, queuedAt: NOW - 1_000 }),
++      req('a', { priority: 200, queuedAt: NOW - 1_000 }),
++    ],
++  }));
++  assert.equal(byId.get('a').outcome, 'admit');
++  assert.equal(byId.get('b').outcome, 'defer');
++});
++
++test('queue depth backpressure marks requests beyond maxQueueDepth as defer_backpressure', () => {
++  const report = call({
++    policy: { maxSlots: 1, maxQueueDepth: 2 },
++    requests: [
++      req('r1', { priority: 5 }),
++      req('r2', { priority: 4 }),
++      req('r3', { priority: 3 }),
++      req('r4', { priority: 2 }),
++      req('r5', { priority: 1 }),
++    ],
++  });
++  const byId = decisionsById(report);
++  assert.equal(byId.get('r1').outcome, 'admit');
++  for (const id of ['r2', 'r3']) {
++    assert.equal(byId.get(id).outcome, 'defer');
++    assert.equal(byId.get(id).reasonCode, RC.DEFER_CAPACITY);
++    assert.equal(byId.get(id).detail, 'slots_busy_at_cap');
++  }
++  for (const id of ['r4', 'r5']) {
++    assert.equal(byId.get(id).outcome, 'defer');
++    assert.equal(byId.get(id).reasonCode, RC.DEFER_BACKPRESSURE);
++    assert.equal(byId.get(id).detail, 'queue_depth_exceeded');
++    assert.equal(byId.get(id).recommendation, 'retry_later');
++  }
++  assert.equal(byId.get('r4').waitPosition, 3);
++  assert.equal(byId.get('r5').waitPosition, 4);
++  assert.equal(report.queue.waiting, 4);
++  assert.equal(report.queue.acceptedWaiting, 2);
++  assert.equal(report.queue.maxQueueDepth, 2);
++  assert.equal(report.queue.saturated, true);
++  assert.equal(report.queue.backpressureRejected, 2);
++  assert.equal(report.queue.oldestWaitMs, 1_000);
++  assert.equal(report.counts.deferred, 4);
++});
++
++test('maxQueueDepth 0 backpressures every capacity-waiting request', () => {
++  const report = call({
++    policy: { maxSlots: 1, maxQueueDepth: 0 },
++    requests: [req('a', { priority: 2 }), req('b', { priority: 1 })],
++  });
++  const byId = decisionsById(report);
++  assert.equal(byId.get('a').outcome, 'admit');
++  assert.equal(byId.get('b').reasonCode, RC.DEFER_BACKPRESSURE);
++  assert.equal(report.queue.acceptedWaiting, 0);
++  assert.equal(report.queue.saturated, true);
++  assert.equal(report.queue.backpressureRejected, 1);
++});
++
++test('backpressure counts only slot-waiting requests, not quality or invalid rejections', () => {
++  const report = call({
++    policy: { maxSlots: 1, maxQueueDepth: 1 },
++    requests: [
++      req('ok', { priority: 5 }),
++      req('wait', { priority: 4 }),
++      req('code', { taskClass: 'codegen', priority: 3 }),
++      req('bad', { priority: 2, queuedAt: 'later' }),
++    ],
++  });
++  const byId = decisionsById(report);
++  assert.equal(byId.get('ok').outcome, 'admit');
++  assert.equal(byId.get('wait').reasonCode, RC.DEFER_CAPACITY);
++  assert.equal(byId.get('code').reasonCode, RC.DEFER_MODEL_QUALITY);
++  assert.equal(byId.get('bad').reasonCode, RC.DEFER_INVALID_REQUEST);
++  assert.equal(report.queue.waiting, 1);
++  assert.equal(report.queue.backpressureRejected, 0);
++  assert.equal(report.queue.saturated, true);
++});
++
++test('invalid request fields are rejected deterministically without blocking valid work', () => {
++  const report = call({
++    requests: [
++      req('ok'),
++      { id: '', taskClass: 'repo_summary' }, // no id -> ignored
++      req('ok', { priority: 999 }), // duplicate -> ignored
++      req('badprio', { priority: 'high' }),
++      req('badqueued', { queuedAt: 'yesterday' }),
++    ],
++  });
++  const byId = decisionsById(report);
++  assert.equal(report.counts.ignoredRequests, 2);
++  assert.equal(report.counts.considered, 3);
++  assert.equal(byId.get('ok').outcome, 'admit');
++  assert.equal(byId.get('badprio').reasonCode, RC.DEFER_INVALID_REQUEST);
++  assert.equal(byId.get('badprio').detail, 'priority_not_finite');
++  assert.equal(byId.get('badqueued').reasonCode, RC.DEFER_INVALID_REQUEST);
++  assert.equal(byId.get('badqueued').detail, 'queuedAt_not_finite');
++});
++
++// ---------------------------------------------------------------------------
++// State round-trip: continue, preempt on shrink, absent active request
++// ---------------------------------------------------------------------------
++
++test('state round-trip continues active slots without re-admitting them', () => {
++  const first = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  const again = call({
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 4 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  assert.equal(again.slotsAllowed, 4);
++  assert.equal(again.slotsUsed, 4);
++  assert.equal(again.counts.continued, 4);
++  assert.equal(again.counts.admitted, 0);
++  assert.equal(again.counts.preempted, 0);
++  assert.equal(again.admissionOrder.length, 0);
++  for (const d of again.decisions) {
++    assert.equal(d.outcome, 'continue');
++    assert.equal(d.reasonCode, RC.CONTINUE);
++    assert.equal(d.recommendation, 'keep_running_in_shared_model_slot');
++    assert.equal(first.decisions.find((x) => x.requestId === d.requestId).slot, d.slot);
++  }
++  assert.equal(again.state.active.length, 4);
++  assert.equal(again.state.updatedAt, NOW + 1_000);
++});
++
++test('when memory shrinks, active work is preempted down to memoryFitSlots by priority', () => {
++  const requests = [
++    req('a', { priority: 100 }),
++    req('b', { priority: 300 }),
++    req('c', { priority: 200 }),
++    req('d', { priority: 400 }),
++  ];
++  const first = call({ requests, policy: { maxSlots: 4 } });
++  assert.equal(first.slotsUsed, 4);
++  const low = FLOOR_B + WEIGHTS + Math.floor(2.5 * PER_SLOT_DEFAULT);
++  const second = call({
++    device: deviceB({ availableMemoryBytes: low }),
++    requests,
++    policy: { maxSlots: 4 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  assert.equal(second.slotsAllowed, 2);
++  assert.equal(second.slotsUsed, 2);
++  assert.equal(second.counts.continued, 2);
++  assert.equal(second.counts.preempted, 2);
++  const byId = decisionsById(second);
++  assert.equal(byId.get('d').outcome, 'continue');
++  assert.equal(byId.get('b').outcome, 'continue');
++  for (const id of ['c', 'a']) {
++    assert.equal(byId.get(id).outcome, 'preempt');
++    assert.equal(byId.get(id).reasonCode, RC.DEFER_MEMORY);
++    assert.equal(byId.get(id).detail, 'memory_budget_reduced_slots');
++    assert.equal(byId.get(id).recommendation, 'drain_cooperatively_release_slot');
++  }
++  assert.equal(second.queue.waiting, 0);
++});
++
++test('an active id missing from requests is recommended to yield (request_absent)', () => {
++  const first = call({ requests: [req('old')], policy: { maxSlots: 1 } });
++  const second = call({
++    requests: [req('new')],
++    policy: { maxSlots: 1 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  const byId = decisionsById(second);
++  assert.equal(byId.get('old').outcome, 'preempt');
++  assert.equal(byId.get('old').reasonCode, RC.DEFER_INVALID_REQUEST);
++  assert.equal(byId.get('old').detail, 'request_absent');
++  assert.equal(byId.get('new').outcome, 'admit');
++  assert.equal(second.slotsUsed, 1);
++  assert.equal(second.counts.preempted, 1);
++});
++
++test('slots reduced by a lower cap preempt excess active work with defer_capacity', () => {
++  const first = call({ requests: reqs(['a', 'b', 'c']), policy: { maxSlots: 3 } });
++  assert.equal(first.slotsUsed, 3);
++  const second = call({
++    requests: reqs(['a', 'b', 'c']),
++    policy: { maxSlots: 1 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  assert.equal(second.slotsAllowed, 1);
++  assert.equal(second.slotsUsed, 1);
++  assert.equal(second.counts.preempted, 2);
++  for (const d of second.decisions.filter((x) => x.outcome === 'preempt')) {
++    assert.equal(d.reasonCode, RC.DEFER_CAPACITY);
++    assert.equal(d.detail, 'slots_reduced_by_cap');
++  }
++});
++
++test('active requests keep their slots where possible when slots shrink', () => {
++  const first = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  const byId = decisionsById(first);
++  // slot 0 goes to highest priority (d=400? priorities are all 100 -> slot by id 'd'? deterministic admission order is a,b,c,d).
++  const cont = call({
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 2 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  assert.equal(cont.slotsAllowed, 2);
++  assert.equal(cont.slotsUsed, 2);
++  const contById = decisionsById(cont);
++  const continued = cont.decisions.filter((d) => d.outcome === 'continue');
++  assert.equal(continued.length, 2);
++  for (const d of continued) {
++    assert.ok(Number.isInteger(d.slot) && d.slot >= 0 && d.slot < 2);
++  }
++  assert.ok([...contById.values()].every((d) => d.outcome === 'continue' || d.outcome === 'preempt'));
++  assert.equal(first.slotsUsed, 4);
++  assert.equal(byId.get('a').outcome, 'admit');
++});
++
++// ---------------------------------------------------------------------------
++// Determinism, immutability, frozen output, side-effect boundaries
++// ---------------------------------------------------------------------------
++
++test('same input produces the same report and request order does not matter', () => {
++  const requests = [
++    req('z', { priority: 10 }),
++    req('y', { priority: 300 }),
++    req('x', { priority: 200, queuedAt: NOW - 4 * 60_000 }),
++    req('w', { priority: 200, queuedAt: NOW - 1_000 }),
++  ];
++  const a = call({ requests, policy: { maxSlots: 2 } });
++  const b = call({ requests, policy: { maxSlots: 2 } });
++  assert.deepEqual(a, b);
++  const c = call({ requests: [...requests].reverse(), policy: { maxSlots: 2 } });
++  assert.equal(JSON.stringify(a), JSON.stringify(c));
++});
++
++test('state.active order does not matter on the next tick', () => {
++  const first = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  const normal = call({
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: { maxSlots: 4 },
++    state: first.state,
++    now: NOW + 1_000,
++  });
++  const reversedState = { ...first.state, active: [...first.state.active].reverse() };
++  const reversed = call({
++    requests: reqs(['d', 'c', 'b', 'a']),
++    policy: { maxSlots: 4 },
++    state: reversedState,
++    now: NOW + 1_000,
++  });
++  assert.equal(JSON.stringify(normal), JSON.stringify(reversed));
++});
++
++test('inputs and previous state are not mutated', () => {
++  const device = deviceB();
++  const model = qwen();
++  const requests = [req('a'), req('b', { priority: 300 }), req('c', { taskClass: 'codegen' })];
++  const policy = { maxSlots: 2, devicePolicies: { 'device-b': { maxSlots: 3 } } };
++  const first = call({ device, model, requests, policy });
++  const state = structuredClone(first.state);
++  const snapshot = structuredClone({ device, model, requests, policy, state });
++  call({ device, model, requests, policy, state, now: NOW + 1_000 });
++  assert.deepEqual({ device, model, requests, policy, state }, snapshot);
++});
++
++test('the returned report, state and nested structures are deeply frozen', () => {
++  const report = call({ requests: reqs(['a', 'b', 'c', 'd']), policy: { maxSlots: 4 } });
++  assert.equal(Object.isFrozen(report), true);
++  assert.equal(Object.isFrozen(report.decisions), true);
++  assert.equal(Object.isFrozen(report.decisions[0]), true);
++  assert.equal(Object.isFrozen(report.state), true);
++  assert.equal(Object.isFrozen(report.state.active), true);
++  assert.equal(Object.isFrozen(report.state.active[0]), true);
++  assert.equal(Object.isFrozen(report.state.seen), true);
++  assert.equal(Object.isFrozen(report.memory), true);
++  assert.equal(Object.isFrozen(report.limits), true);
++  assert.equal(Object.isFrozen(report.telemetry.measured), true);
++  assert.equal(Object.isFrozen(report.decisions[0].queueRank === null ? report.admissionOrder : report.admissionOrder), true);
++  assert.equal(Object.isFrozen(LOCAL_MODEL_CONCURRENCY_POLICY), true);
++  assert.equal(Object.isFrozen(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies), true);
++  assert.equal(Object.isFrozen(LOCAL_MODEL_CONCURRENCY_POLICY.devicePolicies['device-b']), true);
++  const resolved = resolveLocalModelConcurrencyPolicy({ maxSlots: 3 });
++  assert.equal(Object.isFrozen(resolved), true);
++  assert.equal(Object.isFrozen(resolved.devicePolicies['device-b'].requiredArchitectures), true);
++  assert.equal(resolved.maxSlots, 3);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.maxSlots, 2);
++  assert.throws(() => { resolved.maxSlots = 9; }, TypeError);
++});
++
++test('side-effect boundaries and no speedup/DSH-subagent/cloud claims are explicit', () => {
++  const report = call({ requests: reqs(['a', 'b']), policy: { maxSlots: 2 } });
++  assert.equal(report.sideEffects, false);
++  assert.equal(report.advisoryOnly, true);
++  assert.deepEqual(report.boundaries, {
++    spawnsWorkers: false,
++    spawnsSubagents: false,
++    usesCloud: false,
++    killsOrSignalsWorkers: false,
++    loadsOrUnloadsModels: false,
++    readsClockOrRandomness: false,
++    startsTimers: false,
++    performsActions: false,
++  });
++  assert.deepEqual(report.claims, {
++    measuredSpeedup: null,
++    concurrencySpeedupAssumed: false,
++    speedupClaim: 'not_asserted',
++  });
++  assert.equal('speedup' in report, false);
++  assert.equal('speedup' in report.memory, false);
++  assert.equal(report.decisions.some((d) => d.recommendation === 'requires_stronger_model' && d.outcome === 'admit'), false);
++});
++
++test('invalid clock/input/policy throw typed policy errors rather than running', () => {
++  assert.throws(() => planLocalModelConcurrency(null), (err) => err instanceof LocalModelConcurrencyPolicyError && err.code === 'invalid_input');
++  assert.throws(() => planLocalModelConcurrency({}), (err) => err.code === 'invalid_clock');
++  assert.throws(() => planLocalModelConcurrency({ now: 'now' }), (err) => err.code === 'invalid_clock');
++  assert.throws(() => planLocalModelConcurrency({ now: Number.NaN }), (err) => err.code === 'invalid_clock');
++
++  for (const policy of [
++    { maxSlots: -1 },
++    { maxSlots: 1.5 },
++    { hardMaxSlots: '4' },
++    { memoryFloorBytes: -1 },
++    { agingIntervalMs: 0 },
++    { allowOnBattery: 'yes' },
++    { devicePolicies: [] },
++    { devicePolicies: { 'device-b': { maxSlots: 999 } } },
++    { devicePolicies: { 'device-b': { requiredArchitectures: ['mips'] } } },
++    'not-an-object',
++  ]) {
++    assert.throws(
++      () => planLocalModelConcurrency({ now: NOW, policy }),
++      (err) => err instanceof LocalModelConcurrencyPolicyError && err.code === 'invalid_policy',
++      JSON.stringify(policy),
++    );
++  }
++});
++
++// ---------------------------------------------------------------------------
++// Generic future devices + policy floors/caps
++// ---------------------------------------------------------------------------
++
++test('a declared future device profile can opt into sharing when dedicated to Vanthor', () => {
++  const deviceC = {
++    id: 'device-c',
++    architecture: 'arm64',
++    totalMemoryBytes: 32 * GIB,
++    availableMemoryBytes: 16 * GIB,
++    cpuCount: 8,
++    loadAverage1m: 1,
++    thermal: 'nominal',
++    power: { onAc: true },
++    observedAt: NOW - 1_000,
++  };
++  const model = qwen({ measuredParallelism: { maxConcurrent: 3, testedLevels: [1, 2, 3] } });
++  const report = call({
++    device: deviceC,
++    model,
++    requests: reqs(['a', 'b', 'c', 'd']),
++    policy: {
++      maxSlots: 3,
++      memoryFloorBytes: 1 * GIB,
++      devicePolicies: {
++        'device-c': {
++          maxSlots: 3,
++          hardMaxSlots: 3,
++          memoryFloorBytes: 1 * GIB,
++          requiredArchitectures: ['arm64'],
++          requiresCiTelemetry: false,
++          requiresKiorlyTelemetry: false,
++          dedicatedToVanthor: true,
++          evidenceMaxSlots: 3,
++        },
++      },
++    },
++  });
++  assert.equal(report.blocked, false);
++  assert.equal(report.slotsAllowed, 3);
++  assert.equal(report.counts.admitted, 3);
++  assert.equal(report.memory.memoryFloorBytes, 1 * GIB);
++});
++
++test('a future device profile that is not dedicated to Vanthor is capped at one slot', () => {
++  const deviceC = {
++    id: 'device-c',
++    architecture: 'arm64',
++    totalMemoryBytes: 32 * GIB,
++    availableMemoryBytes: 16 * GIB,
++    cpuCount: 8,
++    loadAverage1m: 1,
++    thermal: 'nominal',
++    power: { onAc: true },
++  };
++  const report = call({
++    device: deviceC,
++    model: qwen({ measuredParallelism: { maxConcurrent: 4 } }),
++    requests: reqs(['a', 'b']),
++    policy: {
++      maxSlots: 4,
++      devicePolicies: {
++        'device-c': {
++          maxSlots: 4,
++          requiredArchitectures: ['arm64'],
++          requiresCiTelemetry: false,
++          requiresKiorlyTelemetry: false,
++          dedicatedToVanthor: false,
++        },
++      },
++    },
++  });
++  assert.equal(report.slotsAllowed, 1);
++  assert.equal(report.limits.dedicatedToVanthor, false);
++});
++
++test('without a device profile a new device id is ineligible (B/A only by default)', () => {
++  const report = call({ device: deviceB({ id: 'device-new' }), requests: reqs(['a']) });
++  assert.equal(report.blocker.reasonCode, RC.DEFER_DEVICE_NOT_ELIGIBLE);
++  assert.equal(report.slotsAllowed, 0);
++});
++
++test('policy.maxSlots is configurable per call; defaults stay untouched', () => {
++  const two = call({ requests: reqs(['a', 'b', 'c']), policy: { maxSlots: 2 } });
++  const one = call({ requests: reqs(['a', 'b', 'c']), policy: { maxSlots: 1 } });
++  assert.equal(two.slotsAllowed, 2);
++  assert.equal(one.slotsAllowed, 1);
++  assert.equal(LOCAL_MODEL_CONCURRENCY_POLICY.maxSlots, 2);
++  assert.equal(resolveLocalModelConcurrencyPolicy().maxSlots, 2);
++});
++
++// ---------------------------------------------------------------------------
++// Purity static guard
++// ---------------------------------------------------------------------------
++
++test('source is import-free, clock-free, random-free, timer-free, network-free and filesystem-free', () => {
++  const source = readFileSync(new URL('../src/localModelConcurrencyPolicy.js', import.meta.url), 'utf8');
++  assert.equal(/^\s*import\b/m.test(source), false, 'no import statements');
++  assert.equal(/^\s*export\s+[^;]*\sfrom\s+['"]/m.test(source), false, 'no re-exports from modules');
++  const forbidden = [
++    'require(', 'child_process', 'node:fs', 'node:net', 'node:os', 'node:http', 'node:https',
++    'fetch(', 'XMLHttpRequest', 'WebSocket', 'Date.now', 'new Date', 'Math.random',
++    'setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.', 'performance.now',
++    'crypto', 'localStorage', "from 'fs'", 'from "fs"',
++  ];
++  for (const token of forbidden) {
++    assert.equal(source.includes(token), false, `must not contain ${token}`);
++  }
++  assert.equal(source.includes('sideEffects: false'), true, 'report declares sideEffects: false');
++  assert.equal(source.includes('advisoryOnly: true'), true, 'report declares advisoryOnly: true');
++  assert.ok(source.split('\n').length > 200, 'implementation is present');
++  assert.equal(typeof planLocalModelConcurrency, 'function');
++  assert.equal(typeof resolveLocalModelConcurrencyPolicy, 'function');
++  assert.equal(typeof estimateSharedModelMemory, 'function');
++});
