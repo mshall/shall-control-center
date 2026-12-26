@@ -1,0 +1,16 @@
+{
+  "schema": "shall.remote-worker.marker.v1",
+  "jobId": "w819-distributed-ci-b467ecc0-r235",
+  "idempotencyKey": "w819-distributed-ci-b467ecc0-r235-idem-1",
+  "commit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "state": "completed",
+  "attempt": 1,
+  "startedAt": "2026-12-26T00:49:30.717Z",
+  "updatedAt": "2026-12-26T00:49:31.068Z",
+  "finishedAt": "2026-12-26T00:49:31.068Z",
+  "exitCode": 0,
+  "pid": 69771,
+  "runner": {
+    "version": "1.0.0"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "w819.distributed-ci.idempotency-check.v1",
+  "checkedAt": "2026-12-26T00:49:48.851Z",
+  "jobId": "w819-distributed-ci-b467ecc0-r235",
+  "commitSha": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "note": "Second invocation of the same jobId against a throwaway evidence dir; the sealed record in this directory is from the first real run.",
+  "throwawayEvidenceDir": "/tmp/w819-idem-evidence",
+  "driver": {
+    "starts": 0,
+    "adoptedExisting": true
+  },
+  "events": [
+    {
+      "at": "2026-12-26T00:49:46.516Z",
+      "kind": "terminal",
+      "state": "completed",
+      "attempt": 1
+    }
+  ],
+  "result": {
+    "startedAt": "2026-12-26T00:49:30.717Z",
+    "finishedAt": "2026-12-26T00:49:31.068Z",
+    "durationMs": 350.651,
+    "attempt": 1,
+    "tests": 269,
+    "pass": 269,
+    "fail": 0
+  },
+  "evidenceDigestFromRerun": "sha256:db13ac84d262cdd0fefbb09fdbf5efc1ee63f82dff1521b9469250c26adac48a"
+}

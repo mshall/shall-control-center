@@ -1,0 +1,69 @@
+{
+  "schema": "shall.remote-worker.result.v1",
+  "jobId": "w819-distributed-ci-b467ecc0-r235",
+  "idempotencyKey": "w819-distributed-ci-b467ecc0-r235-idem-1",
+  "commit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "attempt": 1,
+  "status": "completed",
+  "startedAt": "2026-12-26T00:49:30.717Z",
+  "finishedAt": "2026-12-26T00:49:31.068Z",
+  "durationMs": 350.651,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "spawnError": null,
+  "failureReasons": [],
+  "summary": {
+    "tests": 269,
+    "suites": 0,
+    "pass": 269,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 244.931353,
+    "passed": true
+  },
+  "config": {
+    "nodeBin": "/usr/local/bin/node",
+    "args": [
+      "--test",
+      "--test-reporter=tap",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js"
+    ],
+    "files": [
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js"
+    ],
+    "timeoutMs": 120000,
+    "cwd": "/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+    "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  },
+  "sourceCommitObserved": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "sourceCommitMatches": true,
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "nodeExecPath": "/usr/local/bin/node",
+    "runnerVersion": "1.0.0"
+  },
+  "logDigests": {
+    "stdoutSha256": "55d6568a0f0012aeef555b6e2da375080738819118db7f9d6980f371d4c5bb0c",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "combinedSha256": "92f5d5bc7cb4d164354d420ea88cba7f195e8a8bd71dc083f5c02a4368755bcc"
+  },
+  "logs": {
+    "stdoutFile": "stdout.tap",
+    "stderrFile": "stderr.txt",
+    "stdoutBytes": 54982,
+    "stderrBytes": 0
+  }
+}
