@@ -35,12 +35,13 @@ if (!configured) {
 }
 
 for (const file of ['index.html', 'game.js', 'style.css', 'manifest.webmanifest', 'sw.js', 'build-manifest.json']) cpSync(join(ROOT, 'game/reference/dist', file), join(WWW, file));
-cpSync(join(ROOT, 'brand/shall-53B/shall-53B-mark.svg'), join(WWW, 'icon.svg'));
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-192.png'), join(WWW, 'icon-192.png'));
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-512.png'), join(WWW, 'icon-512.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/svg/vanthor-app-icon-dark.svg'), join(WWW, 'icon.svg'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/pwa/icon-192.png'), join(WWW, 'icon-192.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/pwa/icon-512.png'), join(WWW, 'icon-512.png'));
 mkdirSync(join(PROJECT, 'app/src/main/res/drawable'), { recursive: true }); mkdirSync(join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi'), { recursive: true });
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-192.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'));
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-maskable-512.png'), join(PROJECT, 'app/src/main/res/drawable/ic_launcher_foreground.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher_foreground.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png'));
 
 const has = (cmd) => spawnSync('bash', ['-lc', `command -v ${cmd}`], { encoding: 'utf8' }).status === 0;
 const brewPrefix = spawnSync('brew', ['--prefix'], { encoding: 'utf8' }).stdout.trim();

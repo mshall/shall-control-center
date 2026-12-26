@@ -30,12 +30,13 @@ const required = ['androidHome', 'java', 'javac', 'zip', 'unzip', 'jarsigner', '
 if (missing.length) { console.error(JSON.stringify({ status: 'aab_toolchain_missing', missing })); process.exit(2); }
 const run = (cmd, args, env = process.env) => { const r = spawnSync(cmd, args, { encoding: 'utf8', cwd: ROOT, env, maxBuffer: 64 * 1024 * 1024 }); if (r.status !== 0) throw new Error(`${cmd} failed: ${(r.stderr || r.stdout).slice(-2000)}`); return r.stdout; };
 for (const file of ['index.html', 'game.js', 'style.css', 'manifest.webmanifest', 'sw.js', 'build-manifest.json']) cpSync(join(ROOT, 'game/reference/dist', file), join(PROJECT, 'app/src/main/assets/www', file));
-cpSync(join(ROOT, 'brand/shall-53B/shall-53B-mark.svg'), join(PROJECT, 'app/src/main/assets/www/icon.svg'));
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-192.png'), join(PROJECT, 'app/src/main/assets/www/icon-192.png'));
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-512.png'), join(PROJECT, 'app/src/main/assets/www/icon-512.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/svg/vanthor-app-icon-dark.svg'), join(PROJECT, 'app/src/main/assets/www/icon.svg'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/pwa/icon-192.png'), join(PROJECT, 'app/src/main/assets/www/icon-192.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/pwa/icon-512.png'), join(PROJECT, 'app/src/main/assets/www/icon-512.png'));
 mkdirSync(join(PROJECT, 'app/src/main/res/drawable'), { recursive: true }); mkdirSync(join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi'), { recursive: true });
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-192.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'));
-cpSync(join(ROOT, 'brand/shall-53B/derivatives/web/icon-maskable-512.png'), join(PROJECT, 'app/src/main/res/drawable/ic_launcher_foreground.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher_foreground.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png'));
+cpSync(join(ROOT, 'brand/vanthor/app-icons/android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png'), join(PROJECT, 'app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png'));
 rmSync(BUILD, { recursive: true, force: true }); for (const d of ['classes', 'dex', 'proto', 'module']) mkdirSync(join(BUILD, d), { recursive: true }); mkdirSync(join(ROOT, 'reports', 'builds'), { recursive: true });
 const java = join(PROJECT, 'app/src/main/java/com/shall/controlcenter/lanternmeadows/MainActivity.java');
 run('javac', ['--release', '17', '-classpath', jar, '-d', join(BUILD, 'classes'), java]);

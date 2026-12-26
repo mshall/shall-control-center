@@ -423,7 +423,7 @@ export function renderQrSvg(text, {
   scale = 8,
   dark = '#111111',
   light = '#ffffff',
-  label = 'QR code to pair this device with Shall',
+  label = 'QR code to pair this device with Vanthor',
 } = {}) {
   if (!Number.isInteger(margin) || margin < 0 || margin > 16) throw new Error('margin must be an integer between 0 and 16');
   if (!Number.isInteger(scale) || scale < 1 || scale > 64) throw new Error('scale must be an integer between 1 and 64');
