@@ -1,0 +1,1890 @@
+diff --git a/packages/shall-product/src/localModelQualityLedger.js b/packages/shall-product/src/localModelQualityLedger.js
+new file mode 100644
+index 000000000..09b6b64f0
+--- /dev/null
++++ b/packages/shall-product/src/localModelQualityLedger.js
+@@ -0,0 +1,850 @@
++// localModelQualityLedger.js — PURE, deterministic, evidence-based local-model
++// quality qualification ledger for worker task classes.
++//
++// Task: DEVICE-B-LOCAL-MODEL-QUALITY-LEDGER · tree tree-5b69afa374319480
++// Worker: w855 · Device B candidate only (local coordination evidence lives
++// in reports/evidence/device-b-dev-r245-quality-ledger/).
++//
++// What this module does
++// ---------------------
++// evaluateLocalModelQuality({ now, model, observations, policy }) turns a
++// caller-supplied list of measured quality observations into an explicit,
++// fail-closed, per-model / per-task-class ledger plus a `qualifiedTaskClasses`
++// array. The caller may pass that array (explicitly — nothing is auto-applied)
++// as model.qualifiedTaskClasses into the existing, unchanged
++// localModelConcurrencyPolicy.planLocalModelConcurrency quality gate.
++//
++// The measured w818 baseline (Device B, qwen2.5:0.5b, strict oracle) was
++// 0/16 strict passes (0/4 in each of repo_summary, structured_extraction,
++// review_prep and codegen). It qualifies nothing here.
++//
++// It is an evidence bookkeeper only: it never invokes a model, never reads or
++// derives an observation, and never changes a qualification by model name.
++// Model name / digest / task class / tier / harness provenance / age all
++// matter, and the caller's policy thresholds are explicit inputs.
++//
++// Input
++// -----
++//   now          finite epoch-millisecond number (injected; required)
++//   model        { id, digest? | version? } — the model whose ledger is
++//                selected. id must be a non-empty trimmed string. digest (or
++//                its alias version) is an optional non-empty identity string.
++//   observations array (optional; omitted means []) of:
++//                { id?, modelId, modelDigest?, taskClass, tier?, passed, total,
++//                  strict, baseline?, harnessVersion?, recordedAt, source?, notes? }
++//   policy       optional overrides for LOCAL_MODEL_QUALITY_LEDGER_POLICY
++//
++// Identity and isolation (fail closed)
++// ------------------------------------
++//   - Evidence belongs to one exact identity: modelId + modelDigest (a missing
++//     digest only matches missing). A model whose id changed, or whose digest
++//     differs, starts with an empty ledger; evidence never leaks across model
++//     ids or across digests. Other identities stay visible, clearly marked
++//     `selected: false`, in report.ledger — they are never merged.
++//   - Evidence belongs to exactly one taskClass. A docs_prep observation can
++//     never qualify codegen, structured_extraction or tool_driving.
++//   - Every task class has an inherent riskTier:
++//       low      repo_summary, docs_prep
++//       standard review_prep, structured_extraction
++//       high     codegen, tool_driving
++//     An observation's optional `tier` is its evidence tier (it defaults to
++//     the task class's own risk tier when omitted). Evidence tier below the
++//     task-class risk tier is not admissible: e.g. a `tier: 'low'` codegen
++//     observation cannot qualify high-risk codegen. There is no auto-upgrade.
++//   - Unknown task classes, poor shapes, missing harness provenance and other
++//     malformed records are excluded (listed in excludedObservations) and never
++//     contribute. Invalid top-level input/policy throws a typed error.
++//
++// Strict / aggregate / threshold rules
++// ------------------------------------
++//   - requireStrict defaults to true: only `strict: true` observations are
++//     admissible. Non-strict observations never qualify and never add samples
++//     while requireStrict is true. Setting requireStrict:false is an explicit
++//     caller opt-in that admits non-strict evidence.
++//   - pass / total are summed over admissible observations only. The threshold
++//     test is INTEGER based: ppm = floor(passed * 1_000_000 / total) and
++//     passed * 1_000_000 >= total * round(minPassRate * 1_000_000), evaluated
++//     with BigInt so an exact boundary (for example 3/4 vs 0.75) never wobbles
++//     on floating point. passRatePpm is integer ppm; passRate is ppm/1e6.
++//   - total must reach policy.minSamples; a task class with fewer admissible
++//     samples is insufficient_data, never qualified.
++//   - must also meet minPassRate; below it the class is unqualified.
++//
++// Age, TTL and disputed evidence
++// ------------------------------
++//   - now - recordedAt > maxAgeMs (or a recordedAt in the future) is stale:
++//     that observation is excluded from the aggregate.
++//   - The qualification itself expires: if the newest counted observation is
++//     older than qualificationTtlMs at `now`, the class is stale. Boundaries
++//     are inclusive: age === maxAgeMs and age === qualificationTtlMs are
++//     fresh, one millisecond later is stale.
++//   - Counted evidence carrying more than one (harnessVersion, baseline)
++//     provenance pair is disputed and fails closed (never merged).
++//   - An observation `id` is a dedupe key: identical repeats count once. When
++//     the same id arrives with conflicting content, every copy is rejected and
++//     the affected task-class bucket is disputed.
++//
++// Status precedence per task class
++// --------------------------------
++//   disputed (integrity conflict / conflicting harness provenance)
++//   → insufficient_data (no observations)
++//   → stale (no fresh observations)
++//   → insufficient_data (no admissible strict or risk-tier evidence)
++//   → disputed (conflicting harness provenance among admissible evidence)
++//   → stale (qualification TTL exceeded)
++//   → insufficient_data (fewer than minSamples)
++//   → qualified (integer threshold met) / unqualified (below threshold)
++//
++// Output (deeply frozen, JSON-serialisable, no input mutation)
++// ------------------------------------------------------------
++//   qualifiedTaskClasses   task classes qualified for the selected model only
++//   classes                six per-task-class bucket reports for that model
++//                          (status, passed, total, passRatePpm, passRate,
++//                          observationCount, oldest/newest recordedAt, reasons)
++//   ledger                 every observed identity, selected or not, isolated
++//   byStatus               { qualified, unqualified, insufficient_data,
++//                            stale, disputed } → task class arrays
++//   summary                threshold-pass totals and status counts
++//   counts                 observation accounting / dedupe counts
++//   excludedObservations   deterministic list of rejected observation records
++//   policy                 the resolved, explicit policy
++//   advisoryOnly: true, sideEffects: false, performsModelCalls: false,
++//   readsClock: false, mutatesInputs: false
++//   composition.appliesAutomatically: false — caller passes the array itself.
++//
++// What this module is NOT
++// -----------------------
++//   - ZERO imports: no fs, net, os, child_process, clock reads, randomness,
++//     timers, environment reads or model calls. `now` is explicit input.
++//   - Advisory only and side-effect free. It does not call
++//     planLocalModelConcurrency, does not alter any model registry, does not
++//     persist or schedule anything.
++//   - No speedup / improvement / throughput claim is derived from pass rates.
++//   - Deterministic: same input → same frozen JSON. Observation order does not
++//     change the report; every list is canonical-sorted.
++//
++// Composition (explicit only)
++// ---------------------------
++//   const report = evaluateLocalModelQuality({ now, model, observations, policy });
++//   const plan = planLocalModelConcurrency({
++//     now, device,
++//     model: { ...modelMetadata, qualifiedTaskClasses: report.qualifiedTaskClasses },
++//     requests,
++//   });
++//   The ledger never calls the planner and the planner never calls the ledger.
++
++export const LOCAL_MODEL_QUALITY_LEDGER_VERSION = 1;
++export const LOCAL_MODEL_QUALITY_LEDGER_REPORT_FORMAT = 'shall-local-model-quality-ledger';
++export const LOCAL_MODEL_QUALITY_LEDGER_REPORT_VERSION = 1;
++export const LOCAL_MODEL_QUALITY_LEDGER_POLICY_VERSION = 1;
++
++const HOUR_MS = 60 * 60 * 1000;
++const DAY_MS = 24 * HOUR_MS;
++
++/** Closed task-class vocabulary; mirrors localModelConcurrencyPolicy. */
++export const LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES = Object.freeze([
++  'repo_summary',
++  'docs_prep',
++  'review_prep',
++  'structured_extraction',
++  'codegen',
++  'tool_driving',
++]);
++
++/** Ordered quality/evidence tiers (low < standard < high). */
++export const LOCAL_MODEL_QUALITY_LEDGER_TIERS = Object.freeze(['low', 'standard', 'high']);
++
++const TIER_INDEX = Object.freeze({ low: 0, standard: 1, high: 2 });
++
++/** Per-task-class risk tier. Evidence cannot be auto-upgraded across tiers. */
++export const LOCAL_MODEL_QUALITY_TASK_CLASS_RISK_TIERS = deepFreeze({
++  repo_summary: 'low',
++  docs_prep: 'low',
++  review_prep: 'standard',
++  structured_extraction: 'standard',
++  codegen: 'high',
++  tool_driving: 'high',
++});
++
++export const LOCAL_MODEL_QUALITY_LEDGER_STATUSES = Object.freeze([
++  'qualified',
++  'unqualified',
++  'insufficient_data',
++  'stale',
++  'disputed',
++]);
++
++/** Explicit reason vocabulary for a task-class bucket. */
++export const LOCAL_MODEL_QUALITY_LEDGER_REASON_CODES = Object.freeze({
++  QUALIFIED: 'qualified',
++  PASS_RATE_BELOW_THRESHOLD: 'pass_rate_below_threshold',
++  INSUFFICIENT_SAMPLES: 'insufficient_samples',
++  NO_OBSERVATIONS: 'no_observations',
++  ALL_OBSERVATIONS_STALE: 'all_observations_stale',
++  QUALIFICATION_TTL_EXCEEDED: 'qualification_ttl_exceeded',
++  STRICT_EVIDENCE_REQUIRED: 'strict_evidence_required',
++  EVIDENCE_TIER_BELOW_TASK_CLASS_RISK: 'evidence_tier_below_task_class_risk',
++  CONFLICTING_HARNESS_VERSIONS: 'conflicting_harness_versions',
++  CONFLICTING_DUPLICATE_OBSERVATION_ID: 'conflicting_duplicate_observation_id',
++  RECORDED_AT_IN_FUTURE: 'recordedAt_in_future',
++});
++
++/**
++ * Conservative default policy. Callers that need different thresholds pass
++ * them explicitly; unknown policy keys are rejected rather than ignored.
++ *   - 16 samples per task class at 90% pass rate;
++ *   - observations count for up to 7 days, but a qualification expires 24 h
++ *     after the newest counted observation;
++ *   - only strict-oracle evidence counts.
++ */
++export const LOCAL_MODEL_QUALITY_LEDGER_POLICY = deepFreeze({
++  policyVersion: LOCAL_MODEL_QUALITY_LEDGER_POLICY_VERSION,
++  minSamples: 16,
++  minPassRate: 0.9,
++  maxAgeMs: 7 * DAY_MS,
++  qualificationTtlMs: DAY_MS,
++  requireStrict: true,
++});
++
++const POLICY_KEYS = Object.freeze([
++  'policyVersion',
++  'minSamples',
++  'minPassRate',
++  'maxAgeMs',
++  'qualificationTtlMs',
++  'requireStrict',
++]);
++
++/** How a caller may use qualifiedTaskClasses. Nothing is applied for them. */
++export const LOCAL_MODEL_QUALITY_LEDGER_COMPOSITION = deepFreeze({
++  consumerModule: 'localModelConcurrencyPolicy.planLocalModelConcurrency',
++  consumerField: 'model.qualifiedTaskClasses',
++  appliesAutomatically: false,
++  callerMustPassExplicitly: true,
++  scope: 'evidence_based_task_class_qualification_for_local_model_worker_slots',
++});
++
++export class LocalModelQualityLedgerError extends Error {
++  constructor(code, message) {
++    super(message);
++    this.name = 'LocalModelQualityLedgerError';
++    this.code = code;
++  }
++}
++
++function isRecord(value) {
++  return value !== null && typeof value === 'object' && !Array.isArray(value);
++}
++function isFiniteNumber(value) {
++  return typeof value === 'number' && Number.isFinite(value);
++}
++function isNonNegativeInteger(value) {
++  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
++}
++function isPositiveInteger(value) {
++  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
++}
++function compareStrings(a, b) {
++  return a < b ? -1 : a > b ? 1 : 0;
++}
++function compareNullableStrings(a, b) {
++  if (a === b) return 0;
++  if (a === null) return -1;
++  if (b === null) return 1;
++  return compareStrings(a, b);
++}
++function deepFreeze(value, seen = new Set()) {
++  if (value === null || typeof value !== 'object') return value;
++  if (seen.has(value) || Object.isFrozen(value)) return value;
++  seen.add(value);
++  for (const key of Object.keys(value)) deepFreeze(value[key], seen);
++  return Object.freeze(value);
++}
++function sortedUniqueStrings(list) {
++  return [...new Set(list)].sort(compareStrings);
++}
++
++function invalidInput(message) {
++  throw new LocalModelQualityLedgerError('invalid_input', message);
++}
++function invalidClock(message) {
++  throw new LocalModelQualityLedgerError('invalid_clock', message);
++}
++function invalidPolicy(message) {
++  throw new LocalModelQualityLedgerError('invalid_policy', message);
++}
++
++/**
++ * Resolve explicit policy overrides onto the conservative default. Unknown
++ * keys and out-of-range values throw LocalModelQualityLedgerError
++ * ('invalid_policy'); telemetry/observation problems never throw. Returns a
++ * deeply frozen policy object.
++ */
++export function resolveLocalModelQualityPolicy(overrides) {
++  if (overrides === undefined || overrides === null) return LOCAL_MODEL_QUALITY_LEDGER_POLICY;
++  if (!isRecord(overrides)) invalidPolicy('policy must be a plain object');
++  const unknown = Object.keys(overrides).filter((key) => !POLICY_KEYS.includes(key));
++  if (unknown.length > 0) invalidPolicy(`unknown policy key(s): ${unknown.sort(compareStrings).join(', ')}`);
++  const merged = { ...LOCAL_MODEL_QUALITY_LEDGER_POLICY };
++  for (const key of POLICY_KEYS) {
++    if (overrides[key] !== undefined) merged[key] = overrides[key];
++  }
++  if (merged.policyVersion !== LOCAL_MODEL_QUALITY_LEDGER_POLICY_VERSION) {
++    invalidPolicy(`policyVersion must be ${LOCAL_MODEL_QUALITY_LEDGER_POLICY_VERSION}`);
++  }
++  if (!isPositiveInteger(merged.minSamples) || merged.minSamples > 1_000_000_000) {
++    invalidPolicy('minSamples must be an integer in 1..1000000000');
++  }
++  if (!isFiniteNumber(merged.minPassRate) || merged.minPassRate <= 0 || merged.minPassRate > 1) {
++    invalidPolicy('minPassRate must be a finite number in (0,1]');
++  }
++  if (!isFiniteNumber(merged.maxAgeMs) || merged.maxAgeMs < 0) {
++    invalidPolicy('maxAgeMs must be a finite number >= 0');
++  }
++  if (!isFiniteNumber(merged.qualificationTtlMs) || merged.qualificationTtlMs < 0) {
++    invalidPolicy('qualificationTtlMs must be a finite number >= 0');
++  }
++  if (typeof merged.requireStrict !== 'boolean') {
++    invalidPolicy('requireStrict must be a boolean');
++  }
++  return deepFreeze({ ...merged });
++}
++
++function readTargetModel(raw) {
++  if (!isRecord(raw)) invalidInput('model must be a plain object with a non-empty id');
++  if (typeof raw.id !== 'string' || raw.id.trim() === '') invalidInput('model.id must be a non-empty string');
++  const id = raw.id.trim();
++  let digest = null;
++  for (const key of ['digest', 'version']) {
++    const value = raw[key];
++    if (value === undefined || value === null) continue;
++    if (typeof value !== 'string' || value.trim() === '') {
++      invalidInput(`model.${key} must be a non-empty string when provided`);
++    }
++    const trimmed = value.trim();
++    if (digest !== null && digest !== trimmed) {
++      invalidInput('model.digest and model.version disagree; supply one canonical digest');
++    }
++    digest = trimmed;
++  }
++  return { id, digest };
++}
++
++function displayString(value) {
++  return typeof value === 'string' ? value : null;
++}
++
++function readObservation(raw) {
++  if (!isRecord(raw)) {
++    return { ok: false, reason: 'observation_not_object', id: null, modelId: null, taskClass: null };
++  }
++  const idOrNull = raw.id === undefined || raw.id === null ? null : displayString(raw.id);
++  const partial = {
++    id: idOrNull,
++    modelId: displayString(raw.modelId),
++    taskClass: displayString(raw.taskClass),
++  };
++  const fail = (reason) => ({ ok: false, reason, ...partial });
++
++  let id = null;
++  if (raw.id !== undefined && raw.id !== null) {
++    if (typeof raw.id !== 'string' || raw.id.trim() === '') return fail('id_invalid');
++    id = raw.id.trim();
++  }
++  if (typeof raw.modelId !== 'string' || raw.modelId.trim() === '') return fail('modelId_missing_or_invalid');
++  const modelId = raw.modelId.trim();
++
++  let modelDigest = null;
++  if (raw.modelDigest !== undefined && raw.modelDigest !== null) {
++    if (typeof raw.modelDigest !== 'string' || raw.modelDigest.trim() === '') return fail('modelDigest_invalid');
++    modelDigest = raw.modelDigest.trim();
++  }
++
++  if (typeof raw.taskClass !== 'string' || raw.taskClass.trim() === '') return fail('taskClass_missing_or_invalid');
++  const taskClass = raw.taskClass.trim();
++  if (!LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES.includes(taskClass)) return fail('unknown_task_class');
++
++  let tier = null;
++  if (raw.tier !== undefined && raw.tier !== null) {
++    if (typeof raw.tier !== 'string' || !LOCAL_MODEL_QUALITY_LEDGER_TIERS.includes(raw.tier)) return fail('tier_invalid');
++    tier = raw.tier;
++  }
++
++  if (!isNonNegativeInteger(raw.passed)) return fail('passed_invalid');
++  if (!isPositiveInteger(raw.total) || raw.total > 1_000_000_000) return fail('total_invalid');
++  if (raw.passed > raw.total) return fail('passed_exceeds_total');
++
++  if (typeof raw.strict !== 'boolean') return fail('strict_missing_or_invalid');
++
++  let harnessVersion = null;
++  if (raw.harnessVersion !== undefined && raw.harnessVersion !== null) {
++    if (typeof raw.harnessVersion !== 'string' || raw.harnessVersion.trim() === '') return fail('harnessVersion_invalid');
++    harnessVersion = raw.harnessVersion.trim();
++  }
++  let baseline = null;
++  if (raw.baseline !== undefined && raw.baseline !== null) {
++    if (typeof raw.baseline !== 'string' || raw.baseline.trim() === '') return fail('baseline_invalid');
++    baseline = raw.baseline.trim();
++  }
++  if (harnessVersion === null && baseline === null) return fail('harness_provenance_missing');
++
++  if (!isFiniteNumber(raw.recordedAt)) return fail('recordedAt_invalid');
++
++  const observation = {
++    id,
++    modelId,
++    modelDigest,
++    taskClass,
++    tier,
++    passed: raw.passed,
++    total: raw.total,
++    strict: raw.strict,
++    harnessVersion,
++    baseline,
++    recordedAt: raw.recordedAt,
++    source: typeof raw.source === 'string' ? raw.source : null,
++    notes: typeof raw.notes === 'string' ? raw.notes : null,
++  };
++  return { ok: true, observation, fingerprint: JSON.stringify(observation) };
++}
++
++function identityKeyFor(modelId, modelDigest) {
++  return JSON.stringify([modelId, modelDigest]);
++}
++function bucketKeyFor(modelId, modelDigest, taskClass) {
++  return JSON.stringify([modelId, modelDigest, taskClass]);
++}
++function harnessKeyFor(observation) {
++  return JSON.stringify([observation.harnessVersion, observation.baseline]);
++}
++
++function passRatePpmFor(passed, total) {
++  if (total <= 0) return null;
++  const ppm = (BigInt(passed) * 1_000_000n) / BigInt(total);
++  return Number(ppm);
++}
++function meetsMinPassRate(passed, total, minPassRatePpm) {
++  if (total <= 0) return null;
++  return BigInt(passed) * 1_000_000n >= BigInt(total) * BigInt(minPassRatePpm);
++}
++
++function emptyBucket(taskClass, riskTier, policy, minPassRatePpm) {
++  return {
++    taskClass,
++    riskTier,
++    status: 'insufficient_data',
++    qualified: false,
++    reasonCodes: ['no_observations'],
++    passed: 0,
++    total: 0,
++    passRate: null,
++    passRatePpm: null,
++    minPassRatePpm,
++    meetsMinPassRate: null,
++    minSamples: policy.minSamples,
++    requiredSamplesMet: false,
++    observationCount: 0,
++    staleObservationCount: 0,
++    nonStrictExcludedCount: 0,
++    tierIneligibleObservationCount: 0,
++    oldestRecordedAt: null,
++    newestRecordedAt: null,
++    oldestCountedRecordedAt: null,
++    newestCountedRecordedAt: null,
++    harnessVersions: [],
++    baselines: [],
++    countedObservationIds: [],
++    conflictingDuplicateIds: [],
++  };
++}
++
++function evaluateTaskClass(taskClass, matched, conflictIds, now, policy, minPassRatePpm) {
++  const riskTier = LOCAL_MODEL_QUALITY_TASK_CLASS_RISK_TIERS[taskClass];
++  const bucket = emptyBucket(taskClass, riskTier, policy, minPassRatePpm);
++  const reasons = [];
++
++  if (matched.length > 0) {
++    bucket.oldestRecordedAt = Math.min(...matched.map((o) => o.recordedAt));
++    bucket.newestRecordedAt = Math.max(...matched.map((o) => o.recordedAt));
++  }
++
++  // Freshness: age > maxAgeMs, or recordedAt later than the injected clock.
++  const fresh = [];
++  let futureCount = 0;
++  for (const observation of matched) {
++    if (observation.recordedAt > now) {
++      futureCount += 1;
++      continue;
++    }
++    if (now - observation.recordedAt > policy.maxAgeMs) continue;
++    fresh.push(observation);
++  }
++  bucket.staleObservationCount = matched.length - fresh.length;
++
++  // Evidence tier must reach the task class's inherent risk tier.
++  const tierIndexFor = (observation) => TIER_INDEX[observation.tier ?? riskTier];
++  const tierEligible = fresh.filter((observation) => tierIndexFor(observation) >= TIER_INDEX[riskTier]);
++  bucket.tierIneligibleObservationCount = fresh.length - tierEligible.length;
++
++  // Strict-only by default; requireStrict:false is an explicit opt-in.
++  let admissible = tierEligible;
++  if (policy.requireStrict) {
++    admissible = tierEligible.filter((observation) => observation.strict === true);
++    bucket.nonStrictExcludedCount = tierEligible.length - admissible.length;
++  }
++
++  let passed = 0;
++  let total = 0;
++  for (const observation of admissible) {
++    passed += observation.passed;
++    total += observation.total;
++  }
++  bucket.passed = passed;
++  bucket.total = total;
++  bucket.observationCount = admissible.length;
++  bucket.passRatePpm = passRatePpmFor(passed, total);
++  bucket.passRate = bucket.passRatePpm === null ? null : bucket.passRatePpm / 1_000_000;
++  bucket.meetsMinPassRate = meetsMinPassRate(passed, total, minPassRatePpm);
++  bucket.requiredSamplesMet = total >= policy.minSamples;
++  bucket.harnessVersions = sortedUniqueStrings(
++    admissible.map((o) => o.harnessVersion).filter((value) => value !== null),
++  );
++  bucket.baselines = sortedUniqueStrings(
++    admissible.map((o) => o.baseline).filter((value) => value !== null),
++  );
++  bucket.countedObservationIds = sortedUniqueStrings(
++    admissible.map((o) => o.id).filter((value) => value !== null),
++  );
++  bucket.conflictingDuplicateIds = [...conflictIds].sort(compareStrings);
++  if (admissible.length > 0) {
++    bucket.oldestCountedRecordedAt = Math.min(...admissible.map((o) => o.recordedAt));
++    bucket.newestCountedRecordedAt = Math.max(...admissible.map((o) => o.recordedAt));
++  }
++
++  const harnessKeys = sortedUniqueStrings(admissible.map(harnessKeyFor));
++
++  if (conflictIds.size > 0) {
++    bucket.status = 'disputed';
++    reasons.push('conflicting_duplicate_observation_id');
++  } else if (matched.length === 0) {
++    bucket.status = 'insufficient_data';
++    reasons.push('no_observations');
++  } else if (fresh.length === 0) {
++    bucket.status = 'stale';
++    reasons.push('all_observations_stale');
++    if (futureCount > 0) reasons.push('recordedAt_in_future');
++  } else if (admissible.length === 0) {
++    bucket.status = 'insufficient_data';
++    if (tierEligible.length === 0) reasons.push('evidence_tier_below_task_class_risk');
++    else reasons.push('strict_evidence_required');
++  } else if (harnessKeys.length > 1) {
++    bucket.status = 'disputed';
++    reasons.push('conflicting_harness_versions');
++  } else if (now - bucket.newestCountedRecordedAt > policy.qualificationTtlMs) {
++    bucket.status = 'stale';
++    reasons.push('qualification_ttl_exceeded');
++  } else if (total < policy.minSamples) {
++    bucket.status = 'insufficient_data';
++    reasons.push('insufficient_samples');
++  } else if (bucket.meetsMinPassRate === true) {
++    bucket.status = 'qualified';
++    bucket.qualified = true;
++    reasons.push('qualified');
++  } else {
++    bucket.status = 'unqualified';
++    reasons.push('pass_rate_below_threshold');
++  }
++
++  bucket.reasonCodes = reasons;
++  return bucket;
++}
++
++function summarizeStatuses(classes) {
++  const byStatus = {
++    qualified: [],
++    unqualified: [],
++    insufficient_data: [],
++    stale: [],
++    disputed: [],
++  };
++  for (const bucket of classes) byStatus[bucket.status].push(bucket.taskClass);
++  return byStatus;
++}
++
++function compareIdentityRows(a, b) {
++  const byId = compareStrings(a.modelId, b.modelId);
++  if (byId !== 0) return byId;
++  return compareNullableStrings(a.modelDigest, b.modelDigest);
++}
++
++function sortExcluded(rows) {
++  return [...rows].sort((a, b) => (
++    compareNullableStrings(a.reason, b.reason) ||
++    compareNullableStrings(a.modelId, b.modelId) ||
++    compareNullableStrings(a.taskClass, b.taskClass) ||
++    compareNullableStrings(a.id, b.id)
++  ));
++}
++
++/**
++ * Evaluate the ledger. See the module header for semantics. The report is a
++ * deeply frozen, JSON-serialisable, deterministic value; inputs are untouched.
++ */
++export function evaluateLocalModelQuality(input = {}) {
++  if (!isRecord(input)) invalidInput('evaluateLocalModelQuality expects an object');
++  const now = input.now;
++  if (!isFiniteNumber(now)) invalidClock('now must be a finite epoch-millisecond number (injected clock)');
++  const policy = resolveLocalModelQualityPolicy(input.policy);
++  const target = readTargetModel(input.model);
++  const rawObservations = input.observations === undefined ? [] : input.observations;
++  if (!Array.isArray(rawObservations)) invalidInput('observations must be an array when provided');
++
++  const excludedObservations = [];
++  const validObservations = [];
++  for (const raw of rawObservations) {
++    const parsed = readObservation(raw);
++    if (!parsed.ok) {
++      excludedObservations.push({
++        reason: parsed.reason,
++        id: parsed.id,
++        modelId: parsed.modelId,
++        taskClass: parsed.taskClass,
++      });
++      continue;
++    }
++    validObservations.push(parsed.observation);
++  }
++
++  // Duplicate-id handling: identical copies count once; conflicting copies are
++  // rejected in full and mark the affected buckets as disputed.
++  const groupsById = new Map();
++  const withoutId = [];
++  for (const observation of validObservations) {
++    if (observation.id === null) {
++      withoutId.push(observation);
++      continue;
++    }
++    const group = groupsById.get(observation.id);
++    if (group === undefined) groupsById.set(observation.id, [observation]);
++    else group.push(observation);
++  }
++  const deduped = [...withoutId];
++  let duplicatesDeduped = 0;
++  let duplicateIdConflicts = 0;
++  const conflictIdsByBucket = new Map();
++  for (const [id, group] of groupsById) {
++    const distinct = new Map();
++    for (const observation of group) distinct.set(JSON.stringify(observation), observation);
++    if (distinct.size === 1) {
++      deduped.push(group[0]);
++      duplicatesDeduped += group.length - 1;
++      continue;
++    }
++    duplicateIdConflicts += 1;
++    for (const observation of group) {
++      excludedObservations.push({
++        reason: 'conflicting_duplicate_observation_id',
++        id,
++        modelId: observation.modelId,
++        taskClass: observation.taskClass,
++      });
++      const bucketKey = bucketKeyFor(observation.modelId, observation.modelDigest, observation.taskClass);
++      const ids = conflictIdsByBucket.get(bucketKey);
++      if (ids === undefined) conflictIdsByBucket.set(bucketKey, new Set([id]));
++      else ids.add(id);
++    }
++  }
++
++  // Identities come only from valid, deduped evidence, plus the selected model.
++  const identityMap = new Map();
++  for (const observation of deduped) {
++    const key = identityKeyFor(observation.modelId, observation.modelDigest);
++    if (!identityMap.has(key)) {
++      identityMap.set(key, { modelId: observation.modelId, modelDigest: observation.modelDigest });
++    }
++  }
++  const selectedKey = identityKeyFor(target.id, target.digest);
++  if (!identityMap.has(selectedKey)) identityMap.set(selectedKey, { modelId: target.id, modelDigest: target.digest });
++
++  const minPassRatePpm = Math.round(policy.minPassRate * 1_000_000);
++
++  const identityRows = [...identityMap.values()]
++    .map((identity) => {
++      const classes = LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES.map((taskClass) => {
++        const matched = deduped.filter((observation) => (
++          observation.modelId === identity.modelId &&
++          observation.modelDigest === identity.modelDigest &&
++          observation.taskClass === taskClass
++        ));
++        const key = bucketKeyFor(identity.modelId, identity.modelDigest, taskClass);
++        const conflictIds = conflictIdsByBucket.get(key) ?? new Set();
++        return evaluateTaskClass(taskClass, matched, conflictIds, now, policy, minPassRatePpm);
++      });
++      return {
++        modelId: identity.modelId,
++        modelDigest: identity.modelDigest,
++        selected: identityKeyFor(identity.modelId, identity.modelDigest) === selectedKey,
++        qualifiedTaskClasses: classes.filter((bucket) => bucket.qualified).map((bucket) => bucket.taskClass),
++        classes,
++      };
++    })
++    .sort(compareIdentityRows);
++
++  const selectedRow = identityRows.find((row) => row.selected);
++  const classes = selectedRow.classes;
++  const qualifiedTaskClasses = [...selectedRow.qualifiedTaskClasses];
++  const byStatus = summarizeStatuses(classes);
++
++  let summaryPassed = 0;
++  let summaryTotal = 0;
++  let summaryObservations = 0;
++  for (const bucket of classes) {
++    summaryPassed += bucket.passed;
++    summaryTotal += bucket.total;
++    summaryObservations += bucket.observationCount;
++  }
++  const summaryPassRatePpm = passRatePpmFor(summaryPassed, summaryTotal);
++
++  const excludedByReason = {};
++  for (const row of excludedObservations) {
++    excludedByReason[row.reason] = (excludedByReason[row.reason] ?? 0) + 1;
++  }
++  const excludedByReasonSorted = {};
++  for (const key of Object.keys(excludedByReason).sort(compareStrings)) excludedByReasonSorted[key] = excludedByReason[key];
++
++  const report = {
++    format: LOCAL_MODEL_QUALITY_LEDGER_REPORT_FORMAT,
++    version: LOCAL_MODEL_QUALITY_LEDGER_REPORT_VERSION,
++    now,
++    model: { id: target.id, digest: target.digest },
++    advisoryOnly: true,
++    sideEffects: false,
++    performsModelCalls: false,
++    readsClock: false,
++    mutatesInputs: false,
++    policy,
++    qualifiedTaskClasses,
++    qualifiedQualityTiers: LOCAL_MODEL_QUALITY_LEDGER_TIERS.filter((tier) => (
++      classes.some((bucket) => bucket.qualified && bucket.riskTier === tier)
++    )),
++    classes,
++    ledger: identityRows,
++    byStatus,
++    summary: {
++      taskClassesEvaluated: classes.length,
++      qualified: byStatus.qualified.length,
++      unqualified: byStatus.unqualified.length,
++      insufficient_data: byStatus.insufficient_data.length,
++      stale: byStatus.stale.length,
++      disputed: byStatus.disputed.length,
++      observationCount: summaryObservations,
++      passed: summaryPassed,
++      total: summaryTotal,
++      passRatePpm: summaryPassRatePpm,
++      passRate: summaryPassRatePpm === null ? null : summaryPassRatePpm / 1_000_000,
++    },
++    counts: {
++      observationsProvided: rawObservations.length,
++      observationsAccepted: deduped.length,
++      observationsExcluded: excludedObservations.length,
++      duplicatesDeduped,
++      duplicateIdConflicts,
++      identities: identityRows.length,
++      excludedByReason: excludedByReasonSorted,
++    },
++    excludedObservations: sortExcluded(excludedObservations),
++    composition: LOCAL_MODEL_QUALITY_LEDGER_COMPOSITION,
++  };
++  return deepFreeze(report);
++}
++
++// ---------------------------------------------------------------------------
++// w818 Device B evidence fixture (reports/evidence/device-b-local-ai-r235)
++// ---------------------------------------------------------------------------
++// Read from run-summary.json at generatedAt 2026-12-26T00:53:29.424Z:
++//   run.worker         w818-device-b-local-ai
++//   run.config.model   qwen2.5:0.5b
++//   api.modelDigest    6467b5fd...2216fc
++//   quality.*          runs 4, strictPass 0 for each of T1..T4 → 0/16 strict.
++// These constants are inputs to an evaluation, not a live measurement and not
++// an automatic qualification. T1=repo_summary, T2=structured_extraction,
++// T3=review_prep, T4=codegen.
++export const DEVICE_B_W818_STRICT_QUALITY_EVIDENCE = deepFreeze({
++  source: 'reports/evidence/device-b-local-ai-r235/run-summary.json',
++  task: 'DEVICE-B-LOCAL-AI-CONCURRENCY',
++  worker: 'w818-device-b-local-ai',
++  modelId: 'qwen2.5:0.5b',
++  modelDigest: '6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc',
++  harnessVersion: 'w818-strict-oracle-v1',
++  baseline: 'device-b-local-ai-r235',
++  recordedAt: 1798246409424,
++  strictPasses: 0,
++  strictTotal: 16,
++  runsPerTaskClass: 4,
++  taskClassRuns: deepFreeze({
++    repo_summary: 4,
++    structured_extraction: 4,
++    review_prep: 4,
++    codegen: 4,
++  }),
++  verdict: 'PARTIAL_NOT_QUALIFIED_FOR_STRICT_ORACLE',
++});
++
++export const DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS = deepFreeze([
++  {
++    id: 'w818-T1-repo_summary',
++    modelId: 'qwen2.5:0.5b',
++    modelDigest: '6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc',
++    taskClass: 'repo_summary',
++    passed: 0,
++    total: 4,
++    strict: true,
++    harnessVersion: 'w818-strict-oracle-v1',
++    baseline: 'device-b-local-ai-r235',
++    recordedAt: 1798246409424,
++    source: 'reports/evidence/device-b-local-ai-r235/run-summary.json#quality.T1_repo_summary_json',
++    notes: 'w818 strict oracle: 0/4 strict passes across four runs.',
++  },
++  {
++    id: 'w818-T2-structured_extraction',
++    modelId: 'qwen2.5:0.5b',
++    modelDigest: '6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc',
++    taskClass: 'structured_extraction',
++    passed: 0,
++    total: 4,
++    strict: true,
++    harnessVersion: 'w818-strict-oracle-v1',
++    baseline: 'device-b-local-ai-r235',
++    recordedAt: 1798246409424,
++    source: 'reports/evidence/device-b-local-ai-r235/run-summary.json#quality.T2_structured_extraction_pkg',
++    notes: 'w818 strict oracle: 0/4 strict passes across four runs.',
++  },
++  {
++    id: 'w818-T3-review_prep',
++    modelId: 'qwen2.5:0.5b',
++    modelDigest: '6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc',
++    taskClass: 'review_prep',
++    passed: 0,
++    total: 4,
++    strict: true,
++    harnessVersion: 'w818-strict-oracle-v1',
++    baseline: 'device-b-local-ai-r235',
++    recordedAt: 1798246409424,
++    source: 'reports/evidence/device-b-local-ai-r235/run-summary.json#quality.T3_review_prep_backup_script',
++    notes: 'w818 strict oracle: 0/4 strict passes across four runs.',
++  },
++  {
++    id: 'w818-T4-codegen',
++    modelId: 'qwen2.5:0.5b',
++    modelDigest: '6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc',
++    taskClass: 'codegen',
++    passed: 0,
++    total: 4,
++    strict: true,
++    harnessVersion: 'w818-strict-oracle-v1',
++    baseline: 'device-b-local-ai-r235',
++    recordedAt: 1798246409424,
++    source: 'reports/evidence/device-b-local-ai-r235/run-summary.json#quality.T4_codegen_normalize_language',
++    notes: 'w818 strict oracle: 0/4 strict passes across four runs.',
++  },
++]);
+diff --git a/packages/shall-product/test/localModelQualityLedger.test.js b/packages/shall-product/test/localModelQualityLedger.test.js
+new file mode 100644
+index 000000000..f4a9e593b
+--- /dev/null
++++ b/packages/shall-product/test/localModelQualityLedger.test.js
+@@ -0,0 +1,1028 @@
++// Deterministic tests for the pure local-model quality qualification ledger.
++// Task: DEVICE-B-LOCAL-MODEL-QUALITY-LEDGER · tree tree-5b69afa374319480 · w855
++//
++// Run on Device B with:
++//   /usr/local/bin/node --test packages/shall-product/test/localModelQualityLedger.test.js
++//
++// No network, no timers, no randomness, no file writes; every clock value is
++// injected. The only file read is this module's own source for the purity
++// guard.
++
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import {
++  DEVICE_B_W818_STRICT_QUALITY_EVIDENCE,
++  DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS,
++  LOCAL_MODEL_QUALITY_LEDGER_COMPOSITION,
++  LOCAL_MODEL_QUALITY_LEDGER_POLICY,
++  LOCAL_MODEL_QUALITY_LEDGER_REASON_CODES as RC,
++  LOCAL_MODEL_QUALITY_LEDGER_REPORT_FORMAT,
++  LOCAL_MODEL_QUALITY_LEDGER_STATUSES,
++  LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES,
++  LOCAL_MODEL_QUALITY_LEDGER_TIERS,
++  LOCAL_MODEL_QUALITY_TASK_CLASS_RISK_TIERS,
++  LocalModelQualityLedgerError,
++  evaluateLocalModelQuality,
++  resolveLocalModelQualityPolicy,
++} from '../src/localModelQualityLedger.js';
++import {
++  LOCAL_MODEL_CONCURRENCY_REASON_CODES as CONCURRENCY_RC,
++  planLocalModelConcurrency,
++} from '../src/localModelConcurrencyPolicy.js';
++
++const HOUR = 60 * 60 * 1000;
++const GIB = 1024 ** 3;
++const NOW = 1_800_000_000_000;
++const DIGEST = 'sha256:w855-quality-ledger-fixture-v1';
++const MODEL = Object.freeze({ id: 'quality-test-model', digest: DIGEST });
++
++const POLICY = Object.freeze({
++  minSamples: 4,
++  minPassRate: 0.75,
++  maxAgeMs: 24 * HOUR,
++  qualificationTtlMs: 12 * HOUR,
++  requireStrict: true,
++});
++
++function obs(overrides = {}) {
++  return {
++    id: 'obs-1',
++    modelId: MODEL.id,
++    modelDigest: DIGEST,
++    taskClass: 'docs_prep',
++    passed: 4,
++    total: 4,
++    strict: true,
++    harnessVersion: 'w855-harness-v1',
++    baseline: 'w855-baseline-v1',
++    recordedAt: NOW - HOUR,
++    ...overrides,
++  };
++}
++
++function ev(observations, overrides = {}) {
++  return evaluateLocalModelQuality({
++    now: NOW,
++    model: MODEL,
++    observations,
++    policy: POLICY,
++    ...overrides,
++  });
++}
++
++function bucket(report, taskClass) {
++  return report.classes.find((entry) => entry.taskClass === taskClass);
++}
++
++function assertLedgerError(fn, code) {
++  assert.throws(fn, (error) => {
++    assert.ok(error instanceof LocalModelQualityLedgerError);
++    assert.equal(error.code, code);
++    return true;
++  });
++}
++
++// ---------------------------------------------------------------------------
++// Shape, constants and policy
++// ---------------------------------------------------------------------------
++
++test('report exposes a stable format, version, boundaries and explicit-only composition', () => {
++  const report = ev([obs()]);
++  assert.equal(report.format, LOCAL_MODEL_QUALITY_LEDGER_REPORT_FORMAT);
++  assert.equal(LOCAL_MODEL_QUALITY_LEDGER_REPORT_FORMAT, 'shall-local-model-quality-ledger');
++  assert.equal(report.version, 1);
++  assert.equal(report.now, NOW);
++  assert.deepEqual(report.model, { id: MODEL.id, digest: DIGEST });
++  assert.equal(report.advisoryOnly, true);
++  assert.equal(report.sideEffects, false);
++  assert.equal(report.performsModelCalls, false);
++  assert.equal(report.readsClock, false);
++  assert.equal(report.mutatesInputs, false);
++  assert.equal(report.composition.appliesAutomatically, false);
++  assert.equal(report.composition.callerMustPassExplicitly, true);
++  assert.equal(report.composition.consumerField, 'model.qualifiedTaskClasses');
++  assert.equal(LOCAL_MODEL_QUALITY_LEDGER_COMPOSITION.consumerModule, 'localModelConcurrencyPolicy.planLocalModelConcurrency');
++  assert.deepEqual(report.policy, { ...POLICY, policyVersion: 1 });
++});
++
++test('closed vocabularies, risk tiers and status constants are frozen and complete', () => {
++  assert.deepEqual([...LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES], [
++    'repo_summary', 'docs_prep', 'review_prep', 'structured_extraction', 'codegen', 'tool_driving',
++  ]);
++  assert.deepEqual([...LOCAL_MODEL_QUALITY_LEDGER_TIERS], ['low', 'standard', 'high']);
++  assert.deepEqual({ ...LOCAL_MODEL_QUALITY_TASK_CLASS_RISK_TIERS }, {
++    repo_summary: 'low',
++    docs_prep: 'low',
++    review_prep: 'standard',
++    structured_extraction: 'standard',
++    codegen: 'high',
++    tool_driving: 'high',
++  });
++  assert.deepEqual([...LOCAL_MODEL_QUALITY_LEDGER_STATUSES], [
++    'qualified', 'unqualified', 'insufficient_data', 'stale', 'disputed',
++  ]);
++  assert.ok(Object.isFrozen(LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES));
++  assert.ok(Object.isFrozen(LOCAL_MODEL_QUALITY_LEDGER_TIERS));
++  assert.ok(Object.isFrozen(LOCAL_MODEL_QUALITY_TASK_CLASS_RISK_TIERS));
++  assert.ok(Object.isFrozen(LOCAL_MODEL_QUALITY_LEDGER_STATUSES));
++  for (const taskClass of LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES) {
++    assert.ok(LOCAL_MODEL_QUALITY_LEDGER_TIERS.includes(LOCAL_MODEL_QUALITY_TASK_CLASS_RISK_TIERS[taskClass]));
++  }
++});
++
++test('default policy is conservative, explicit and frozen', () => {
++  assert.deepEqual({ ...LOCAL_MODEL_QUALITY_LEDGER_POLICY }, {
++    policyVersion: 1,
++    minSamples: 16,
++    minPassRate: 0.9,
++    maxAgeMs: 7 * 24 * HOUR,
++    qualificationTtlMs: 24 * HOUR,
++    requireStrict: true,
++  });
++  assert.ok(Object.isFrozen(LOCAL_MODEL_QUALITY_LEDGER_POLICY));
++  assert.equal(resolveLocalModelQualityPolicy(), LOCAL_MODEL_QUALITY_LEDGER_POLICY);
++});
++
++test('policy overrides merge without mutating the default', () => {
++  const resolved = resolveLocalModelQualityPolicy({ minSamples: 8, minPassRate: 0.5, requireStrict: false });
++  assert.equal(resolved.minSamples, 8);
++  assert.equal(resolved.minPassRate, 0.5);
++  assert.equal(resolved.requireStrict, false);
++  assert.equal(resolved.maxAgeMs, LOCAL_MODEL_QUALITY_LEDGER_POLICY.maxAgeMs);
++  assert.equal(LOCAL_MODEL_QUALITY_LEDGER_POLICY.minSamples, 16);
++  assert.ok(Object.isFrozen(resolved));
++});
++
++test('policy rejects unknown keys and invalid values with invalid_policy', () => {
++  const invalid = [
++    { minSamples: 0 },
++    { minSamples: -1 },
++    { minSamples: 1.5 },
++    { minPassRate: 0 },
++    { minPassRate: -0.01 },
++    { minPassRate: 1.01 },
++    { maxAgeMs: -1 },
++    { qualificationTtlMs: -1 },
++    { qualificationTtlMs: Number.POSITIVE_INFINITY },
++    { requireStrict: 'yes' },
++    { policyVersion: 2 },
++    { unknownKey: 1 },
++    'not-an-object',
++    [],
++  ];
++  for (const policy of invalid) {
++    assertLedgerError(() => resolveLocalModelQualityPolicy(policy), 'invalid_policy');
++  }
++});
++
++test('top-level invalid input fails closed with typed errors', () => {
++  assertLedgerError(() => evaluateLocalModelQuality(null), 'invalid_input');
++  assertLedgerError(() => evaluateLocalModelQuality({ model: MODEL, observations: [] }), 'invalid_clock');
++  assertLedgerError(() => evaluateLocalModelQuality({ now: Number.NaN, model: MODEL }), 'invalid_clock');
++  assertLedgerError(() => evaluateLocalModelQuality({ now: '1800000000000', model: MODEL }), 'invalid_clock');
++  assertLedgerError(() => ev([], { model: undefined }), 'invalid_input');
++  assertLedgerError(() => ev([], { model: { id: '   ' } }), 'invalid_input');
++  assertLedgerError(() => ev([], { model: { id: MODEL.id, digest: 7 } }), 'invalid_input');
++  assertLedgerError(() => ev([], { model: { id: MODEL.id, digest: DIGEST, version: 'sha256:other' } }), 'invalid_input');
++  assertLedgerError(() => ev({}), 'invalid_input');
++  assertLedgerError(() => ev(null), 'invalid_input');
++});
++
++test('model.version is accepted as the digest alias and is echoed canonically', () => {
++  const report = evaluateLocalModelQuality({
++    now: NOW,
++    model: { id: MODEL.id, version: DIGEST },
++    observations: [obs()],
++    policy: POLICY,
++  });
++  assert.deepEqual(report.model, { id: MODEL.id, digest: DIGEST });
++  assert.deepEqual(report.qualifiedTaskClasses, ['docs_prep']);
++});
++
++// ---------------------------------------------------------------------------
++// w818 Device B measured evidence
++// ---------------------------------------------------------------------------
++
++test('w818 fixture encodes the strict 0/16 measurement without claiming qualification', () => {
++  assert.equal(DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelId, 'qwen2.5:0.5b');
++  assert.equal(DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.strictPasses, 0);
++  assert.equal(DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.strictTotal, 16);
++  assert.equal(DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.verdict, 'PARTIAL_NOT_QUALIFIED_FOR_STRICT_ORACLE');
++  assert.equal(DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS.length, 4);
++  let total = 0;
++  for (const observation of DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS) {
++    assert.equal(observation.strict, true);
++    assert.equal(observation.passed, 0);
++    assert.equal(observation.total, 4);
++    assert.equal(observation.modelId, 'qwen2.5:0.5b');
++    assert.equal(observation.modelDigest, DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelDigest);
++    assert.equal(observation.harnessVersion, DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.harnessVersion);
++    assert.ok(Object.isFrozen(observation));
++    total += observation.total;
++  }
++  assert.equal(total, 16);
++  assert.deepEqual(
++    DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS.map((o) => o.taskClass).sort(),
++    ['codegen', 'repo_summary', 'review_prep', 'structured_extraction'],
++  );
++  assert.ok(Object.isFrozen(DEVICE_B_W818_STRICT_QUALITY_EVIDENCE));
++});
++
++test('w818 0/16 strict evidence leaves all four measured task classes unqualified', () => {
++  const recordedAt = DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.recordedAt;
++  const report = evaluateLocalModelQuality({
++    now: recordedAt + 60_000,
++    model: {
++      id: DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelId,
++      digest: DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelDigest,
++    },
++    observations: DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS,
++    policy: { minSamples: 4, minPassRate: 0.9, maxAgeMs: 24 * HOUR, qualificationTtlMs: 12 * HOUR },
++  });
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++  assert.deepEqual(report.byStatus.qualified, []);
++  assert.deepEqual([...report.byStatus.unqualified].sort(), [
++    'codegen', 'repo_summary', 'review_prep', 'structured_extraction',
++  ]);
++  for (const taskClass of ['repo_summary', 'structured_extraction', 'review_prep', 'codegen']) {
++    const entry = bucket(report, taskClass);
++    assert.equal(entry.status, 'unqualified');
++    assert.equal(entry.passed, 0);
++    assert.equal(entry.total, 4);
++    assert.equal(entry.passRate, 0);
++    assert.equal(entry.passRatePpm, 0);
++    assert.deepEqual(entry.reasonCodes, ['pass_rate_below_threshold']);
++  }
++  assert.equal(report.summary.passed, 0);
++  assert.equal(report.summary.total, 16);
++  assert.equal(report.summary.passRatePpm, 0);
++  assert.equal(report.summary.qualified, 0);
++});
++
++test('w818 evidence under the default 16-sample policy is insufficient, never qualified', () => {
++  const recordedAt = DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.recordedAt;
++  const report = evaluateLocalModelQuality({
++    now: recordedAt + 60_000,
++    model: {
++      id: DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelId,
++      digest: DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelDigest,
++    },
++    observations: DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS,
++  });
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++  for (const taskClass of ['repo_summary', 'structured_extraction', 'review_prep', 'codegen']) {
++    const entry = bucket(report, taskClass);
++    assert.equal(entry.status, 'insufficient_data');
++    assert.deepEqual(entry.reasonCodes, ['insufficient_samples']);
++    assert.equal(entry.total, 4);
++  }
++});
++
++test('a single strict 0/16 observation is unqualified with an exact zero pass rate', () => {
++  const report = ev([
++    obs({ id: 'zero-of-16', taskClass: 'codegen', passed: 0, total: 16 }),
++  ], { policy: { minSamples: 16, minPassRate: 0.9, maxAgeMs: 24 * HOUR, qualificationTtlMs: 12 * HOUR } });
++  const entry = bucket(report, 'codegen');
++  assert.equal(entry.status, 'unqualified');
++  assert.equal(entry.qualified, false);
++  assert.equal(entry.passed, 0);
++  assert.equal(entry.total, 16);
++  assert.equal(entry.passRate, 0);
++  assert.equal(entry.passRatePpm, 0);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++// ---------------------------------------------------------------------------
++// Thresholds and aggregation
++// ---------------------------------------------------------------------------
++
++test('exact pass-rate boundary qualifies: 3 of 4 at minPassRate 0.75', () => {
++  const report = ev([obs({ passed: 3, total: 4 })]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.qualified, true);
++  assert.equal(entry.passRatePpm, 750_000);
++  assert.equal(entry.passRate, 0.75);
++  assert.equal(entry.minPassRatePpm, 750_000);
++  assert.equal(entry.meetsMinPassRate, true);
++  assert.deepEqual(entry.reasonCodes, ['qualified']);
++  assert.deepEqual(report.qualifiedTaskClasses, ['docs_prep']);
++});
++
++test('one sample below the pass-rate threshold is unqualified: 2 of 4 at 0.75', () => {
++  const entry = bucket(ev([obs({ passed: 2, total: 4 })]), 'docs_prep');
++  assert.equal(entry.status, 'unqualified');
++  assert.equal(entry.qualified, false);
++  assert.equal(entry.passRatePpm, 500_000);
++  assert.equal(entry.meetsMinPassRate, false);
++  assert.deepEqual(entry.reasonCodes, ['pass_rate_below_threshold']);
++});
++
++test('integer-safe ppm boundary: 8/10 at 0.8 qualifies, 7/9 at 0.8 fails', () => {
++  const policy = { ...POLICY, minSamples: 4, minPassRate: 0.8 };
++  const pass = bucket(ev([obs({ passed: 8, total: 10 })], { policy }), 'docs_prep');
++  assert.equal(pass.status, 'qualified');
++  assert.equal(pass.passRatePpm, 800_000);
++  const fail = bucket(ev([obs({ passed: 7, total: 9 })], { policy }), 'docs_prep');
++  assert.equal(fail.status, 'unqualified');
++  assert.equal(fail.passRatePpm, 777_777);
++  const tight = bucket(ev([obs({ passed: 29, total: 100 })], { policy: { ...POLICY, minPassRate: 0.29 } }), 'docs_prep');
++  assert.equal(tight.status, 'qualified');
++  assert.equal(tight.passRatePpm, 290_000);
++});
++
++test('passRatePpm floors fractions instead of rounding over the threshold', () => {
++  const entry = bucket(ev([obs({ passed: 2, total: 3 })], { policy: { ...POLICY, minSamples: 3, minPassRate: 0.666667 } }), 'docs_prep');
++  assert.equal(entry.passRatePpm, 666_666);
++  assert.equal(entry.status, 'unqualified');
++  const lower = bucket(ev([obs({ passed: 2, total: 3 })], { policy: { ...POLICY, minSamples: 3, minPassRate: 0.666666 } }), 'docs_prep');
++  assert.equal(lower.status, 'qualified');
++});
++
++test('minSamples boundary: 3 samples is insufficient and 4 samples can qualify', () => {
++  const short = bucket(ev([obs({ passed: 3, total: 3 })]), 'docs_prep');
++  assert.equal(short.status, 'insufficient_data');
++  assert.equal(short.qualified, false);
++  assert.equal(short.total, 3);
++  assert.deepEqual(short.reasonCodes, ['insufficient_samples']);
++  const exact = bucket(ev([obs({ passed: 4, total: 4 })]), 'docs_prep');
++  assert.equal(exact.status, 'qualified');
++  assert.equal(exact.total, 4);
++});
++
++test('below minSamples stays insufficient_data even at a 100% pass rate', () => {
++  const policy = { ...POLICY, minSamples: 5 };
++  const entry = bucket(ev([obs({ passed: 4, total: 4 })], { policy }), 'docs_prep');
++  assert.equal(entry.status, 'insufficient_data');
++  assert.equal(entry.qualified, false);
++  assert.equal(entry.passRatePpm, 1_000_000);
++  assert.equal(entry.requiredSamplesMet, false);
++  assert.deepEqual(entry.reasonCodes, ['insufficient_samples']);
++  assert.deepEqual(ev([obs()], { policy }).qualifiedTaskClasses, []);
++});
++
++test('multiple observations aggregate passed/total and sample counts', () => {
++  const report = ev([
++    obs({ id: 'a', passed: 3, total: 4, recordedAt: NOW - 3 * HOUR }),
++    obs({ id: 'b', passed: 5, total: 6, recordedAt: NOW - HOUR }),
++  ], { policy: { ...POLICY, minSamples: 8, minPassRate: 0.8 } });
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.passed, 8);
++  assert.equal(entry.total, 10);
++  assert.equal(entry.observationCount, 2);
++  assert.equal(entry.passRatePpm, 800_000);
++  assert.equal(entry.oldestRecordedAt, NOW - 3 * HOUR);
++  assert.equal(entry.newestRecordedAt, NOW - HOUR);
++  assert.equal(entry.oldestCountedRecordedAt, NOW - 3 * HOUR);
++  assert.equal(entry.newestCountedRecordedAt, NOW - HOUR);
++  assert.deepEqual(entry.countedObservationIds, ['a', 'b']);
++  assert.equal(report.summary.observationCount, 2);
++  assert.equal(report.summary.total, 10);
++});
++
++test('one low observation drags the aggregate below the threshold', () => {
++  const report = ev([
++    obs({ id: 'good', passed: 5, total: 5 }),
++    obs({ id: 'weak', passed: 3, total: 5 }),
++  ], { policy: { ...POLICY, minSamples: 8, minPassRate: 0.9 } });
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'unqualified');
++  assert.equal(entry.passed, 8);
++  assert.equal(entry.total, 10);
++  assert.equal(entry.passRatePpm, 800_000);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++test('minPassRate 1.0 admits only a perfect aggregate', () => {
++  const policy = { ...POLICY, minPassRate: 1 };
++  assert.equal(bucket(ev([obs({ passed: 3, total: 4 })], { policy }), 'docs_prep').status, 'unqualified');
++  assert.equal(bucket(ev([obs({ passed: 4, total: 4 })], { policy }), 'docs_prep').status, 'qualified');
++});
++
++// ---------------------------------------------------------------------------
++// Strictness
++// ---------------------------------------------------------------------------
++
++test('non-strict evidence is excluded by default and cannot qualify', () => {
++  const report = ev([obs({ strict: false, passed: 4, total: 4 })]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'insufficient_data');
++  assert.equal(entry.qualified, false);
++  assert.equal(entry.total, 0);
++  assert.equal(entry.observationCount, 0);
++  assert.equal(entry.nonStrictExcludedCount, 1);
++  assert.deepEqual(entry.reasonCodes, ['strict_evidence_required']);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++test('non-strict evidence never adds samples while requireStrict is true', () => {
++  const report = ev([
++    obs({ id: 'strict-part', strict: true, passed: 2, total: 2 }),
++    obs({ id: 'loose-big', strict: false, passed: 100, total: 100 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'insufficient_data');
++  assert.equal(entry.total, 2);
++  assert.equal(entry.passed, 2);
++  assert.equal(entry.observationCount, 1);
++  assert.equal(entry.nonStrictExcludedCount, 1);
++  assert.deepEqual(entry.reasonCodes, ['insufficient_samples']);
++});
++
++test('requireStrict:false is an explicit caller opt-in for non-strict evidence', () => {
++  const observations = [obs({ strict: false, passed: 4, total: 4 })];
++  assert.deepEqual(ev(observations).qualifiedTaskClasses, []);
++  const optedIn = ev(observations, { policy: { ...POLICY, requireStrict: false } });
++  assert.equal(optedIn.policy.requireStrict, false);
++  assert.equal(bucket(optedIn, 'docs_prep').status, 'qualified');
++  assert.deepEqual(optedIn.qualifiedTaskClasses, ['docs_prep']);
++});
++
++// ---------------------------------------------------------------------------
++// Freshness and TTL
++// ---------------------------------------------------------------------------
++
++test('observations older than maxAgeMs are stale and excluded', () => {
++  const report = ev([obs({ recordedAt: NOW - POLICY.maxAgeMs - 1 })]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'stale');
++  assert.equal(entry.qualified, false);
++  assert.equal(entry.total, 0);
++  assert.equal(entry.staleObservationCount, 1);
++  assert.deepEqual(entry.reasonCodes, ['all_observations_stale']);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++test('freshness boundary: age exactly maxAgeMs is fresh, one millisecond more is stale', () => {
++  const policy = { ...POLICY, maxAgeMs: 24 * HOUR, qualificationTtlMs: 24 * HOUR };
++  assert.equal(bucket(ev([obs({ recordedAt: NOW - policy.maxAgeMs })], { policy }), 'docs_prep').status, 'qualified');
++  assert.equal(bucket(ev([obs({ recordedAt: NOW - policy.maxAgeMs - 1 })], { policy }), 'docs_prep').status, 'stale');
++});
++
++test('qualification TTL boundary: fresh evidence older than TTL is stale', () => {
++  const policy = { ...POLICY, maxAgeMs: 48 * HOUR, qualificationTtlMs: 12 * HOUR };
++  assert.equal(bucket(ev([obs({ recordedAt: NOW - 12 * HOUR })], { policy }), 'docs_prep').status, 'qualified');
++  const expired = bucket(ev([obs({ recordedAt: NOW - 12 * HOUR - 1 })], { policy }), 'docs_prep');
++  assert.equal(expired.status, 'stale');
++  assert.equal(expired.qualified, false);
++  assert.deepEqual(expired.reasonCodes, ['qualification_ttl_exceeded']);
++  assert.ok(expired.staleObservationCount === 0, 'the observation is still within maxAgeMs');
++});
++
++test('TTL uses the newest counted observation and stale samples do not add to totals', () => {
++  const policy = { ...POLICY, maxAgeMs: 48 * HOUR, qualificationTtlMs: 12 * HOUR };
++  const report = ev([
++    obs({ id: 'fresh-1', passed: 2, total: 2, recordedAt: NOW - HOUR }),
++    obs({ id: 'fresh-2', passed: 2, total: 2, recordedAt: NOW - 2 * HOUR }),
++    obs({ id: 'stale', passed: 100, total: 100, recordedAt: NOW - 49 * HOUR }),
++  ], { policy });
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.passed, 4);
++  assert.equal(entry.total, 4);
++  assert.equal(entry.observationCount, 2);
++  assert.equal(entry.staleObservationCount, 1);
++  assert.equal(entry.newestCountedRecordedAt, NOW - HOUR);
++  assert.deepEqual(entry.countedObservationIds, ['fresh-1', 'fresh-2']);
++});
++
++test('future-dated observations are stale and cannot qualify', () => {
++  const entry = bucket(ev([obs({ recordedAt: NOW + 1 })]), 'docs_prep');
++  assert.equal(entry.status, 'stale');
++  assert.equal(entry.qualified, false);
++  assert.ok(entry.reasonCodes.includes('all_observations_stale'));
++  assert.ok(entry.reasonCodes.includes('recordedAt_in_future'));
++  assert.deepEqual(ev([obs({ recordedAt: NOW + 1 })]).qualifiedTaskClasses, []);
++});
++
++test('a future-dated observation is excluded while fresh evidence still qualifies', () => {
++  const report = ev([
++    obs({ id: 'fresh', passed: 4, total: 4 }),
++    obs({ id: 'future', passed: 4, total: 4, recordedAt: NOW + 10 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.total, 4);
++  assert.equal(entry.staleObservationCount, 1);
++});
++
++// ---------------------------------------------------------------------------
++// Duplicates
++// ---------------------------------------------------------------------------
++
++test('duplicate identical observation ids are deduped and not double counted', () => {
++  const report = ev([
++    obs({ id: 'dup', passed: 2, total: 2 }),
++    obs({ id: 'dup', passed: 2, total: 2 }),
++    obs({ id: 'dup', passed: 2, total: 2 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'insufficient_data');
++  assert.equal(entry.total, 2);
++  assert.equal(entry.observationCount, 1);
++  assert.equal(report.counts.duplicatesDeduped, 2);
++  assert.equal(report.counts.observationsProvided, 3);
++  assert.equal(report.counts.observationsAccepted, 1);
++});
++
++test('an identical duplicate does not inflate an otherwise qualifying sample count', () => {
++  const report = ev([
++    obs({ id: 'dup', passed: 4, total: 4 }),
++    obs({ id: 'dup', passed: 4, total: 4 }),
++  ]);
++  assert.equal(bucket(report, 'docs_prep').total, 4);
++  assert.equal(report.summary.total, 4);
++  assert.equal(report.counts.duplicatesDeduped, 1);
++});
++
++test('conflicting duplicate ids are rejected and the bucket is disputed', () => {
++  const report = ev([
++    obs({ id: 'dup', passed: 4, total: 4 }),
++    obs({ id: 'dup', passed: 0, total: 4 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'disputed');
++  assert.equal(entry.qualified, false);
++  assert.deepEqual(entry.reasonCodes, ['conflicting_duplicate_observation_id']);
++  assert.deepEqual(entry.conflictingDuplicateIds, ['dup']);
++  assert.equal(entry.total, 0);
++  assert.equal(report.counts.duplicateIdConflicts, 1);
++  assert.equal(report.counts.observationsAccepted, 0);
++  assert.equal(report.excludedObservations.filter((row) => row.reason === 'conflicting_duplicate_observation_id').length, 2);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++test('a conflicting duplicate disputes the bucket even beside otherwise-valid evidence', () => {
++  const report = ev([
++    obs({ id: 'good', passed: 4, total: 4 }),
++    obs({ id: 'dup', passed: 4, total: 4 }),
++    obs({ id: 'dup', passed: 2, total: 4 }),
++  ]);
++  assert.equal(bucket(report, 'docs_prep').status, 'disputed');
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++test('conflicting duplicate ids mark every affected task-class bucket disputed', () => {
++  const report = ev([
++    obs({ id: 'dup', taskClass: 'docs_prep', passed: 4, total: 4 }),
++    obs({ id: 'dup', taskClass: 'codegen', passed: 4, total: 4 }),
++  ]);
++  assert.equal(bucket(report, 'docs_prep').status, 'disputed');
++  assert.equal(bucket(report, 'codegen').status, 'disputed');
++  assert.deepEqual(bucket(report, 'docs_prep').conflictingDuplicateIds, ['dup']);
++  assert.deepEqual(bucket(report, 'codegen').conflictingDuplicateIds, ['dup']);
++});
++
++test('observations without ids are anonymous, counted individually and not deduped', () => {
++  const anonymous = (overrides) => {
++    const { id: _id, ...rest } = obs(overrides);
++    return rest;
++  };
++  const report = ev([
++    anonymous({ passed: 2, total: 2 }),
++    anonymous({ passed: 2, total: 2 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.total, 4);
++  assert.equal(entry.observationCount, 2);
++  assert.deepEqual(entry.countedObservationIds, []);
++  assert.equal(report.counts.duplicatesDeduped, 0);
++});
++
++// ---------------------------------------------------------------------------
++// Identity isolation (model id / digest)
++// ---------------------------------------------------------------------------
++
++test('cross-model evidence does not leak into the selected model ledger', () => {
++  const report = ev([
++    obs({ id: 'other', modelId: 'other-model', passed: 100, total: 100 }),
++  ]);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++  assert.deepEqual(report.byStatus.qualified, []);
++  assert.equal(report.summary.total, 0);
++  assert.equal(bucket(report, 'docs_prep').status, 'insufficient_data');
++  const other = report.ledger.find((row) => row.modelId === 'other-model');
++  assert.equal(other.selected, false);
++  assert.deepEqual(other.qualifiedTaskClasses, ['docs_prep']);
++  assert.equal(report.ledger.find((row) => row.selected).modelId, MODEL.id);
++});
++
++test('a changed model id resets qualification', () => {
++  const observations = [obs({ passed: 4, total: 4 })];
++  assert.deepEqual(ev(observations).qualifiedTaskClasses, ['docs_prep']);
++  const changed = ev(observations, { model: { id: 'other-model', digest: DIGEST } });
++  assert.deepEqual(changed.qualifiedTaskClasses, []);
++  assert.equal(bucket(changed, 'docs_prep').status, 'insufficient_data');
++  assert.deepEqual(bucket(changed, 'docs_prep').reasonCodes, ['no_observations']);
++});
++
++test('a digest mismatch isolates evidence even for the same model id', () => {
++  const report = ev([obs({ passed: 4, total: 4 })], {
++    model: { id: MODEL.id, digest: 'sha256:different-digest' },
++  });
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++  assert.equal(bucket(report, 'docs_prep').status, 'insufficient_data');
++  const original = report.ledger.find((row) => row.modelDigest === DIGEST);
++  assert.equal(original.selected, false);
++  assert.deepEqual(original.qualifiedTaskClasses, ['docs_prep']);
++});
++
++test('a digest-less target accepts only digest-less evidence', () => {
++  const digestless = { id: 'digestless-model' };
++  const withoutDigest = obs({ modelId: 'digestless-model', modelDigest: undefined, passed: 4, total: 4 });
++  const qualifies = ev([withoutDigest], { model: digestless });
++  assert.deepEqual(qualifies.qualifiedTaskClasses, ['docs_prep']);
++  assert.equal(qualifies.model.digest, null);
++
++  const withDigest = obs({ modelId: 'digestless-model', modelDigest: DIGEST, passed: 4, total: 4 });
++  const blocked = ev([withDigest], { model: digestless });
++  assert.deepEqual(blocked.qualifiedTaskClasses, []);
++  assert.equal(bucket(blocked, 'docs_prep').status, 'insufficient_data');
++  assert.equal(blocked.ledger.find((row) => row.modelDigest === DIGEST).selected, false);
++});
++
++test('the ledger reports every identity separately and selected exactly once', () => {
++  const report = ev([
++    obs({ id: 'a', passed: 4, total: 4 }),
++    obs({ id: 'b', modelId: 'other-model', passed: 4, total: 4 }),
++    obs({ id: 'c', modelDigest: 'sha256:other-digest', passed: 4, total: 4 }),
++  ]);
++  assert.equal(report.ledger.length, 3);
++  assert.equal(report.ledger.filter((row) => row.selected).length, 1);
++  assert.deepEqual(report.ledger.map((row) => row.modelId).sort(), ['other-model', MODEL.id, MODEL.id]);
++  for (const row of report.ledger) {
++    assert.equal(row.classes.length, LOCAL_MODEL_QUALITY_LEDGER_TASK_CLASSES.length);
++  }
++});
++
++// ---------------------------------------------------------------------------
++// Task-class isolation and risk tiers
++// ---------------------------------------------------------------------------
++
++test('taskClass isolation: docs_prep success cannot qualify codegen or sibling classes', () => {
++  const report = ev([obs({ taskClass: 'docs_prep', passed: 4, total: 4 })]);
++  assert.deepEqual(report.qualifiedTaskClasses, ['docs_prep']);
++  for (const taskClass of ['repo_summary', 'review_prep', 'structured_extraction', 'codegen', 'tool_driving']) {
++    const entry = bucket(report, taskClass);
++    assert.equal(entry.status, 'insufficient_data');
++    assert.deepEqual(entry.reasonCodes, ['no_observations']);
++    assert.equal(entry.total, 0);
++  }
++  assert.equal(report.summary.qualified, 1);
++  assert.equal(report.summary.insufficient_data, 5);
++});
++
++test('riskTier is reported per task class', () => {
++  const report = ev([]);
++  assert.equal(bucket(report, 'repo_summary').riskTier, 'low');
++  assert.equal(bucket(report, 'docs_prep').riskTier, 'low');
++  assert.equal(bucket(report, 'review_prep').riskTier, 'standard');
++  assert.equal(bucket(report, 'structured_extraction').riskTier, 'standard');
++  assert.equal(bucket(report, 'codegen').riskTier, 'high');
++  assert.equal(bucket(report, 'tool_driving').riskTier, 'high');
++});
++
++test('low-tier evidence cannot qualify high-risk codegen: no auto-upgrade', () => {
++  const lowTier = bucket(ev([obs({ taskClass: 'codegen', tier: 'low', passed: 4, total: 4 })]), 'codegen');
++  assert.equal(lowTier.status, 'insufficient_data');
++  assert.equal(lowTier.qualified, false);
++  assert.equal(lowTier.tierIneligibleObservationCount, 1);
++  assert.deepEqual(lowTier.reasonCodes, ['evidence_tier_below_task_class_risk']);
++  const standardTier = bucket(ev([obs({ taskClass: 'codegen', tier: 'standard', passed: 4, total: 4 })]), 'codegen');
++  assert.equal(standardTier.status, 'insufficient_data');
++  const defaultTier = bucket(ev([obs({ taskClass: 'codegen', passed: 4, total: 4 })]), 'codegen');
++  assert.equal(defaultTier.status, 'qualified');
++});
++
++test('standard-risk classes require at least standard evidence; low-risk classes accept low tier', () => {
++  assert.equal(bucket(ev([obs({ taskClass: 'review_prep', tier: 'low', passed: 4, total: 4 })]), 'review_prep').status, 'insufficient_data');
++  assert.equal(bucket(ev([obs({ taskClass: 'review_prep', tier: 'standard', passed: 4, total: 4 })]), 'review_prep').status, 'qualified');
++  assert.equal(bucket(ev([obs({ taskClass: 'structured_extraction', tier: 'standard', passed: 4, total: 4 })]), 'structured_extraction').status, 'qualified');
++  assert.equal(bucket(ev([obs({ taskClass: 'docs_prep', tier: 'low', passed: 4, total: 4 })]), 'docs_prep').status, 'qualified');
++});
++
++test('high-tier docs_prep evidence still qualifies only docs_prep, never codegen', () => {
++  const report = ev([obs({ taskClass: 'docs_prep', tier: 'high', passed: 4, total: 4 })]);
++  assert.deepEqual(report.qualifiedTaskClasses, ['docs_prep']);
++  assert.equal(bucket(report, 'codegen').status, 'insufficient_data');
++});
++
++// ---------------------------------------------------------------------------
++// Harness provenance conflicts
++// ---------------------------------------------------------------------------
++
++test('conflicting harness versions make the bucket disputed and never merge', () => {
++  const report = ev([
++    obs({ id: 'h1', harnessVersion: 'harness-A', passed: 4, total: 4 }),
++    obs({ id: 'h2', harnessVersion: 'harness-B', passed: 4, total: 4 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'disputed');
++  assert.equal(entry.qualified, false);
++  assert.deepEqual(entry.reasonCodes, ['conflicting_harness_versions']);
++  assert.deepEqual(entry.harnessVersions, ['harness-A', 'harness-B']);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++});
++
++test('same harness provenance aggregates normally across observations', () => {
++  const report = ev([
++    obs({ id: 'a', passed: 4, total: 4 }),
++    obs({ id: 'b', passed: 4, total: 4 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.total, 8);
++  assert.deepEqual(entry.harnessVersions, ['w855-harness-v1']);
++  assert.deepEqual(entry.baselines, ['w855-baseline-v1']);
++});
++
++test('conflicting baselines with the same harnessVersion are disputed', () => {
++  const report = ev([
++    obs({ id: 'b1', baseline: 'baseline-A', passed: 4, total: 4 }),
++    obs({ id: 'b2', baseline: 'baseline-B', passed: 4, total: 4 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'disputed');
++  assert.deepEqual(entry.reasonCodes, ['conflicting_harness_versions']);
++  assert.deepEqual(entry.baselines, ['baseline-A', 'baseline-B']);
++});
++
++test('harnessVersion may be omitted when baseline supplies provenance', () => {
++  const report = ev([
++    obs({ harnessVersion: undefined, baseline: 'baseline-only', passed: 4, total: 4 }),
++  ]);
++  assert.equal(bucket(report, 'docs_prep').status, 'qualified');
++  assert.deepEqual(bucket(report, 'docs_prep').baselines, ['baseline-only']);
++  assert.deepEqual(bucket(report, 'docs_prep').harnessVersions, []);
++});
++
++// ---------------------------------------------------------------------------
++// Malformed / unknown observations fail closed
++// ---------------------------------------------------------------------------
++
++test('malformed observation shapes are excluded with explicit reasons and never counted', () => {
++  const cases = [
++    ['observation_not_object', null],
++    ['id_invalid', { id: '' }],
++    ['modelId_missing_or_invalid', { modelId: '   ' }],
++    ['modelDigest_invalid', { modelDigest: '' }],
++    ['taskClass_missing_or_invalid', { taskClass: '  ' }],
++    ['unknown_task_class', { taskClass: 'secret_backdoor' }],
++    ['tier_invalid', { tier: 'extreme' }],
++    ['passed_invalid', { passed: -1 }],
++    ['passed_invalid', { passed: 1.5 }],
++    ['total_invalid', { total: 0 }],
++    ['total_invalid', { total: 1_000_000_001 }],
++    ['passed_exceeds_total', { passed: 6, total: 5 }],
++    ['strict_missing_or_invalid', { strict: 'yes' }],
++    ['strict_missing_or_invalid', { strict: undefined }],
++    ['harnessVersion_invalid', { harnessVersion: '  ' }],
++    ['baseline_invalid', { baseline: 9 }],
++    ['harness_provenance_missing', { harnessVersion: undefined, baseline: undefined }],
++    ['recordedAt_invalid', { recordedAt: 'yesterday' }],
++    ['recordedAt_invalid', { recordedAt: Number.NaN }],
++  ];
++  for (const [reason, overrides] of cases) {
++    const raw = overrides === null ? null : obs({ ...overrides });
++    const report = ev([raw]);
++    assert.equal(report.counts.observationsExcluded, 1, JSON.stringify(overrides));
++    assert.equal(report.excludedObservations[0].reason, reason, JSON.stringify(overrides));
++    assert.deepEqual(report.qualifiedTaskClasses, [], JSON.stringify(overrides));
++    assert.equal(bucket(report, 'docs_prep').status, 'insufficient_data');
++    assert.equal(bucket(report, 'docs_prep').total, 0);
++  }
++});
++
++test('an unknown taskClass is excluded and cannot appear in qualifiedTaskClasses', () => {
++  const report = ev([obs({ taskClass: 'secret_backdoor', passed: 100, total: 100 })]);
++  assert.deepEqual(report.qualifiedTaskClasses, []);
++  assert.equal(report.excludedObservations.length, 1);
++  assert.equal(report.excludedObservations[0].reason, 'unknown_task_class');
++  assert.equal(report.excludedObservations[0].taskClass, 'secret_backdoor');
++  assert.equal(report.counts.excludedByReason.unknown_task_class, 1);
++});
++
++test('a malformed observation does not poison a valid observation in the same bucket', () => {
++  const report = ev([
++    obs({ id: 'valid', passed: 4, total: 4 }),
++    obs({ id: 'bad', passed: -3, total: 4 }),
++  ]);
++  const entry = bucket(report, 'docs_prep');
++  assert.equal(entry.status, 'qualified');
++  assert.equal(entry.total, 4);
++  assert.equal(entry.observationCount, 1);
++  assert.equal(report.counts.observationsAccepted, 1);
++  assert.equal(report.counts.observationsExcluded, 1);
++  assert.equal(report.excludedObservations[0].reason, 'passed_invalid');
++});
++
++test('missing or empty observations give insufficient_data for every class, without throwing', () => {
++  const missing = evaluateLocalModelQuality({ now: NOW, model: MODEL, policy: POLICY });
++  const empty = ev([]);
++  for (const report of [missing, empty]) {
++    assert.deepEqual(report.qualifiedTaskClasses, []);
++    assert.equal(report.classes.length, 6);
++    assert.equal(report.byStatus.insufficient_data.length, 6);
++    assert.ok(report.classes.every((entry) => entry.status === 'insufficient_data'));
++    assert.ok(report.classes.every((entry) => entry.reasonCodes.join() === 'no_observations'));
++    assert.equal(report.summary.total, 0);
++    assert.equal(report.summary.passRate, null);
++    assert.equal(report.summary.passRatePpm, null);
++  }
++  assert.deepEqual(missing.classes, empty.classes);
++});
++
++// ---------------------------------------------------------------------------
++// Determinism, mutation safety and deep freeze
++// ---------------------------------------------------------------------------
++
++test('inputs are never mutated and the whole report is deeply frozen', () => {
++  const observations = [
++    obs({ id: 'a', passed: 4, total: 4 }),
++    obs({ id: 'b', taskClass: 'codegen', tier: 'low' }),
++    { nope: true },
++  ];
++  const model = { id: MODEL.id, digest: DIGEST };
++  const policy = { ...POLICY };
++  const beforeObservations = JSON.parse(JSON.stringify(observations));
++  const beforeModel = JSON.parse(JSON.stringify(model));
++  const beforePolicy = JSON.parse(JSON.stringify(policy));
++
++  const report = evaluateLocalModelQuality({ now: NOW, model, observations, policy });
++
++  assert.deepEqual(JSON.parse(JSON.stringify(observations)), beforeObservations);
++  assert.deepEqual(model, beforeModel);
++  assert.deepEqual(policy, beforePolicy);
++  assert.equal(Object.isFrozen(observations), false);
++  assert.equal(Object.isFrozen(observations[0]), false);
++  assert.ok(Object.isFrozen(report));
++  assert.ok(Object.isFrozen(report.classes));
++  assert.ok(Object.isFrozen(report.classes[0]));
++  assert.ok(Object.isFrozen(report.classes[0].reasonCodes));
++  assert.ok(Object.isFrozen(report.ledger));
++  assert.ok(Object.isFrozen(report.ledger[0]));
++  assert.ok(Object.isFrozen(report.ledger[0].classes[0]));
++  assert.ok(Object.isFrozen(report.excludedObservations));
++  assert.ok(Object.isFrozen(report.excludedObservations[0]));
++  assert.ok(Object.isFrozen(report.policy));
++  assert.ok(Object.isFrozen(report.composition));
++  assert.ok(Object.isFrozen(report.byStatus.qualified));
++  assert.throws(() => { report.qualifiedTaskClasses.push('codegen'); }, TypeError);
++  assert.throws(() => { report.classes[0].status = 'qualified'; }, TypeError);
++  assert.throws(() => { report.policy.requireStrict = false; }, TypeError);
++});
++
++test('reordering observations yields the same JSON report', () => {
++  const observations = [
++    obs({ id: 'a', passed: 4, total: 4 }),
++    obs({ id: 'b', taskClass: 'repo_summary', passed: 2, total: 4 }),
++    obs({ id: 'c', strict: false, passed: 4, total: 4 }),
++    obs({ id: 'd', taskClass: 'codegen', tier: 'low', passed: 4, total: 4 }),
++    obs({ id: 'e', taskClass: 'made_up', passed: 4, total: 4 }),
++    obs({ id: 'dup', passed: 4, total: 4 }),
++    obs({ id: 'dup', passed: 1, total: 4 }),
++    obs({ id: 'other', modelId: 'other-model', passed: 4, total: 4 }),
++  ];
++  const baseline = JSON.stringify(ev(observations));
++  const orders = [
++    [7, 6, 5, 4, 3, 2, 1, 0],
++    [3, 0, 6, 1, 7, 4, 2, 5],
++    [5, 4, 3, 2, 1, 0, 7, 6],
++  ];
++  for (const order of orders) {
++    const permuted = order.map((index) => observations[index]);
++    assert.equal(JSON.stringify(ev(permuted)), baseline);
++  }
++});
++
++test('repeated calls with identical input are deterministic', () => {
++  const observations = [obs({ id: 'a' }), obs({ id: 'b', taskClass: 'repo_summary', passed: 2, total: 4 })];
++  const first = ev(observations);
++  const second = ev(observations);
++  assert.deepEqual(first, second);
++  assert.equal(JSON.stringify(first), JSON.stringify(second));
++});
++
++test('excluded observations are canonically sorted independent of input order', () => {
++  const a = ev([{ nope: 1 }, null, obs({ id: 'x', taskClass: 'bogus' })]);
++  const b = ev([obs({ id: 'x', taskClass: 'bogus' }), { nope: 1 }, null]);
++  assert.deepEqual(a.excludedObservations, b.excludedObservations);
++  assert.deepEqual(a.excludedObservations.map((row) => row.reason), [
++    'modelId_missing_or_invalid', 'observation_not_object', 'unknown_task_class',
++  ]);
++});
++
++// ---------------------------------------------------------------------------
++// Explicit integration with the unchanged concurrency planner
++// ---------------------------------------------------------------------------
++
++test('qualifiedTaskClasses can be passed explicitly to localModelConcurrencyPolicy to allow only the qualified class', () => {
++  const ledger = ev([obs({ taskClass: 'docs_prep', passed: 4, total: 4 })]);
++  assert.deepEqual(ledger.qualifiedTaskClasses, ['docs_prep']);
++
++  const device = {
++    id: 'device-b',
++    architecture: 'x64',
++    totalMemoryBytes: 16 * GIB,
++    availableMemoryBytes: 6 * GIB,
++    cpuCount: 12,
++    loadAverage1m: 2.4,
++    ci: { running: 0, pending: 0 },
++    thermal: 'nominal',
++    power: { onAc: true },
++    observedAt: NOW - 1_000,
++  };
++  const model = {
++    id: MODEL.id,
++    weightsBytes: 397_822_176,
++    contextTokensPerSlot: 2048,
++  };
++  const requests = [
++    { id: 'helper', taskClass: 'docs_prep', priority: 100, queuedAt: NOW - 1_000 },
++    { id: 'complex', taskClass: 'codegen', priority: 100, queuedAt: NOW - 1_000 },
++  ];
++
++  const unqualified = planLocalModelConcurrency({ now: NOW, device, model, requests });
++  assert.equal(unqualified.blocked, true);
++  assert.equal(unqualified.slotsAllowed, 0);
++  assert.equal(unqualified.blocker.reasonCode, CONCURRENCY_RC.DEFER_MODEL_QUALITY);
++  assert.equal(unqualified.blocker.detail, 'model_qualification_unknown');
++
++  const explicit = planLocalModelConcurrency({
++    now: NOW,
++    device,
++    model: { ...model, qualifiedTaskClasses: ledger.qualifiedTaskClasses },
++    requests,
++  });
++  assert.equal(explicit.blocked, false);
++  assert.equal(explicit.blocker, null);
++  assert.equal(explicit.slotsAllowed, 1);
++  const decisions = new Map(explicit.decisions.map((entry) => [entry.requestId, entry]));
++  assert.equal(decisions.get('helper').outcome, 'admit');
++  assert.equal(decisions.get('complex').outcome, 'defer');
++  assert.equal(decisions.get('complex').reasonCode, CONCURRENCY_RC.DEFER_MODEL_QUALITY);
++  assert.equal(decisions.get('complex').detail, 'task_class_not_qualified');
++});
++
++test('evaluation alone never changes how the concurrency planner treats the same model', () => {
++  const model = {
++    id: MODEL.id,
++    weightsBytes: 397_822_176,
++    contextTokensPerSlot: 2048,
++  };
++  const device = {
++    id: 'device-b',
++    architecture: 'x64',
++    totalMemoryBytes: 16 * GIB,
++    availableMemoryBytes: 6 * GIB,
++    cpuCount: 12,
++    loadAverage1m: 2.4,
++    ci: { running: 0, pending: 0 },
++    thermal: 'nominal',
++    power: { onAc: true },
++    observedAt: NOW - 1_000,
++  };
++  const requests = [{ id: 'helper', taskClass: 'docs_prep', priority: 100, queuedAt: NOW - 1_000 }];
++  const before = planLocalModelConcurrency({ now: NOW, device, model, requests });
++  ev([obs({ taskClass: 'docs_prep', passed: 4, total: 4 })]);
++  const after = planLocalModelConcurrency({ now: NOW, device, model, requests });
++  assert.deepEqual(after, before);
++  assert.equal(after.blocker.detail, 'model_qualification_unknown');
++  assert.equal(model.qualifiedTaskClasses, undefined);
++});
++
++// ---------------------------------------------------------------------------
++// Static purity guard
++// ---------------------------------------------------------------------------
++
++test('purity: the source has zero imports and no ambient clock, random, timer, fs, net or process APIs', () => {
++  const source = readFileSync(new URL('../src/localModelQualityLedger.js', import.meta.url), 'utf8');
++  assert.equal(/^\s*import\b/m.test(source), false, 'no static imports');
++  assert.equal(/^\s*export\s+(?:\*|\{[^}]*\})\s+from\b/m.test(source), false, 'no re-exports');
++  assert.equal(/\bimport\s*\(/.test(source), false, 'no dynamic imports');
++  assert.equal(/\brequire\s*\(/.test(source), false, 'no require calls');
++  assert.equal(/['"]node:/.test(source), false, 'no node: builtin specifiers');
++  for (const pattern of [
++    /\bDate\s*\.\s*now\s*\(/,
++    /\bnew\s+Date\b/,
++    /\bMath\s*\.\s*random\s*\(/,
++    /\bsetTimeout\s*\(/,
++    /\bsetInterval\s*\(/,
++    /\bsetImmediate\s*\(/,
++    /\bqueueMicrotask\s*\(/,
++    /\bperformance\s*\.\s*now\s*\(/,
++    /\bfetch\s*\(/,
++    /\bXMLHttpRequest\b/,
++    /\bprocess\s*\./,
++    /\bglobalThis\b/,
++    /\bBy\s*\.\s*require\b/,
++  ]) {
++    assert.equal(pattern.test(source), false, `forbidden API: ${pattern}`);
++  }
++  assert.ok(source.includes('sideEffects: false'));
++  assert.ok(source.includes('advisoryOnly: true'));
++  assert.ok(source.includes('performsModelCalls: false'));
++});

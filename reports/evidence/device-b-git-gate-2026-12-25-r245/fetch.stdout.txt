@@ -1,0 +1,12 @@
+$ git bundle verify ../worker-855-device-b-quality-ledger/reports/evidence/device-b-dev-r245-quality-ledger/device-b-local-model-quality-ledger.bundle
+../worker-855-device-b-quality-ledger/reports/evidence/device-b-dev-r245-quality-ledger/device-b-local-model-quality-ledger.bundle is okay
+The bundle contains this ref:
+684b53b12d84bd81d3d66a9d62b3112400ffe52f refs/heads/swarm/device-b-local-model-quality-ledger
+The bundle requires this ref:
+70d9f5915d8833230736845c516f2c4a5ade18ea 
+The bundle uses this hash algorithm: sha1
+
+$ git fetch --no-write-fetch-head --no-tags <bundle> refs/heads/swarm/device-b-local-model-quality-ledger:refs/w856-verify/device-b-local-model-quality-ledger
+From ../worker-855-device-b-quality-ledger/reports/evidence/device-b-dev-r245-quality-ledger/device-b-local-model-quality-ledger.bundle
+ * [new branch]        swarm/device-b-local-model-quality-ledger -> refs/w856-verify/device-b-local-model-quality-ledger
+fetch_rc=0

@@ -1,0 +1,275 @@
+{
+  "schema": "w855.device-b-local-model-quality-ledger.evidence.v1",
+  "recordedAt": "2026-12-26T07:46:29Z",
+  "task": "DEVICE-B-LOCAL-MODEL-QUALITY-LEDGER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w855-device-b-quality-ledger",
+  "delegatedBy": "lead",
+  "round": "r245",
+  "status": "device_b_built_tested_node_check_purity_scan_clean_bundle_verified_awaiting_lead_w856_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_W856_GATE"
+  ],
+  "resultSummary": "New pure module packages/shall-product/src/localModelQualityLedger.js and tests packages/shall-product/test/localModelQualityLedger.test.js added on Device B only. evaluateLocalModelQuality({now,model,observations,policy}) returns a deeply frozen, fail-closed per-model/per-task-class quality ledger with exact modelId+digest and taskClass isolation, risk tiers, strict-only default, integer ppm pass-rate thresholds, explicit minSamples/minPassRate/maxAgeMs/qualificationTtlMs/requireStrict policy, now-based freshness and qualification TTL, duplicate-id dedupe and conflicting-duplicate/harness disputes, and separate qualified/unqualified/insufficient_data/stale/disputed buckets. w818 0/16 strict qualifies nothing. qualifiedTaskClasses is suitable to pass explicitly to the unchanged localModelConcurrencyPolicy; nothing is auto-applied. Device B: 60/60 new tests, 277/277 across ledger+policy+broker+pool-controller, node --check clean, static purity clean, secret scan 0 findings. Candidate 684b53b12d84bd81d3d66a9d62b3112400ffe52f (tree da4e4c646aab0aab82e1d34094ebb600ca32c860, parent 70d9f5915d8833230736845c516f2c4a5ade18ea). Not integrated; Lead/w856 gate pending.",
+  "candidate": {
+    "commit": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "tree": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "parent": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "baseCommit": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "baseTree": "49b36781546322d132d7f235de779a0b681b9285",
+    "message": "feat(ai): evidence-based local-model quality ledger with strict thresholds and staleness",
+    "branch": "swarm/device-b-local-model-quality-ledger",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T11:44:56+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "worktreeOnDeviceB": "/Users/shall/vanthor/work/device-b-local-model-quality-ledger",
+    "filesChanged": 2,
+    "insertions": 1878,
+    "deletions": 0,
+    "newFilesOnly": true,
+    "statusAfterCommit": "clean"
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/localModelQualityLedger.js",
+      "lines": 850,
+      "bytes": 34620,
+      "sha256": "580229a96d569427f1b37e0347f743aead3acbc422e623e28453022edd6f5c82",
+      "status": "added"
+    },
+    {
+      "path": "packages/shall-product/test/localModelQualityLedger.test.js",
+      "lines": 1028,
+      "bytes": 46270,
+      "sha256": "22f23f698b7bcf63fc43a08aa89a17770201c838641a89a82e9013b12c24026a",
+      "status": "added"
+    }
+  ],
+  "tests": {
+    "runner": "/usr/local/bin/node --test packages/shall-product/test/localModelQualityLedger.test.js",
+    "nodeVersion": "v24.15.0",
+    "tests": 60,
+    "pass": 60,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 147.591429,
+    "wallMs": 267,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "allSuites": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/localModelQualityLedger.test.js packages/shall-product/test/localModelConcurrencyPolicy.test.js packages/shall-product/test/localModelWorkerBroker.test.js packages/shall-product/test/localModelPoolController.test.js",
+    "suiteTests": {
+      "localModelQualityLedger.test.js": 60,
+      "localModelConcurrencyPolicy.test.js": 69,
+      "localModelWorkerBroker.test.js": 77,
+      "localModelPoolController.test.js": 71
+    },
+    "tests": 277,
+    "pass": 277,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 191.083559,
+    "wallMs": 316,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "nodeCheck": {
+    "sourceExit": 0,
+    "testExit": 0,
+    "output": "src_check_exit=0\ntest_check_exit=0",
+    "artifacts": [
+      "node-check.txt"
+    ]
+  },
+  "purityStatic": {
+    "schema": "w855.device-b-local-model-quality-ledger.purity-static.v1",
+    "generatedAt": "2026-12-26T07:45:10.436Z",
+    "commit": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "files": [
+      {
+        "file": "packages/shall-product/src/localModelQualityLedger.js",
+        "bytes": 34620,
+        "lines": 850,
+        "sha256": "580229a96d569427f1b37e0347f743aead3acbc422e623e28453022edd6f5c82"
+      },
+      {
+        "file": "packages/shall-product/test/localModelQualityLedger.test.js",
+        "bytes": 46270,
+        "lines": 1028,
+        "sha256": "22f23f698b7bcf63fc43a08aa89a17770201c838641a89a82e9013b12c24026a"
+      }
+    ],
+    "sourceImports": [],
+    "forbiddenHits": {},
+    "checks": {
+      "zeroImports": true,
+      "noAmbientClock": true,
+      "noRandomness": true,
+      "noTimers": true,
+      "noNetwork": true,
+      "noProcessApi": true,
+      "declaredAdvisoryOnly": true,
+      "declaredSideEffectsFalse": true,
+      "declaredPerformsModelCallsFalse": true
+    }
+  },
+  "secretScan": {
+    "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+    "exitCode": 0,
+    "findings": 0,
+    "output": "secret scan passed: 3851 tracked text files, 0 findings (current tree only)",
+    "artifact": "secret-scan.txt"
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "batchMode": true,
+    "clearAllForwardings": true,
+    "localWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-855-device-b-quality-ledger",
+    "localBranch": "swarm/device-b-local-model-quality-ledger",
+    "localBaseCommit": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "localBaseTree": "49b36781546322d132d7f235de779a0b681b9285",
+    "remoteBareRepo": "/Users/shall/vanthor/repos/vanthor.git",
+    "remoteWorktree": "/Users/shall/vanthor/work/device-b-local-model-quality-ledger",
+    "remoteBranch": "swarm/device-b-local-model-quality-ledger",
+    "nearestPrereq": "437ac70538c09d1d4de0fd290a07c91e93305117",
+    "prereqReason": "closest ancestor of local HEAD 70d9f591 present on Device B (also a detached worktree); all 11 commits in 437ac705..70d9f591 were missing on B before fetch",
+    "incomingBundle": {
+      "localStagingPath": "/tmp/w855/w855-437ac705-local.bundle",
+      "remotePath": "/Users/shall/vanthor/repos/w855-437ac705-local.bundle",
+      "bytes": 4940481,
+      "sha256": "2881af9167107a1aeda3b8182c3bae241b8692255764aa05aac07c744b780b1f",
+      "range": "437ac70538c09d1d4de0fd290a07c91e93305117..70d9f5915d8833230736845c516f2c4a5ade18ea",
+      "commits": 11,
+      "headCommit": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+      "requires": [
+        "437ac70538c09d1d4de0fd290a07c91e93305117"
+      ],
+      "prereqPresentOnB": true,
+      "verifiedLocally": true,
+      "verifiedOnB": true
+    },
+    "returnBundle": {
+      "remotePath": "/Users/shall/vanthor/repos/w855-device-b-local-model-quality-ledger.bundle",
+      "localPath": "reports/evidence/device-b-dev-r245-quality-ledger/device-b-local-model-quality-ledger.bundle",
+      "bytes": 18946,
+      "sha256": "21461537e7f2560f6f1f8456583d9a9ac884023dd6f9a9a4419f89cf9fbe6727",
+      "headRef": "refs/heads/swarm/device-b-local-model-quality-ledger",
+      "headCommit": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+      "requires": [
+        "70d9f5915d8833230736845c516f2c4a5ade18ea"
+      ],
+      "verifiedOnDeviceB": true,
+      "verifiedLocally": true,
+      "localTempBareVerify": "candidate tree da4e4c64…, parent 70d9f591…, two added files, diffstat +1878; content diff sha256 matches diff.patch with core.abbrev=9"
+    },
+    "worktreesBefore": 14,
+    "worktreesAfter": 15,
+    "oneNewWorktreeOnly": true,
+    "existingWorktreesUntouched": true,
+    "noProductEditsLocally": true,
+    "remoteWritesOnlyUnderVanthor": true,
+    "vanthorAiUntouched": true
+  },
+  "bundle": {
+    "file": "device-b-local-model-quality-ledger.bundle",
+    "bytes": 18946,
+    "sha256": "21461537e7f2560f6f1f8456583d9a9ac884023dd6f9a9a4419f89cf9fbe6727",
+    "headRef": "refs/heads/swarm/device-b-local-model-quality-ledger",
+    "headCommit": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "requires": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "verifiedLocally": true,
+    "verifiedOnDeviceB": true
+  },
+  "change": {
+    "newModule": "packages/shall-product/src/localModelQualityLedger.js",
+    "newTest": "packages/shall-product/test/localModelQualityLedger.test.js",
+    "siblingModulesModified": false,
+    "localProductFilesModified": false,
+    "localCoordinationOnly": true,
+    "api": {
+      "entrypoint": "evaluateLocalModelQuality({ now, model, observations, policy })",
+      "resolver": "resolveLocalModelQualityPolicy(overrides)",
+      "errorClass": "LocalModelQualityLedgerError",
+      "errorCodes": [
+        "invalid_input",
+        "invalid_clock",
+        "invalid_policy"
+      ],
+      "reportFormat": "shall-local-model-quality-ledger",
+      "reportVersion": 1,
+      "policyVersion": 1,
+      "reportBoundaries": {
+        "advisoryOnly": true,
+        "sideEffects": false,
+        "performsModelCalls": false,
+        "readsClock": false,
+        "mutatesInputs": false
+      }
+    },
+    "policyDefault": {
+      "policyVersion": 1,
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    },
+    "composition": {
+      "consumerModule": "localModelConcurrencyPolicy.planLocalModelConcurrency (unchanged)",
+      "consumerField": "model.qualifiedTaskClasses",
+      "appliesAutomatically": false,
+      "callerMustPassExplicitly": true,
+      "integrationTest": "explicitly passing the ledger result admits docs_prep and defers codegen with task_class_not_qualified; without passing, blocker is model_qualification_unknown at slotsAllowed 0"
+    },
+    "w818Fixture": {
+      "source": "reports/evidence/device-b-local-ai-r235/run-summary.json",
+      "recordedAt": 1798246409424,
+      "modelId": "qwen2.5:0.5b",
+      "modelDigest": "6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc",
+      "harnessVersionLabel": "w818-strict-oracle-v1",
+      "baselineLabel": "device-b-local-ai-r235",
+      "strictPasses": 0,
+      "strictTotal": 16,
+      "runsPerTaskClass": 4,
+      "verdict": "PARTIAL_NOT_QUALIFIED_FOR_STRICT_ORACLE",
+      "evaluationMinSamples4": "all four observed classes unqualified 0/4; summary 0/16 passRate 0; qualifiedTaskClasses []",
+      "evaluationDefaultPolicy": "all four observed classes insufficient_data (4 < 16); never qualified"
+    },
+    "limitations": [
+      "Not integrated: no merge, rebase, push, PR, gh, origin fetch or integration branch change; Lead/w856 gate decides.",
+      "Advisory only; caller must explicitly pass report.qualifiedTaskClasses as model.qualifiedTaskClasses to planLocalModelConcurrency. The ledger never calls the planner or a model.",
+      "Evidence is caller-supplied and not independently verified; the w818 fixture is a static recorded measurement, not a live measurement and grants no qualification.",
+      "No speedup, throughput, latency, cost, improvement or expected-quality claim is derived.",
+      "minPassRate is quantised to integer ppm via Math.round; thresholds use BigInt for the pass-rate comparison.",
+      "A digest-less target accepts only digest-less evidence; conflicting harness/baseline provenance is disputed; conflicting duplicate ids reject all copies; malformed observations are excluded fail-closed.",
+      "No package.json sideEffects field was added (new files only); sideEffects:false is declared in the report and header boundary."
+    ]
+  },
+  "integration": {
+    "integrated": false,
+    "pushed": false,
+    "awaiting": "Lead/w856 gate",
+    "productCodeLivesOnDeviceBCommit": "684b53b12d84bd81d3d66a9d62b3112400ffe52f"
+  }
+}

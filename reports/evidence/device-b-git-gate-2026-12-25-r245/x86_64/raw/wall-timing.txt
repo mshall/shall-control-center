@@ -1,0 +1,5 @@
+new_suite_exit=0 new_suite_wall_ms=267
+all_suites_exit=0 all_suites_wall_ms=316
+node_check_exit=0
+purity_check_exit=0
+secret_scan_exit=0

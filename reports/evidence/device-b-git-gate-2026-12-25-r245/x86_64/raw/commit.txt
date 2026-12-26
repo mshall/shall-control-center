@@ -1,0 +1,8 @@
+---commit---
+684b53b12d84bd81d3d66a9d62b3112400ffe52f
+da4e4c646aab0aab82e1d34094ebb600ca32c860
+70d9f5915d8833230736845c516f2c4a5ade18ea
+vanthor-intel-worker <vanthor-intel-worker@local>
+2026-12-26T11:44:56+04:00
+feat(ai): evidence-based local-model quality ledger with strict thresholds and staleness
+---status-after---

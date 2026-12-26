@@ -1,0 +1,13 @@
+{
+  "schema": "w856.device-b-local-model-quality-ledger.gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:42417dd358382d5217a7e3e45b836b4b50a44bfd9e54aae0a31906df016f8b17"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:6a99b352958737e8259afdb3352920c8d19c3edbd19eeb4079e220f37b385259"
+  }
+}

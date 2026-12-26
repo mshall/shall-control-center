@@ -1,0 +1,40 @@
+w855 — Device B fetch + independent worktree creation (stdout captured)
+
+$ ssh vanthor-intel-worker ...
+set -e
+cd ~/vanthor/repos/vanthor.git
+git fetch ~/vanthor/repos/w855-437ac705-local.bundle \
+  refs/heads/swarm/device-b-local-model-quality-ledger:refs/heads/swarm/device-b-local-model-quality-ledger
+git worktree add ~/vanthor/work/device-b-local-model-quality-ledger swarm/device-b-local-model-quality-ledger
+cd ~/vanthor/work/device-b-local-model-quality-ledger
+...
+
+HEAD is now at 70d9f5915 Merge pull request #91 from mshall/local-first/2026-12-24-steer
+worktree=/Users/shall/vanthor/work/device-b-local-model-quality-ledger
+branch=swarm/device-b-local-model-quality-ledger
+head=70d9f5915d8833230736845c516f2c4a5ade18ea
+tree=49b36781546322d132d7f235de779a0b681b9285
+status:
+---parent log---
+70d9f5915 Merge pull request #91 from mshall/local-first/2026-12-24-steer
+c187002d0 chore(v10): refresh R01 after CP-375
+5f44b0a1b docs(v7): CP-375 Round 244 — packaged Help review store, storage real-statfs live, Device B 674/674, L4 88f98752
+
+(stderr, captured in this narrative only:)
+From /Users/shall/vanthor/repos/w855-437ac705-local.bundle
+ * [new branch]          swarm/device-b-local-model-quality-ledger -> swarm/device-b-local-model-quality-ledger
+Preparing worktree (checking out 'swarm/device-b-local-model-quality-ledger')
+Updating files: 100% (5023/5023), done.
+
+Post-state captured in remote-state-after.txt:
+  worktree=/Users/shall/vanthor/work/device-b-local-model-quality-ledger
+  branch=swarm/device-b-local-model-quality-ledger
+  head=684b53b12d84bd81d3d66a9d62b3112400ffe52f (after candidate commit)
+  parent=70d9f5915d8833230736845c516f2c4a5ade18ea
+  status: clean
+
+Only two new files were copied into the Device B worktree (scp):
+  packages/shall-product/src/localModelQualityLedger.js  (sha256 580229a9…)
+  packages/shall-product/test/localModelQualityLedger.test.js (sha256 22f23f69…)
+No existing product file was edited. Local /tmp staging copies were not
+committed. Worktree path, branch and base verified before any write.

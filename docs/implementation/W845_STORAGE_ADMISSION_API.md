@@ -5,6 +5,7 @@
 > **Branch:** `swarm/wire-storage-admission-api` · **Base:** `9759b620be73`
 > **Code:** [`apps/local-runtime/src/storageAdmissionApi.js`](../../apps/local-runtime/src/storageAdmissionApi.js) · [`apps/local-runtime/src/app.js`](../../apps/local-runtime/src/app.js) · [`apps/local-runtime/test/w845-storage-admission-api.test.js`](../../apps/local-runtime/test/w845-storage-admission-api.test.js)
 > **Reuses:** [`packages/shall-product/src/storageBudget.js`](../../packages/shall-product/src/storageBudget.js) · [`scripts/local/vanthor-storage-manager.mjs`](../../scripts/local/vanthor-storage-manager.mjs) · [`scripts/local/vanthor-storage-policy.json`](../../scripts/local/vanthor-storage-policy.json)
+> **W853 follow-up:** the default no-inventory path now uses a bounded read-only on-demand scanner over policy roots; see [`W853_STORAGE_INVENTORY_SCANNER.md`](W853_STORAGE_INVENTORY_SCANNER.md). The W845 contract fields stay intact; `inventory.source` and `inventory.scanner` are additive.
 
 ## Route contract
 
@@ -70,7 +71,9 @@ There is no built-in policy object: the default is the storage manager's own
 | `storageAdmissionDeviceId` | Optional policy device id. Default: normalized `policy.defaultDevice` (`device-a-m5-local` in the bundled policy). Unknown → 503 `config_unavailable`. |
 | `storageAdmissionSnapshot` | Optional snapshot object or function returning a snapshot; tests use it for deterministic snapshots. Absent → real `fs.statfsSync` on `volumePath`. |
 | `storageAdmissionVolumePath` | Optional server-owned data-volume path. Default: `runtimeDataDir` (the app's resolved `dataDir`). Only this path is passed to `fs.statfsSync` and reported as the minimal snapshot source path. |
-| `storageAdmissionInventory` | Optional trusted server-side category usage object/function (same `categories`/`usage` shape the storage manager inventory uses). Absent → all categories are unmeasured. |
+| `storageAdmissionInventory` | Optional trusted server-side category usage object/function (same `categories`/`usage` shape the storage manager inventory uses). When it yields a record the scanner is bypassed. |
+| `storageAdmissionScan` | W853: default `true`; when no trusted inventory is supplied, run the bounded read-only policy-root scanner. Boolean or trusted `{ enabled?, limits?, ttlMs?, home?, tmpdir?, dataDir?, fs?, clock? }`; `false` restores the W845 all-unmeasured behaviour. |
+| `storageAdmissionScanDataDir` | W853: optional server-owned data directory used in the scanner cache key; default `runtimeDataDir`. |
 
 `v7Now` is the server clock (`generatedAt` and `snapshot.capturedAt` are the same
 explicit ISO now). Query, headers and body never reach these options.
@@ -209,21 +212,27 @@ present). Boundary semantics follow `evaluateAdmission`: projected free equal to
 allowed; one byte beyond either blocks. A protected category is exempt from the
 pressure gate (still subject to the absolute min-free floor and its cap).
 
-**Unmeasured category usage fails closed.** The runtime has no live per-category
-scanner in this slice. Without `storageAdmissionInventory`, every category is
-`usedBytes:null, measured:false, status:"unmeasured"`; any admission preview is
-called with `categoryUsedBytes:null`, so `evaluateAdmission` itself returns
-`allowed:false` (`invalid-category-usage`), and the route additionally reports
+**Unmeasured category usage fails closed.** Without `storageAdmissionInventory`,
+the W853 default bounded read-only scanner may measure categories whose policy
+roots complete within its caps; categories that are protected, rootless,
+missing, truncated or error remain `usedBytes:null, measured:false,
+status:"unmeasured"`. Any admission preview for such a category is called with
+`categoryUsedBytes:null`, so `evaluateAdmission` itself returns `allowed:false`
+(`invalid-category-usage`), and the route additionally reports
 `category-usage-unmeasured`; `projectedCategoryBytes` and
 `categoryCapHeadroomBytes` stay `null`. There is no fake zero usage and no
-allow-by-default.
+allow-by-default. With `storageAdmissionScan:false` (or no complete scan),
+every category is unmeasured exactly as in the original W845 slice.
 
 ## Side-effect and ownership notes
 
 - Nothing in the request path writes: the handler only reads the policy file,
   calls `fs.statfsSync` (or an injected snapshot) and optionally reads the
-  injected inventory. No DB statement, directory walk, child process, network
-  call, timer or random source is used by the module.
+  injected inventory. With no inventory and scanning enabled (W853 default) it
+  may also perform a bounded read-only `lstat`/`readdir` walk of the policy's own
+  category roots (no symlink following, no content reads, protected categories
+  untouched). No DB statement, child process, network call, timer or random
+  source is used by the module.
 - **Storage manager planning/cleanup remains a separate explicit owner
   operation** (`scripts/local/vanthor-storage-manager.mjs`: read-only `--plan`
   by default; guarded `--apply --yes --approval-token`). Large deletions need

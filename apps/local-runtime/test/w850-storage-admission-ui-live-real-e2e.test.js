@@ -8,6 +8,14 @@
 // admission path. Page GETs are observed at the server fetch boundary and the
 // JSON response is compared field by field with the rendered DOM.
 //
+// W853 update: no storageAdmission* option is still passed, so the W845 route
+// now runs its default bounded read-only storage inventory scanner over the
+// shipped policy roots. Category usage/visibility and the explicit dry-run
+// verdict follow that real scan (measured categories, or unmeasured when a
+// category is protected/rootless/missing/truncated); cache hit state follows
+// the fixed v7Now clock. No spy route, no fabricated usage and no injected
+// inventory are added here.
+//
 // Run explicitly (default is skipped):
 //   SHALL_W850_STORAGE_ADMISSION_UI_LIVE_REAL_E2E=1 \
 //   SHALL_W850_STORAGE_ADMISSION_UI_LIVE_REAL_E2E_SCREENSHOT_DIR=reports/evidence/storage-admission-ui-live-real-r244 \
@@ -18,8 +26,10 @@
 // Scope: fresh temp file SQLite + fresh temp dataDir + dynamic loopback port +
 // loopback test IdP (signed-in instance owner) + real Chromium. Synthetic DB
 // project only; no production data, provider call, credentials, external
-// network, full L4, pin/R01 edit or product-code edit. Storage admission is
-// read-only: no cleanup/apply/deletion is called. The negative control is a
+// network, full L4 or pin/R01 edit. The default W853 scanner reads only
+// policy-root metadata (lstat/readdir; no file content, no symlink follow, no
+// writes). Storage admission is read-only: no cleanup/apply/deletion is
+// called. The negative control is a
 // separate runtime that simulates a server-level 404 on the route (observed
 // wrapper, no Playwright route), then disables the simulation and recovers via
 // the real default route.
@@ -41,6 +51,13 @@ import {
   STORAGE_ADMISSION_NOTES,
   STORAGE_ADMISSION_LIMITATIONS,
 } from '../src/storageAdmissionApi.js';
+import {
+  STORAGE_INVENTORY_CACHE_TTL_MS,
+  STORAGE_INVENTORY_LIMITS,
+  STORAGE_INVENTORY_SCANNER_NAME,
+  STORAGE_INVENTORY_SCANNER_VERSION,
+} from '../src/storageInventoryScanner.js';
+import { normalizePolicy, evaluateAdmission } from '../../../packages/shall-product/src/storageBudget.js';
 
 const RUN_LIVE = process.env.SHALL_W850_STORAGE_ADMISSION_UI_LIVE_REAL_E2E === '1';
 const PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
@@ -216,7 +233,8 @@ function nodeStatfsExactMatchCommand(path, targetFreeBytes, timeoutMs = 4000) {
 // ───────────────────────────────────────────────────────────────────────────
 // Real createApp stack: temp file SQLite + temp dataDir + dynamic loopback
 // port + loopback test IdP. NO storageAdmission* option is passed: the route
-// uses the shipped default policy + real fs.statfsSync(dataDir) + no inventory.
+// uses the shipped default policy + real fs.statfsSync(dataDir) + the default
+// W853 bounded read-only scanner (no explicit inventory or scan options).
 // ───────────────────────────────────────────────────────────────────────────
 async function linkOwnerIdentity(runtime) {
   const { AccountMigrationService } = await import('../../../packages/shall-product/src/accountMigration.js');
@@ -783,6 +801,116 @@ function assertSnapMatchesView(snap, view, { locale }) {
   return cmp;
 }
 
+// W853 default-scan contract (no storageAdmission* option is passed to
+// createApp). The real host determines which policy roots complete within the
+// scanner bounds; every other assertion here is a strict invariant over that
+// live response: protected/rootless categories stay unmeasured, truncated
+// categories can never be measured, measured usage drives the quota arithmetic,
+// and the scan itself stays within its declared bounds.
+function assertDefaultScannerInventory(view, policyDevice, { expectedCacheHit }) {
+  assert.equal(view.inventory.source, 'scanner', 'default no-inventory route uses the W853 scanner');
+  assert.equal(view.inventory.supplied, true);
+  assert.equal(view.inventory.capturedAt, FIXED_NOW_ISO, 'scanner generatedAt is the fixed server now');
+  assert.equal(view.inventory.categoryCount, 11);
+  const meta = view.inventory.scanner;
+  assert.ok(meta && typeof meta === 'object', 'scanner metadata is present');
+  assert.equal(meta.name, STORAGE_INVENTORY_SCANNER_NAME);
+  assert.equal(meta.version, STORAGE_INVENTORY_SCANNER_VERSION);
+  assert.equal(meta.readOnly, true);
+  assert.equal(meta.followsSymlinks, false);
+  assert.equal(meta.readsFileContent, false);
+  assert.equal(meta.startedAt, FIXED_NOW_ISO);
+  assert.deepEqual(meta.limits, { ...STORAGE_INVENTORY_LIMITS });
+  assert.equal(Array.isArray(meta.truncatedCategories), true);
+  assert.equal(meta.truncated, meta.truncatedCategories.length > 0);
+  assert.equal(new Set(meta.truncatedCategories).size, meta.truncatedCategories.length, 'truncated category ids are unique');
+  assert.equal(meta.cache.hit, expectedCacheHit, 'explicit fixed v7Now controls the 15s in-memory cache hit');
+  assert.equal(meta.cache.ttlMs, STORAGE_INVENTORY_CACHE_TTL_MS);
+  assert.equal(meta.cache.ageMs, 0);
+  assert.ok(Number.isFinite(meta.durationMs) && meta.durationMs >= 0);
+  assert.ok(meta.durationMs <= STORAGE_INVENTORY_LIMITS.maxDurationMs + 1000,
+    `scanner duration ${meta.durationMs}ms stays within the 200ms cooperative budget plus one-syscall tolerance`);
+  assert.ok(Number.isSafeInteger(meta.entries) && meta.entries >= 0 && meta.entries <= STORAGE_INVENTORY_LIMITS.maxEntriesTotal,
+    `entries ${meta.entries} <= ${STORAGE_INVENTORY_LIMITS.maxEntriesTotal}`);
+  assert.ok(Number.isSafeInteger(meta.files) && meta.files >= 0 && meta.files <= meta.entries);
+  assert.ok(Number.isSafeInteger(meta.directories) && meta.directories >= 0 && meta.directories <= meta.entries);
+  assert.ok(Number.isSafeInteger(meta.symlinksSkipped) && meta.symlinksSkipped >= 0 && meta.symlinksSkipped <= meta.entries);
+  assert.ok(Number.isSafeInteger(meta.errors) && meta.errors >= 0);
+  assert.ok(meta.categoriesProcessed >= 0 && meta.categoriesProcessed <= STORAGE_INVENTORY_LIMITS.maxCategories);
+
+  const categoryIds = view.categories.map((c) => c.id);
+  assert.deepEqual(categoryIds, Object.keys(policyDevice.categories), 'category ids/order equal the shipped default policy');
+  assert.equal(view.quotaTotals.categories, categoryIds.length);
+  const measuredIds = view.categories.filter((c) => c.measured === true).map((c) => c.id);
+  assert.equal(view.inventory.measuredCategories, measuredIds.length, 'inventory measured count equals measured category rows');
+  assert.equal(view.quotaTotals.measuredCategories, measuredIds.length, 'quota measured count equals measured category rows');
+  assert.equal(meta.categoriesMeasured, measuredIds.length, 'scanner metadata measured count equals measured category rows');
+
+  const truncatedIds = [...meta.truncatedCategories];
+  for (const id of truncatedIds) {
+    assert.ok(categoryIds.includes(id), `truncated category ${id} exists`);
+    const policyCategory = policyDevice.categories[id];
+    assert.equal(policyCategory.protected === true || !Array.isArray(policyCategory.roots) || policyCategory.roots.length === 0, false,
+      `only a scannable category can be truncated: ${id}`);
+    const category = view.categories.find((c) => c.id === id);
+    assert.equal(category.measured, false, `truncated category ${id} is never reported measured`);
+    assert.equal(category.usedBytes, null, `truncated category ${id} has null usedBytes (no undercount)`);
+    assert.equal(category.status, 'unmeasured');
+    assert.equal(category.overCap, false);
+  }
+  for (const id of measuredIds) {
+    assert.equal(truncatedIds.includes(id), false, `measured category ${id} is not in truncatedCategories`);
+  }
+
+  // Protected categories and categories with roots [] are never measured.
+  for (const [id, policyCategory] of Object.entries(policyDevice.categories)) {
+    if (policyCategory.protected === true || !Array.isArray(policyCategory.roots) || policyCategory.roots.length === 0) {
+      const category = view.categories.find((c) => c.id === id);
+      assert.equal(category.measured, false, `${id} is protected/rootless and stays unmeasured`);
+      assert.equal(category.usedBytes, null, `${id} has null usedBytes, never a fake zero`);
+      assert.equal(category.status, 'unmeasured');
+      assert.equal(category.overCap, false);
+      assert.equal(category.reclaimableBytes, 0);
+    }
+  }
+
+  // Independently re-check every quota row and the quota totals from the
+  // measured values the route returned.
+  let measuredUsedBytes = 0;
+  const overCapIds = [];
+  for (const category of view.categories) {
+    const measured = category.usedBytes !== null;
+    assert.equal(category.measured, measured, `${category.id} measured flag matches numeric/null usedBytes`);
+    if (measured) {
+      assert.ok(Number.isFinite(category.usedBytes) && category.usedBytes >= 0);
+      measuredUsedBytes += category.usedBytes;
+      assert.equal(category.overCapBytes, Math.max(0, category.usedBytes - category.capBytes));
+      assert.equal(category.remainingToCapBytes, Math.max(0, category.capBytes - category.usedBytes));
+      assert.equal(category.unreservedBytes, Math.max(0, category.usedBytes - category.reservedBytes));
+      assert.equal(category.reclaimableBytes, category.evictable ? category.unreservedBytes : 0);
+      assert.equal(category.overCap, category.overCapBytes > 0);
+      assert.equal(category.status, category.overCap ? 'over-cap' : 'within-cap');
+      if (category.overCap) overCapIds.push(category.id);
+    } else {
+      assert.equal(category.status, 'unmeasured');
+      assert.equal(category.overCap, false);
+      assert.equal(category.overCapBytes, null);
+      assert.equal(category.remainingToCapBytes, null);
+      assert.equal(category.unreservedBytes, null);
+      assert.equal(category.reclaimableBytes, 0);
+    }
+  }
+  assert.equal(view.quotaTotals.usedBytes, measuredUsedBytes, 'quota total used bytes equals sum of measured rows');
+  assert.deepEqual(view.quotaTotals.overCapCategories, overCapIds);
+  const sum = (key) => view.categories.reduce((total, category) => total + (category[key] ?? 0), 0);
+  assert.equal(view.quotaTotals.capBytes, sum('capBytes'));
+  assert.equal(view.quotaTotals.reservedBytes, sum('reservedBytes'));
+  assert.equal(view.quotaTotals.overCapBytes, sum('overCapBytes'));
+  assert.equal(view.quotaTotals.reclaimableBytes, sum('reclaimableBytes'));
+
+  return { measuredIds, truncatedIds, meta };
+}
+
 function assertPreviewMatchesAdmission(preview, admission, view, { locale }) {
   const L = labelsFor(locale);
   const ar = locale === 'ar';
@@ -864,7 +992,7 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
     startedAt, finishedAt: null, ok: false,
     branch: process.env.SHALL_W850_BRANCH || gitLine(['branch', '--show-current']),
     head: process.env.SHALL_W850_HEAD || gitLine(['rev-parse', 'HEAD']),
-    mode: 'local-only; fresh temp file SQLite + fresh temp dataDir + dynamic loopback port; REAL default W845 route in createApp runtime with the shipped default policy and REAL fs.statfsSync(dataDir); no storageAdmission* options; loopback test IdP signed-in owner; real Chromium; no Playwright route for storage admission; no production data/credentials/external network',
+    mode: 'local-only; fresh temp file SQLite + fresh temp dataDir + dynamic loopback port; REAL default W845 route in createApp runtime with the shipped default policy + REAL fs.statfsSync(dataDir) + default W853 bounded read-only policy-root inventory scanner; no storageAdmission* options; loopback test IdP signed-in owner; real Chromium; no Playwright route for storage admission; no production data/credentials/external network',
     route: ROUTE, schema: SCHEMA,
     routeServedBy: 'real createApp runtime route (app.js registerStorageAdmissionRoute -> storageAdmissionApi.js)',
     playwrightRouteHandlersInstalledForStorageAdmission: 0,
@@ -873,7 +1001,7 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       schedulerStarted: false, auth: 'configured: loopback test IdP, signed-in instance owner',
       storageAdmissionOptionsPassed: [],
       policyPath: POLICY_REL, policySha256,
-      clock: `fixed server v7Now ${FIXED_NOW_ISO} for deterministic generatedAt/capturedAt; statfs stays real`,
+      clock: `fixed server v7Now ${FIXED_NOW_ISO} for deterministic generatedAt/capturedAt/scanner generatedAt and 15s in-memory scanner cache hits; statfs stays real`,
     },
     seed: { projectId: PROJECT_ID, projectName: PROJECT_NAME, workspaceId: null, synthetic: true },
     requests: { pageStorage: [], serverHits: [], counts: {} },
@@ -888,10 +1016,11 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
     screenshots: [], screenshotDigests: {},
     limits: [
       'Headless Chromium desktop 1440×900 and mobile 390×844 viewport emulation only; no physical device or screen-reader pass is claimed.',
-      'Temp file SQLite + fresh temp dataDir + loopback test IdP + dynamic loopback port. The single project row is synthetic DB data only; no real storage content is read or mutated and no cleanup/apply/deletion endpoint is called.',
+      'Temp file SQLite + fresh temp dataDir + loopback test IdP + dynamic loopback port. The single project row is synthetic DB data only; no cleanup/apply/deletion endpoint is called. The default W853 bounded scanner performs read-only lstat/readdir on the shipped policy roots (no file content reads, no symlink following, protected/rootless categories never visited); it never writes to those roots.',
       'The snapshot is the REAL read-only fs.statfsSync of the temp runtime dataDir on the host APFS data volume (mounted under the OS temp dir). FS free blocks move continuously because the host volume is shared; the evidence records the exact raw statfs call the route used plus independent command samples and their delta.',
-      'The server clock is fixed to 2026-12-26T12:00:00.000Z via createApp v7Now for deterministic generatedAt/capturedAt; statfs values are not frozen or injected.',
-      'No full L4, no production data, no credentials/API keys, no provider call, no external network, no pin/R01 edit, no product-code edit.',
+      'The server clock is fixed to 2026-12-26T12:00:00.000Z via createApp v7Now for deterministic generatedAt/capturedAt/scanner generatedAt; statfs values are not frozen or injected. The fixed clock keeps the 15s in-memory scanner cache hit after the first scan.',
+      'Default W853 scanner bounds: 20,000 total entries / 8,000 per category / 16 roots per category / 32 categories / depth 6 / 200ms fair cooperative time budget. Categories that complete are measured; categories that are protected, rootless, missing, truncated or error stay unmeasured. Actual measured/truncated sets depend on this host real policy-root content and are asserted from the live response invariants, not hard-coded.',
+      'No full L4, no production data, no credentials/API keys, no provider call, no external network, no pin/R01 edit.',
       'The negative control is a separate runtime (negative-control-404.json): an observed server wrapper answers 404 for the admission path only, then is disabled so Refresh recovers against the real default route. The main evidence run has no such wrapper.',
     ],
   };
@@ -1001,23 +1130,7 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       assert.equal(view.device.thresholds.emergencyUsedRatio, null);
 
       assert.equal(view.categories.length, 11, 'all 11 default policy categories returned');
-      assert.deepEqual(view.categories.map((c) => c.id), Object.keys(policyDevice.categories), 'category ids/order equal the shipped default policy');
-      assert.equal(view.inventory.supplied, false, 'no default inventory exists (no inventory option passed)');
-      assert.equal(view.inventory.measuredCategories, 0);
-      assert.equal(view.inventory.categoryCount, 11);
-      assert.equal(view.inventory.capturedAt, null);
-      assert.equal(view.quotaTotals.categories, 11);
-      assert.equal(view.quotaTotals.measuredCategories, 0);
-      for (const c of view.categories) {
-        assert.equal(c.usedBytes, null, `default no-inventory category ${c.id} usedBytes is null (not 0)`);
-        assert.equal(c.measured, false);
-        assert.equal(c.status, 'unmeasured');
-        assert.equal(c.overCap, false);
-      }
-      assert.equal(view.quotaTotals.usedBytes, 0, 'aggregate of zero measured categories is 0 from the real response');
-      assert.deepEqual(view.quotaTotals.overCapCategories, []);
-      assert.equal(view.quotaTotals.capBytes, Object.values(policyDevice.categories).reduce((a, c) => a + c.capBytes, 0));
-      assert.equal(view.quotaTotals.reservedBytes, Object.values(policyDevice.categories).reduce((a, c) => a + c.reservedBytes, 0));
+      const firstDefaultScan = assertDefaultScannerInventory(view, policyDevice, { expectedCacheHit: false });
       assert.deepEqual(view.notes, [...STORAGE_ADMISSION_NOTES]);
       assert.deepEqual(view.limitations, [...STORAGE_ADMISSION_LIMITATIONS]);
       evidence.contract = {
@@ -1037,6 +1150,18 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
         quotaTotals: view.quotaTotals, inventory: view.inventory,
         notesCount: view.notes.length, limitationsCount: view.limitations.length,
         admission: view.admission,
+      };
+      evidence.contract.defaultScan = {
+        source: view.inventory.source,
+        measuredIds: firstDefaultScan.measuredIds,
+        truncatedIds: firstDefaultScan.truncatedIds,
+        durationMs: firstDefaultScan.meta.durationMs,
+        entries: firstDefaultScan.meta.entries,
+        files: firstDefaultScan.meta.files,
+        directories: firstDefaultScan.meta.directories,
+        symlinksSkipped: firstDefaultScan.meta.symlinksSkipped,
+        errors: firstDefaultScan.meta.errors,
+        cache: firstDefaultScan.meta.cache,
       };
 
       // Exact snapshot equality to the raw statfs reading the route itself
@@ -1116,18 +1241,26 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       const snapEn = await page.evaluate(SNAP_FN);
       const cmpEn = assertSnapMatchesView(snapEn, view, { locale: 'en' });
       assert.equal(snapEn.categories.length, 11);
-      assert.equal(snapEn.unmeasuredCount, 11, 'all 11 categories show unmeasured, never a fabricated 0');
-      assert.equal(snapEn.categories.some((c) => c.used === '0'), false, 'no fake zero for unmeasured category usage');
+      const expectedUnmeasuredEn = view.categories.filter((c) => c.usedBytes === null).length;
+      assert.equal(expectedUnmeasuredEn, 11 - view.inventory.measuredCategories,
+        'unmeasured category rows equal 11 minus the scanner measured count');
+      assert.equal(snapEn.unmeasuredCount, expectedUnmeasuredEn,
+        'DOM unmeasured rows equal the route categories with null usedBytes');
+      assert.equal(
+        snapEn.categories.filter((c) => c.used === '0').length,
+        view.categories.filter((c) => c.measured && c.usedBytes === 0).length,
+        'zero text appears only for a measured zero category, never for an unmeasured one',
+      );
       assert.equal(snapEn.form.options.length, 11);
       assert.equal(snapEn.form.selected, view.categories[0].id);
       assert.equal(snapEn.form.bytes, '');
       assert.equal(cmpEn.categoriesCompared, 11);
       assert.equal(cmpEn.flagsCompared, 5);
       assert.equal(cmpEn.thresholdsCompared, 6);
-      assert.equal(cmpEn.notesCompared, 3);
-      assert.equal(cmpEn.limitationsCompared, 6);
+      assert.equal(cmpEn.notesCompared, STORAGE_ADMISSION_NOTES.length);
+      assert.equal(cmpEn.limitationsCompared, STORAGE_ADMISSION_LIMITATIONS.length);
       evidence.uiViewEquality.en = cmpEn;
-      evidence.uiViewEquality.desc = 'DOM snapshot compared field-for-field against the REAL W845 default route response: pressure, snapshot total/free/used/capturedAt/path, device policy + thresholds, quota totals, inventory, all 11 categories (used null -> unmeasured), safety flags, notes/limitations';
+      evidence.uiViewEquality.desc = 'DOM snapshot compared field-for-field against the REAL default route response: pressure, snapshot total/free/used/capturedAt/path, device policy + thresholds, quota totals, W853 scanner inventory/metadata, all 11 categories (measured usage or unmeasured/truncated), safety flags, notes/limitations';
       evidence.checks.realView = {
         status: firstHit.status, cacheControl: firstHit.cacheControl, contentType: firstHit.contentType,
         bytes: firstHit.bytes, bodySha256: firstHit.bodySha256, hasSessionCookie: firstHit.hasSessionCookie,
@@ -1136,6 +1269,8 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
         snapshotUsedBytes: view.snapshot.usedBytes, snapshotPath: view.snapshot.path,
         categories: view.categories.length, unmeasured: snapEn.unmeasuredCount,
         measuredCategories: view.inventory.measuredCategories, inventorySupplied: view.inventory.supplied,
+        inventorySource: view.inventory.source, scannerTruncated: view.inventory.scanner.truncated,
+        scannerTruncatedCategories: view.inventory.scanner.truncatedCategories,
         notesCount: view.notes.length, limitationsCount: view.limitations.length,
         flags: snapEn.flags,
       };
@@ -1196,6 +1331,8 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       assert.equal(view2.schema, SCHEMA);
       assert.equal(view2.admission, null);
       assert.equal(view2.categories.length, 11);
+      assertDefaultScannerInventory(view2, policyDevice, { expectedCacheHit: true });
+      assert.deepEqual(view2.categories, view.categories, 'same in-memory scanned inventory keeps category usage identical across GETs');
       let probeMatch = probeResponses.find((p) => p.status === 200 && isDeepStrictEqual(p.json, view2));
       if (!probeMatch) {
         // Keep probing for a short bounded window; the same free-block state
@@ -1250,6 +1387,9 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       assertFreshAdmissionHit(thirdHit, { probe: false, query: '' });
       const view3 = JSON.parse(bodyTexts[thirdHit.bodyIndex]);
       assert.equal(view3.admission, null);
+      assert.equal(view3.categories.length, 11);
+      assertDefaultScannerInventory(view3, policyDevice, { expectedCacheHit: true });
+      assert.deepEqual(view3.categories, view.categories, 'cached scan also reused for Refresh Enter');
       evidence.checks.refreshEnter = {
         focused, before: 2, after: uiHits().length, extra: 1, query: thirdHit.query,
         sha256: thirdHit.bodySha256, idleWindowMs: 900, snapshotFreeBytes: view3.snapshot.freeBytes,
@@ -1257,16 +1397,19 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       const snap3 = await page.evaluate(SNAP_FN);
       assertSnapMatchesView(snap3, view3, { locale: 'en' });
 
-      // ---------- 5. Explicit-only dry-run: first category + 1024 bytes ----------
+      // ---------- 5. Explicit-only dry-run: first measured category (or the
+      // protected first-category default when none measured) + 1024 bytes ----------
       const firstCategory = view3.categories[0].id;
       assert.equal(await page.locator('#sa-category').inputValue(), firstCategory, 'first policy category is selected by default');
-      await page.selectOption('#sa-category', firstCategory);
+      const dryRunCategory = view3.categories.find((c) => c.measured === true && c.protected !== true)?.id ?? firstCategory;
+      assert.equal(view3.categories.some((c) => c.id === dryRunCategory), true);
+      await page.selectOption('#sa-category', dryRunCategory);
       await page.fill('#sa-bytes', '1024');
       await sleep(700);
       assert.equal(uiHits().length, 3, 'select/type update the draft only — no request');
       assert.equal(pageStorageRequests().length, 3, 'select/type add no page request');
       await page.locator('#sa-check').click();
-      const dryQuery = `?category=${encodeURIComponent(firstCategory)}&bytes=1024`;
+      const dryQuery = `?category=${encodeURIComponent(dryRunCategory)}&bytes=1024`;
       await waitFor(() => uiHits().length >= 4, 'dry-run storage GET');
       await page.waitForSelector('#v3-storage-admission [data-sa-preview="1"]', { state: 'attached', timeout: 15000 });
       await page.waitForFunction(() => document.querySelector('#sa-body')?.getAttribute('aria-busy') === 'false', null, { timeout: 15000 });
@@ -1278,29 +1421,57 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       const view4 = JSON.parse(bodyTexts[fourthHit.bodyIndex]);
       const admission = view4.admission;
       assert.ok(admission && typeof admission === 'object', 'dry-run response carries an admission verdict');
-      assert.equal(admission.category, firstCategory);
+      assert.equal(admission.category, dryRunCategory);
       assert.equal(admission.requestedBytes, 1024);
       assert.equal(admission.dryRun, true);
       assert.equal(admission.sideEffects, false);
       assert.equal(admission.applied, false);
       assert.equal(admission.blocked, !admission.allowed);
-      assert.equal(admission.categoryUsageMeasured, false, 'default no-inventory dry-run is unmeasured');
-      assert.equal(admission.categoryUsedBytes, null, 'no fake category-used zero');
-      assert.equal(admission.projectedCategoryBytes, null);
-      assert.ok(admission.reasons.includes('category-usage-unmeasured'), `real fail-closed reason present: ${admission.reasons.join(',')}`);
-      assert.ok(admission.reasons.includes('invalid-category-usage'), 'evaluateAdmission fail-closed reason present');
-      assert.equal(admission.allowed, false, 'real default dry-run is fail-closed blocked');
-      assert.equal(admission.blocked, true);
+      const dryCategoryRow = view4.categories.find((c) => c.id === dryRunCategory);
+      assert.ok(dryCategoryRow, 'dry-run category exists in the response');
+      const normalizedDryDevice = normalizePolicy(policy).devices[policy.defaultDevice];
+      const expectedDryAdmission = evaluateAdmission({
+        device: normalizedDryDevice,
+        snapshot: { totalBytes: view4.snapshot.totalBytes, freeBytes: view4.snapshot.freeBytes },
+        category: dryRunCategory,
+        bytes: 1024,
+        categoryUsedBytes: dryCategoryRow.measured ? dryCategoryRow.usedBytes : null,
+      });
+      assert.equal(admission.categoryUsageMeasured, dryCategoryRow.measured,
+        'dry-run measured flag equals the measured state of its category row');
+      if (dryCategoryRow.measured) {
+        assert.equal(admission.categoryUsedBytes, dryCategoryRow.usedBytes,
+          'measured dry-run reports the scanned used bytes');
+        assert.ok(Number.isFinite(admission.projectedCategoryBytes));
+        assert.equal(admission.allowed, expectedDryAdmission.allowed,
+          'measured dry-run verdict equals independent evaluateAdmission');
+        assert.deepEqual(admission.reasons, expectedDryAdmission.reasons,
+          'measured dry-run reasons equal independent evaluateAdmission reasons');
+        assert.equal(admission.blocked, !expectedDryAdmission.allowed);
+        assert.equal(admission.projectedCategoryBytes, expectedDryAdmission.projectedCategoryBytes);
+        assert.equal(admission.projectedFreeBytes, expectedDryAdmission.projectedFreeBytes);
+        assert.equal(admission.projectedDeviceUsedBytes, expectedDryAdmission.projectedDeviceUsedBytes);
+        assert.equal(admission.headroom.categoryCapHeadroomBytes,
+          expectedDryAdmission.capBytes - expectedDryAdmission.projectedCategoryBytes);
+      } else {
+        assert.equal(admission.categoryUsedBytes, null, 'unmeasured dry-run never reports a fake category-used zero');
+        assert.equal(admission.projectedCategoryBytes, null);
+        assert.ok(admission.reasons.includes('category-usage-unmeasured'),
+          `real fail-closed reason present: ${admission.reasons.join(',')}`);
+        assert.ok(admission.reasons.includes('invalid-category-usage'), 'evaluateAdmission fail-closed reason present');
+        assert.equal(admission.allowed, false, 'unmeasured dry-run is fail-closed blocked');
+        assert.equal(admission.blocked, true);
+        assert.equal(admission.headroom.categoryCapHeadroomBytes, null);
+      }
       assert.equal(admission.pressure, view4.pressure.level);
       assert.equal(admission.minFreeBytes, view4.device.minFreeBytes);
-      assert.equal(admission.capBytes, view4.categories[0].capBytes);
-      assert.equal(admission.admissionBlockAtOrAbove, view4.categories[0].admissionBlockAtOrAbove);
+      assert.equal(admission.capBytes, dryCategoryRow.capBytes);
+      assert.equal(admission.admissionBlockAtOrAbove, dryCategoryRow.admissionBlockAtOrAbove);
       assert.equal(admission.projectedFreeBytes, view4.snapshot.freeBytes - 1024);
       assert.equal(admission.projectedDeviceUsedBytes, view4.snapshot.usedBytes + 1024);
       assert.equal(admission.headroom.freeBytesAfterRequest, admission.projectedFreeBytes);
       assert.equal(admission.headroom.minFreeFloorBytes, view4.device.minFreeBytes);
       assert.equal(admission.headroom.freeBytesAboveMinFreeFloor, admission.projectedFreeBytes - view4.device.minFreeBytes);
-      assert.equal(admission.headroom.categoryCapHeadroomBytes, null);
       assert.equal(admission.headroom.deviceBudgetHeadroomBytes, view4.device.budgetBytes - admission.projectedDeviceUsedBytes);
 
       const snap4 = await page.evaluate(SNAP_FN);
@@ -1308,7 +1479,7 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       assertPreviewMatchesAdmission(snap4.preview, admission, view4, { locale: 'en' });
       evidence.checks.dryRun = {
         request: fourthHit.query, requestsAfter: uiHits().length,
-        category: admission.category, requestedBytes: admission.requestedBytes,
+        defaultFirstCategory: firstCategory, category: admission.category, requestedBytes: admission.requestedBytes,
         allowed: admission.allowed, blocked: admission.blocked, applied: admission.applied,
         reasons: admission.reasons, categoryUsageMeasured: admission.categoryUsageMeasured,
         categoryUsedBytes: admission.categoryUsedBytes, projectedCategoryBytes: admission.projectedCategoryBytes,
@@ -1327,7 +1498,8 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
         verdict: document.querySelector('#v3-storage-admission [data-sa-preview="1"]')?.getAttribute('data-sa-verdict') || null,
       }));
       assert.equal(afterDry.preview, true);
-      assert.equal(afterDry.verdict, 'blocked');
+      assert.equal(afterDry.verdict, admission.allowed ? 'allowed' : 'blocked',
+        'rendered dry-run verdict equals the real admission allowed/blocked decision');
 
       // ---------- 6. Arabic RTL reload ----------
       await page.evaluate(() => localStorage.setItem('shall.v3.locale', 'ar'));
@@ -1342,12 +1514,17 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       const view5 = JSON.parse(bodyTexts[fifthHit.bodyIndex]);
       assert.equal(view5.admission, null);
       assert.equal(view5.categories.length, 11);
+      assertDefaultScannerInventory(view5, policyDevice, { expectedCacheHit: true });
+      assert.deepEqual(view5.categories, view.categories, 'Arabic reload reuses the same in-memory scanned inventory');
       const snapAr = await page.evaluate(SNAP_FN);
       assert.equal(snapAr.htmlDir, 'rtl');
       const cmpAr = assertSnapMatchesView(snapAr, view5, { locale: 'ar' });
       // Language-invariant values must be identical to the EN snapshot; the
       // snapshot bytes are a live statfs read and move between reloads.
       assert.deepEqual(snapAr.categories.map((c) => c.id), snapEn.categories.map((c) => c.id));
+      assert.deepEqual(snapAr.categories.map((c) => c.used), snapEn.categories.map((c) => c.used),
+        'same cached scanner usage is language-invariant across EN -> AR reloads');
+      assert.deepEqual(snapAr.categories.map((c) => c.status), snapEn.categories.map((c) => c.status));
       assert.deepEqual(snapAr.flags, snapEn.flags);
       assert.equal(snapAr.device.thresholds.warnFreeBytes, snapEn.device.thresholds.warnFreeBytes);
       assert.equal(snapAr.device.thresholds.criticalFreeBytes, snapEn.device.thresholds.criticalFreeBytes);
@@ -1367,7 +1544,8 @@ test('W850 live real default route: real statfs snapshot/pressure, deep-equal ow
       const usedRatioDelta = Number(snapAr.snapshot.usedRatio) - Number(snapEn.snapshot.usedRatio);
       assert.ok(Number.isFinite(usedRatioDelta), 'AR used ratio is numeric');
       assert.equal(snapAr.form.options.length, 11);
-      assert.equal(snapAr.unmeasuredCount, 11);
+      assert.equal(snapAr.unmeasuredCount, snapEn.unmeasuredCount,
+        'same cached scanner inventory keeps the unmeasured row count equal EN -> AR');
       assert.equal(snapAr.form.selected, firstCategory);
       assert.equal(snapAr.form.bytes, '');
       evidence.uiViewEquality.ar = cmpAr;
@@ -1583,12 +1761,14 @@ test('W850 negative control: a server-level 404 on the default storage admission
   const startedAt = new Date().toISOString();
   const screenshotDir = SCREENSHOT_DIR_RAW ? resolve(process.cwd(), SCREENSHOT_DIR_RAW) : null;
   const evidencePath = NEGATIVE_EVIDENCE_RAW ? resolve(process.cwd(), NEGATIVE_EVIDENCE_RAW) : null;
+  const negativePolicy = JSON.parse(readFileSync(STORAGE_ADMISSION_DEFAULT_POLICY_PATH, 'utf8'));
+  const negativePolicyDevice = negativePolicy.devices[negativePolicy.defaultDevice];
   const evidence = {
     kind: 'w850-storage-admission-ui-live-real-negative-control-404',
     startedAt, finishedAt: null, ok: false,
     branch: process.env.SHALL_W850_BRANCH || gitLine(['branch', '--show-current']),
     head: process.env.SHALL_W850_HEAD || gitLine(['rev-parse', 'HEAD']),
-    mode: 'SEPARATE temp runtime with a server-level 404 simulation on the storage admission route only (observed server fetch wrapper, no Playwright route); then simulation disabled -> Refresh reaches the real default W845 route with shipped policy + real fs.statfsSync; not part of main evidence',
+    mode: 'SEPARATE temp runtime with a server-level 404 simulation on the storage admission route only (observed server fetch wrapper, no Playwright route); then simulation disabled -> Refresh reaches the real default W845 route with shipped policy + real fs.statfsSync + W853 bounded default scanner; not part of main evidence',
     route: ROUTE, simulatedStatus: 404, simulatedCode: 'w850/negative-control-404',
     requests: [], serverHits: [], screenshots: [], screenshotDigests: {},
     pageErrors: [], consoleErrors: [], serverErrors: [], requestFailures: [],
@@ -1675,8 +1855,7 @@ test('W850 negative control: a server-level 404 on the default storage admission
       assert.equal(view.schema, SCHEMA);
       assert.equal(view.snapshot.path, dataDir);
       assert.equal(view.categories.length, 11);
-      assert.equal(view.inventory.supplied, false);
-      assert.equal(view.categories.every((c) => c.usedBytes === null), true);
+      const recoveryScan = assertDefaultScannerInventory(view, negativePolicyDevice, { expectedCacheHit: false });
       assert.equal(recovery.statfsCalls, 1, 'recovery real GET called fs.statfsSync once on the runtime dataDir');
       const snapAfter = await page.evaluate(SNAP_FN);
       assert.equal(snapAfter.hasError, false, 'error cleared after recovery');
@@ -1699,6 +1878,12 @@ test('W850 negative control: a server-level 404 on the default storage admission
         recoveryPressure: view.pressure.level,
         recoveryCategories: view.categories.length,
         recoveryInventorySupplied: view.inventory.supplied,
+        recoveryInventorySource: view.inventory.source,
+        recoveryMeasuredCategories: view.inventory.measuredCategories,
+        recoveryMeasuredIds: recoveryScan.measuredIds,
+        recoveryTruncatedIds: recoveryScan.truncatedIds,
+        recoveryScannerDurationMs: recoveryScan.meta.durationMs,
+        recoveryScannerEntries: recoveryScan.meta.entries,
       };
       evidence.sectionLocal = {
         errorStatus: snap.error.status, errorCode: snap.error.code,
