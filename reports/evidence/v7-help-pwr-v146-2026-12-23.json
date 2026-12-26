@@ -107,8 +107,8 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "8b463a42baecb36ce1be9879a9bb34bbeac079a26a1ddcfc92666d13f672c428",
-      "bytes": 909646,
+      "sha256": "ba990710edc82766076752ace4e51b125f5f04a23ef5e228ec13b72c0056129b",
+      "bytes": 909978,
       "lines": 14733
     },
     "appJsUnchanged": true,
@@ -567,5 +567,13 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "d52bef2f93417cdc5e5518a50b6ab6dbd1641187",
     "reason": "Re-pinned only domHooks.appJs after d52bef2f (w833/w834) changed app.js bytes/sha to 909646 / 8b463a42 at unchanged 14733 lines. Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678Round240": {
+    "by": "w678-current-pins-round-240",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "91e1471244539ce5d1e411a87fead89cd6a2a539",
+    "reason": "Re-pinned only domHooks.appJs after 91e14712 (w838) changed app.js bytes/sha to 909978 / ba990710 at unchanged 14733 lines. Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

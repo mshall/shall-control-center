@@ -2354,3 +2354,54 @@ Full local-runtime `node --test test/*.test.js` before the final R01 refresh: 4,
 style media-count assertion (`vanthor-visual-a11y-acceptance`, now 3) — both fixed. That run
 rewrote the unrelated v64-app-bundle-updater evidence timestamps; reverted uncommitted. No
 residual failures. R01 regenerated once from this candidate. No push.
+
+## 57. Round 240 head 91e14712 — w838 Help human-review owner API, w837 token UI real-backend evidence, ninth Device B model broker
+
+Round 240 head 91e14712 = 49f568e3 ancestry + w838 owner-only Help human-review API
+(`helpReviewApi.js`, 618 lines; app.js same-line `registerHelpReviewRoutes(app, {...})` wiring),
+w837 real-backend Token accounting UI live evidence (17 new evidence files only; no product
+changes), and ninth Device B commit 1d025352 localModelWorkerBroker + evidence 7849c541/4cbd38ed.
+Actual pins:
+- **app.js -> 14,733 lines (unchanged) / 909,978 bytes / `ba990710edc82766076752ace4e51b125f5f04a23ef5e228ec13b72c0056129b`**
+  (was 909646 / 8b463a42…; lines unchanged)
+- v3-client 36,574 / 3,061,370 / 813fe132…; v3-style 2,538 / 207,443 / f6f4aac9…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across affected Help/QA/audit tests (lines unchanged, no gate shift).
+No v3/pin/doc H08 count change was needed; Help/H08/H03 passes. w838's help-review routes are
+registered through the imported `registerHelpReviewRoutes(app, ...)` on the existing helpRuntime
+line (same-line, no new app.js direct literal); extraction/routing baseline group remains
+unchanged and passes 32/32. App lines stay 14,733.
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round240`;
+ledger `inputPinRefreshW678Round240`; build-observation appJsBytes 909978 / lines 14733 + test
+sha, graph digest, v146 domHooks.appJs refreshed.
+
+Allowlist: entry guard exit 1 with **15** unallowed findings in **9** new r240 evidence files
+(`device-b-dev-r240-model-broker/{base-transfer.txt×2,evidence.json×1,local-verify.txt×1}`;
+`device-b-git-gate-2026-12-25-r240/{arm64/host-facts.json,integration-result.json,refs-check.txt×5,x86_64/raw/base-transfer.txt×2,x86_64/raw/evidence.json×1,x86_64/raw/local-verify.txt×1}`
+— recorded host worktree / repository paths). Added reviewed exact-path **BG-571..BG-579**
+(historical-evidence). Guard now exit 0: 4,186 findings / 4,186 allowlisted / 0 unallowed / 579
+entries / 0 unused/errors/expired. Policy tests bounded BG-564..570 and added BG-571..579 block.
+
+### Verification at 91e14712 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-240 changed tests (3 files) | 88 tests · 86 pass · 0 fail · 2 skip |
+| all 12 modified/affected tests | 155 tests · 155 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 44 tests · 44 pass |
+| legacy-brand guard | exit 0 · 4,186 findings all allowlisted · 579 entries |
+
+Full local-runtime `node --test test/*.test.js` before the final R01 refresh: 4,233 tests /
+4,113 pass / 1 fail / 119 skip; the one failure was the expected stale R01 manifest, now
+regenerated. That run again rewrote unrelated v64-app-bundle-updater evidence timestamps;
+reverted uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
