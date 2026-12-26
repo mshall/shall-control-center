@@ -23,13 +23,14 @@ import { AccountMigrationService } from '../../../packages/shall-product/src/acc
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 
 const APP = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const GATE = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
 const ROUTES = readFileSync(new URL('../src/previewRoutes.js', import.meta.url), 'utf8');
 const GAME_STUDIO_ROUTES = readFileSync(new URL('../src/gameStudioRoutes.js', import.meta.url), 'utf8');
 const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16381;
-const APP_LINES_AFTER = 16148;
+const APP_LINES_AFTER = 14733;
 const MODULE_LINES = 74;
 const IMPORT_LINE = "import { registerPreviewRoutes } from './previewRoutes.js'; // APPJS-EXTRACTION-3: previews registrar at the original sequence point";
 const CALL_BLOCK = [
@@ -200,8 +201,9 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
     'previews.addCaptureAnnotation(', 'previews.updateCaptureAnnotation(',
     'previews.deleteCaptureAnnotation(', 'previews.linkCaptureAnnotationAction(',
   ]) assert.equal(count(APP, remnant), 0, `app.js still owns extracted handler call ${remnant}`);
-  assert.equal(count(APP, "path === '/api/v1/previews' || path.startsWith('/api/v1/previews/')"), 1);
-  assert.equal(count(APP, "authz/previews-owner-only"), 1);
+  // APPJS-EXTRACTION-5 moved the auth-gate body to requestAuthGate.js.
+  assert.equal(count(GATE, "path === '/api/v1/previews' || path.startsWith('/api/v1/previews/')"), 1);
+  assert.equal(count(APP, "authz/previews-owner-only"), 0);
   assert.equal(count(ROUTES, "authz/previews-owner-only"), 1);
 
   // Hono order: the design-studio token diff route comes before the call and
@@ -212,12 +214,14 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
   assert.deepEqual([next.method, next.path], ['get', '/api/v1/compute/nodes']);
 
   // The global central auth middleware (app.use('*')) is still registered
-  // before this composition point and keeps its previews branch.
+  // before this composition point; its previews authorization branch moved
+  // with the gate body to requestAuthGate.js (APPJS-EXTRACTION-5).
   const gateAt = APP.indexOf("app.use('*', async (c, next) => {");
   assert.ok(gateAt > 0 && gateAt < callAt);
-  const gateBranchAt = APP.indexOf("path === '/api/v1/previews' || path.startsWith('/api/v1/previews/')");
-  assert.ok(gateBranchAt > 0 && gateBranchAt < callAt);
-  assert.ok(APP.indexOf('const authGateAuthorizeRequest = async (c, ctx) => {') < gateBranchAt);
+  const gateBranchAt = GATE.indexOf("path === '/api/v1/previews' || path.startsWith('/api/v1/previews/')");
+  assert.ok(gateBranchAt > 0);
+  assert.ok(GATE.indexOf('const authorizeRequest = async (c, ctx) => {') < gateBranchAt);
+  assert.ok(APP.indexOf('const authGateAuthorizeRequest = createRequestAuthGate({') < callAt);
   assert.ok(APP.indexOf('const previewRouteOwnerOnly') < 0, 'no duplicate middleware in app.js');
 
   // Expand previewRoutes at its call line (the audit --expand-route-module
@@ -257,7 +261,7 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up line/sha pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 233);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1648);
   assert.ok(lineCount(APP) < 16381, 'app.js drops below its pre-extraction line count');
   assert.ok(lineCount(ROUTES) < 120, 'the new module stays a small, cohesive route module');
 });

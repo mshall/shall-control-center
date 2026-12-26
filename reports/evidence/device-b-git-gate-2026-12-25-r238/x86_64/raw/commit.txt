@@ -1,0 +1,10 @@
+commit 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+Author:     vanthor-intel-worker <vanthor-intel-worker@local>
+AuthorDate: Sat Dec 26 06:55:40 2026 +0400
+Commit:     vanthor-intel-worker <vanthor-intel-worker@local>
+CommitDate: Sat Dec 26 06:55:40 2026 +0400
+
+    feat(ai): shared local-model worker concurrency policy with CI/Kiorly and quality guards
+ .../src/localModelConcurrencyPolicy.js             | 1165 +++++++++++++++++
+ .../test/localModelConcurrencyPolicy.test.js       | 1368 ++++++++++++++++++++
+ 2 files changed, 2533 insertions(+)

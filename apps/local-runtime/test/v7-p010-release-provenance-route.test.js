@@ -561,13 +561,17 @@ test('W428 static wiring: no writes/network/child process in the route helper; a
   assert.equal(/app\.(post|put|patch|delete)\(RELEASE_PROVENANCE_ROUTE_PATH/.test(helper), false);
 
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
+  const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16149, `app.js line budget: ${lines} < 16149`);
+  assert.ok(lines < 14734, `app.js line budget: ${lines} < 14734`);
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1, 'app registers the route once');
   assert.ok(appSource.includes("from './releaseRoute.js'"));
-  assert.equal((appSource.split(`'${RELEASE_PROVENANCE_ROUTE_PATH}'`).length - 1), 1,
+  // APPJS-EXTRACTION-5: the auth gate body now lives in requestAuthGate.js.
+  assert.equal((gateSource.split(`'${RELEASE_PROVENANCE_ROUTE_PATH}'`).length - 1), 1,
     'the auth gate names the route path once');
-  assert.ok(appSource.includes("authGateDeny(c, 403, 'authz/route-not-wired', 'release provenance is restricted to the instance owner')"));
+  assert.ok(gateSource.includes("authGateDeny(c, 403, 'authz/route-not-wired', 'release provenance is restricted to the instance owner')"));
+  assert.equal(appSource.includes('release provenance is restricted to the instance owner'), false,
+    'the gate text is in requestAuthGate.js only');
   // The two older provenance slices asserted app.js is not wired by name;
   // this wiring keeps those static assertions true (helper name has no match).
   assert.equal(/releaseProvenance|evaluateReleaseProvenance/.test(appSource), false);

@@ -1,0 +1,62 @@
+{
+  "status": "merged",
+  "updatedVia": "ff-merge",
+  "targetRef": "refs/heads/swarm/device-b-local-model-concurrency-policy",
+  "targetShaBefore": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+  "targetShaAfter": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+  "mergedTreeHash": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+  "gateBindingDigest": "sha256:eb68bc26d0445dfe867e3dbf32be5966d36df113139d8792b4fa188bc49f79f2",
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-local-model-concurrency-gated",
+    "action": "created",
+    "before": null,
+    "after": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+    "tree": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+    "sharedHeadBefore": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "sharedHeadAfter": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+    "sharedBranchBefore": "swarm/device-b-local-model-concurrency-gate",
+    "sharedBranchAfter": "swarm/device-b-local-model-concurrency-gate"
+  },
+  "negativeControls": [
+    {
+      "id": "stale-evidence",
+      "outcome": "reject",
+      "codes": [
+        "authorization/expired",
+        "evidence/stale"
+      ]
+    },
+    {
+      "id": "wrong-commit-evidence",
+      "outcome": "reject",
+      "codes": [
+        "evidence/architecture_missing",
+        "evidence/commit_mismatch",
+        "evidence/required_architecture_check_missing",
+        "evidence/required_security_missing",
+        "evidence/required_suite_missing",
+        "evidence/required_test_missing",
+        "evidence/tree_mismatch"
+      ]
+    },
+    {
+      "id": "tampered-evidence-digest",
+      "outcome": "reject",
+      "codes": [
+        "evidence/architecture_missing",
+        "evidence/digest_mismatch",
+        "evidence/required_architecture_check_missing",
+        "evidence/required_security_missing",
+        "evidence/required_suite_missing",
+        "evidence/required_test_missing"
+      ]
+    },
+    {
+      "id": "target-moved-toctou",
+      "outcome": "rejected",
+      "codes": [
+        "target/base_moved"
+      ]
+    }
+  ]
+}

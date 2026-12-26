@@ -709,7 +709,7 @@ test('P0-02 extraction: the five Mission Control / approval registrations moved 
   // Line budget: the slice must shrink app.js below its 16,291-line gate
   // (base 458d0df) and stay under the P0-1 < 16,500 line gate.
   const appLines = countLines(appSource);
-  assert.ok(appLines < 16149, `app.js must stay under the 16,291-line gate, got ${appLines}`);
+  assert.ok(appLines < 14734, `app.js must stay under the 16,291-line gate, got ${appLines}`);
   assert.ok(appLines < 16500, `app.js must stay under the 16,500-line gate, got ${appLines}`);
   for (const file of ['missionControlRepository.js', 'missionControlUseCases.js', 'missionControlPresenter.js', 'missionControlRoutes.js']) {
     assert.ok(countLines(readSrc(file)) < 1200, `${file} stays a small module`);
@@ -762,6 +762,8 @@ test('P0-02 extraction: SQL is only in the repository, use cases are HTTP-free, 
 
 test('P0-02 extraction: moved approval/mission helpers live only in the owning module and stay exported/depended-on', () => {
   const appSource = readSrc('app.js');
+  // APPJS-EXTRACTION-5: the central auth gate body lives in requestAuthGate.js.
+  const gateSource = readSrc('requestAuthGate.js');
   const useCases = readSrc('missionControlUseCases.js');
   const repo = readSrc('missionControlRepository.js');
   const presenter = readSrc('missionControlPresenter.js');
@@ -803,7 +805,7 @@ test('P0-02 extraction: moved approval/mission helpers live only in the owning m
   // The single auth-gate seam stays in app.js and calls the use case.
   assert.ok(appSource.includes("const authzApprovalTargetRequire = (c, ctx, scope, scopeId, action = 'write') => {"));
   assert.ok(appSource.includes('missionControlUseCases.approvalTargetAuthz({'));
-  assert.ok(appSource.includes("const denied = authzApprovalTargetRequire(c, ctx, bodyObject.scope, bodyObject.scopeId, 'write');"));
+  assert.ok(gateSource.includes("const denied = authzApprovalTargetRequire(c, ctx, bodyObject.scope, bodyObject.scopeId, 'write');"));
 
   // Shared v7 orchestration HTTP helpers are defined once (presenter), used
   // by both the moved Mission Control routes and the Night Shift routes kept

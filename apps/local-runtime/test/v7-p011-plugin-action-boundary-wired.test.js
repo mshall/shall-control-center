@@ -703,13 +703,13 @@ test('W473 wiring helper local/OFF: flag OFF is a pure pass-through; ON local re
 // ===========================================================================
 // 10. Static wiring guard.
 // ===========================================================================
-test('W473 static wiring: app.js calls the flag-aware wiring helper once at the plugin action route, stays at 16148 lines, and the helper owns the single boundary composition', () => {
+test('W473 static wiring: app.js calls the flag-aware wiring helper once at the plugin action route, stays at 14733 lines, and the helper owns the single boundary composition', () => {
   const appSource = readFileSync(APP_PATH, 'utf8');
   const helperSource = readFileSync(HELPER_PATH, 'utf8');
   const appLineCount = appSource.endsWith('\n')
     ? appSource.split('\n').length - 1 : appSource.split('\n').length;
-  assert.equal(appLineCount, 16148, 'app.js stays at its base line count');
-  assert.ok(appLineCount < 16149, 'app.js line budget (< 16149) holds');
+  assert.equal(appLineCount, 14733, 'app.js stays at its base line count');
+  assert.ok(appLineCount < 14734, 'app.js line budget (< 14734) holds');
 
   assert.equal(appSource.split("app.post('/api/v1/plugins/:id/action'").length - 1, 1);
   assert.ok(appSource.includes("import { runV7PluginActionWiring } from './v7PluginActionWiring.js';"));

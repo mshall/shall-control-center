@@ -1,0 +1,718 @@
+{
+  "kind": "w829-merge-train-mission-ui-real-live-smoke",
+  "startedAt": "2026-12-26T02:54:00.735Z",
+  "finishedAt": "2026-12-26T02:54:07.766Z",
+  "ok": true,
+  "branch": "swarm/mission-ui-live-real-backend",
+  "head": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+  "mode": "local-only; temp file SQLite + fresh temp dataDir + dynamic loopback port; REAL w826 mission-view route in createApp runtime; loopback test IdP owner session; synthetic governed fixture; real Chromium; no production data",
+  "route": "/api/v1/v7/local-ci/merge-train/mission-view",
+  "routeServedBy": "real createApp runtime route (registerMergeTrainMissionViewRoute → integration.mergeTrainMissionView); no Playwright route fulfilment — page.route is never called",
+  "playwrightRouteHandlersInstalledForMissionView": 0,
+  "runtime": {
+    "db": "temp file SQLite (w829-live.db)",
+    "dataDir": "fresh temp dir",
+    "port": 56848,
+    "schedulerStarted": false
+  },
+  "seed": {
+    "kind": "w826-style persisted governed fixture (real pure integration-queue functions + persisted integration doc + lifecycle run docs), plus a persisted delivery-evidence authorisation",
+    "repository": "/tmp/shall-w829-synthetic-repository",
+    "targetBranch": "main",
+    "candidates": [
+      "cand_w829_merged",
+      "cand_w829_iso",
+      "cand_w829_conflict"
+    ],
+    "branches": {
+      "cand_w829_merged": "feature/w829-merged",
+      "cand_w829_iso": "feature/w829-iso",
+      "cand_w829_conflict": null
+    },
+    "pendingSeals": [
+      "mtpend_w829_valid",
+      "mtpend_w829_invalid"
+    ],
+    "runIds": [
+      "lr_w829_merged",
+      "lr_w829_iso"
+    ],
+    "reviewAuthorizationId": "mtra_w829_synthetic",
+    "deliveryEvidenceAuthorizationId": "mtdel_w829_synthetic",
+    "providerSeam": "test object with producer functions (never invoked); providerConfigured reflects the configured test seam",
+    "clock": "createApp({ v7Now }) fixed explicit clock"
+  },
+  "requests": {
+    "pageMissionView": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": ""
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": ""
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": ""
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "sameOrigin": true,
+        "accept": "application/json",
+        "search": ""
+      }
+    ],
+    "serverHits": [
+      {
+        "at": "2026-12-26T02:54:01.522Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 7624,
+        "bodySha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T02:54:03.079Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 7624,
+        "bodySha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T02:54:03.525Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 7624,
+        "bodySha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T02:54:04.949Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": true,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 7624,
+        "bodySha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T02:54:05.129Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": false,
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 7624,
+        "bodySha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c",
+        "envelopeOk": true
+      },
+      {
+        "at": "2026-12-26T02:54:07.331Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "probe": true,
+        "status": 403,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 114,
+        "bodySha256": "fe87e4971641b0993162b3f8bee5ffb0b98b0a2f22933e2f48f34d9e76369ba4",
+        "envelopeOk": false
+      },
+      {
+        "at": "2026-12-26T02:54:07.332Z",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+        "query": "",
+        "sameOrigin": true,
+        "hasSessionCookie": false,
+        "accept": "application/json",
+        "probe": true,
+        "status": 401,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 53,
+        "bodySha256": "8947a56641105802fa412ab5ecdc1be110c369456e33eb4324de769781cd1e19",
+        "envelopeOk": false
+      }
+    ],
+    "nonOwner": {
+      "total": 32,
+      "missionView": 0
+    },
+    "signedOutTotal": 24
+  },
+  "responseDigests": [
+    {
+      "via": "page GET #1 (Settings open)",
+      "status": 200,
+      "bytes": 7624,
+      "sha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c"
+    },
+    {
+      "via": "page GET #2",
+      "status": 200,
+      "bytes": 7624,
+      "sha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c"
+    },
+    {
+      "via": "page GET #3",
+      "status": 200,
+      "bytes": 7624,
+      "sha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c"
+    },
+    {
+      "via": "page GET #4 (RTL refresh)",
+      "status": 200,
+      "bytes": 7624,
+      "sha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c"
+    }
+  ],
+  "checks": {
+    "noPolling": {
+      "idleWindowMs": 1200,
+      "requestsAfterIdleWindow": 1,
+      "note": "no polling timer: no further mission-view GET before any explicit Refresh/Enter",
+      "afterExplicitReads": 3
+    },
+    "initial": {
+      "state": "ready",
+      "readOnly": "Read-only",
+      "provider": "provider configured",
+      "providerConfigured": true,
+      "mergeTrainGate": "w781-governed-always",
+      "queueDigest": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "counts": {
+        "queued": 1,
+        "integrating": 0,
+        "integrated": 1,
+        "conflict": 1,
+        "rejected": 0,
+        "unknown": 0
+      },
+      "candidates": [
+        {
+          "id": "cand_w829_merged",
+          "status": "integrated",
+          "branch": "feature/w829-merged"
+        },
+        {
+          "id": "cand_w829_iso",
+          "status": "queued",
+          "branch": "feature/w829-iso"
+        },
+        {
+          "id": "cand_w829_conflict",
+          "status": "conflict",
+          "branch": null
+        }
+      ],
+      "reviewState": "valid",
+      "deliveryEvidenceState": "valid",
+      "pendingSealsState": "invalid",
+      "seals": [
+        {
+          "pendingId": "mtpend_w829_invalid",
+          "validation": "invalid"
+        },
+        {
+          "pendingId": "mtpend_w829_valid",
+          "validation": "structurally_valid"
+        }
+      ],
+      "lastRunStatus": "blocked",
+      "lastRunCounts": {
+        "merged": 1,
+        "isolated": 1,
+        "deferred": 0,
+        "delivered": 1,
+        "deliveryPending": 0
+      },
+      "evidenceGate": "available",
+      "verdicts": {
+        "pass": 1,
+        "fail": 0,
+        "not_evaluated": 1,
+        "unknown": 0
+      },
+      "alerts": [
+        "critical:pending_seals_invalid",
+        "warning:isolated_candidates",
+        "warning:last_run_blocked",
+        "warning:pending_seals_present",
+        "warning:queue_conflicts"
+      ],
+      "blockers": [
+        "critical:pending_seals_invalid",
+        "warning:queue_candidates_conflict"
+      ]
+    },
+    "afterRefreshClick": {
+      "requests": 2,
+      "state": "ready"
+    },
+    "afterEnter": {
+      "requests": 3,
+      "state": "ready"
+    },
+    "rtl": {
+      "lang": "ar",
+      "dir": "rtl",
+      "readOnly": "للقراءة فقط",
+      "state": "ready",
+      "candidates": [
+        "cand_w829_merged",
+        "cand_w829_iso",
+        "cand_w829_conflict"
+      ]
+    },
+    "mobile": {
+      "viewOverflow": 0,
+      "docOverflow": 0,
+      "sectionOverflow": 0,
+      "blockOverflow": 0,
+      "cardWidth": 366,
+      "viewportWidth": 390
+    },
+    "requestAudit": {
+      "observationStartIndex": 61,
+      "observedRequests": 43,
+      "nonGetRequests": 0,
+      "otherMergeTrainRequests": 0,
+      "missionViewPageRequests": 4,
+      "missionViewServerHits": 4,
+      "perPath": {
+        "/api/v1/auth/migration/status": 1,
+        "/api/v1/updates/status": 1,
+        "/api/v1/plugins": 1,
+        "/api/v1/settings/models": 1,
+        "/api/v1/v7/status": 1,
+        "/api/v1/v7/budget": 1,
+        "/api/v1/v7/hardware": 1,
+        "/api/v1/v7/watchdog": 1,
+        "/api/v1/v7/context/status": 1,
+        "/api/v1/v7/context/entries": 1,
+        "/api/v1/v7/context/policies": 1,
+        "/api/v1/v7/context/audit": 1,
+        "/api/v1/v7/backups/status": 1,
+        "/api/v1/v7/backups": 1,
+        "/api/v1/v7/backups/sources": 1,
+        "/api/v1/v7/backups/security": 1,
+        "/api/v1/v7/backups/staging": 1,
+        "/api/v1/v7/local-ci/merge-train/mission-view": 4,
+        "/api/v1/v7/mission-control": 1,
+        "/api/v1/v7/morning-report": 1,
+        "/api/v1/v7/night-shift/status": 1,
+        "/api/v1/schedules": 1,
+        "/api/v1/remote-control/status": 1,
+        "/api/v1/remote-control/scopes": 1,
+        "/api/v1/remote-control/pairings": 1,
+        "/api/v1/remote-control/devices": 1,
+        "/api/v1/remote-control/commands": 1,
+        "/api/v1/remote-control/audit": 1,
+        "/api/v1/remote-control/travel-readiness": 1,
+        "/api/v1/v7/routing/status": 1,
+        "/api/v1/v7/routing/inventory": 1,
+        "/api/v1/v7/team/status": 1,
+        "/api/v1/v7/team/workspaces": 1,
+        "/api/v1/v7/team/agents": 1,
+        "/api/v1/v7/team/plans": 1,
+        "/api/v1/v7/team/reviews": 1,
+        "/api/v1/v7/account-security/status": 1,
+        "/api/v1/workspace-tree": 1,
+        "/api/v1/emergency/stops": 1,
+        "/api/v1/models": 1
+      }
+    },
+    "requests": {
+      "initial": 1,
+      "afterRefreshClick": 2,
+      "afterEnter": 3,
+      "afterRtlRefresh": 4,
+      "pageMissionView": 4,
+      "serverMissionViewHits": 4
+    },
+    "noMutationRequests": true,
+    "noPageErrors": true,
+    "baselineUpdatesStatus503": 1,
+    "baselineConsole": 1
+  },
+  "screenshots": [
+    "desktop-1440-merge-train-view-real-en.png",
+    "desktop-1440-merge-train-view-real-rtl-ar.png",
+    "mobile-390-merge-train-view-real-rtl-ar.png",
+    "desktop-1440-merge-train-non-owner-blocked.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-merge-train-view-real-en.png": "e94bb9e5afce47def8e42fe3608b51f290a9576ec5fbf314e4f9c6a8eb30b220",
+    "desktop-1440-merge-train-view-real-rtl-ar.png": "aa18d0c9c736b39f263829f5312b4a37deb132ab5442d0a2345476813597614b",
+    "mobile-390-merge-train-view-real-rtl-ar.png": "1938e8d96d74a91dc71d28a54100de643c0a72b5b30be7787bbb60fbef51f46d",
+    "desktop-1440-merge-train-non-owner-blocked.png": "170f031229f4466705b709abd09bb418431e854e096d978328f2a9e1117014a0"
+  },
+  "authGate": {
+    "owner": {
+      "signedIn": true,
+      "isInstanceOwner": true,
+      "uiMissionViewRequests": 1,
+      "serverHits": 1,
+      "status": 200,
+      "directProbeStatus": 200
+    },
+    "nonOwner": {
+      "signedIn": true,
+      "isInstanceOwner": false,
+      "blockedNote": true,
+      "blockedText": "Owner-only. This account is signed in but is not the instance owner. V7 mission control cannot be read or changed; no request was sent. Retry",
+      "v7mtNodes": 0,
+      "uiMissionViewRequests": 0,
+      "serverMissionViewHitsDuringNonOwnerSession": 0,
+      "directProbeStatus": 403,
+      "directProbeCode": "authz/route-not-wired",
+      "allRequests": 32
+    },
+    "signedOut": {
+      "signInLandingVisible": true,
+      "uiMissionViewRequests": 0,
+      "directProbeStatus": 401,
+      "directProbeCode": "auth/not-signed-in"
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:56848/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 and mobile 390×844 viewport emulation only; no physical device or screen-reader pass is claimed.",
+    "Temp file SQLite + fresh temp dataDir + loopback test IdP; merge-train state is a synthetic persisted fixture (w826 fixture logic) with a test provider seam. No production data, real git, real CI, external network, credentials or spend.",
+    "Read-only only: no review/run/delivery-evidence/action route is invoked; zero non-GET requests after the signed-in Settings observation began (auth sign-in POST occurred before that window).",
+    "Pre-existing baseline: Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in a temp runtime without an update root; that known response is counted and excluded from the unexpected-error assertion. V7 Mission routes add none.",
+    "No full L4, no pin/R01 edits; the negative control is a separate runtime with a server-level 404 simulation and is not part of this main evidence."
+  ],
+  "browser": "161.0.8219.4",
+  "backendView": {
+    "schema": "shall.missionControl.mergeTrainView.v1",
+    "version": 1,
+    "sourceSchema": "shall.v7Lifecycle.mergeTrain.status.v1",
+    "state": "ready",
+    "now": "2026-12-26T02:54:00.735Z",
+    "readOnly": true,
+    "actionsAvailable": false,
+    "diagnostics": {
+      "codes": [],
+      "redactions": 0,
+      "truncated": false
+    },
+    "mode": {
+      "providerConfigured": true,
+      "missingProducers": [],
+      "mergeTrainGate": "w781-governed-always",
+      "w781GovernedAlways": true,
+      "localCIGateMode": "governed",
+      "lifecycleEvidencePolicy": "governed",
+      "lifecycleEvidenceCompat": false,
+      "lifecycleEvidenceRequired": true
+    },
+    "queue": {
+      "digest": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "countsByStatus": {
+        "queued": 1,
+        "integrating": 0,
+        "integrated": 1,
+        "conflict": 1,
+        "rejected": 0,
+        "unknown": 0
+      },
+      "totalCandidates": 3,
+      "returnedCandidates": 3,
+      "totalQueues": 1,
+      "returnedQueues": 1,
+      "candidates": [
+        {
+          "candidateId": "cand_w829_merged",
+          "status": "integrated",
+          "branch": "feature/w829-merged",
+          "targetBranch": "main",
+          "commitShortSha": "222222222222",
+          "runId": "lr_w829_merged",
+          "disposition": "merged"
+        },
+        {
+          "candidateId": "cand_w829_iso",
+          "status": "queued",
+          "branch": "feature/w829-iso",
+          "targetBranch": "main",
+          "commitShortSha": "333333333333",
+          "runId": "lr_w829_iso",
+          "disposition": "isolated"
+        },
+        {
+          "candidateId": "cand_w829_conflict",
+          "status": "conflict",
+          "branch": null,
+          "targetBranch": "main",
+          "commitShortSha": "444444444444",
+          "runId": null,
+          "disposition": null
+        }
+      ]
+    },
+    "composedReview": {
+      "required": true,
+      "exists": true,
+      "state": "valid",
+      "invalidReasons": [],
+      "latest": {
+        "authorizationId": "mtra_w829_synthetic",
+        "approvedAt": "2026-12-26T02:52:00.735Z",
+        "expiresAt": "2026-12-26T03:54:00.735Z",
+        "ttlRemainingMs": 3600000,
+        "candidateIds": [
+          "cand_w829_conflict",
+          "cand_w829_iso",
+          "cand_w829_merged"
+        ],
+        "candidateCount": 3,
+        "queueDigestMatches": true
+      }
+    },
+    "deliveryEvidence": {
+      "requiredForGovernedDelivery": true,
+      "state": "valid",
+      "invalidReasons": [],
+      "latest": {
+        "authorizationId": "mtdel_w829_synthetic",
+        "reviewAuthorizationId": "mtra_w829_synthetic",
+        "approvedAt": "2026-12-26T02:52:00.735Z",
+        "expiresAt": "2026-12-26T03:54:00.735Z",
+        "ttlRemainingMs": 3600000,
+        "state": "valid",
+        "queueDigestMatches": true,
+        "reviewAuthorizationMatches": true,
+        "candidateIds": [
+          "cand_w829_iso",
+          "cand_w829_merged"
+        ],
+        "candidateCount": 2,
+        "criterionMappingCount": 2,
+        "negativeControlCount": 3
+      }
+    },
+    "pendingSeals": {
+      "exposed": true,
+      "source": "caller_supplied",
+      "state": "invalid",
+      "count": 2,
+      "validCount": 1,
+      "invalidCount": 1,
+      "returned": 2,
+      "truncated": false,
+      "validationScope": "structural_only",
+      "seals": [
+        {
+          "pendingId": "mtpend_w829_invalid",
+          "candidateId": "cand_w829_iso",
+          "runId": "lr_w829_iso",
+          "trainId": "train_w829_1",
+          "round": 1,
+          "appliedCommitSha": "cccccccccccccccccccccccccccccccccccccccc",
+          "commitShortSha": "cccccccccccc",
+          "gateCapturedAt": "2026-12-26T02:53:30.735Z",
+          "authorizationExpiresAt": "2026-12-26T03:54:00.735Z",
+          "validation": "invalid",
+          "validationCodes": [
+            "pending_seal_missing_binding",
+            "pending_seal_schema_invalid"
+          ]
+        },
+        {
+          "pendingId": "mtpend_w829_valid",
+          "candidateId": "cand_w829_merged",
+          "runId": "lr_w829_merged",
+          "trainId": "train_w829_1",
+          "round": 1,
+          "appliedCommitSha": "cccccccccccccccccccccccccccccccccccccccc",
+          "commitShortSha": "cccccccccccc",
+          "gateCapturedAt": "2026-12-26T02:53:30.735Z",
+          "authorizationExpiresAt": "2026-12-26T03:54:00.735Z",
+          "validation": "structurally_valid",
+          "validationCodes": []
+        }
+      ],
+      "reasonCodes": []
+    },
+    "lastRun": {
+      "trainId": "train_w829_1",
+      "status": "blocked",
+      "stopReason": "round_limit",
+      "rounds": 1,
+      "ciRuns": 2,
+      "idempotent": false,
+      "at": "2026-12-26T02:49:00.735Z",
+      "mergedCandidates": [
+        "cand_w829_merged"
+      ],
+      "isolatedCandidates": [
+        "cand_w829_iso"
+      ],
+      "deferredCandidates": [],
+      "counts": {
+        "merged": 1,
+        "isolated": 1,
+        "deferred": 0,
+        "delivered": 1,
+        "deliveryPending": 0
+      },
+      "candidates": [
+        {
+          "candidateId": "cand_w829_iso",
+          "disposition": "isolated",
+          "reason": "checks_failed",
+          "stage": "combined_checks",
+          "findingCodes": [
+            "tests_failed"
+          ],
+          "runId": "lr_w829_iso"
+        },
+        {
+          "candidateId": "cand_w829_merged",
+          "disposition": "merged",
+          "reason": "merged",
+          "stage": null,
+          "findingCodes": [],
+          "runId": "lr_w829_merged"
+        }
+      ],
+      "candidatesTruncated": false,
+      "delivered": [
+        {
+          "runId": "lr_w829_merged",
+          "candidateId": "cand_w829_merged",
+          "commitShortSha": "cccccccccccc"
+        }
+      ],
+      "deliveryPending": [],
+      "deliveryPendingCount": 0,
+      "deliveryPendingReasons": [],
+      "deliveryPendingTruncated": false,
+      "blockedRunCount": 0,
+      "queueDigestBefore": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "queueDigestAfter": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "evidenceGate": {
+        "state": "available",
+        "verdicts": {
+          "pass": 1,
+          "fail": 0,
+          "not_evaluated": 1,
+          "unknown": 0
+        },
+        "total": 2,
+        "reasonCodes": []
+      },
+      "timings": {
+        "at": "2026-12-26T02:49:00.735Z",
+        "durationMs": null
+      }
+    },
+    "alerts": [
+      {
+        "code": "pending_seals_invalid",
+        "severity": "critical"
+      },
+      {
+        "code": "isolated_candidates",
+        "severity": "warning"
+      },
+      {
+        "code": "last_run_blocked",
+        "severity": "warning"
+      },
+      {
+        "code": "pending_seals_present",
+        "severity": "warning"
+      },
+      {
+        "code": "queue_conflicts",
+        "severity": "warning"
+      }
+    ],
+    "blockers": [
+      {
+        "code": "pending_seals_invalid",
+        "severity": "critical",
+        "needed": "server_pending_seal_reconciliation",
+        "routeId": null
+      },
+      {
+        "code": "queue_candidates_conflict",
+        "severity": "warning",
+        "needed": "owner_conflict_resolution",
+        "routeId": null,
+        "count": 1
+      }
+    ]
+  },
+  "backendProbe": {
+    "ownerStatus": 200,
+    "bodySha256": "50936aae51143138fee7a809c0103a03f9eded77a92d033c9279623fa679b85c",
+    "sameAsUiResponse": true
+  },
+  "requestSecrets": {
+    "sentinelInResponse": false,
+    "sentinelInDom": false
+  }
+}

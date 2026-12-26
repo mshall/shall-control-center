@@ -2233,3 +2233,62 @@ bounded BG-546..550 and added BG-551..556 block assertions.
 | legacy-brand guard | exit 0 · 4,140 findings all allowlisted · 556 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 55. Round 238 head 9d9bf367 — w830 requestAuthGate extraction #5 + w829 live Mission UI + Device B concurrency policy
+
+Round 238 head 9d9bf367 = 88b290cd ancestry + w830 extraction #5 (request auth gate moved to
+`requestAuthGate.js`: 1,494 lines / 83,327 B / cdfa096f…; app.js 16,148→14,733 lines),
+w829 live Mission UI real-backend evidence e1c0f53d, seventh Device B commit 34c2503f
+(localModelConcurrencyPolicy) + evidence 3ebe6e90/ce345366. Actual pins:
+- **app.js -> 14,733 lines / 909,364 bytes / `9c6d6823f9eaa02fbb4b7c9e2820345fffff736636f92ae21a10c4c1768a15ed`**
+  (was 16,148 / 988,837 / 4b441ffd…); **createApp 14,006 lines / 863,464 B** (was 15,422).
+- v3-client 35,910 / 3,016,237 / cf8c6f58…; v3-style 2,498 / 204,670 / cbbc638d…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 16148→14733 and tight gates 16149→14734 across 40 modified test files;
+app bytes/sha refreshed. w830 `APP_LINES_BEFORE=16148` preserved (AFTER 14733, delta 1,415) and
+its CREATE_APP 15,422→14,006 constants already in the new test. Older extraction deltas
+recomputed against the post-#5 app: w822 1599, w817 1648, w815 1726, w801 1765. All route
+baselines and digests remain unchanged (850 expanded; w830 says same digests; extraction group
+32/32 including w830 and strict `<16500` gate).
+
+One missed static relocation: `v7-a1-06-workspace-tree-ui.test.js` still asserted the
+workspace-tree owner gate literal against app.js. It now reads `requestAuthGate.js` (where the
+branch moved unchanged) and additionally asserts app.js no longer carries that literal — same
+assertion strength, legitimate relocation like the w830-listed files (this file was in the
+modified set via the app line pin). No product source edit.
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round238`;
+ledger `inputPinRefreshW678Round238`; build-observation appJsBytes 909364 / appJsLines 14733 +
+test sha, graph digest, v146 domHooks.appJs and w683 doc line pin →14733 refreshed.
+
+Allowlist: entry guard exit 1 with **14** unallowed findings in **7** new r238 evidence files
+(device-b-dev-r238-model-concurrency base-transfer.txt ×2, local-verify.txt ×1;
+device-b-git-gate-2026-12-25-r238 arm64/host-facts.json, integration-result.json,
+refs-check.txt ×6, x86_64/raw/base-transfer.txt ×2, x86_64/raw/local-verify.txt ×1 — all
+recorded host worktree/repository paths). Added reviewed exact-path **BG-557..BG-563**
+(historical-evidence). Guard now exit 0: 4,154 findings / 4,154 allowlisted / 0 unallowed / 563
+entries / 0 unused/errors/expired. Policy tests bounded BG-551..556 and added BG-557..563 block.
+
+### Verification at 9d9bf367 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-238 changed tests (19 files) | 231 tests · 229 pass · 0 fail · 2 skip |
+| all 42 modified/affected tests | 410 tests · 410 pass |
+| extraction / routing baseline / strict gate (incl. w830 + qge) | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 40 tests · 40 pass |
+| legacy-brand guard | exit 0 · 4,154 findings all allowlisted · 563 entries |
+
+Full local-runtime `node --test test/*.test.js` before the final allowlist/R01 refresh was
+4,189 tests / 4,069 pass / 4 fail / 116 skip; the 4 were the expected R01 stale manifest and
+three allowlist failures now fixed (allowlist 40/40). It also rewrote the unrelated
+v64-app-bundle-updater evidence timestamps; that side effect was reverted uncommitted, not part
+of this candidate. No residual failures. R01 regenerated once from this candidate. No push.

@@ -78,7 +78,11 @@ const round236FollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 546 && n <= 550;
 });
-const round237FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 551);
+const round237FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 551 && n <= 556;
+});
+const round238FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 557);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -575,6 +579,25 @@ test('the round 237 allowlist block is exact-path, reviewed, contiguous BG-551..
   assert.deepEqual(round237FollowUp.map((entry) => entry.id), round237FollowUp.map((_, index) => `BG-${String(551 + index)}`));
   assert.deepEqual(round237FollowUp.map((entry) => entry.path), [...round237FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   for (const entry of round237FollowUp) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    for (const [field, len] of [['reason', 8], ['risk', 8], ['migrationStrategy', 8], ['reviewCondition', 8]]) assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= len, `${entry.id}.${field}`);
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
+  }
+});
+
+
+test('the round 238 allowlist block is exact-path, reviewed, contiguous BG-557..BG-563 and fully matched', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(round238FollowUp.length, 7);
+  assert.deepEqual(round238FollowUp.map((entry) => entry.id), round238FollowUp.map((_, index) => `BG-${String(557 + index)}`));
+  assert.deepEqual(round238FollowUp.map((entry) => entry.path), [...round238FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  for (const entry of round238FollowUp) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.equal(entry.owner, 'Lead', entry.id);
     assert.equal(entry.variant, undefined, entry.id);

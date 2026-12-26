@@ -1,0 +1,17 @@
+$ git bundle verify reports/evidence/device-b-git-gate-2026-12-25-r238/x86_64/device-b-local-model-concurrency.bundle
+reports/evidence/device-b-git-gate-2026-12-25-r238/x86_64/device-b-local-model-concurrency.bundle is okay
+The bundle contains this ref:
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 refs/heads/swarm/device-b-local-model-concurrency-policy
+The bundle requires this ref:
+e9bf83ccd8a72f2059fba75742e675766d7e52de 
+The bundle uses this hash algorithm: sha1
+bundle_verify_exit=0
+$ git fetch reports/evidence/device-b-git-gate-2026-12-25-r238/x86_64/device-b-local-model-concurrency.bundle refs/heads/swarm/device-b-local-model-concurrency-policy:refs/w832-verify/device-b-local-model-concurrency
+From reports/evidence/device-b-git-gate-2026-12-25-r238/x86_64/device-b-local-model-concurrency.bundle
+ * [new branch]        swarm/device-b-local-model-concurrency-policy -> refs/w832-verify/device-b-local-model-concurrency
+fetch_exit=0
+$ git rev-parse refs/w832-verify/device-b-local-model-concurrency
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+verify_ref_head_after_fetch=
+1733bc79186c73af3cd2ad4e48f7f482e237290a
+candidate_branch_still=3ebe6e904d8cc663b0c014f289d20e82aa3c49cc

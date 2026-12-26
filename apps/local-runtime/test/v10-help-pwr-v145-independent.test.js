@@ -97,7 +97,7 @@ const V3_SHA = 'cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85
 const V3_BYTES = 3016237;
 const V3_LINES = 35910;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const APP_SHA = '4b441ffdf1622f63eacaaf5bc3c17ef550e13e3e4caeb5eee29e492f5cf5f712';
+const APP_SHA = '9c6d6823f9eaa02fbb4b7c9e2820345fffff736636f92ae21a10c4c1768a15ed';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
 const H08_HOOKED = 997;
@@ -112,6 +112,8 @@ const HELP_RAW = readText(HELP_PATH);
 const HELP = JSON.parse(HELP_RAW);
 const CLIENT = readText(CLIENT_PATH);
 const APP = readText(APP_PATH);
+// APPJS-EXTRACTION-5: the central auth gate lives in requestAuthGate.js.
+const AUTH_GATE = readText('apps/local-runtime/src/requestAuthGate.js');
 const WIRING = readText(WIRING_PATH);
 const MODEL = readText(MODEL_PATH);
 const CONTEXTUAL_SRC = readText(CONTEXTUAL_PATH);
@@ -259,7 +261,7 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
   assert.equal(sha256(APP), APP_SHA);
-  assert.equal(lineCount(APP), 16148);
+  assert.equal(lineCount(APP), 14733);
   assert.equal(APP.includes('powerRecoveryInput = null,'), true);
   assert.equal((APP.match(/registerV7PowerRecoveryRoute\(app/g) ?? []).length, 1);
 });
@@ -817,8 +819,8 @@ test('AUDIT-15 wiring + pure model + app.js + PWR UI slice contain no probe, act
   assert.equal(/app\.(post|put|patch|delete)\(\s*['"]\/api\/v1\/v7\/power-recovery/.test(APP), false);
   assert.equal(APP.includes("'/api/v1/v7/power-recovery/readiness'"), false, 'app.js carries no second route literal');
   // Default-deny for non-owner signed-in principals; the route is not allowlisted.
-  assert.ok(APP.includes('this route is restricted to the instance owner until per-principal authorization is wired'));
-  assert.equal(APP.includes("path === '/api/v1/v7/power-recovery/readiness'"), false, 'no non-owner allowlist branch for PWR');
+  assert.ok(AUTH_GATE.includes('this route is restricted to the instance owner until per-principal authorization is wired'));
+  assert.equal(AUTH_GATE.includes("path === '/api/v1/v7/power-recovery/readiness'"), false, 'no non-owner allowlist branch for PWR');
 
   // v3-client PWR UI slice: one constant path, GET-only api() call, no timers, no writes.
   const sliceStart = CLIENT.indexOf('// V10 PWR-01/03/05/09 — My Devices');

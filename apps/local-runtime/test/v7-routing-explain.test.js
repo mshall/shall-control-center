@@ -555,8 +555,9 @@ test('explain module static contract: only the pure routing import, no network/f
   assert.equal((appSource.match(/\bregisterV7RoutingTeamRoutes\(app, \{ v7RoutingTeam, v7JsonBody, v7BadBody \}\);/g) ?? []).length, 1);
   assert.equal(appSource.includes('/api/v1/v7/routing/explain'), false);
   // No new central auth-gate branch is needed: the existing owner-only default
-  // deny keeps /api/v1/v7/* owner-only.
-  const gate = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  // deny keeps /api/v1/v7/* owner-only. APPJS-EXTRACTION-5 moved the gate body
+  // to requestAuthGate.js (app.js keeps the composition call).
+  const gate = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
   assert.ok(gate.includes("authGateDeny(c, 403, 'authz/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired')"));
 });
 

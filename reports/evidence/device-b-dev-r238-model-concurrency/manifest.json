@@ -1,0 +1,127 @@
+{
+  "schema": "w831.device-b-local-model-concurrency.manifest.v1",
+  "task": "DEVICE-B-LOCAL-MODEL-CONCURRENCY-POLICY",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w831-device-b-model-concurrency",
+  "round": "r238",
+  "recordedAt": "2026-12-26T02:57:09.080Z",
+  "deviceBCommit": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+  "deviceBTree": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+  "deviceBParent": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+  "baseCommit": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+  "bundleFile": "device-b-local-model-concurrency.bundle",
+  "bundleSha256": "86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc",
+  "note": "sha256 inventory of every file in this directory except manifest.json itself (self hash not included). The incoming 2,028,443-byte transfer bundle and /tmp staging copies are intentionally not committed. This evidence directory is the only local coordination change; the product code lives on Device B commit 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 14185,
+      "sha256": "309749f94e5f4fa6bf7aff250d0f662470c67de04890def2930ef51c8e34d717"
+    },
+    {
+      "path": "base-transfer.txt",
+      "bytes": 6707,
+      "sha256": "50fd88d617dd3a28325ab530f300e9aada336e8cdb15a5e4aa04a6c294b089d6"
+    },
+    {
+      "path": "bundle-heads.txt",
+      "bytes": 98,
+      "sha256": "d34c751926404c6d8f1e8142f6985fb8f98e14d0f09dbba0b9ee33ae8951f0a0"
+    },
+    {
+      "path": "bundle-sha256.txt",
+      "bytes": 172,
+      "sha256": "624a3126b9a0981020fe5d828a86fec95ddc740efa45052bb6fd958dbbefa649"
+    },
+    {
+      "path": "bundle-verify.txt",
+      "bytes": 356,
+      "sha256": "52452cdeaf8b321932c372fdaf74393bda0c6f97a1056642c655c04331dcb85c"
+    },
+    {
+      "path": "commit.txt",
+      "bytes": 546,
+      "sha256": "22e0b9d80b3ec99faa4c1425be2207c03096c32de045359b9ada9fafb8559877"
+    },
+    {
+      "path": "device-b-local-model-concurrency.bundle",
+      "bytes": 25829,
+      "sha256": "86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc"
+    },
+    {
+      "path": "diff.patch",
+      "bytes": 117342,
+      "sha256": "601ca73be80f7e0f10d3650e25abcd09035febc745f2a1f6a6c502b61d1bbc72"
+    },
+    {
+      "path": "evidence.json",
+      "bytes": 16223,
+      "sha256": "bac3a7c5540a8bfb427824d098c25f5ac5461059bb3a5b7ce374a852ee247608"
+    },
+    {
+      "path": "local-verify.txt",
+      "bytes": 1758,
+      "sha256": "500840b819a59c9d6c9ab186842309ebc0eed86bb9621b829ffe3cd635132f20"
+    },
+    {
+      "path": "node-check.txt",
+      "bytes": 170,
+      "sha256": "ea0e70233c1138e7633ba9dd20d446f18642594902cf401943b55d0975491430"
+    },
+    {
+      "path": "purity-check-exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "purity-check-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "purity-check.txt",
+      "bytes": 1073,
+      "sha256": "5f97c74fabb4b6f81d5aab2c664b52c77a4d40fa508b94e4f65e1e0069865a72"
+    },
+    {
+      "path": "remote-state-after.txt",
+      "bytes": 1989,
+      "sha256": "07f721b253658e58a576f0f78d3171f2ce56669920aba79a926c6a6de28499da"
+    },
+    {
+      "path": "secret-scan-exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "secret-scan-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "secret-scan.txt",
+      "bytes": 76,
+      "sha256": "56fe815fb1865cc5b7896440ffa006ad6a653bf57072278cc00728fe5f07fac0"
+    },
+    {
+      "path": "test-exit.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "test-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test-stdout.txt",
+      "bytes": 6370,
+      "sha256": "499654fe327608c1711658975fa6cc75ee0299613e849129ea3972ca643d22ce"
+    },
+    {
+      "path": "test-wall-ms.txt",
+      "bytes": 4,
+      "sha256": "dbf95f7435bcafd288ad6b6183f67a47dbdb3d0e8bf3af7d5be76debd3ffb9e6"
+    }
+  ]
+}

@@ -992,12 +992,14 @@ test('W435 static wiring: the route helper has no write/network/child-process/re
   assert.equal(/app\.(post|put|patch|delete)\(RELEASE_PROVENANCE_ROUTE_PATH/.test(helper), false);
 
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
+  const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1, 'app registers the route once');
   assert.ok(appSource.includes("from './releaseRoute.js'"));
-  assert.equal((appSource.split(`'${PATH}'`).length - 1), 1, 'the auth gate names the route path once');
-  assert.ok(appSource.includes("if (path === '/api/v1/v7/release/provenance') {"));
-  assert.ok(appSource.includes("if (authIsInstanceOwner(ctx)) return null;"));
-  assert.ok(appSource.includes("authGateDeny(c, 403, 'authz/route-not-wired', 'release provenance is restricted to the instance owner')"));
+  // APPJS-EXTRACTION-5: the auth gate body now lives in requestAuthGate.js.
+  assert.equal((gateSource.split(`'${PATH}'`).length - 1), 1, 'the auth gate names the route path once');
+  assert.ok(gateSource.includes("if (path === '/api/v1/v7/release/provenance') {"));
+  assert.ok(gateSource.includes("if (authIsInstanceOwner(ctx)) return null;"));
+  assert.ok(gateSource.includes("authGateDeny(c, 403, 'authz/route-not-wired', 'release provenance is restricted to the instance owner')"));
   assert.ok(appSource.includes('runtimeRoot: SOURCE_ROOT'));
   assert.ok(appSource.includes('readinessLatest: () => v7Readiness.latest()'));
   assert.ok(appSource.includes('databaseReadiness: readDatabaseReadiness'));

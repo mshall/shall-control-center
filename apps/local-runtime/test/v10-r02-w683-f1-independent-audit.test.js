@@ -26,7 +26,7 @@
 //   - the schedule route keeps the local trust fence (host/origin/cross-site),
 //     rejects self-asserted identity headers, honours the static API token, and
 //     is still behind the configured-auth session gate (401 unsigned);
-//   - app.js stays at its 16148-line pin and the worker docs still state
+//   - app.js stays at its 14733-line pin and the worker docs still state
 //     W581-F4 is NOT closed (the ledger's W581-F4 row stays OPEN).
 
 import test from 'node:test';
@@ -526,9 +526,11 @@ test('AUDIT R02-W683-F1: with auth configured the schedule mutation stays behind
     // default owner-only deny rather than reaching this handler. Pin that code
     // shape so a later allow-list/route change is visible to reviewers.
     const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+    // APPJS-EXTRACTION-5: the auth-gate body lives in requestAuthGate.js.
+    const gateSource = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
     assert.doesNotMatch(appSource, /authPublic(?:Api)?Paths[\s\S]{0,4000}intelligence\/scan\/schedule/,
       'the schedule route is not added to the public auth path allow-list');
-    assert.match(appSource, /if \(authIsInstanceOwner\(ctx\)\) return null;\s*\n\s*return authGateDeny\(c, 403, 'authz\/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired'\);/,
+    assert.match(gateSource, /if \(authIsInstanceOwner\(ctx\)\) return null;\s*\n\s*return authGateDeny\(c, 403, 'authz\/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired'\);/,
       'auth gate still ends with the owner-only default deny');
   } finally {
     await close(runtime);
@@ -537,7 +539,7 @@ test('AUDIT R02-W683-F1: with auth configured the schedule mutation stays behind
 
 test('AUDIT R02-W683-F1: docs match audited facts, app.js pin holds, restoreDrill unchanged, and W581-F4 remains OPEN', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.equal(appSource.split('\n').length - 1, 16148, 'app.js line count pin is unchanged');
+  assert.equal(appSource.split('\n').length - 1, 14733, 'app.js line count pin is unchanged');
   assert.match(appSource, /const proactiveScheduleInitiallyEnabled = Boolean\(savedProactiveSchedule\?\.enabled\);/);
   assert.doesNotMatch(appSource, /proactiveScheduleInitiallyEnabled = savedProactiveSchedule\s*\n?\s*\?/,
     'the old saved-row ? enabled : interval>0 fallback is gone');
@@ -567,7 +569,7 @@ test('AUDIT R02-W683-F1: docs match audited facts, app.js pin holds, restoreDril
   assert.match(w683Doc, /Boolean\(savedProactiveSchedule\?\.enabled\)/);
   assert.match(w683Doc, /Deliberate behaviour change/);
   assert.match(w683Doc, /fresh\/existing profiles with no `proactive_scan_settings` row/);
-  assert.match(w683Doc, /16148/);
+  assert.match(w683Doc, /14733/);
 
   const remainingDoc = readFileSync(new URL('workstreams/v10-r02-w581-f4-remaining.md', docsRoot), 'utf8');
   assert.match(remainingDoc, /W581-F4 is still NOT closed/);

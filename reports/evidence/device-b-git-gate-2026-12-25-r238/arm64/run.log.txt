@@ -1,0 +1,164 @@
+# w832 independent arm64 verification log
+# candidate 34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 tree 1733bc79186c73af3cd2ad4e48f7f482e237290a parent/base e9bf83ccd8a72f2059fba75742e675766d7e52de (base tree 83abc8c34157317a5d2514bda794e747b99c3582)
+# device m5-controller hostname Shalls-MBP node v24.15.0 arch arm64 os macOS 27.0.1 (26A434)
+# worktree /tmp/w832-candidate-arm64
+
+===== local-model-concurrency-policy-unit =====
+command: node --test packages/shall-product/test/localModelConcurrencyPolicy.test.js
+startedAt: 2026-12-26T02:58:51.485Z endedAt: 2026-12-26T02:58:51.556Z exitCode: 0
+--- stdout ---
+✔ report format/version and default policy shape are stable (1.527209ms)
+✔ w818 evidence constants and qualification are encoded from the run evidence (0.086375ms)
+✔ N=1..4 shared slots fit one model under 6 GiB available with a 4 GiB floor (0.416042ms)
+✔ conservative default is 2 shared slots even though 4 are measured and fit (0.151709ms)
+✔ policy maxSlots above the evidence cap clamps to 4 on Device B (0.102833ms)
+✔ Device B evidence cap of 4 holds even when policy, profile and measurement all claim 8 (0.143292ms)
+✔ an applicable measuredParallelism record caps slots below the policy cap (0.076708ms)
+✔ absent measuredParallelism fails closed to one shared slot (0.076333ms)
+✔ unmeasuredMaxSlots is configurable but still bounded by the other caps (0.11025ms)
+✔ a measurement for another device, model or context does not apply (falls back to 1) (0.129958ms)
+✔ a malformed measuredParallelism record falls back to one slot (fail safe) (0.115333ms)
+✔ memory pressure reduces slots before the policy cap and reports defer_memory (0.129458ms)
+✔ exact floor boundary allows one slot and one byte less fails closed with defer_memory (0.085583ms)
+✔ model bigger than the budget is blocked with defer_memory (0.081584ms)
+✔ available memory below the floor fails closed with below_memory_floor (0.042458ms)
+✔ caller-supplied perSlotMemoryBytes overrides the KV/work estimate (0.04525ms)
+✔ contextTokensPerSlot scales the per-slot KV estimate and can reduce slots (0.054625ms)
+✔ weights are counted once while per-slot overhead is counted per allowed slot (0.068208ms)
+✔ runtimeOverheadBytes is counted once and does not change per-slot overhead (0.061625ms)
+✔ a policy floor above the device floor raises the required headroom (0.050125ms)
+✔ missing or invalid model memory metadata fails closed with defer_unknown_model (0.290167ms)
+✔ CI running or pending blocks Device B with defer_ci_priority and preempts active work (0.1335ms)
+✔ CI pending defers queued requests with zero slots and never admits (0.0365ms)
+✔ CI idle restores capacity; CI missing or malformed fails closed as unknown telemetry (0.07ms)
+✔ CI priority wins over memory pressure in blocker precedence (0.028917ms)
+✔ Device A is capped at one slot and still admits one when Kiorly is at normal priority (0.058083ms)
+✔ Device A high-priority Kiorly defers all work and preempts active work (0.058792ms)
+✔ Device A active Kiorly and high Kiorly load both defer (0.038292ms)
+✔ Device A missing Kiorly telemetry fails closed (0.028167ms)
+✔ Device A has a 2 GiB floor while Device B keeps the 4 GiB floor for identical memory (0.058625ms)
+✔ thermal: nominal/fair are allowed, serious/critical fail closed, unknown/missing fail closed (0.104417ms)
+✔ power: AC is required by default, battery is defer_power, unknown power fails closed (0.076166ms)
+✔ allowOnBattery=true still enforces the battery percentage threshold (0.070583ms)
+✔ missing required telemetry fields fail closed individually with defer_unknown_telemetry (0.119166ms)
+✔ architecture mismatch fails closed as incompatible; alias x86_64 is accepted on Device B (0.059834ms)
+✔ telemetry staleness and future timestamps fail closed when observedAt is supplied (0.085083ms)
+✔ unknown device profile, missing device and missing device id fail closed (0.063ms)
+✔ CPU load per core at or above the threshold defers; just below it admits (0.083792ms)
+✔ unknown model qualification fails closed with defer_model_quality (0.0505ms)
+✔ qwen2.5:0.5b registry qualification admits only repo_summary and docs_prep (0.086333ms)
+✔ quality-denied requests do not consume a slot that an allowed helper can use (0.289333ms)
+✔ an empty qualifiedTaskClasses list is a known qualification that denies every class (0.088792ms)
+✔ unknown taskClass is rejected with defer_model_quality / unknown_task_class (0.044333ms)
+✔ optional qualityTier must be qualified by the model or it is deferred (0.1025ms)
+✔ an active request whose task class is no longer qualified is preempted with defer_model_quality (0.057875ms)
+✔ higher priority is admitted first and queueRank reflects the ranked queue (0.051625ms)
+✔ deterministic aging lets an older low-priority request overtake a fresher higher-priority one (0.042708ms)
+✔ aging boost is capped at maxAgingBoost (0.029791ms)
+✔ tie-breaks are deterministic: earlier queuedAt first, then request id (0.050666ms)
+✔ queue depth backpressure marks requests beyond maxQueueDepth as defer_backpressure (0.064042ms)
+✔ maxQueueDepth 0 backpressures every capacity-waiting request (0.031542ms)
+✔ backpressure counts only slot-waiting requests, not quality or invalid rejections (0.043458ms)
+✔ invalid request fields are rejected deterministically without blocking valid work (0.039042ms)
+✔ state round-trip continues active slots without re-admitting them (0.105958ms)
+✔ when memory shrinks, active work is preempted down to memoryFitSlots by priority (0.084167ms)
+✔ an active id missing from requests is recommended to yield (request_absent) (0.053334ms)
+✔ slots reduced by a lower cap preempt excess active work with defer_capacity (0.055333ms)
+✔ active requests keep their slots where possible when slots shrink (0.068083ms)
+✔ same input produces the same report and request order does not matter (0.115125ms)
+✔ state.active order does not matter on the next tick (0.159958ms)
+✔ inputs and previous state are not mutated (0.169875ms)
+✔ the returned report, state and nested structures are deeply frozen (0.166583ms)
+✔ side-effect boundaries and no speedup/DSH-subagent/cloud claims are explicit (0.05325ms)
+✔ invalid clock/input/policy throw typed policy errors rather than running (0.23125ms)
+✔ a declared future device profile can opt into sharing when dedicated to Vanthor (0.092208ms)
+✔ a future device profile that is not dedicated to Vanthor is capped at one slot (0.05675ms)
+✔ without a device profile a new device id is ineligible (B/A only by default) (0.0275ms)
+✔ policy.maxSlots is configurable per call; defaults stay untouched (0.171875ms)
+✔ source is import-free, clock-free, random-free, timer-free, network-free and filesystem-free (0.868084ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 69
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.009292
+
+--- stderr ---
+
+
+===== syntax-check-src =====
+command: node --check packages/shall-product/src/localModelConcurrencyPolicy.js
+startedAt: 2026-12-26T02:58:51.557Z endedAt: 2026-12-26T02:58:51.577Z exitCode: 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== syntax-check-test =====
+command: node --check packages/shall-product/test/localModelConcurrencyPolicy.test.js
+startedAt: 2026-12-26T02:58:51.577Z endedAt: 2026-12-26T02:58:51.597Z exitCode: 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== secret-scan =====
+command: node scripts/secret-scan.mjs
+startedAt: 2026-12-26T02:58:51.597Z endedAt: 2026-12-26T02:58:52.252Z exitCode: 0
+--- stdout ---
+secret scan passed: 3368 tracked text files, 0 findings (current tree only)
+
+--- stderr ---
+
+
+===== purity-static =====
+command: w832 in-process static scan of packages/shall-product/src/localModelConcurrencyPolicy.js (comments stripped)
+startedAt: 2026-12-26T02:58:52.252Z endedAt: 2026-12-26T02:58:52.256Z exitCode: 0
+--- stdout ---
+{
+  "schema": "w832.device-b-local-model-concurrency-gate.purity-check.v1",
+  "file": "packages/shall-product/src/localModelConcurrencyPolicy.js",
+  "sha256": "41243f4c08f16372de8481e4c1db953be33ae185785fd6c0c2c5cde97c1738db",
+  "bytes": 54183,
+  "lines": 1165,
+  "forbiddenTokensChecked": [
+    "static import statement",
+    "re-export from",
+    "dynamic import call",
+    "require()",
+    "Math.random",
+    "Date.now",
+    "new Date",
+    "timer API",
+    "network API",
+    "process",
+    "node builtin import",
+    "node I/O builtin specifier",
+    "performance.now",
+    "crypto",
+    "localStorage"
+  ],
+  "forbiddenHits": [],
+  "checks": {
+    "noImportStatements": true,
+    "noReexportsFrom": true,
+    "noRequire": true,
+    "noDynamicImport": true,
+    "noClockOrRandomness": true,
+    "noTimers": true,
+    "noNetwork": true,
+    "noFilesystem": true,
+    "noSubprocess": true,
+    "declaresSideEffectsFalse": true,
+    "declaresAdvisoryOnly": true,
+    "exportsPlan": true,
+    "exportsResolver": true,
+    "exportsMemoryEstimate": true,
+    "injectedNow": true
+  },
+  "pass": true,
+  "note": "comments stripped before matching; strings retained. Deterministic arithmetic only; no clock/randomness imports or reads. The injected now comes from input.now."
+}
+

@@ -25,6 +25,7 @@ import { executeV7WorkspaceTreeOperation, V7_WORKSPACE_TREE_PATHS, V7_WORKSPACE_
 const SOURCE = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'utf8');
 const CSS = readFileSync(new URL('../src/v3-style.css', import.meta.url), 'utf8');
 const APP = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const AUTH_GATE = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
 const UI_MODULE = readFileSync(new URL('../src/workspaceTreeUi.js', import.meta.url), 'utf8');
 
 function count(haystack, needle) { return haystack.split(needle).length - 1; }
@@ -57,7 +58,7 @@ const PATH_TO_OPERATION = Object.freeze({
 // ---------------------------------------------------------------------------
 // Static wiring contract (source + CSS + app.js line budget)
 // ---------------------------------------------------------------------------
-test('V7-A1-06 UI static: client imports the tree modules, app.js stays 16148 lines, CSS is token-only and accessible hooks exist', () => {
+test('V7-A1-06 UI static: client imports the tree modules, app.js stays 14733 lines, CSS is token-only and accessible hooks exist', () => {
   assert.ok(SOURCE.includes("from './workspaceTree.js'"), 'client imports the merged tree model');
   assert.ok(SOURCE.includes("from './workspaceTreeUi.js'"), 'client imports the browser-safe UI helpers');
   for (const symbol of [
@@ -78,10 +79,11 @@ test('V7-A1-06 UI static: client imports the tree modules, app.js stays 16148 li
   // app.js line budget + wiring stays in the helper module.
   // 16,276 base + 8 lines from the merged v7.1 Help v1.4.3 sync (SW-614).
   // SW-616 does not edit app.js; the workspace tree stays out of it.
-  assert.equal(APP.split('\n').length - 1, 16148, 'app.js stays exactly at the merged 16,290-line base');
+  assert.equal(APP.split('\n').length - 1, 14733, 'app.js stays exactly at the merged 16,290-line base');
   assert.ok(APP.includes("import { registerV7WorkspaceTreeRoutes } from './v7WorkspaceTreeWiring.js';"));
   assert.equal(count(APP, 'registerV7WorkspaceTreeRoutes(app,'), 1, 'exactly one registration');
-  assert.ok(APP.includes('/api/v1/workspace-tree') && APP.includes('workspace tree is restricted to the instance owner'), 'owner-only gate branch in app.js');
+  assert.ok(AUTH_GATE.includes('/api/v1/workspace-tree') && AUTH_GATE.includes('workspace tree is restricted to the instance owner'), 'owner-only gate branch in requestAuthGate.js');
+  assert.equal(APP.includes('workspace tree is restricted to the instance owner'), false, 'gate branch moved out of app.js');
   assert.ok(APP.includes("'/v3/workspaceTree.js'") && APP.includes("'/v3/workspaceTreeUi.js'"), 'both /v3 modules are public static paths');
   assert.equal(APP.includes('V7_WORKSPACE_TREE_PATHS'), false, 'path literals stay owned by the wiring module');
   assert.ok(APP.includes('V7_WORKSPACE_TREE_STATIC_PATHS') === false);

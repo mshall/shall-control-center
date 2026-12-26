@@ -593,6 +593,8 @@ test('W794 a capacity denial releases the existing spending/policy reservation w
 
 test('W794 source audit: ONE scheduler seam; every wrapper delegates through goalAwarePromptWorker; sanitize strips tokens', () => {
   const app = readSource('app.js');
+  // APPJS-EXTRACTION-5: the central auth gate body moved to requestAuthGate.js.
+  const gateSource = readSource('requestAuthGate.js');
   const worker = readSource('goalPromptWorker.js');
   assert.equal((app.match(/new DurablePromptScheduler\(/g) ?? []).length, 1, 'one prompt scheduler');
   assert.equal((app.match(/goalPromptWorker = createGoalPromptWorker\(/g) ?? []).length, 1, 'one goal-aware worker');
@@ -620,6 +622,6 @@ test('W794 source audit: ONE scheduler seam; every wrapper delegates through goa
   // Governed is the default and compat is the only documented opt-out in app.js.
   const modeLine = app.split('\n').find((line) => line.includes("const v7GlobalSwarmAdmissionMode = resolveGlobalSwarmAdmissionMode"));
   assert.ok(modeLine, 'app.js resolves the admission mode at createApp');
-  assert.ok(app.includes("if (path === '/api/v1/v7/swarm/admission' || path.startsWith('/api/v1/v7/swarm/admission/'))"));
+  assert.ok(gateSource.includes("if (path === '/api/v1/v7/swarm/admission' || path.startsWith('/api/v1/v7/swarm/admission/'))"));
   assert.ok(app.includes('registerGlobalSwarmAdmissionRoutes(app, {'));
 });

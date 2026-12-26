@@ -1255,20 +1255,22 @@ test('W474 revalidated F1/F2: tampered digest and cross-project bundle at the ha
 // ===========================================================================
 // 16. Static wiring guard: additive 1-line registration, budget, no UI
 // ===========================================================================
-test('W458 wiring guard: app.js is 16148 lines under the 16,291 budget, registers the route once after v7NowFn, gate branch precedes the owner fallthrough, reader stays read-only and UI is unchanged', () => {
+test('W458 wiring guard: app.js is 14733 lines under the 16,291 budget, registers the route once after v7NowFn, gate branch precedes the owner fallthrough, reader stays read-only and UI is unchanged', () => {
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
+  // APPJS-EXTRACTION-5: the central auth gate body moved to requestAuthGate.js.
+  const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16149, `app.js line budget: ${lines} < 16149`);
+  assert.ok(lines < 14734, `app.js line budget: ${lines} < 14734`);
   assert.equal((appSource.match(/registerV7ProjectHealthRoute\(app/g) ?? []).length, 1,
     'the project health route is registered exactly once');
-  assert.equal((appSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
-    'the central auth gate has one explicit project health branch');
+  assert.equal((gateSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
+    'requestAuthGate.js has one explicit project health branch');
   assert.ok(appSource.includes("from './v7ProjectHealthWiring.js'"));
   assert.ok(appSource.includes('registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz })'));
   assert.ok(appSource.indexOf('const v7NowFn =') < appSource.indexOf('registerV7ProjectHealthRoute(app'),
     'registration happens after the injected v7 clock exists');
-  const gateIndex = appSource.indexOf('authorizeProjectHealthGate(c, ctx, authzRequire)');
-  const fallthroughIndex = appSource.lastIndexOf(
+  const gateIndex = gateSource.indexOf('authorizeProjectHealthGate(c, ctx, authzRequire)');
+  const fallthroughIndex = gateSource.lastIndexOf(
     'this route is restricted to the instance owner until per-principal authorization is wired');
   assert.ok(gateIndex > 0 && gateIndex < fallthroughIndex, 'gate branch precedes the owner fallthrough');
 

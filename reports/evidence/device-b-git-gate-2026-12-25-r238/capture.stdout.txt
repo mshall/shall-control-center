@@ -1,0 +1,27 @@
+{
+  "deviceId": "m5-controller",
+  "candidate": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+  "tests": 69,
+  "pass": 69,
+  "fail": 0,
+  "durationMs": 47.009292,
+  "syntax": [
+    {
+      "id": "syntax-check-src",
+      "exitCode": 0
+    },
+    {
+      "id": "syntax-check-test",
+      "exitCode": 0
+    }
+  ],
+  "secretScan": {
+    "scannedFiles": 3368,
+    "findings": 0
+  },
+  "purityHits": 0,
+  "purityOk": true,
+  "runLogSha256": "96240f5f76e57640eae6053ddadc8f0bf10a76044712451eb338cfb0dd3158fe",
+  "startedAt": "2026-12-26T02:58:51.485Z",
+  "endedAt": "2026-12-26T02:58:52.256Z"
+}
