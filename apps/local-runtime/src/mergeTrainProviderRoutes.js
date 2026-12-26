@@ -108,3 +108,28 @@ export function registerMergeTrainReviewRoute(app, { integration, actorFor, erro
     catch (error) { return errorFor(c, error); }
   });
 }
+
+/**
+ * W826 — owner-only read-only merge-train Mission Control view route.
+ * Same central `/api/v1/v7/local-ci/` owner-only auth branch and verified
+ * session actor as the status/review/delivery-evidence routes. Strict: GET
+ * only (other methods are not registered → 404), no query parameters (400),
+ * `cache-control: no-store`, no body, no writes, no network. The response is
+ * `{ ok:true, schema:'shall.missionControl.mergeTrainView.v1', view }` where
+ * `view` is the frozen W823 projection built by the runtime at the injected
+ * server clock with safe server-derived pending-seal/branch/verdict inputs.
+ */
+export function registerMergeTrainMissionViewRoute(app, { integration, actorFor, errorFor } = {}) {
+  app.get('/api/v1/v7/local-ci/merge-train/mission-view', (c) => {
+    c.header('cache-control', 'no-store');
+    const actor = actorFor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    let url = null;
+    try { url = new URL(c.req.url); } catch { url = null; }
+    if (!url || url.search !== '') {
+      return c.json({ error: 'this read-only route accepts no query parameters', code: 'merge_train/unknown_query' }, 400);
+    }
+    try { return c.json(integration.mergeTrainMissionView({ actor })); }
+    catch (error) { return errorFor(c, error); }
+  });
+}
