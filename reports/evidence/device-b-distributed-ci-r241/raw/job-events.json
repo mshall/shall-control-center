@@ -1,0 +1,24 @@
+{
+  "schema": "w819.distributed-ci.job-events.v1",
+  "jobId": "w843-distributed-ci-f4a9d120-r241",
+  "commit": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "starts": 1,
+  "adoptedExisting": false,
+  "events": [
+    {
+      "at": "2026-12-26T05:01:04.606Z",
+      "kind": "start-response",
+      "attempt": 1,
+      "state": "running",
+      "resumed": false,
+      "adopted": false,
+      "pid": 81547
+    },
+    {
+      "at": "2026-12-26T05:01:05.866Z",
+      "kind": "terminal",
+      "state": "completed",
+      "attempt": 1
+    }
+  ]
+}
