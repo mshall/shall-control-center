@@ -26,6 +26,7 @@ function makeRuntime({ clock = '2026-01-01T08:00:00Z', worker = null } = {}) {
     return { status: 'completed', output: 'W369 synthetic output' };
   };
   const runtime = createApp({
+    localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
     dbPath, dataDir: dir,
     autoStartScheduler: false, autoRunSchedules: false,
     scheduleNow: () => clockState.now,

@@ -31,6 +31,7 @@ function makeRuntime({
     return { status: 'completed', output: 'synthetic fixture output' };
   };
   const runtime = createApp({
+    localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
     dbPath: join(dir, 'run-now.db'), dataDir: dir,
     autoStartScheduler, autoRunSchedules,
     scheduleNow: () => clockState.now, scheduleLateGraceMs: 60_000,

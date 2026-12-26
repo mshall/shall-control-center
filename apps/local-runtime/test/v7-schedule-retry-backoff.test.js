@@ -34,6 +34,7 @@ function makeRuntime({ clock = '2026-01-01T08:00:00Z', dir = null, dbPath = null
     return { status: 'completed', output: 's03 synthetic retry output' };
   };
   const runtime = createApp({
+    localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
     dbPath: effectiveDbPath, dataDir: effectiveDir, autoStartScheduler: false, autoRunSchedules: false,
     scheduleNow: () => clockState.now, scheduleLateGraceMs: 60_000,
     scheduler: {
