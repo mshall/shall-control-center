@@ -1,0 +1,24 @@
+{
+  "schema": "w835.device-b-budget-forecast.purity-check.v1",
+  "file": "packages/shall-product/src/budgetForecast.js",
+  "bytes": 47838,
+  "lines": 1079,
+  "checks": {
+    "noImportStatements": true,
+    "noReexportsFrom": true,
+    "noRequire": true,
+    "noDynamicImport": true,
+    "noClockOrRandomness": true,
+    "noTimers": true,
+    "noNetwork": true,
+    "noFilesystem": true,
+    "noSubprocess": true,
+    "noMiscGlobalAccess": true,
+    "declaresSideEffectsFalse": true,
+    "declaresAdvisoryOnly": true,
+    "exportsForecast": true,
+    "injectsNow": true
+  },
+  "failedChecks": [],
+  "pass": true
+}
