@@ -70,8 +70,8 @@ product file and no Lead worktree was edited. No full L4 suite was run.
   1175/0; `git show candidate:<file>` sha256/line/byte counts equal the values
   above.
 - Follow-up diff `788633a2..b294191a` = 1 file changed, 1 insertion, 1 deletion:
-  only test line 723 changed from a synthetic `-----BEGIN RSA PRIVATE KEY-----`
-  literal to a scanner-allowlisted synthetic `-----BEGIN OPENSSH PRIVATE KEY-----\nabc`
+  only test line 723 changed from a synthetic RSA private-key header literal
+  to a scanner-allowlisted synthetic `-----BEGIN OPENSSH PRIVATE KEY-----\nabc`
   fixture; the test still asserts `status: 'rejected'`, `reason:
   'secret_material'` and the job remains unkeyed. No scanner rule/allowlist or
   module detection was changed; module source is byte-identical to first

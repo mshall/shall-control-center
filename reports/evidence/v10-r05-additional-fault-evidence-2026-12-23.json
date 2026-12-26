@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106337,
-      "sha256": "6a4a7a5d38db27224f49621eca6baf19b91364728a095de528bcc2f249b9f63e"
+      "sha256": "8fb076459d46bde49c61a35f9140a034c35c42fff0b639578dcd3cd08cd83743"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 1022101,
-      "sha256": "bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058"
+      "bytes": 1009084,
+      "sha256": "b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106337,
-          "sha256": "6a4a7a5d38db27224f49621eca6baf19b91364728a095de528bcc2f249b9f63e"
+          "sha256": "8fb076459d46bde49c61a35f9140a034c35c42fff0b639578dcd3cd08cd83743"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 1022101,
-          "sha256": "bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058"
+          "bytes": 1009084,
+          "sha256": "b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df"
         }
       }
     ],
@@ -1967,6 +1967,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "bea9805d3f61492ecf6f7a6cc3074b109ea31b54",
       "reason": "Re-pinned the current W617 refresh block in place after round 233 head bea9805d (w808 production merge-train provider + fourth Device B change-impact evidence; same app.js 16459 lines) changed app.js to 1022101 bytes / bff77bcf… (was 1021865 / 2518abc4…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678Round234": {
+      "by": "w678-current-pins-round-234",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "ecbf889106e51169d2c0cd0053ed9fe4a7a2af24",
+      "reason": "Re-pinned the current W617 refresh block in place after round 234 head ecbf8891 (w815 game-studio extraction, w813 governed merge-train delivery, fifth Device B cache-policy evidence) changed app.js to 16381 lines / 1009084 bytes / b337f50d… (was 16459 / 1022101 / bff77bcf…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",

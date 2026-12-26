@@ -2008,3 +2008,60 @@ BG-522..523 batch and added BG-524..528 block assertions.
 | legacy-brand guard | exit 0 · 4,106 findings all allowlisted · 528 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 51. Round 234 head ecbf8891 — w815 extraction #2 (16,381 lines), w813 governed merge train, Device B cache policy
+
+Round 234 head ecbf8891 = 75f59c67 ancestry + gated fifth Device B candidate b294191a
+(ciCachePolicy new module/tests; secret-scan fixture fixed), w814/w816 evidence, w813 governed
+composed-delivery merge-train fix (new files/route, lifecycle changes) and w815 extraction #2
+(gameStudioRoutes.js, 39 routes). Actual pins:
+- **app.js -> 16,381 lines / 1,009,084 bytes / `b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df`**
+  (was 16,459 / 1,022,101 / bff77bcf…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 16459→16381 and tight gates 16460→16382 across 37 modified test files; app
+bytes/sha updated; w815 extraction test kept `APP_LINES_BEFORE=16459` (not swept) with AFTER=16381
+and delta 78. w815's own route baseline remains 756 direct / 795 effective + digest
+b7c1f8d4…/3261ae73… and all 5 tests pass. The older w801/routing test's expansion baseline (v7
+routing module only) was recomputed after the removal of 39 game-studio routes: direct 795→756,
+effective 850→811, order digest → 3ed41b1c1cb9326cd12e33d12b626369b5d1e0d8b7e3de6df90909c45cafbc90,
+sorted-set digest → f3b815c8b30011f06dc49c375865ab29674c9dfba1042b7ed1989839101c8fbf, byMethod
+get 355 / post 413 / patch 25 / delete 13 / put 5, net delta 39→117. Strict
+v7-p002-queue-goals-extraction `<16500` gate remains and passes 6/6.
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round234`; ledger
+`inputPinRefreshW678Round234` chain extended; build-observation appJsBytes 1009084/appJsLines
+16381 + w549/this test sha, graph digest, v146 domHooks.appJs and w683 doc line pin →16381
+refreshed. No product source edit.
+
+Secret scan: the rebrand security audit flagged the r234 gate README's verbatim quote of the old
+private-key literal (`possible private-key`). Reworded that prose to "an RSA private-key header
+literal" (the scanner rules and fixture were not changed) and updated the README digest in its own
+`digests.json` (9f6e131a…→78a7e3d4e41a9795ef57d49d8813156fc33f2d76d20a932f71dfad5cc2aa8e98).
+
+Allowlist: entry guard exit 1 with **11** unallowed findings in **9** new r234 evidence files (host
+worktree paths: dev evidence base-transfer/evidence/local-verify + gate arm64 host-facts,
+fetch.stdout, integration-result, x86 raw base-transfer/evidence/local-verify). Added reviewed
+exact-path **BG-529..BG-537** (9 historical-evidence; 11 occurrences). Guard now exit 0: 4,117
+findings / 4,117 allowlisted / 0 unallowed / 537 entries / 0 unused/errors/expired. Policy tests
+bounded BG-524..528 and added BG-529..537 block assertions; compatibility count remains 160.
+
+### Verification at ecbf8891 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 380 tests · 374 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-234 changed tests (5 files) | 126 tests · 126 pass · 0 fail |
+| all 38 modified/affected tests | 381 tests · 381 pass · 0 fail |
+| extraction / routing baseline / strict gate | 15 tests · 15 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 32 tests · 32 pass |
+| legacy-brand guard | exit 0 · 4,117 findings all allowlisted · 537 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.

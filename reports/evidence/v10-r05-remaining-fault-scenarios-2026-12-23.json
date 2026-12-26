@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 100218,
-      "sha256": "1dd83c3d6d936418924c41ee42c2d0f54eec1b97b1526ba23d3ff229032fc395"
+      "bytes": 101192,
+      "sha256": "b7662d42111215678f5ec162b0b3f66f32a75948a9598cb1765f8ff333a306f1"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 100218,
-          "sha256": "1dd83c3d6d936418924c41ee42c2d0f54eec1b97b1526ba23d3ff229032fc395"
+          "bytes": 101192,
+          "sha256": "b7662d42111215678f5ec162b0b3f66f32a75948a9598cb1765f8ff333a306f1"
         }
       },
       {
@@ -1755,6 +1755,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "bea9805d3f61492ecf6f7a6cc3074b109ea31b54",
       "reason": "Re-pinned the current W617 refresh block in place after round 233 head bea9805d (w808 production merge-train provider + fourth Device B change-impact evidence; same app.js 16459 lines) changed app.js to 1022101 bytes / bff77bcf… (was 1021865 / 2518abc4…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Round234": {
+      "by": "w678-current-pins-round-234",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "ecbf889106e51169d2c0cd0053ed9fe4a7a2af24",
+      "reason": "Re-pinned the current W617 refresh block in place after round 234 head ecbf8891 (w815 game-studio extraction, w813 governed merge-train delivery, fifth Device B cache-policy evidence) changed app.js to 16381 lines / 1009084 bytes / b337f50d… (was 16459 / 1022101 / bff77bcf…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"

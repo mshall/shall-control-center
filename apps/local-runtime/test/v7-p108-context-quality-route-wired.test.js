@@ -611,7 +611,7 @@ test('W438 the wired reader opens the SQLite file read-only: repeated reads leav
 test('W438 wiring is minimal and additive: app.js stays under budget, registers once, and derives only server values', () => {
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16460, `app.js line budget: ${lines} < 16460`);
+  assert.ok(lines < 16382, `app.js line budget: ${lines} < 16382`);
   assert.equal((appSource.match(/registerV7ContextQualityRoute\(app/g) ?? []).length, 1,
     'the Context Quality route is registered exactly once');
   assert.ok(appSource.includes("from './v7ContextQualityWiring.js'"));

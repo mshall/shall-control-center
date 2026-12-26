@@ -29,13 +29,13 @@
     "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
     "releaseProvenanceAdapterSha256": "6b4785d19263f76307c3115db6557637e352d0f1a72f513eff98f0325ac09b2f",
     "releaseRouteSha256": "1a256ce52921164cb062bcae352bb6da477eba481304476e1fdb314a5a447bd7",
-    "appJsSha256": "bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058",
-    "appJsBytes": 1022101,
-    "appJsLines": 16459,
+    "appJsSha256": "b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df",
+    "appJsBytes": 1009084,
+    "appJsLines": 16381,
     "releaseProvenanceCoreSha256": "19245b4bafc055af24e484fb8c993fefa09a929337218a62ba50ce880bfed894",
-    "w549TestSha256": "cab6bbe4942d003a53b768db2f33d431bacf6f9c91ee5fb1460d03307df330b7",
+    "w549TestSha256": "495fd163ca697c53aa2d73169677220eff3e9c3c18e3a7d6acc17d123a661eea",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "ce94e2b0be1413c333d7e4eb3e6e8fe9d8e89373fb929d7a019699585b626b87",
+    "thisValidationTestSha256": "b2ce0f14bf05b877d5503b15d576bc07fca9b928378698df199b99f1617c9e6f",
     "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
@@ -408,7 +408,7 @@
         "field": "appJsSha256",
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058",
+        "after": "b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       },
       {
@@ -421,19 +421,19 @@
         "field": "w549TestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation.test.js",
         "before": "e95eee68f39ee98644837e1147438ffc250a85e353f4adc1e3435f1f278238a5",
-        "after": "cab6bbe4942d003a53b768db2f33d431bacf6f9c91ee5fb1460d03307df330b7"
+        "after": "495fd163ca697c53aa2d73169677220eff3e9c3c18e3a7d6acc17d123a661eea"
       },
       {
         "field": "thisValidationTestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
         "before": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
-        "after": "ce94e2b0be1413c333d7e4eb3e6e8fe9d8e89373fb929d7a019699585b626b87",
+        "after": "b2ce0f14bf05b877d5503b15d576bc07fca9b928378698df199b99f1617c9e6f",
         "priorAfterAtW617": "71b8079d33728ee2547a214e5d09aa979459ba3c4396715c543aaa30a63b4bcc"
       }
     ],
     "appJsBytesBefore": 1001927,
-    "appJsBytesAfter": 1022101,
-    "appJsLines": 16459,
+    "appJsBytesAfter": 1009084,
+    "appJsLines": 16381,
     "testsUnchanged": true,
     "findingsChanged": false,
     "countsChanged": false,
@@ -695,6 +695,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "bea9805d3f61492ecf6f7a6cc3074b109ea31b54",
       "reason": "Re-pinned current underTest snapshot after bea9805d (w808) changed app.js bytes/sha to 1022101 / bff77bcf at unchanged 16459 lines and changed the observation test/validation test; findings, checks, counts and verdict unchanged."
+    },
+    "reconciledByW678Round234": {
+      "by": "w678-current-pins-round-234",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "ecbf889106e51169d2c0cd0053ed9fe4a7a2af24",
+      "reason": "Re-pinned current underTest snapshot after ecbf8891 (w815 game-studio extraction) moved app.js (16381 lines / 1009084 bytes / b337f50d) and changed the observation test/validation test; findings, checks, counts and verdict unchanged."
     }
   }
 }

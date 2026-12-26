@@ -742,7 +742,7 @@
       "staticNoNetworkImports": true
     },
     "source": {
-      "appLines": 16459,
+      "appLines": 16381,
       "graphRegistrations": 1,
       "graphGateBranches": 1,
       "graphPathInPublicApiPaths": false,
@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058"
+        "apps/local-runtime/src/app.js": "b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "bff77bcf68a67d90bd2cf55f63accdae6759271479e0af5aeb51ddf235a95058",
+        "after": "b337f50d382cd21b5c4adb99cd05bdc0c0d21e7009a39a7015ee0854b87674df",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1231,6 +1231,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "bea9805d3f61492ecf6f7a6cc3074b109ea31b54",
       "reason": "Re-pinned current W617 app.js digest after bea9805d (w808) changed app.js bytes/sha to 1022101 / bff77bcf at unchanged 16459 lines. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678Round234": {
+      "by": "w678-current-pins-round-234",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "ecbf889106e51169d2c0cd0053ed9fe4a7a2af24",
+      "reason": "Re-pinned current W617 app.js digest after ecbf8891 (w815) moved app.js (16381 lines / 1009084 bytes / b337f50d). Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
     }
   }
 }
