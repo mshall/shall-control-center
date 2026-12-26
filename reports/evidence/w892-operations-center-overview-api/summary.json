@@ -1,0 +1,215 @@
+{
+  "worker": "w892-ops-overview-api",
+  "task": "OPERATIONS CENTER WAVE 1/2 backend \u2014 owner-only global read-only overview read-model API (tree tree-5b69afa374319480)",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/operations-center-overview-api",
+  "worktree": ".worktrees/worker-892-ops-overview-api",
+  "baseCommit": "4293a9b652e4f52dad79441bde48b0eccb6968a0",
+  "status": "IMPLEMENTED + TESTED on synthetic temp runtimes (new 5/5, related 120/120); local commit on branch swarm/operations-center-overview-api (final SHA in handoff); not merged; no push/PR/fetch/gh",
+  "route": {
+    "method": "GET (HEAD answered with same status/headers and empty body)",
+    "path": "/api/v1/v7/operations/overview",
+    "schema": "shall.operationsCenter.overview.v1",
+    "version": 1
+  },
+  "scope": {
+    "newSource": [
+      "apps/local-runtime/src/operationsCenterOverview.js"
+    ],
+    "changedSource": [
+      "apps/local-runtime/src/app.js (import + same-line route registration; captures existing storage admission handler; line count unchanged 14979)",
+      "apps/local-runtime/src/governanceDiagnostics.js (additive exported collectV7GovernanceDiagnostics; existing route calls same function; behaviour preserved)",
+      "apps/local-runtime/src/missionControlRepository.js (additive plain SELECT approvalStatusCounts; no ApprovalService.list sweep)"
+    ],
+    "newTest": [
+      "apps/local-runtime/test/w892-operations-center-overview-api.test.js"
+    ],
+    "newDocs": [
+      "docs/implementation/workstreams/w892-operations-center-overview-api.md"
+    ],
+    "evidenceDir": "reports/evidence/w892-operations-center-overview-api/",
+    "notTouched": [
+      "apps/local-runtime/src/v3-client.js",
+      "apps/local-runtime/src/v3-style.css",
+      "apps/local-runtime/src/sidebarModel.js",
+      "apps/local-runtime/src/requestAuthGate.js",
+      "apps/local-runtime/src/missionControlRoutes.js",
+      "apps/local-runtime/src/missionControlUseCases.js",
+      "apps/local-runtime/src/storageAdmissionApi.js",
+      "pins/R01/allowlist files",
+      "w875/w877/w891 docs, evidence, scripts and tests"
+    ]
+  },
+  "fileStats": {
+    "apps/local-runtime/src/operationsCenterOverview.js": {
+      "lines": 803,
+      "sha256": "e74c44996c525d7cd0e96232869fb19c59fe251e2f22370a2eb718f7ab808234"
+    },
+    "apps/local-runtime/src/app.js": {
+      "lines": 14979,
+      "sha256": "799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166"
+    },
+    "apps/local-runtime/src/governanceDiagnostics.js": {
+      "lines": 844,
+      "sha256": "7ea20e4fc4fe06d361ce4eb88eac1a605ca90ee94d64cbf12cecb1cb04dc92c1"
+    },
+    "apps/local-runtime/src/missionControlRepository.js": {
+      "lines": 52,
+      "sha256": "f0ea1b338e2f83554172decaaa971e8900dbb279ffd43efe854a4ba5e380693a"
+    },
+    "apps/local-runtime/test/w892-operations-center-overview-api.test.js": {
+      "lines": 948,
+      "sha256": "7a5482f563946c23ebce3d688da7c93b86357f32d224f98e9bb4182d01cd09d0"
+    },
+    "docs/implementation/workstreams/w892-operations-center-overview-api.md": {
+      "lines": 155,
+      "sha256": "c01bf7eeb35497a9bbbf394a51f8a6b8e6c6b610a881057124b2ddd79108c074"
+    }
+  },
+  "authZ": {
+    "gate": "existing central request auth gate instance-owner fallthrough for /api/v1/v7/*; no gate edit or bypass",
+    "signedOut": "401 auth/not-signed-in, no sections/data, cache-control no-store",
+    "nonOwner": "403 authz/route-not-wired, no sections/data, cache-control no-store; non-owner non-GET denied at gate",
+    "recheck": "handler rechecks isOwner(authContext) + authGateEnabled; legacy auth-off no-session = implicit local owner",
+    "methods": "GET registered only; HEAD same status/headers empty body; owner POST/PUT/PATCH/DELETE/OPTIONS router 404; direct handler non-read 405 allow GET, HEAD",
+    "query": "no query parameters accepted; any non-empty query string -> 400 operations_overview/invalid_query no sections/data; bare trailing ? carries no parameter",
+    "path": "exact path only; trailing slash/extra/%2F/;/wrong case -> 404; handler rechecks pathname",
+    "cache": "cache-control: no-store on every handler/route outcome"
+  },
+  "contract": {
+    "envelope": [
+      "schema",
+      "version",
+      "route",
+      "readOnly:true",
+      "sideEffects:false",
+      "actionsAvailable:false",
+      "automaticActions:[]",
+      "asOf",
+      "generatedAt",
+      "scope{kind:instance-owner,readOnly:true,crossWorkspace:false,ownerWide:true,description}",
+      "overall{status,availableSections,totalSections:7,unavailableSections,notIncludedSections:[tokenCost]}",
+      "sections"
+    ],
+    "sectionCommon": [
+      "available",
+      "status",
+      "source{path,authority,mechanism}",
+      "authority",
+      "scope{kind,readOnly:true,crossWorkspace:false,...}",
+      "asOf",
+      "freshness{state:fresh|stale|unknown,evaluatedAt,ageMs,basis}",
+      "data",
+      "reason{code,message}|null"
+    ],
+    "sourceSections": [
+      "systemHealth",
+      "computeNodes",
+      "storageAdmission",
+      "models",
+      "missionWork",
+      "governance",
+      "approvals"
+    ],
+    "notIncludedSections": [
+      "tokenCost"
+    ],
+    "fieldMap": {
+      "systemHealth": "status, app, version, dataProfileId (no dataDir); authority runtime-health-identity; fresh at read time",
+      "computeNodes": "total, enrolled, online, degraded, offline, unknown, paused, revoked, stale, freshHeartbeats, missingHeartbeats, invalidHeartbeats, lastHeartbeatAt (enrolled-only health buckets/paused+revoked separate; projected stale raw-online = offline+stale; freshness unknown for 0 nodes / fresh if any fresh heartbeat / else stale); authority canonical-sqlite:compute_nodes via ComputeNetworkService.listNodes owner-scoped",
+      "storageAdmission": "generatedAt, snapshot{capturedAt,source,totalBytes,freeBytes,usedBytes,usedRatio}, pressure{level,reasons<=4}, inventory{source,supplied,capturedAt,measuredCategories,categoryCount,complete,truncated,scannerFailed,usage{state:known|unknown,reason}}; same existing storage admission handler instance + scanner TTL cache in-process; scanner failure/truncation/unmeasured -> usage unknown with bounded reason, no fabricated bytes; handler non-200 -> section unavailable bounded storage_admission/* code",
+      "models": "total, ollamaCount, ollamaActive, ollamaQualified, ollamaDisabled, ollamaOther, localAdmitted(active+qualified for ollama), localOther, otherSource, catalogStatesOnly:true, qualificationEvaluated:false; grouped SELECT over models; no live probe",
+      "missionWork": "projection, generatedAt, rowCount, byState(sorted all source states zero-filled), runningPromptRuns (number|null when source absent), runningPromptRunsAvailable, rowsNeedingAction, pendingOwnerDecisions, completedGoals; existing v7Orchestration.missionControl({}) + decorateV7MissionApprovals in-process",
+      "governance": "status, findingCount, critical, warning, info, bySeverity, pendingApprovals(pendingEffectiveApprovalCount, nullable), activeEmergencyStops(nullable), stopControlDisplay, stopped, effectiveAuthority, nightShiftStatus, unavailableSections, findings(top 3 severity+code only), asOf; existing read-only collectors/buildGovernanceDiagnostics via collectV7GovernanceDiagnostics",
+      "approvals": "total, pending, approved, rejected, expired, invalidated, other + nested counts all keys always present (real zero when no rows), statusBasis:stored-read-only, expirySweepPerformed:false; plain grouped SELECT via missionControlRepository.approvalStatusCounts; no details, no expiry sweep; failure -> approvals/unavailable never zero",
+      "tokenCost": "available:false, status:not_included, data:null, reason.code:not_included, source.path:null, authority:not-collected; never numeric zero/aggregate"
+    },
+    "failureIsolation": "per-section try/catch; throw/unavailable/missing/malformed -> available:false,status:unavailable,data:null,asOf:null,freshness.state:unknown,reason{code,message} fixed dictionary; other sections still return; overall stays HTTP 200 complete|partial|unavailable; tokenCost always not_included; raw error text never emitted",
+    "unknownVsZero": "zero only from successful authoritative read; unknown is null (e.g. runningPromptRuns) or inventory.usage.state unknown + reason; unavailable data:null never zero/healthy placeholder"
+  },
+  "readOnlyPerf": {
+    "inProcess": "no HTTP self-request/fetch/network/child process/model probe; source contract test",
+    "queries": "one grouped models aggregate, one grouped approvals aggregate, compute listNodes existing owner-scoped LIMIT 200, existing Mission Control/Governance projections, existing storage admission handler/cache reused (captured from registerStorageAdmissionRoute)",
+    "noWrites": "zero INSERT/UPDATE/DELETE/REPLACE in new module; approvals plain SELECT avoids ApprovalService.list expiry sweep; compute avoids summary() lease expiry; storage handler read-only; governance stop-control readOnly projection; full row-level data-table footprint unchanged across GET/HEAD/repeated reads",
+    "noPolling": "no setInterval/setTimeout in new module; no timers",
+    "payload": "populated synthetic response < 20 KB asserted; only fixed summary fields; no ids/names/titles/prompt text/model identifiers/hashes/paths/secrets"
+  },
+  "verification": {
+    "newTests": {
+      "command": "node --test apps/local-runtime/test/w892-operations-center-overview-api.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "evidence": "new-tests.txt"
+    },
+    "relatedTests": {
+      "tests": 120,
+      "pass": 120,
+      "fail": 0,
+      "skipped": 0,
+      "batches": [
+        {
+          "tests": 67,
+          "pass": 67,
+          "suites": [
+            "w875-operations-center-crosswalk",
+            "w877-ops-center-ui",
+            "w891-ops-approvals-center",
+            "v10-c1-governance-diagnostics",
+            "w845-storage-admission-api",
+            "w853-storage-inventory-api",
+            "v5-compute-network-api",
+            "w787-compute-heartbeat-http",
+            "v7-approvals",
+            "v7-mission-notification-plan"
+          ]
+        },
+        {
+          "tests": 53,
+          "pass": 53,
+          "suites": [
+            "v7-orchestration-wiring",
+            "w869-storage-runtime-enforcement",
+            "w853-storage-inventory-scanner",
+            "w857-new-surfaces-adversarial-audit",
+            "w889-g2-quality-evidence"
+          ]
+        }
+      ],
+      "evidence": "related-tests.txt"
+    },
+    "syntax": "node --check OK for new module, app.js, governanceDiagnostics.js, missionControlRepository.js, new test",
+    "diffCheck": "git diff --check clean",
+    "appLineCount": 14979,
+    "appLineCountNote": "unchanged from base HEAD; historical 14962-line pins were already stale at base and were not edited",
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "exit": 0,
+      "result": "passed: 4536 tracked text files, 0 findings (current tree only)",
+      "evidence": "secret-scan.txt"
+    },
+    "brandingGuard": {
+      "command": "node scripts/branding/check-legacy-branding.mjs --json",
+      "exit": 1,
+      "unallowed": 2,
+      "preExistingOnly": true,
+      "unallowedFiles": [
+        "apps/local-runtime/test/w891-ops-approvals-center.test.js:230",
+        "reports/evidence/w891-ops-approvals-center/live-run.txt:3"
+      ],
+      "w892Findings": 0,
+      "evidence": "branding-check.json"
+    }
+  },
+  "residual": [
+    "UI not switched: W877/W891 still issue six direct GETs on overview open/refresh plus separate approvals GET; v3-client/style untouched; mapping overlay to this endpoint is Lead follow-up",
+    "Not a command/control plane: no mutations/actions/SSE/event transport/notifications/alerting/incidents; actionsAvailable:false",
+    "No filters/time range/pagination/scope parameters; strict global instance-owner snapshot only",
+    "Approvals are stored-status counts (no expiry sweep due read-only); overdue stored pending counted pending in approvals section while governance effective-pending excludes it",
+    "Storage uncached first read inherits existing handler bounded metadata-only scanner + 15s cache (same as existing storage admission GET); tests supply policy/snapshot/inventory so real scanner not invoked",
+    "No global token/cost aggregate; tokenCost explicit not_included",
+    "Mission runningPromptRuns and optional summary fields nullable when existing projection omits them",
+    "Evidence scope: synthetic temp SQLite + loopback test IdP + supplied storage fixtures; no live Dev runtime probe, no Chromium/UI run, no full L4, no production data",
+    "No pins/R01/allowlist edits; no push/PR/fetch/gh"
+  ]
+}

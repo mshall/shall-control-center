@@ -1,0 +1,27 @@
+===== node --check =====
+OK apps/local-runtime/src/operationsCenterOverview.js
+OK apps/local-runtime/src/app.js
+OK apps/local-runtime/src/governanceDiagnostics.js
+OK apps/local-runtime/src/missionControlRepository.js
+OK apps/local-runtime/test/w892-operations-center-overview-api.test.js
+
+===== git diff --cached --check =====
+clean (git diff --cached --check exit 0)
+
+===== app.js line count (unchanged) =====
+   14979 apps/local-runtime/src/app.js
+
+===== git diff --cached --stat =====
+ apps/local-runtime/src/app.js                      |   4 +-
+ apps/local-runtime/src/governanceDiagnostics.js    |  68 +-
+ apps/local-runtime/src/missionControlRepository.js |   6 +
+ apps/local-runtime/src/operationsCenterOverview.js | 803 +++++++++++++++++
+ .../w892-operations-center-overview-api.test.js    | 948 +++++++++++++++++++++
+ .../w892-operations-center-overview-api.md         | 155 ++++
+ .../branding-check.json                            |  62 ++
+ .../new-tests.txt                                  |  13 +
+ .../related-tests.txt                              | 139 +++
+ .../secret-scan.txt                                |   1 +
+ .../summary.json                                   | 215 +++++
+ .../syntax-and-diff.txt                            |  21 +
+ 12 files changed, 2412 insertions(+), 23 deletions(-)

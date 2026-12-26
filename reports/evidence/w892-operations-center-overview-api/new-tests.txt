@@ -1,0 +1,13 @@
+✔ W892 overview HTTP: auth 401/403, GET/HEAD only, strict no-query/path, real empty zeros, deterministic envelope, no-store (199.927125ms)
+✔ W892 overview populated runtime: sections match authoritative services row-for-row, expiry not swept, zero writes, no secret/content leak (144.877167ms)
+✔ W892 overview storage: truncated/unavailable usage stays unknown (not zero), snapshot failure is section-local unavailable (272.090959ms)
+✔ W892 handler: per-section failure isolation (every section independent), overall 200 honest unavailable, auth/method/query guards (1.235917ms)
+✔ W892 source contract: in-process aggregation only, no self-HTTP, no timers/polling and no SQL writes in the overview module (1.796541ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 828.391583

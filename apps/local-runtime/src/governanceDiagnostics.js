@@ -764,6 +764,49 @@ function collectStopControl(v7StopControl) {
 }
 
 /**
+ * Build the consolidated governance diagnostics report in-process from the
+ * existing read-only collectors. Additive W892 extraction: the GET route below
+ * and the Operations Center overview read model call this same function so
+ * there is one diagnostic definition. It never writes: stop-control uses its
+ * read-only projection and the DB snapshots are SELECT-only. Throws on a
+ * missing dependency, an invalid limit or an invalid clock.
+ */
+export function collectV7GovernanceDiagnostics({
+  db,
+  v7Runtime,
+  v7Spending = null,
+  v7StopControl = null,
+  now = () => Date.now(),
+  limit = GOVERNANCE_DIAGNOSTICS_DEFAULT_LIMIT,
+} = {}) {
+  if (!db || typeof db.prepare !== 'function') throw new TypeError('db is required');
+  if (!v7Runtime || typeof v7Runtime.status !== 'function') throw new TypeError('v7Runtime.status is required');
+  if (typeof now !== 'function') throw new TypeError('now must be a function');
+  assertLimit(limit);
+  const nowMs = Math.floor(now());
+  if (typeof nowMs !== 'number' || !Number.isFinite(nowMs) || nowMs < 0) {
+    const error = new Error('governance diagnostics unavailable');
+    error.code = 'governance/clock-invalid';
+    throw error;
+  }
+  const legacyBudget = collectLegacyBudget(v7Runtime, nowMs);
+  const unifiedSpending = collectUnifiedSpending(v7Spending);
+  const stopControl = collectStopControl(v7StopControl);
+  let emergency; let approvals; let nightShift;
+  try { emergency = readEmergencySnapshot(db, { limit }); }
+  catch { emergency = { available: false, code: 'governance/unavailable' }; }
+  try { approvals = readApprovalsSnapshot(db, { nowMs, limit }); }
+  catch { approvals = { available: false, code: 'governance/unavailable' }; }
+  try { nightShift = readNightShiftSnapshot(db, { nowMs, limit }); }
+  catch { nightShift = { available: false, code: 'governance/unavailable' }; }
+  const effectiveAuthority = v7Spending && v7Spending.enabled === true ? 'unified' : 'legacy';
+  return buildGovernanceDiagnostics({
+    now: nowMs, limit, effectiveAuthority,
+    legacyBudget, unifiedSpending, stopControl, emergency, approvals, nightShift,
+  });
+}
+
+/**
  * Register the owner-only, GET-only consolidated governance diagnostics route.
  * The existing central auth gate already answers 401 for signed-out callers and
  * 403 for a signed-in non-owner on every /api/v1/v7/* path that falls through
@@ -792,27 +835,10 @@ export function registerV7GovernanceDiagnosticsRoute(app, {
           code: 'governance/invalid-limit',
         }, 400);
       }
-      const nowMs = Math.floor(now());
-      if (typeof nowMs !== 'number' || !Number.isFinite(nowMs) || nowMs < 0) {
-        return c.json({ error: 'governance diagnostics unavailable', code: 'governance/clock-invalid' }, 500);
-      }
-      const legacyBudget = collectLegacyBudget(v7Runtime, nowMs);
-      const unifiedSpending = collectUnifiedSpending(v7Spending);
-      const stopControl = collectStopControl(v7StopControl);
-      let emergency; let approvals; let nightShift;
-      try { emergency = readEmergencySnapshot(db, { limit }); }
-      catch { emergency = { available: false, code: 'governance/unavailable' }; }
-      try { approvals = readApprovalsSnapshot(db, { nowMs, limit }); }
-      catch { approvals = { available: false, code: 'governance/unavailable' }; }
-      try { nightShift = readNightShiftSnapshot(db, { nowMs, limit }); }
-      catch { nightShift = { available: false, code: 'governance/unavailable' }; }
-      const effectiveAuthority = v7Spending && v7Spending.enabled === true ? 'unified' : 'legacy';
-      return c.json(buildGovernanceDiagnostics({
-        now: nowMs, limit, effectiveAuthority,
-        legacyBudget, unifiedSpending, stopControl, emergency, approvals, nightShift,
-      }));
-    } catch {
-      return c.json({ error: 'governance diagnostics unavailable', code: 'governance/unavailable' }, 500);
+      return c.json(collectV7GovernanceDiagnostics({ db, v7Runtime, v7Spending, v7StopControl, now, limit }));
+    } catch (error) {
+      const code = error && error.code === 'governance/clock-invalid' ? 'governance/clock-invalid' : 'governance/unavailable';
+      return c.json({ error: 'governance diagnostics unavailable', code }, 500);
     }
   });
 }

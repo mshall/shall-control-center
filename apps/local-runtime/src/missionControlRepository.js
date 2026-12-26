@@ -36,6 +36,12 @@ export function createMissionControlRepository(db) {
       'SELECT id, kind, scope, scope_id, payload_hash, status, requested_by, expires_at FROM approvals WHERE id = ?'
     ).get(id),
     approvalById: (id) => db.prepare('SELECT * FROM approvals WHERE id = ?').get(id),
+    // W892: read-only status counts for the Operations Center overview read
+    // model. Deliberately a plain SELECT (no ApprovalService.list sweep): a
+    // global overview GET must never mutate an expired-pending approval row.
+    approvalStatusCounts: () => db.prepare(
+      'SELECT status, COUNT(*) AS count FROM approvals GROUP BY status ORDER BY status ASC'
+    ).all(),
     markApprovalExpired: (id) => db.prepare(
       "UPDATE approvals SET status = 'expired' WHERE id = ?"
     ).run(id),
