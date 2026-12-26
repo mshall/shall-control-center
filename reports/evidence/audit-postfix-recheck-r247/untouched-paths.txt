@@ -1,0 +1,25 @@
+$ git diff --name-only HEAD -- <protected paths>
+PROTECTED:apps/local-runtime/src/budgetForecastApi.js
+PROTECTED:apps/local-runtime/src/tokenAccountingApi.js
+PROTECTED:apps/local-runtime/src/storageInventoryScanner.js
+PROTECTED:apps/local-runtime/src/storageAdmissionApi.js
+PROTECTED:apps/local-runtime/src/helpReviewApi.js
+PROTECTED:apps/local-runtime/src/app.js
+PROTECTED:apps/local-runtime/src/v3-client.js
+PROTECTED:scripts/help-review.mjs
+PROTECTED:scripts/help-review-promote.mjs
+PROTECTED:packages/shall-product/src/outcomeEconomics.js
+PROTECTED:packages/shall-product/src/storageBudget.js
+PROTECTED:packages/shall-product/src/budgetForecast.js
+PROTECTED:packages/shall-product/src/tokenAccounting.js
+PROTECTED:scripts/audit/w857-new-surfaces-adversarial-repro.mjs
+PROTECTED:apps/local-runtime/test/w857-new-surfaces-adversarial-audit.test.js
+PROTECTED:reports/evidence/new-surfaces-adversarial-audit-r246
+PROTECTED:docs/implementation/workstreams/w857-new-surfaces-adversarial-audit.md
+PROTECTED:docs/help
+PROTECTED:reports/evidence/v10-r01-real-source-manifest-2026-12-23.json
+--- git diff output (empty means untouched) ---
+--- end diff output ---
+$ git diff --cached --name-only -- <protected paths>
+--- end cached diff output ---
+RESULT: no protected path differs from HEAD (only new audit-only files are staged)

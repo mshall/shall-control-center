@@ -1,0 +1,15 @@
+$ node --test --test-reporter=spec apps/local-runtime/test/w860-budget-token-audit-fixes.test.js
+✔ W860-F1 budget forecast: 20,000 rows x 100 distinct-limit budgets is bounded, exact and untruncated (769.663417ms)
+✔ W860-F1 shared-basis rebase: distinct limits keep exact alerts, exhaustion and zero-burn fields (3.136083ms)
+✔ W860-F1 budget forecast: usage-evaluation bound truncates honestly and returned forecasts stay complete (1192.007291ms)
+✔ W860-F2 token usage POST: unsafe integers rejected before any write; MAX_SAFE works; legacy invalid row still GET 200 with counts (106.421ms)
+✔ W860-F2 recordUsage: every integer field rejects unsafe value before insert; read-back failure rolls back atomically (87.322541ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2364.666708
+EXIT=0

@@ -1,0 +1,587 @@
+{
+  "task": "AUDIT-POSTFIX-INDEPENDENT-RECHECK",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w864-audit-recheck",
+  "branch": "swarm/audit-postfix-recheck",
+  "worktree": ".worktrees/worker-864-audit-postfix-recheck",
+  "baseHead": "d06b73234180954db71bfbc21b938ca357c3fda1",
+  "date": "2026-12-26 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "verdict": "ALL_FIXED_WITH_DOCUMENTED_RESIDUALS",
+  "scope": "audit-only: new verification script, evidence and workstream report; no product source / W857 audit files / pins / R01 edits; local-only",
+  "independentVerification": {
+    "script": "scripts/audit/w864-postfix-verification.mjs",
+    "exit": 0,
+    "checks": {
+      "total": 71,
+      "pass": 71,
+      "fail": 0
+    },
+    "perFinding": [
+      {
+        "id": "F1",
+        "status": "FIXED",
+        "checks": 14,
+        "passed": 14,
+        "failed": 0,
+        "residuals": 0,
+        "observations": {
+          "baseElapsedMsRuns": [
+            276,
+            238,
+            231
+          ],
+          "baseMedianMs": 238,
+          "w857BeforeElapsedMsDocumented": "21846 / 22210 (W857 report)",
+          "capElapsedMs": 1106,
+          "capForecastsReturned": 40,
+          "capForecastUsageEvaluations": 200000
+        }
+      },
+      {
+        "id": "F2",
+        "status": "FIXED",
+        "checks": 11,
+        "passed": 11,
+        "failed": 0,
+        "residuals": 1,
+        "observations": {
+          "unsafePost": {
+            "status": 400,
+            "body": "{\"error\":\"tokensInput must be a non-negative integer\"}"
+          },
+          "maxSafePostStatus": 201,
+          "tokenAfterLegacy": {
+            "status": 200,
+            "source": {
+              "table": "resource_usage",
+              "totalRows": 2,
+              "usableRows": 1,
+              "invalidRows": 1,
+              "totalRowsInWindow": 1,
+              "includedRows": 1,
+              "truncated": false,
+              "rowsOutsideWindow": 0,
+              "excluded": {
+                "beforeFrom": 0,
+                "afterTo": 0,
+                "afterCutoff": 0,
+                "undated": 0
+              }
+            },
+            "totals": {
+              "records": 1,
+              "byProvenance": {
+                "measured": 1,
+                "estimated": 0,
+                "unavailable": 0
+              },
+              "measured": {
+                "records": 1,
+                "inputTokens": 9007199254740991,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 9007199254740991,
+                "expandedTotalTokens": 9007199254740991,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 1,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  }
+                }
+              },
+              "estimated": {
+                "records": 0,
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 0,
+                "expandedTotalTokens": 0,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 0,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  }
+                }
+              },
+              "unavailable": {
+                "records": 0,
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 0,
+                "expandedTotalTokens": 0,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 0,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  }
+                }
+              },
+              "combined": {
+                "records": 1,
+                "inputTokens": 9007199254740991,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 9007199254740991,
+                "expandedTotalTokens": 9007199254740991,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 1,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  }
+                }
+              },
+              "overlapRiskRecords": 0,
+              "warnings": {},
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              },
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null
+            },
+            "notes": [
+              "totalTokens = inputTokens + outputTokens (reported_input_plus_output); cached, cache-write and reasoning counts are never added to it.",
+              "fieldCoverage.recordsWithValue counts included records with a non-null value for that field; recordsWithValue 0 means the field is not recorded (render \"not recorded\", not 0).",
+              "provenance buckets are separate: measured = counted resource_usage row, estimated = cost_class local_estimated, unavailable = cost_class unavailable or no token counts; combined mixes them for display only.",
+              "1 of 1 included records carry recorded token counts; 0 record(s) have no token counts (unavailable).",
+              "1 resource_usage row(s) for this project could not be normalized and are excluded from totals (source.invalidRows); raw values are not echoed."
+            ]
+          },
+          "lateralReadersAfterLegacyRow": {
+            "usage": {
+              "status": 400,
+              "body": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}"
+            },
+            "analytics": {
+              "status": 400,
+              "body": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}"
+            },
+            "joins": {
+              "status": 400,
+              "body": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}"
+            }
+          }
+        }
+      },
+      {
+        "id": "F3",
+        "status": "FIXED",
+        "checks": 7,
+        "passed": 7,
+        "failed": 0,
+        "residuals": 0,
+        "observations": {
+          "numericNow20kTree": {
+            "measured": false,
+            "entries": 0,
+            "reasons": [
+              "limit:max-duration"
+            ],
+            "durationMs": 11
+          },
+          "numericNowSlowFs": {
+            "measured": false,
+            "entries": 0,
+            "reasons": [
+              "limit:max-duration"
+            ],
+            "durationMs": 5
+          },
+          "backwardsClock20kTree": {
+            "measured": false,
+            "entries": 0,
+            "reasons": [
+              "limit:max-duration",
+              "clock-non-monotonic"
+            ],
+            "durationMs": 0
+          },
+          "midScanRollback": {
+            "measured": false,
+            "entries": 2,
+            "bytes": 10,
+            "reasons": [
+              "limit:max-duration",
+              "clock-non-monotonic"
+            ],
+            "durationMs": 25
+          }
+        }
+      },
+      {
+        "id": "F4",
+        "status": "FIXED",
+        "checks": 8,
+        "passed": 8,
+        "failed": 0,
+        "residuals": 0,
+        "observations": {}
+      },
+      {
+        "id": "F5",
+        "status": "FIXED",
+        "checks": 8,
+        "passed": 8,
+        "failed": 0,
+        "residuals": 0,
+        "observations": {
+          "get": {
+            "status": 503,
+            "code": "help-review/storage-unavailable",
+            "reason": "store-invalid"
+          },
+          "post": {
+            "status": 503,
+            "code": "help-review/storage-unavailable",
+            "reason": "store-invalid"
+          }
+        }
+      },
+      {
+        "id": "F6",
+        "status": "FIXED",
+        "checks": 10,
+        "passed": 10,
+        "failed": 0,
+        "residuals": 1,
+        "observations": {
+          "plainFsRacedScan": {
+            "swapped": true,
+            "measured": false,
+            "bytes": 4,
+            "files": 1,
+            "directories": 1,
+            "entries": 2,
+            "symlinksSkipped": 0,
+            "reasons": [
+              "error:directory-changed"
+            ],
+            "errorCodes": [
+              "ECHANGED"
+            ],
+            "errors": 1
+          },
+          "anchoredFsRacedScan": {
+            "swapped": true,
+            "measured": false,
+            "bytes": 4,
+            "files": 1,
+            "entries": 2,
+            "reasons": [
+              "error:directory-changed"
+            ],
+            "errorCodes": [
+              "ECHANGED"
+            ],
+            "opens": 1,
+            "closes": 1
+          },
+          "sameTypeReplacementScan": {
+            "replaced": true,
+            "measured": false,
+            "bytes": 4,
+            "reasons": [
+              "error:directory-changed"
+            ],
+            "errorCodes": [
+              "ECHANGED"
+            ]
+          }
+        }
+      },
+      {
+        "id": "F7",
+        "status": "FIXED",
+        "checks": 13,
+        "passed": 13,
+        "failed": 0,
+        "residuals": 0,
+        "observations": {
+          "maxSafeAdmission": {
+            "requestedBytes": 9007199254740991,
+            "projectedDeviceUsedBytes": null,
+            "projectedCategoryBytes": null,
+            "projectedFreeBytes": -9006699254740991,
+            "deviceBudgetHeadroomBytes": null,
+            "reasons": [
+              "min-free-floor",
+              "pressure-critical",
+              "category-cap",
+              "projection-unsafe-integer"
+            ],
+            "allowed": false,
+            "blocked": true
+          },
+          "allowedOverflowBoundary": {
+            "projectedCategoryBytes": null,
+            "reasons": [
+              "projection-unsafe-integer"
+            ],
+            "allowed": true,
+            "blocked": false
+          }
+        }
+      }
+    ]
+  },
+  "residuals": [
+    "Legacy 2^53 row still breaks the lateral outcome-economics SELECT * readers on current head: usage=400, analytics=400, joins=400. productError maps the node:sqlite conversion failure to 400 (not 500) and the fixed error message echoes the unsafe integer on: usage, analytics, joins. These readers were out of the W860 fix scope; w863 fixes outcome readers separately.",
+    "F6 ABA window: Node has no openat/fstatat/fd-relative readdir; the anchor fd carries dev+ino identity but readdir/lstat remain path-based and are bracketed by identity checks. An attacker able to complete a swap-and-restore (ABA) inside a syscall window can still evade detection. Not fully closed; do not scan roots an untrusted writer is actively racing, or move to a native fd-relative implementation."
+  ],
+  "tests": {
+    "w857AuditSuite": {
+      "file": "apps/local-runtime/test/w857-new-surfaces-adversarial-audit.test.js",
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0
+    },
+    "w860FixSuite": {
+      "file": "apps/local-runtime/test/w860-budget-token-audit-fixes.test.js",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "w861FixSuite": {
+      "file": "apps/local-runtime/test/w861-scanner-storage-audit-fixes.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0
+    },
+    "w862FixSuite": {
+      "file": "apps/local-runtime/test/w862-help-review-audit-fixes.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0
+    },
+    "relevantRegressionBatch": {
+      "files": 27,
+      "tests": 394,
+      "pass": 392,
+      "fail": 0,
+      "skipped": 2,
+      "exit": 0,
+      "note": "2 skipped = opt-in W850 live real-default-route E2E"
+    }
+  },
+  "historicalRepro": {
+    "file": "scripts/audit/w857-new-surfaces-adversarial-repro.mjs",
+    "modified": false,
+    "exit": 1,
+    "note": "stale buggy-behaviour assertions; F1-F4 NOT REPRODUCED / CHANGED; crashes at F5 TypeError view.articles is not iterable after API 503; not a current oracle"
+  },
+  "integrity": {
+    "realFilesUnchanged": {
+      "docs/help/shall-help.v1.json": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "docs/help/review/help-review-state.v1.json": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+      "docs/help/review/help-review-prep.v1.json": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8"
+    },
+    "hashedFiles": 17,
+    "hashesAllEqual": true,
+    "productSourceChanged": false,
+    "w857AuditFilesModified": false,
+    "secretScan": "passed, 0 findings",
+    "diffCheck": "clean"
+  },
+  "evidence": [
+    "README.md",
+    "w864-verification.txt",
+    "verification.json",
+    "summary.json",
+    "w857-audit-suite.txt",
+    "w860-fix-suite.txt",
+    "w861-fix-suite.txt",
+    "w862-fix-suite.txt",
+    "relevant-regression-tests.txt",
+    "w857-historical-repro.txt",
+    "hashes-before.json",
+    "hashes-after.json",
+    "hashes-diff.json",
+    "secret-scan.txt",
+    "diff-check.txt",
+    "node-check.txt",
+    "untouched-paths.txt",
+    "new-files.txt"
+  ]
+}

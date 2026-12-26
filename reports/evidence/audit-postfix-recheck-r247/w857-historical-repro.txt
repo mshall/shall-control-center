@@ -1,0 +1,44 @@
+$ node scripts/audit/w857-new-surfaces-adversarial-repro.mjs
+
+[F1] budget forecast compute amplifies usage rows × applicable budgets (synchronous GET)
+  usageRows: 20000
+  applicableBudgets: 100
+  forecasts: 200
+  truncated: false
+  elapsedMs: 307
+  NOT REPRODUCED / CHANGED: the 20k-row × 100-budget view is expected to block for seconds
+
+[F2] unsafe-integer token POST reports 400 but commits an unreadable resource_usage row; token accounting then 500s
+  postStatus: 400
+  postBody: {"error":"tokensInput must be a non-negative integer"}
+  committedRows: 0
+  tokenAccountingStatus: 200
+  tokenBody: {"ok":true,"schema":"shall.tokenAccounting.api.v1","view":{"schema":"shall.tokenAccounting.api.v1","generatedAt":"2026-12-26T12:00:00.000Z","scope":{"
+  NOT REPRODUCED / CHANGED: expected the 400 response with the row already committed
+  NOT REPRODUCED / CHANGED: expected permanent token-accounting 500
+
+[F3] scanner maxDurationMs is not enforced with numeric `now` (documented type) or a backwards clock
+  numericNow: {"measured":false,"entries":0,"reasons":["limit:max-duration"],"durationMs":15}
+  clockDateNow: {"measured":false,"entries":0,"reasons":["limit:max-duration"],"durationMs":14}
+  backwardsClock: {"measured":false,"entries":0,"reasons":["limit:max-duration","clock-non-monotonic"],"durationMs":0}
+  NOT REPRODUCED / CHANGED: numeric `now` is expected to scan past the 1ms budget and report measured:true
+  NOT REPRODUCED / CHANGED: a backwards clock should defeat the budget
+
+[F4] promotion validator accepts event-log-inconsistent evidence (note, seq order, non-ISO timestamp)
+  tamperedNoteAccepted: false
+  noteError: STORE_EVIDENCE_INCONSISTENT
+  seqSwappedAccepted: false
+  seqError: STORE_EVIDENCE_INCONSISTENT
+  nonIsoTimestampAccepted: false
+  isoError: STORE_DECISION_INVALID
+  NOT REPRODUCED / CHANGED: all three validator gaps should reproduce
+file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-864-audit-postfix-recheck/scripts/audit/w857-new-surfaces-adversarial-repro.mjs:233
+      const row = [...view.articles, ...view.otherArticles].find((r) => r.id === articleId);
+                           ^
+
+TypeError: view.articles is not iterable
+    at file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-864-audit-postfix-recheck/scripts/audit/w857-new-surfaces-adversarial-repro.mjs:233:28
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.15.0
+EXIT=1
