@@ -15,9 +15,9 @@
   "files": [
     {
       "path": "apps/local-runtime/src/app.js",
-      "lines": 14947,
-      "bytes": 932243,
-      "sha256": "3bcf5cd0f1609fb98c0e1ad3eda53dc6d57caea131a793d4401a88c7b53fff64"
+      "lines": 14962,
+      "bytes": 932740,
+      "sha256": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
     },
     {
       "path": "apps/local-runtime/src/localAIAppInjection.js",
@@ -42,6 +42,12 @@
       "lines": 203,
       "bytes": 33458,
       "sha256": "0576648361c8fb3b542c77bf97b5cde4aaf0cedb7740d8929b35a4c7f4228ce5"
+    },
+    {
+      "path": "apps/local-runtime/test/w876-vanthor-appjs-brand-followups.test.js",
+      "lines": 75,
+      "bytes": 4421,
+      "sha256": "0969b74e89bc6685f490eb9371f69ae8e53fb8731f0dd61dd34914018a02432d"
     }
   ],
   "appJs": {
@@ -50,9 +56,9 @@
       "bytes": 919915
     },
     "after": {
-      "lines": 14947,
-      "bytes": 932243,
-      "sha256": "3bcf5cd0f1609fb98c0e1ad3eda53dc6d57caea131a793d4401a88c7b53fff64"
+      "lines": 14962,
+      "bytes": 932740,
+      "sha256": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
     }
   },
   "runtimeWiring": {
@@ -93,7 +99,7 @@
     "cooperative preemption only; owned call-scoped lease can expire during a single long (>leaseTtlMs default 60s) chat fallback call or first coding turn; completion refused/logged and answer still returned",
     "AUTO chat fallback after abandoning the claim lease logs a bounded goalPromptWorker finally release-refused step (local_ai_request_terminal)",
     "task-class mapping conventional: ask->repo_summary, plan->docs_prep, review->review_prep, execute/autonomous local coding->codegen; unlisted local modes fail closed",
-    "Round-250 app.js line pins (14782) not refreshed: pin tests expecting old line budget fail until pin owner refreshes; app.js line count moved to 14947",
+    "Round-250 app.js line pins (14782) not refreshed: pin tests expecting old line budget fail until pin owner refreshes; app.js line count moved to 14962",
     "W868 audit script stale after W873/this tip (not updated here)",
     "no live model call, no full L4, no pin/R01 edits"
   ],
@@ -147,11 +153,28 @@
     },
     "secretScan": {
       "result": "passed",
-      "trackedTextFiles": 4443,
+      "trackedTextFiles": 4447,
       "findings": 0
     },
     "gitDiffCheck": {
       "exit": 0
+    },
+    "rebrandFollowupSuite": {
+      "file": "apps/local-runtime/test/w876-vanthor-appjs-brand-followups.test.js",
+      "tests": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "vanthorRebrandSuitesBatch": {
+      "tests": 100,
+      "pass": 100,
+      "fail": 0,
+      "note": "8 files incl. new w876-vanthor-appjs-brand-followups"
+    },
+    "w876AndW872RerunAfterRebrand": {
+      "tests": 21,
+      "pass": 21,
+      "fail": 0
     }
   },
   "existingTestsModifiedForFixtureOrScope": {
@@ -215,5 +238,34 @@
     "w872-token-capture-regression.txt",
     "w873-w870-admission-tests.txt",
     "w876-g1-app-injection-tests.txt"
-  ]
+  ],
+  "followUpRebrand": {
+    "trigger": "lead message relaying w878/w881/w882 app.js findings; applied after G1 commit 2f40f4928e5935848f4fd7b38ca435b65f21d0e6",
+    "gameIconRoutes": {
+      "/game/icon.svg": {
+        "source": "brand/vanthor/app-icons/svg/vanthor-app-icon-light.svg",
+        "contentType": "image/svg+xml; charset=utf-8"
+      },
+      "/game/icon-192.png": {
+        "source": "brand/vanthor/app-icons/pwa/icon-192.png",
+        "contentType": "image/png"
+      },
+      "/game/icon-512.png": {
+        "source": "brand/vanthor/app-icons/pwa/icon-512.png",
+        "contentType": "image/png"
+      },
+      "cacheControl": "no-cache",
+      "status": 200
+    },
+    "commentFix": "app.js local-model-install comment: \"the Control Center\" -> \"Vanthor\"",
+    "otherLegacyBrandCopyInAppJs": "none found; stable identifiers/compat literals kept (see new test)",
+    "v3ClientTouched": false,
+    "brandingJsTouched": false,
+    "vanthorAssetRouteMapsChanged": false,
+    "appJsFinal": {
+      "lines": 14962,
+      "bytes": 932740,
+      "sha256": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
+    }
+  }
 }

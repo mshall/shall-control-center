@@ -9727,7 +9727,7 @@ export function createApp({
   });
 
   // --- Local model installs (spec §63): owner-confirmed in the UI, executed on
-  // the owner behalf by the Control Center through the real ollama CLI. Jobs are
+  // the owner behalf by Vanthor through the real ollama CLI. Jobs are
   // in-memory; progress is parsed from actual CLI output, never simulated. W869: both install routes are guarded by mandatory runtime storage admission (default ON, no opt-out flag; see storageRuntimeAdmission.js) — authoritative policy + statfs snapshot + measured inventory (explicit seam or fresh bounded scanner) + the same evaluateAdmission core; a refusal returns fixed 409/503 { error, code, details }, creates no job, spawns nothing, writes no storage and records only one bounded refusal audit row. The storage seams below are the same trusted server-owned storageAdmission* options as the read-only API. ---
   const installJobs = new Map(); const modelInstallStorageAdmission = createStorageRuntimeAdmission({ policy: storageAdmissionPolicy, policyPath: storageAdmissionPolicyPath, snapshot: storageAdmissionSnapshot, inventory: storageAdmissionInventory, deviceId: storageAdmissionDeviceId, scan: storageAdmissionScan, volumePath: storageAdmissionVolumePath ?? runtimeDataDir, now: v7NowFn }); const modelInstallAdmission = createModelInstallAdmissionCoordinator({ installJobs, preflightModelInstall: modelInstallStorageAdmission.preflightModelInstall }); const recordModelInstallAdmissionRefusal = (c, decision) => { try { db.prepare('INSERT INTO audit_events (id, ts, user_id, project_id, action, payload_json) VALUES (?,?,?,?,?,?)').run(`sadmit_${randomUUID().slice(0, 12)}`, typeof decision.checkedAt === 'string' ? decision.checkedAt : new Date().toISOString(), c.get('authContext')?.principal?.userId ?? bootstrap.owner.id, null, 'storage_admission.model_install_blocked', JSON.stringify(buildModelInstallRefusalAuditPayload(decision))); } catch { /* audit is best effort; a failed audit insert can never turn a refusal into an allow */ } };
   const runtimeErrorStatus = (error) => /timeout/.test(error?.code ?? '') ? 504
@@ -14809,8 +14809,23 @@ export function createApp({
     try { const count = (sql) => db.prepare(sql).get()?.c ?? 0; const counts = { projects: count('SELECT COUNT(*) c FROM projects'), games: gameStudio.listGames().length, activeLocalModels: count("SELECT COUNT(*) c FROM models WHERE source='ollama' AND lifecycle IN ('active','qualified')"), detectedEngines: gameStudio.listEngines().filter((e) => e.status !== 'not_detected').length, queuedPrompts: count("SELECT COUNT(*) c FROM prompt_runs WHERE status='queued'"), runningPrompts: count("SELECT COUNT(*) c FROM prompt_runs WHERE status='running'"), migrations: count('SELECT COUNT(*) c FROM schema_migrations') }; return c.body(renderOwnerReportHtml({ brand, counts, generatedAt: new Date().toISOString() }), 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); } catch (error) { return c.json({ error: error.message }, 400); }
   });
   app.get('/game', (c) => c.redirect('/game/', 302));
-  const gameIconRoutes = { '/game/icon.svg': ['/icon.svg', 'image/svg+xml; charset=utf-8'], '/game/icon-192.png': ['/assets/brand/icon-192.png', 'image/png'], '/game/icon-512.png': ['/assets/brand/icon-512.png', 'image/png'] };
-  for (const [gameRoute, [brandRoute, gameType]] of Object.entries(gameIconRoutes)) { const asset = branding.assets.get(brandRoute); if (!asset) throw new Error(`Game reference icon source missing: ${brandRoute}`); app.get(gameRoute, (c) => c.body(asset.bytes, 200, { 'content-type': gameType, 'cache-control': 'no-cache' })); }
+  // VANTHOR game-reference icons: serve the approved brand/vanthor artwork (SVG
+  // app icon + PWA PNGs), never the legacy 53B art/assets/brand bytes. Same
+  // route set, content types and `cache-control: no-cache` behaviour as before.
+  const gameIconRoutes = {
+    '/game/icon.svg': ['brand/vanthor/app-icons/svg/vanthor-app-icon-light.svg', 'image/svg+xml; charset=utf-8'],
+    '/game/icon-192.png': ['brand/vanthor/app-icons/pwa/icon-192.png', 'image/png'],
+    '/game/icon-512.png': ['brand/vanthor/app-icons/pwa/icon-512.png', 'image/png'],
+  };
+  for (const [gameRoute, [vanthorSource, gameType]] of Object.entries(gameIconRoutes)) {
+    let gameIconBytes;
+    try {
+      const absolute = resolve(SOURCE_ROOT, vanthorSource);
+      if (!statSync(absolute).isFile()) throw new Error('not a file');
+      gameIconBytes = readFileSync(absolute);
+    } catch { throw new Error(`Game reference icon source missing: ${vanthorSource}`); }
+    app.get(gameRoute, (c) => c.body(gameIconBytes, 200, { 'content-type': gameType, 'cache-control': 'no-cache' }));
+  }
   for (const [route, asset] of gameReference.files) {
     app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
   }

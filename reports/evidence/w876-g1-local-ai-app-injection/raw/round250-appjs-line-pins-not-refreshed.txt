@@ -38,7 +38,7 @@
 test at apps/local-runtime/test/v7-p007-readiness-history.test.js:756:1
 ✖ SW-409 extraction: app.js only wires the new module (under 16,291 lines) and the helper owns persistence + integrity (3.197125ms)
   AssertionError [ERR_ASSERTION]: app.js must stay below the 16,291-line gate, got 14947
-      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-876-g1-app-injection/apps/local-runtime/test/v7-p007-readiness-history.test.js:763:10)
+      at TestContext.<anonymous> (file://./apps/local-runtime/test/v7-p007-readiness-history.test.js:763:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1201:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
@@ -60,7 +60,7 @@ test at apps/local-runtime/test/v7-schedule-grid-approval.test.js:1125:1
 
   14947 !== 14782
 
-      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-876-g1-app-injection/apps/local-runtime/test/v7-schedule-grid-approval.test.js:1128:10)
+      at TestContext.<anonymous> (file://./apps/local-runtime/test/v7-schedule-grid-approval.test.js:1128:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1201:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:831:18)

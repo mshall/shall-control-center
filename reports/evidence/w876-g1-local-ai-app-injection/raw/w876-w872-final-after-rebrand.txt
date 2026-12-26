@@ -1,0 +1,29 @@
+✔ W872-1 default conversational runPromptRun records real Ollama counts once; token-accounting GET reports measured local tokens (239.340875ms)
+✔ W872-2 responses without real integer counts record no row and never fabricate zero tokens (185.908542ms)
+✔ W872-3 local chat HTTP failure or abort/timeout rejection records no row (162.342125ms)
+✔ W872-4 automatic local fallback records only the actual successful inference (146.057584ms)
+✔ W872-5 captured local usage is attributed to the run project only (two-project isolation) (170.191041ms)
+✔ W872-6 usage-record write failure is surfaced as a bounded step and never fails the prompt (148.866916ms)
+✔ W872-7 a run retried after failure records each completed inference honestly (attempt-scoped keys, no double count) (200.072667ms)
+✔ W872-8 replaying the identical capture key returns the existing row; conflicting facts for the key are rejected (141.846334ms)
+✔ W872-9 default local coding branch captures real token usage for every actual model turn (702.746ms)
+✔ W876-U1 trusted quality evidence is strictly validated (object + bounded path); untrusted/invalid qualifies nothing (4.915708ms)
+✔ W876-U2 classifyRun uses persisted run/capacity fields only; provider -> null; unknown local mode fails closed (0.624292ms)
+✔ W876-U3 telemetry builder maps real host facts; Kiorly is never derived (device-a defers); missing facts stay omitted (0.582291ms)
+✔ W876-U4 call fence replays the claim lease, renews on clock advance, settles owned leases and refuses stale completion (17.950375ms)
+✔ W876-A1 governed default without trusted quality blocks local runs: no model call, no token usage, visible reason (221.909875ms)
+✔ W876-A2 trusted quality + telemetry allows the real app path; claim lease held/released; W872 token capture unaffected (144.797334ms)
+✔ W876-A3 unknown telemetry fails closed as defer_unknown_telemetry queued via scheduled_for (override and real host-facts builder) (295.35975ms)
+✔ W876-A4 policy capacity blocks local runs: CI running (device-b), Kiorly active (device-a), thermal/battery defer via scheduled_for (575.90725ms)
+✔ W876-A5 execute/autonomous local coding is admitted per-call (first attempt, route decided at run time): fence around the real LocalCodingAgent, W872 turns captured, lease completed (721.285166ms)
+✔ W876-A6 per-call coding fence fails closed without trusted quality (no agent, no model call, no tokens); claim-classified local route reuses the same lease (395.390584ms)
+✔ W876-A7 non-local provider-classified run is not gated by local admission; explicit mode off restores the legacy path unchanged (273.264083ms)
+✔ W876-A8 invalid/untrusted localAIQualityEvidence never qualifies a local run (fails closed, no model call) (139.910917ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3100.017833
