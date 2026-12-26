@@ -1,0 +1,18 @@
+$ git bundle verify reports/evidence/device-b-git-gate-2026-12-25-r240/x86_64/device-b-local-model-worker-broker.bundle
+reports/evidence/device-b-git-gate-2026-12-25-r240/x86_64/device-b-local-model-worker-broker.bundle is okay
+The bundle contains this ref:
+1d02535260f547242ba86698f6e302e54cecdc77 refs/heads/swarm/device-b-local-model-worker-broker
+The bundle requires this ref:
+b73b56384cf3c8003d768f23c3655aaa376b384c 
+The bundle uses this hash algorithm: sha1
+rc=0
+$ git fetch reports/evidence/device-b-git-gate-2026-12-25-r240/x86_64/device-b-local-model-worker-broker.bundle refs/heads/swarm/device-b-local-model-worker-broker:refs/w840-verify/device-b-local-model-worker-broker
+From reports/evidence/device-b-git-gate-2026-12-25-r240/x86_64/device-b-local-model-worker-broker.bundle
+ * [new branch]        swarm/device-b-local-model-worker-broker -> refs/w840-verify/device-b-local-model-worker-broker
+rc=0
+$ git rev-parse refs/w840-verify/device-b-local-model-worker-broker
+1d02535260f547242ba86698f6e302e54cecdc77
+$ git rev-parse refs/w840-verify/device-b-local-model-worker-broker^{tree}
+f76b181dff331e87fc2f35d38e293787ecf11770
+$ git rev-parse refs/w840-verify/device-b-local-model-worker-broker^
+b73b56384cf3c8003d768f23c3655aaa376b384c

@@ -1,0 +1,10 @@
+Device B (vanthor-intel-worker), /usr/local/bin/node v24.15.0
+worktree /Users/shall/vanthor/work/device-b-local-model-broker at 1d02535260f547242ba86698f6e302e54cecdc77
+
+$ /usr/local/bin/node --check packages/shall-product/src/localModelWorkerBroker.js
+exit 0 (no stdout/stderr)
+
+$ /usr/local/bin/node --check packages/shall-product/test/localModelWorkerBroker.test.js
+exit 0 (no stdout/stderr)
+
+node --check exit 0 for both files.
