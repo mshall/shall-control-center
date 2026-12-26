@@ -389,6 +389,12 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
   assert.equal(manifest.help.static.pages.length, 2);
   const helpCheck = verifyHelpPayloadDirectory(join(app, 'Contents/Resources/runtime'), { expected: manifest.help });
   assert.deepEqual(helpCheck.problems, [], 'the packaged help payload must verify against the manifest help block');
+  assert.equal(manifest.verification.helpReviewStoreTemplate, true);
+  assert.equal(manifest.reviewStoreTemplate.relativePath, 'docs/help/review/help-review-state.v1.json');
+  assert.equal(manifest.reviewStoreTemplate.sha256, sha256File(join(REPO, 'docs/help/review/help-review-state.v1.json')));
+  assert.equal(manifest.reviewStoreTemplate.decidedArticles, 0);
+  assert.equal(manifest.reviewStoreTemplate.criticalPending, 18);
+  assert.equal(manifest.reviewStoreTemplate.events, 0);
   assert.equal(typeof manifest.source.trackedDirty, 'boolean', 'manifest records whether tracked files were dirty at build time');
   assert.ok(/^[0-9a-f]{40}$/.test(manifest.source.commit || ''), 'manifest records the source commit');
 
@@ -424,6 +430,7 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     `${runtimePrefix}packages/shall-router/package.json`,
     `${runtimePrefix}packages/shall-store/migrations/0001_init.sql`,
     `${runtimePrefix}docs/help/shall-help.v1.json`,
+    `${runtimePrefix}docs/help/review/help-review-state.v1.json`,
     `${runtimePrefix}help/help-package.json`,
     `${runtimePrefix}help/help-bundle.json`,
     `${runtimePrefix}help/static/manifest.json`,
@@ -619,6 +626,51 @@ test('V6.4 Development app + DMG builds in temp, starts via bundled Node on an i
     assert.equal(helpStatus.sourceVersion, manifest.help.source.version);
     assert.equal(helpStatus.validation.ok, true);
     assert.equal(helpStatus.validation.warnings, 20);
+
+    // W852: packaged human review gets a real writable per-user store seeded
+    // from the bundled template. The signed app bundle is never written.
+    const bundledTemplatePath = join(realRuntime, 'docs', 'help', 'review', 'help-review-state.v1.json');
+    const bundledTemplateBefore = readFileSync(bundledTemplatePath);
+    assert.equal(sha256(bundledTemplateBefore), manifest.reviewStoreTemplate.sha256);
+    const reviewResponse = await fetch(`http://127.0.0.1:${port}/api/v1/v7/help/review`, { redirect: 'error' });
+    assert.equal(reviewResponse.status, 200, 'packaged help review GET should answer 200');
+    const review = await reviewResponse.json();
+    assert.equal(review.store.mode, 'packaged-user-data');
+    assert.equal(review.store.writable, true);
+    assert.equal(review.store.path, join(stateDir, 'data', 'help-review', 'help-review-state.v1.json'));
+    assert.match(review.store.note, /not copied into the repository review store/i);
+    assert.equal(readFileSync(review.store.path, 'utf8'), bundledTemplateBefore.toString('utf8'));
+    assert.equal(review.helpSource.reviewed, false);
+    assert.equal(review.helpGate.ready, false);
+    assert.equal(review.humanReview.critical.pending, 18);
+    assert.equal(review.events.count, 0);
+    assert.equal(sha256File(bundledTemplatePath), manifest.reviewStoreTemplate.sha256);
+
+    // A synthetic fixture decision through the actual packaged runtime writes
+    // only the temp-HOME per-user store; the bundled template and repo stay pending.
+    const reviewArticle = review.articles.find((entry) => entry.id === 'emergency-stop');
+    assert.ok(reviewArticle && /^[0-9a-f]{64}$/.test(reviewArticle.articleDigest));
+    const reviewDecision = await fetch(`http://127.0.0.1:${port}/api/v1/v7/help/review/decisions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        articleId: 'emergency-stop', decision: 'approve', reviewer: 'V6.4 Packaged Fixture Reviewer',
+        humanAttestation: true, note: 'synthetic temp-HOME packaged store test',
+        expectedArticleDigest: reviewArticle.articleDigest,
+      }),
+    });
+    assert.equal(reviewDecision.status, 200, 'packaged help review POST should persist in the per-user store');
+    const reviewDecisionBody = await reviewDecision.json();
+    assert.equal(reviewDecisionBody.mutation.type, 'decision_recorded');
+    assert.equal(reviewDecisionBody.article.status, 'approved');
+    assert.equal(reviewDecisionBody.events.count, 1);
+    assert.equal(readFileSync(review.store.path, 'utf8') !== bundledTemplateBefore.toString('utf8'), true);
+    assert.equal(sha256File(bundledTemplatePath), manifest.reviewStoreTemplate.sha256, 'bundled review template must stay byte-identical');
+    const reviewAfter = await (await fetch(`http://127.0.0.1:${port}/api/v1/v7/help/review`, { redirect: 'error' })).json();
+    assert.equal(reviewAfter.humanReview.critical.approved, 1);
+    assert.equal(reviewAfter.humanReview.critical.pending, 17);
+    assert.equal(reviewAfter.helpGate.ready, false);
+    assert.equal(reviewAfter.helpSource.reviewed, false);
 
     const shellResponse = await fetch(`http://127.0.0.1:${port}/v3`);
     assert.equal(shellResponse.status, 200);

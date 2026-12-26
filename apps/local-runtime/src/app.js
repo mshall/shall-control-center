@@ -939,6 +939,10 @@ export function createApp({
   // V10 H01/H06 SW-324: test-only source-path override for the read-only help
   // runtime. Production and every HTTP request use the module-relative
   // docs/help/shall-help.v1.json path; request fields are never a path input.
+  // Help human-review store: explicit option/env (SHALL_HELP_REVIEW_STORE,
+  // read here at createApp) always wins. Otherwise a source checkout uses the
+  // repo CLI store, while a packaged runtime uses the per-user runtime data
+  // dir seeded from its bundled template (see helpReviewApi.js).
   helpSourcePath = null, runtimeBuildInfo = null, v7ReleaseEvidenceGateMode = undefined, helpReviewStorePath = process.env.SHALL_HELP_REVIEW_STORE?.trim() || null,
 } = {}) {
   // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
@@ -2439,7 +2443,7 @@ export function createApp({
   // Load/index is lazy and cached in memory for this process; there is no TTL
   // and no file watch. Missing/corrupt source stays structured 503, never a crash.
   const helpRuntime = createHelpRuntime({ sourcePath: helpSourcePath });
-  registerHelpRoutes(app, helpRuntime); registerHelpReviewRoutes(app, { helpSourcePath, helpReviewStorePath, isOwner: (ctx) => (ctx ? authIsInstanceOwner(ctx) : !authRouteGateEnabled), now: () => new Date(v7NowFn()).toISOString() });
+  registerHelpRoutes(app, helpRuntime); registerHelpReviewRoutes(app, { helpSourcePath, helpReviewStorePath, helpReviewDataDir: runtimeDataDir, isOwner: (ctx) => (ctx ? authIsInstanceOwner(ctx) : !authRouteGateEnabled), now: () => new Date(v7NowFn()).toISOString() });
 
   // V4: the calm Claude-inspired conversation workspace is the primary product.
   // The original dashboard remains reachable at /classic for compatibility.

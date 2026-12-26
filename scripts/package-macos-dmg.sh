@@ -274,6 +274,7 @@ const lines = [
   `App files: ${m.app.fileCount} (${m.app.totalBytes} bytes), symlinks: ${m.app.symlinkCount}`,
   m.help ? `Help bundle: v${m.help.bundle.version} from help source ${m.help.source.version} · export digest ${m.help.bundle.exportDigest}` : null,
   m.help ? `Help review: reviewed=${m.help.review.reviewed}, pendingReview=${m.help.review.pendingReview}, static pages=${m.help.static.pages.length}` : null,
+  m.reviewStoreTemplate ? `Help review template: ${m.reviewStoreTemplate.relativePath} sha256=${m.reviewStoreTemplate.sha256} · decisions=${m.reviewStoreTemplate.decidedArticles} · critical pending=${m.reviewStoreTemplate.criticalPending}/${m.reviewStoreTemplate.criticalCount} · events=${m.reviewStoreTemplate.events}` : null,
   `Manifest: ${out}/package-manifest.json`,
   `Bundle ID: ${m.bundleId}`,
   `Port: ${m.port} (profile: ${m.profileName})`,
