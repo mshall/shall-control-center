@@ -139,7 +139,7 @@ import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } 
 import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEYS } from './spendingRuntime.js';
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
-import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js';
+import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js'; import { registerStorageAdmissionRoute } from './storageAdmissionApi.js';
 import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; import { registerV7GovernanceDiagnosticsRoute } from './governanceDiagnostics.js'; import { registerV7ContextGovernanceDiagnosticsRoute } from './contextGovernanceDiagnostics.js'; import { registerV7OwnerReadinessDiagnosticsRoute } from './ownerReadinessDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics; C1-SLICE read-only consolidated governance diagnostics; C3-SLICE read-only context provenance/revocation/redaction diagnostics; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
@@ -820,7 +820,7 @@ export function createApp({
   // intelligence). Tests inject a deterministic clock, synthetic host facts and
   // hardware job/model lists; production defaults are the real local probes.
   v7Now = null, powerRecoveryInput = null, // V10 PWR-01/03/05/09: trusted server-owned facts for the read-only power-recovery route (absent default; never request-derived).
-  v7HostResourceFacts = null,
+  v7HostResourceFacts = null, storageAdmissionPolicy = null, storageAdmissionPolicyPath = null, storageAdmissionVolumePath = null, storageAdmissionSnapshot = null, storageAdmissionInventory = null, storageAdmissionDeviceId = null, // W845 trusted server-owned admission seams (never request-derived)
   v7HardwareJobs = null,
   v7HardwareLoadedModels = null,
   v7HardwareProfile = process.env.SHALL_V7_HARDWARE_PROFILE ?? 'balanced', updateSigningTrust = null,
@@ -7087,7 +7087,7 @@ export function createApp({
 
   registerV7ContextRoutes(app, { v7ContextBackup, v7JsonBody, v7BadBody, v7CbError });
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
-  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn }); // V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
+  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn }); registerStorageAdmissionRoute(app, { policy: storageAdmissionPolicy, policyPath: storageAdmissionPolicyPath, snapshot: storageAdmissionSnapshot, inventory: storageAdmissionInventory, deviceId: storageAdmissionDeviceId, volumePath: storageAdmissionVolumePath ?? runtimeDataDir, now: v7NowFn, isOwner: authIsInstanceOwner, authGateEnabled: () => authRouteGateEnabled }); // W845 owner-only READ-ONLY storage admission API (central gate + handler isOwner recheck; no scan/write/plan/apply/token); V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
   registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   registerV7ProjectGraphRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
