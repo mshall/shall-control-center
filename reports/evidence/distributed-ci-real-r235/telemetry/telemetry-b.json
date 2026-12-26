@@ -1,0 +1,94 @@
+{
+  "schema": "w819.distributed-ci.remote-host-probe.v1",
+  "collectedAt": "2026-12-26T00:49:18.296Z",
+  "hostname": "Mohameds-MBP",
+  "arch": "x64",
+  "platform": "darwin",
+  "release": "25.5.0",
+  "osVersion": "26.5.2",
+  "nodeVersion": "v24.15.0",
+  "nodeExecPath": "/usr/local/bin/node",
+  "gitVersion": "2.50.1",
+  "home": "/Users/shall",
+  "cpuCores": 12,
+  "totalMemoryBytes": 17179869184,
+  "freeMemoryBytes": 110268416,
+  "loadAvg": [
+    1.86474609375,
+    2.0849609375,
+    2.19140625
+  ],
+  "uptimeSec": 2253808,
+  "disk": {
+    "path": "/Users/shall",
+    "bsize": 4096,
+    "blocks": 122061322,
+    "bfree": 72364455,
+    "bavail": 72364455
+  },
+  "tools": {
+    "pmsetTherm": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\n2026-12-26 04:49:18 +0400 CPU Power notify\n\tCPU_Scheduler_Limit \t= 100\n\tCPU_Available_CPUs \t= 12\n\tCPU_Speed_Limit \t= 100\n",
+      "stderr": ""
+    },
+    "pmsetBatt": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=7340131)\t100%; charged; 0:00 remaining present: true\n",
+      "stderr": ""
+    },
+    "memoryPressure": {
+      "ok": true,
+      "status": 0,
+      "stdout": "The system has 17179869184 (4194304 pages with a page size of 4096).\nSystem-wide memory free percentage: 70%\n",
+      "stderr": ""
+    },
+    "vmStat": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free:                                    17982.\nPages active:                                1468162.\nPages inactive:                              1459229.\nPages speculative:                              8700.\nPages throttled:                                   0.\nPages wired down:                             875265.\nPages purgeable:                               42037.\n\"Translation faults\":                     3788959824.\nPages copy-on-write:                        46258530.\nPages zero filled:                        3272783007.\nPages reactivated:                           7163960.\nPages purged:                                6085212.\nFile-backed pages:                           1190063.\nAnonymous pages:                             1746028.\nPages stored in compressor:                  1371169.\nPages occupied by compressor:                 363998.\nDecompressions:                             98844215.\nCompressions:                              107534726.\nPageins:                                   220464539.\nPageouts:                                     545963.\nSwapins:                                    94317745.\nSwapouts:                                   95214495.\n",
+      "stderr": ""
+    },
+    "sysctlLoad": {
+      "ok": true,
+      "status": 0,
+      "stdout": "{ 1.86 2.08 2.19 }\n",
+      "stderr": ""
+    },
+    "swVers": {
+      "ok": true,
+      "status": 0,
+      "stdout": "26.5.2\n",
+      "stderr": ""
+    }
+  },
+  "ciMarkers": [
+    {
+      "jobId": "w786-remote-worker-20261225-a",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "state": "completed",
+      "pid": 52885,
+      "pidAlive": false,
+      "attempt": 1,
+      "startedAt": "2026-12-25T18:36:40.109Z",
+      "updatedAt": "2026-12-25T18:36:41.632Z",
+      "fingerprint": null,
+      "suiteId": null
+    },
+    {
+      "jobId": "w786-remote-worker-20261225-b",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "state": "completed",
+      "pid": 52988,
+      "pidAlive": false,
+      "attempt": 2,
+      "startedAt": "2026-12-25T18:37:55.522Z",
+      "updatedAt": "2026-12-25T18:37:57.013Z",
+      "fingerprint": null,
+      "suiteId": null
+    }
+  ],
+  "ciMarkersError": null
+}
