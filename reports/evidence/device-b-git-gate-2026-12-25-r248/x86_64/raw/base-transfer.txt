@@ -1,0 +1,67 @@
+w866 — DEVICE-B-LOCAL-MODEL-TASK-ROUTER — local → Device B base transfer
+=========================================================================
+
+Local coordination worktree:
+  /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router
+Branch:
+  swarm/device-b-local-model-task-router
+Local HEAD / base for this task:
+  974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+Tree:
+  abfb3e5b25779d141c041317e9f61743a0bfb0a2
+
+Nearest prerequisite already present on Device B before this transfer
+--------------------------------------------------------------------
+  46de42677b59ab8e77d72ab3b9bf4009319731c5 (refs/vanthor-ci/46de4267…)
+Why: it is the newest commit present in the Device B bare repository that is
+also an ancestor of our local HEAD. 30 commits separate it from 974ae35d.
+All four existing local-model sibling modules present at 974ae35d were already
+checked out at the same SHA-256 values on Device B (see sibling-hashes.txt).
+
+Incoming incremental bundle (built locally, never committed)
+-------------------------------------------------------------
+  local staging path:  /tmp/w866/w866-46de4267-local.bundle
+  bytes:               1105063
+  sha256:              4c7c97b412b8625154b22adae3ff569a57a439d6aba374d8b20f84ef8a5788cb
+  range:               46de42677b59ab8e77d72ab3b9bf4009319731c5..974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+  commits:             30
+  head ref:            refs/heads/swarm/device-b-local-model-task-router
+  head commit:         974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+  requires:            46de42677b59ab8e77d72ab3b9bf4009319731c5
+  local `git bundle verify`: is okay (base-bundle-verify.txt)
+  local `git bundle list-heads`: 974ae35d… refs/heads/swarm/device-b-local-model-task-router (base-bundle-heads.txt)
+
+Transfer to Device B (SSH alias `vanthor-intel-worker`, BatchMode=yes,
+StrictHostKeyChecking=yes, ClearAllForwardings=yes, ForwardX11=no; no sudo,
+no router/Kiorly, no downloads/installs, no origin fetch; writes only under
+~/vanthor/; ~/vanthor/ai untouched, never read or written)
+-------------------------------------------------------------------------
+  scp (one attempt):
+    /tmp/w866/w866-46de4267-local.bundle
+      → /Users/shall/vanthor/repos/w866-46de4267-local.bundle
+  remote sha256 matched: 4c7c97b4…8cb (1105063 bytes)
+  remote `git bundle verify`: okay; requires 46de4267…; contains 974ae35d…
+  remote `git fetch` created only:
+    refs/heads/swarm/device-b-local-model-task-router → 974ae35d
+  remote `git worktree add ~/vanthor/work/device-b-local-model-task-router`:
+    branch swarm/device-b-local-model-task-router
+    head   974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+    tree   abfb3e5b25779d141c041317e9f61743a0bfb0a2
+    status clean (0 lines)
+  See transfer-install.txt for the raw stdout and remote-state-before.txt /
+  remote-state-after.txt for before/after snapshots.
+
+Before state (remote-state-before.txt):
+  bare repo HEAD                     7632f1dd007fc3bf539d18186f7960f78cc8cde2
+  target branch                      absent
+  target object 974ae35d              missing
+  worktree path                      absent
+  existing worktrees                 untouched
+
+No force push, no remote/origin fetch, no merge, no PR/gh action, no push.
+Product writes were only the two new files under
+~/vanthor/work/device-b-local-model-task-router; the Device B commit is
+2104731190df27498564d02f44b447a86c88e771 (see commit-facts.txt).
+
+Local coordination changes are evidence files only under
+reports/evidence/device-b-dev-r248-task-router/ on this branch.

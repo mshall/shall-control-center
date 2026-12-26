@@ -1,0 +1,284 @@
+{
+  "schema": "w865.usage-coverage-ui.live-smoke.v1",
+  "startedAt": "2026-12-26T10:04:56.833Z",
+  "syntheticOnly": true,
+  "live": true,
+  "realBackend": true,
+  "requests": [],
+  "outcomeRequests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/analytics",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/outcomes",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/usage",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/token-accounting",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/analytics",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/outcomes",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/usage",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/token-accounting",
+      "query": "?projectId=p_639529fb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/analytics",
+      "query": "?projectId=p_e6fa5d95"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/outcomes",
+      "query": "?projectId=p_e6fa5d95"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/usage",
+      "query": "?projectId=p_e6fa5d95"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/token-accounting",
+      "query": "?projectId=p_e6fa5d95"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/analytics",
+      "query": "?projectId=p_a37d26f3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/outcomes",
+      "query": "?projectId=p_a37d26f3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/usage",
+      "query": "?projectId=p_a37d26f3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/token-accounting",
+      "query": "?projectId=p_a37d26f3"
+    }
+  ],
+  "screenshots": [
+    "desktop-1440-outcome-usage-coverage-partial-en.png",
+    "desktop-1440-outcome-usage-coverage-partial-ar.png",
+    "mobile-390-outcome-usage-coverage-partial-ar.png",
+    "desktop-1440-outcome-usage-coverage-clean-en.png",
+    "desktop-1440-outcome-usage-coverage-truncated-en.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "serverErrors": [],
+  "checks": {
+    "partial": {
+      "hasNotice": true,
+      "withinView": true,
+      "role": "status",
+      "ariaLive": "polite",
+      "heading": "Usage coverage is partial",
+      "badge": "Warning · partial data",
+      "stats": {
+        "totalRows": {
+          "text": "6",
+          "dataValue": "6",
+          "flag": null
+        },
+        "usableRows": {
+          "text": "2",
+          "dataValue": "2",
+          "flag": null
+        },
+        "invalidRows": {
+          "text": "4",
+          "dataValue": "4",
+          "flag": null
+        },
+        "includedRows": {
+          "text": "2",
+          "dataValue": "2",
+          "flag": null
+        },
+        "maxRows": {
+          "text": "1,000",
+          "dataValue": "1000",
+          "flag": null
+        },
+        "partial": {
+          "text": "true",
+          "dataValue": null,
+          "flag": "true"
+        },
+        "truncated": {
+          "text": "false",
+          "dataValue": null,
+          "flag": "false"
+        }
+      },
+      "warningItems": 1,
+      "normalizedOccurrences": 1,
+      "overflow": {
+        "left": 300,
+        "right": 1416,
+        "width": 1440,
+        "scroll": false
+      }
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "noticeDir": "rtl",
+      "noticeLang": "ar",
+      "hasArabicHeading": true,
+      "hasArabicTotal": true,
+      "hasArabicInvalid": true,
+      "hasArabicWarning": true,
+      "hasEnglishTotalRow": false,
+      "numDir": "ltr",
+      "overflowScroll": false,
+      "right": 1140,
+      "width": 1440
+    },
+    "mobile": {
+      "width": 390,
+      "docScroll": 0,
+      "noticeScroll": 0,
+      "noticeRight": 378,
+      "statsColumns": 2
+    },
+    "clean": {
+      "noticeCount": 0,
+      "hasPartialText": false,
+      "hasCostClasses": true,
+      "hasBaselineNote": true,
+      "hasTokenSection": true,
+      "hasValidUsage": true
+    },
+    "truncated": {
+      "text": "Warning · partial data\nUsage coverage is partial\n\nUsage coverage for this view is partial: usage-derived totals below cover only the included usable rows. Missing rows were not replaced with estimates.\n\nTotal rows\n1,001\nUsable rows\n1,001\nInvalid rows (excluded)\n0\nIncluded rows\n1,000\nMax rows\n1,000\nPartial\ntrue\nTruncated\ntrue\n\nUsable rows were truncated: totals below cover only the included rows (see maxRows above). Older usable rows are not included, and no missing rows were estimated.\n\nServer warnings (1)\n1001 usable resource_usage row(s) matched this scope; only the latest 1000 are included (usageCoverage.maxRows=1000, truncated=true). Usage-derived figures cover the included rows only.",
+      "usableRows": {
+        "text": "1,001",
+        "value": "1001",
+        "flag": null
+      },
+      "includedRows": {
+        "text": "1,000",
+        "value": "1000",
+        "flag": null
+      },
+      "maxRows": {
+        "text": "1,000",
+        "value": "1000",
+        "flag": null
+      },
+      "truncated": {
+        "text": "true",
+        "value": null,
+        "flag": "true"
+      },
+      "hasTruncatedNote": true,
+      "hasInvalidNote": false
+    }
+  },
+  "seeded": {
+    "partial": {
+      "validUsage": 2,
+      "invalidUsage": 4,
+      "outcomes": 1
+    },
+    "clean": {
+      "validUsage": 1,
+      "invalidUsage": 0
+    },
+    "truncated": {
+      "validUsage": 1001
+    }
+  },
+  "port": 64077,
+  "workspaceId": "w_2d2779cf990258de",
+  "projects": {
+    "partial": "p_639529fb",
+    "clean": "p_e6fa5d95",
+    "truncated": "p_a37d26f3"
+  },
+  "api": {
+    "partialUsageCoverage": {
+      "table": "resource_usage",
+      "totalRows": 6,
+      "usableRows": 2,
+      "invalidRows": 4,
+      "includedRows": 2,
+      "maxRows": 1000,
+      "truncated": false,
+      "partial": true,
+      "warnings": [
+        "4 resource_usage row(s) matched this scope but could not be normalized (unsafe or malformed numeric values) and are excluded from usage, analytics and joins totals (usageCoverage.invalidRows). Returned totals are partial and cover usable rows only. Raw values are not echoed."
+      ],
+      "note": "usageCoverage describes every resource_usage row matched by the request filters (project, createdBy, costClass, recorded_at from/to), read without the 1000-row cap. totalRows = usableRows + invalidRows. invalidRows are legacy rows whose numeric fields cannot be represented as exact non-negative safe integers (or whose cost class/amount cannot be aggregated safely); they are excluded from every usage, analytics and joins aggregate and their raw values are never echoed. includedRows = usage records returned in this response (most recent first, at most maxRows usable rows); truncated = usableRows > includedRows. When invalidRows > 0 or truncated is true the usage-derived figures are partial: they cover the included usable rows only."
+    },
+    "cleanUsageCoverage": {
+      "table": "resource_usage",
+      "totalRows": 1,
+      "usableRows": 1,
+      "invalidRows": 0,
+      "includedRows": 1,
+      "maxRows": 1000,
+      "truncated": false,
+      "partial": false,
+      "warnings": [],
+      "note": "usageCoverage describes every resource_usage row matched by the request filters (project, createdBy, costClass, recorded_at from/to), read without the 1000-row cap. totalRows = usableRows + invalidRows. invalidRows are legacy rows whose numeric fields cannot be represented as exact non-negative safe integers (or whose cost class/amount cannot be aggregated safely); they are excluded from every usage, analytics and joins aggregate and their raw values are never echoed. includedRows = usage records returned in this response (most recent first, at most maxRows usable rows); truncated = usableRows > includedRows. When invalidRows > 0 or truncated is true the usage-derived figures are partial: they cover the included usable rows only."
+    },
+    "truncatedUsageCoverage": {
+      "table": "resource_usage",
+      "totalRows": 1001,
+      "usableRows": 1001,
+      "invalidRows": 0,
+      "includedRows": 1000,
+      "maxRows": 1000,
+      "truncated": true,
+      "partial": true,
+      "warnings": [
+        "1001 usable resource_usage row(s) matched this scope; only the latest 1000 are included (usageCoverage.maxRows=1000, truncated=true). Usage-derived figures cover the included rows only."
+      ],
+      "note": "usageCoverage describes every resource_usage row matched by the request filters (project, createdBy, costClass, recorded_at from/to), read without the 1000-row cap. totalRows = usableRows + invalidRows. invalidRows are legacy rows whose numeric fields cannot be represented as exact non-negative safe integers (or whose cost class/amount cannot be aggregated safely); they are excluded from every usage, analytics and joins aggregate and their raw values are never echoed. includedRows = usage records returned in this response (most recent first, at most maxRows usable rows); truncated = usableRows > includedRows. When invalidRows > 0 or truncated is true the usage-derived figures are partial: they cover the included usable rows only."
+    },
+    "partialUsageRecords": 2,
+    "partialPaidCostPerVerifiedOutcome": 1.75,
+    "partialDataLimitations": {
+      "unavailableCostRecords": 0,
+      "recordsWithoutTokenCounts": 0,
+      "invalidUsageRows": 4,
+      "usageRowsTruncated": false,
+      "note": "Missing/unavailable cost data is never fabricated or estimated to fill gaps. Outcomes are counted only from explicitly verified outcome events with evidence. 4 resource_usage row(s) could not be normalized (unsafe or malformed numeric values) and are excluded from every usage-derived figure (usageCoverage.invalidRows); usage-derived figures are partial."
+    }
+  },
+  "browser": "161.0.8219.4",
+  "ok": true,
+  "finishedAt": "2026-12-26T10:05:02.306Z"
+}

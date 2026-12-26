@@ -289,7 +289,7 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
   assert.equal(sha('docs/help/shall-help.v1.json'), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f');
   assert.notEqual(VALIDATION.pinnedInputs.helpSourceSha256, sha('docs/help/shall-help.v1.json'));
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, 'b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310');
   assert.equal(VALIDATION.pinRefreshW617.v3Client.afterSha256, '42308fa9f8b646b7a68d9836e4db751e5db6c879e9e0a59fa8dd709e2f2b2718');
   assert.equal(VALIDATION.pinnedInputs.h08InventorySha256, '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c');
   assert.equal(VALIDATION.pinRefreshW627.v3Client.afterSha256, '915129a9c9001e6cf6c223ccf602f4ee1c46cb62b85d3c71a3f81cd6ba6b0a8f'); // historical; superseded by w633
@@ -769,17 +769,33 @@ test('SW-527 pins — validation evidence re-pins the changed hashes; help revie
   assert.equal(round246.baseCommit, 'd883a948ee5d19f41f13384d9a15bfc1648efe38');
   assert.deepEqual(round246.changedPins, ['v3ClientSha256']);
   assert.equal(round246.v3Client.beforeSha256, round243.v3Client.afterSha256);
-  assert.equal(round246.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(round246.v3Client.afterSha256, 'b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe');
   assert.equal(round246.v3Client.beforeBytes, round243.v3Client.bytes);
   assert.equal(round246.v3Client.bytes, 3264255);
-  assert.equal(round246.v3Client.bytes, Buffer.byteLength(readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'))));
   assert.equal(round246.v3Client.lines, 39602);
-  assert.equal(round246.v3Client.lines, (readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8').match(/\n/g) ?? []).length);
   assert.equal(round246.helpContentEdited, false);
   assert.equal(round246.noUiHookChanges, false);
   assert.equal(round246.h08InventoryUnchanged, true);
   assert.equal(round246.noGoClaimed, true);
+  // Round 248 w865 usageCoverage warning UI: v3-client moved again;
+  // round246 stays historical and this block is the current pin.
+  const round248 = VALIDATION.pinRefreshW678Round248;
+  assert.equal(round248.by, 'w678-current-pins-round-248');
+  assert.equal(round248.task, 'CURRENT-PINS-UX');
+  assert.equal(round248.baseCommit, '7152bb3f60fe415957d23f3ed379d618ab91a351');
+  assert.deepEqual(round248.changedPins, ['v3ClientSha256']);
+  assert.equal(round248.v3Client.beforeSha256, round246.v3Client.afterSha256);
+  assert.equal(round248.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(round248.v3Client.afterSha256, '197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310');
+  assert.equal(round248.v3Client.beforeBytes, round246.v3Client.bytes);
+  assert.equal(round248.v3Client.bytes, 3276905);
+  assert.equal(round248.v3Client.bytes, Buffer.byteLength(readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'))));
+  assert.equal(round248.v3Client.lines, 39782);
+  assert.equal(round248.v3Client.lines, (readFileSync(join(REPO_ROOT, 'apps/local-runtime/src/v3-client.js'), 'utf8').match(/\n/g) ?? []).length);
+  assert.equal(round248.helpContentEdited, false);
+  assert.equal(round248.noUiHookChanges, false);
+  assert.equal(round248.h08InventoryUnchanged, true);
+  assert.equal(round248.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

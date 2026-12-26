@@ -1,0 +1,30 @@
+W865 usageCoverage UI — stats / hashes for the w678 pin refresh
+Branch: swarm/wire-outcome-usage-coverage-ui
+Base HEAD: 974ae35d0ea7e9bad11ed9d934affa0dfcc42939 (verified)
+No pin / R01 / manifest file was edited in this wave.
+
+apps/local-runtime/src/v3-client.js
+  before: 39602 lines, 3264255 bytes, sha256 b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe
+  after:  39782 lines, 3276905 bytes, sha256 197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310
+  delta:  +180 lines, +12650 bytes (git numstat: +181 / -1)
+apps/local-runtime/src/v3-style.css
+  before: 2771 lines, 226928 bytes, sha256 0bfebe5eda38fdf20218fb20cb90ceeed17526cd8768f18d7a1720895211c2f2
+  after:  2799 lines, 228853 bytes, sha256 106d491127962fa1e7d559eab5a6ea2968b9a9e117a9ba9816eac936f612db0d
+  delta:  +28 lines, +1925 bytes (git numstat: +28 / -0)
+
+New files (not previously pinned):
+  apps/local-runtime/test/w865-usage-coverage-ui.test.js
+  apps/local-runtime/test/w865-usage-coverage-ui-live-e2e.test.js
+  docs/implementation/workstreams/w865-usage-coverage-ui.md
+  reports/evidence/outcome-usage-coverage-ui-r248/*
+
+Expected stale-pin probe (7 pin/validation test files; no pin edits per scope):
+  63 tests, 54 pass, 6 fail, 3 skipped
+  All 6 failures (5 of the 7 files) are stale v3-client hash/bytes pins (one also the H08 inventory line pin):
+    v10-h08-help-ui-inventory-validation.test.js  — SW-527 validation evidence (v3ClientSha256)
+    v10-help-new-ui-triggers.test.js              — SW-527 pins (v3ClientSha256)
+    v10-help-pwr-v145-independent.test.js         — AUDIT-01 source identity (bytes)
+    v10-help-pwr-v145-independent.test.js         — AUDIT-09 H08 inventory recomputed (v3-client digest)
+    v10-qa01-faultlab-wiring-independent-audit.test.js — W653 static contract (v3-client sha)
+    v10-qa01-permission-rehearsal-wiring-independent-audit.test.js — W650/W652/W678VanthorWave2 current pin
+  Full failure text: w678-pin-probe.txt. w678 must refresh v3ClientSha256 / bytes / lines literals.

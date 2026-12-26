@@ -1,0 +1,6 @@
+$ node --check apps/local-runtime/src/v3-client.js
+OK
+\n$ node --check apps/local-runtime/test/w865-usage-coverage-ui.test.js
+OK
+\n$ node --check apps/local-runtime/test/w865-usage-coverage-ui-live-e2e.test.js
+OK

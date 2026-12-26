@@ -1,0 +1,41 @@
+bare_head=7632f1dd007fc3bf539d18186f7960f78cc8cde2
+target_branch=2104731190df27498564d02f44b447a86c88e771
+target_worktree_head=2104731190df27498564d02f44b447a86c88e771
+target_worktree_status_lines=0
+---worktrees---
+/Users/shall/vanthor/repos/vanthor.git                                      (bare)
+/Users/shall/vanthor/work/device-b-budget-forecast                          14546409a [swarm/device-b-budget-forecast]
+/Users/shall/vanthor/work/device-b-c1-clock                                 53fc1c32b [swarm/device-b-c1-approval-clock]
+/Users/shall/vanthor/work/device-b-change-impact                            81035bf0c [swarm/device-b-change-impact-planner]
+/Users/shall/vanthor/work/device-b-ci-cache-policy                          b294191a4 [swarm/device-b-ci-cache-policy]
+/Users/shall/vanthor/work/device-b-ci-placement                             714a5952d [swarm/device-b-ci-workload-placement]
+/Users/shall/vanthor/work/device-b-context-planner                          64764fbf9 [swarm/device-b-context-compression-planner]
+/Users/shall/vanthor/work/device-b-local-model-broker                       1d0253526 [swarm/device-b-local-model-worker-broker]
+/Users/shall/vanthor/work/device-b-local-model-concurrency                  34c2503fd [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/vanthor/work/device-b-local-model-pool-controller              99ae873f3 [swarm/device-b-local-model-pool-controller]
+/Users/shall/vanthor/work/device-b-local-model-quality-ledger               684b53b12 [swarm/device-b-local-model-quality-ledger]
+/Users/shall/vanthor/work/device-b-local-model-task-router                  210473119 [swarm/device-b-local-model-task-router]
+/Users/shall/vanthor/work/device-b-worktree-ownership                       1db46c911 [swarm/device-b-worktree-ownership-planner]
+/Users/shall/vanthor/work/vanthor-437ac70538c09d1d4de0fd290a07c91e93305117  437ac7053 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-46de42677b59ab8e77d72ab3b9bf4009319731c5  46de42677 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-f4a9d120fa88f0dd064628bcae756ddde7949f94  f4a9d120f (detached HEAD)
+---branches---
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 refs/heads/swarm/device-b-local-model-concurrency-policy
+99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller
+684b53b12d84bd81d3d66a9d62b3112400ffe52f refs/heads/swarm/device-b-local-model-quality-ledger
+2104731190df27498564d02f44b447a86c88e771 refs/heads/swarm/device-b-local-model-task-router
+1d02535260f547242ba86698f6e302e54cecdc77 refs/heads/swarm/device-b-local-model-worker-broker
+---log---
+210473119 feat(ai): deterministic local-model task router with evidence-gated escalation and queue
+974ae35d0 Merge pull request #94 from mshall/local-first/2026-12-24-steer
+---show---
+commit 2104731190df27498564d02f44b447a86c88e771
+Author: vanthor-intel-worker <vanthor-intel-worker@local>
+
+    feat(ai): deterministic local-model task router with evidence-gated escalation and queue
+
+ packages/shall-product/src/localModelTaskRouter.js | 1513 ++++++++++++++++++++
+ .../test/localModelTaskRouter.test.js              | 1347 +++++++++++++++++
+ 2 files changed, 2860 insertions(+)

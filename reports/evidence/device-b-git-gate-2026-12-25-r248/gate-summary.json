@@ -1,0 +1,155 @@
+{
+  "schema": "w867.device-b-local-model-task-router.gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-26T10:13:43.000Z",
+  "now": "2026-12-26T10:13:43.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-21047311-arm64-m5-controller",
+    "ev-21047311-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-task-router-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-task-router-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-local-model-task-router",
+    "candidateId": "cand-device-b-local-model-task-router-21047311",
+    "mergeTrainId": null,
+    "commitSha": "2104731190df27498564d02f44b447a86c88e771",
+    "treeHash": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "baseSha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "targetTipSha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:1ee5fbe4ebfd53edbd1d4209baeb2a1c3b08d46ba98e8500b1c03ae470f018b7",
+    "evidenceDigest": "sha256:985898bc94112b547b412878137b6f4ae60c7aa42c385d4397a2add18cb5f038",
+    "suites": [
+      "device-b-local-model-task-router-arm64-w867",
+      "device-b-local-model-task-router-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:1ee5fbe4ebfd53edbd1d4209baeb2a1c3b08d46ba98e8500b1c03ae470f018b7",
+  "candidateDigest": "sha256:f73a46512935342236afaa736892df30ba0f91d38693d94c6c80621bb5fb1f03",
+  "evidenceDigest": "sha256:985898bc94112b547b412878137b6f4ae60c7aa42c385d4397a2add18cb5f038",
+  "bindingDigest": "sha256:fe0b0e8741c4e3221e7b2c4895f6c45804e4b6a56e65142dd7cf56d63b85ecd4",
+  "evidenceDigests": {
+    "x86_64": "sha256:8ee9342698170231c98e93031ffc859ab013675516eaab775f56cc5de622fec0",
+    "arm64": "sha256:0ed45b275e04dc11a46676c0b4c85d0fda90fc1fc8f5eca52e0124f52997ab49"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:bef26a26acbbfead4f964808b74379f74d117c61130fa3251b6aa4a835c76f3f",
+    "arm64": "sha256:a2cde604caa510c9a5a2003d570d7e472afbebe3acced1006d2edc576d672485"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+      "node": "v24.15.0",
+      "tests": 76,
+      "pass": 76,
+      "fail": 0,
+      "durationMs": 141.547175,
+      "combinedTests": 353,
+      "combinedPass": 353,
+      "combinedDurationMs": 214.98687,
+      "secretScannedFiles": 4079,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T10:08:36.000Z",
+      "endedAt": "2026-12-26T10:10:45Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 76,
+      "pass": 76,
+      "fail": 0,
+      "durationMs": 60.273333,
+      "combinedTests": 353,
+      "combinedPass": 353,
+      "combinedDurationMs": 84.21225,
+      "secretScannedFiles": 4079,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T10:12:33.323Z",
+      "endedAt": "2026-12-26T10:12:34.355Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-26T10:08:36.000Z",
+    "endedAt": "2026-12-26T10:10:45Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w866 commit.txt commitDate 2026-12-26T14:08:36+04:00 = 2026-12-26T10:08:36Z; the unit/combined/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-26T10:10:43Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 141.547175 (unit) / 214.98687 (combined); the scan ran 10:10:43Z..10:10:45Z. w866 evidence recordedAt is 2026-12-26T10:09:30Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "local-model-task-router-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-local-model-task-router-arm64-w867",
+      "device-b-local-model-task-router-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static",
+      "local-model-task-router-combined-suite"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w866 ran only the new test file plus the four-suite sibling combination)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w866 Device B evidence covered local-model-task-router-unit (76/76), the combined five-suite sibling set (76+60+69+77+71=353/353), node --check both files, purity and secret scan; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-26T10:10:43Z..10:10:45Z (4079 files, 0 findings, sha256 34e5f551…).",
+    "w867 independent arm64 capture covered the same new suite 76/76 and combined 353/353, both node --check, actual secret-scan 4079 files / 0 findings, and purity 0 hits (24/24 checks true).",
+    "Reviews/authorization are explicit local synthetic records: reviewer w867-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w867; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature).",
+    "Candidate 21047311 is one commit above base; its cumulative base..candidate diff is two added files (1513-line pure task-router module + 1347-line test). It statically imports constants only from the two pure siblings localModelQualityLedger.js and localModelConcurrencyPolicy.js (both unchanged from base and verified to have no imports); it never calls them, reads no clock/randomness, and the function-local `window` binding is the context window only."
+  ]
+}

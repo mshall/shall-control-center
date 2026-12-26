@@ -1,0 +1,8 @@
+commit 2104731190df27498564d02f44b447a86c88e771
+Author: vanthor-intel-worker <vanthor-intel-worker@local>
+
+    feat(ai): deterministic local-model task router with evidence-gated escalation and queue
+
+ packages/shall-product/src/localModelTaskRouter.js | 1513 ++++++++++++++++++++
+ .../test/localModelTaskRouter.test.js              | 1347 +++++++++++++++++
+ 2 files changed, 2860 insertions(+)

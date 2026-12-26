@@ -1,0 +1,2 @@
+A	packages/shall-product/src/localModelTaskRouter.js
+A	packages/shall-product/test/localModelTaskRouter.test.js

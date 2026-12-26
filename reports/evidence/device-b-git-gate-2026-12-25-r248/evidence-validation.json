@@ -1,0 +1,13 @@
+{
+  "schema": "w867.device-b-local-model-task-router.gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:8ee9342698170231c98e93031ffc859ab013675516eaab775f56cc5de622fec0"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:0ed45b275e04dc11a46676c0b4c85d0fda90fc1fc8f5eca52e0124f52997ab49"
+  }
+}
