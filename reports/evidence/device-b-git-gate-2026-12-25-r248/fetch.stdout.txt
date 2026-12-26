@@ -1,0 +1,2 @@
+From /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router/reports/evidence/device-b-dev-r248-task-router/device-b-local-model-task-router.bundle
+ * [new branch]        swarm/device-b-local-model-task-router -> refs/w867-verify/device-b-local-model-task-router

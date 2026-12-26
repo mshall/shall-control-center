@@ -1,0 +1,1 @@
+b226108dd4526a6232bcf430e5e4c741b30893a54ccacd24861f651c39c3d46b  device-b-local-model-task-router.bundle

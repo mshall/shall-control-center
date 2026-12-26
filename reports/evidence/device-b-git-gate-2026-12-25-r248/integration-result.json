@@ -1,0 +1,153 @@
+{
+  "schema": "w867.device-b-local-model-task-router.gate.integration-result.v1",
+  "generatedAt": "2026-12-26T10:13:58.276Z",
+  "localOnly": true,
+  "network": "none (no remote was used or fetched; replica origin remote removed; clone --shared from local common object dir)",
+  "gateNow": "2026-12-26T10:13:43.000Z",
+  "replicaRoot": "/tmp/w867-localci-replica",
+  "replicaCommonDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.git",
+  "targetRef": "refs/heads/swarm/device-b-local-model-task-router",
+  "branch": "swarm/device-b-local-model-task-router",
+  "candidate": {
+    "sha": "2104731190df27498564d02f44b447a86c88e771",
+    "tree": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "parent": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "base": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "baseTree": "abfb3e5b25779d141c041317e9f61743a0bfb0a2",
+    "candidateId": "cand-device-b-local-model-task-router-21047311"
+  },
+  "before": {
+    "sha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "tree": "abfb3e5b25779d141c041317e9f61743a0bfb0a2",
+    "head": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939"
+  },
+  "after": {
+    "sha": "2104731190df27498564d02f44b447a86c88e771",
+    "tree": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "head": "2104731190df27498564d02f44b447a86c88e771",
+    "worktreeClean": true
+  },
+  "fastForward": {
+    "isDescendant": true,
+    "commitsInRange": 1
+  },
+  "updatedVia": "ff-merge",
+  "result": {
+    "status": "merged",
+    "merged": true,
+    "candidateId": "cand-device-b-local-model-task-router-21047311",
+    "candidateSha": "2104731190df27498564d02f44b447a86c88e771",
+    "mergedSha": "2104731190df27498564d02f44b447a86c88e771",
+    "mergedTreeHash": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "candidateTreeHash": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "treeMatchesCandidate": true,
+    "fastForward": true,
+    "targetRef": "refs/heads/swarm/device-b-local-model-task-router",
+    "targetShaBefore": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "targetShaAfter": "2104731190df27498564d02f44b447a86c88e771",
+    "updatedVia": "ff-merge",
+    "gateDecision": {
+      "schema": "shall.localCI.mergeGateDecision.v1",
+      "version": 1,
+      "decision": "pass",
+      "allowed": true,
+      "code": "local_ci_merge_gate/passed",
+      "candidateId": "cand-device-b-local-model-task-router-21047311",
+      "evaluatedAt": "2026-12-26T10:13:43.000Z",
+      "findings": [],
+      "findingCodes": [],
+      "policyDigest": "sha256:1ee5fbe4ebfd53edbd1d4209baeb2a1c3b08d46ba98e8500b1c03ae470f018b7",
+      "candidateDigest": "sha256:f73a46512935342236afaa736892df30ba0f91d38693d94c6c80621bb5fb1f03",
+      "evidenceDigest": "sha256:985898bc94112b547b412878137b6f4ae60c7aa42c385d4397a2add18cb5f038",
+      "acceptedEvidenceIds": [
+        "ev-21047311-arm64-m5-controller",
+        "ev-21047311-x86_64-vanthor-intel-worker"
+      ],
+      "coverage": {
+        "arm64": {
+          "evidence": 1,
+          "tests": {
+            "local-model-task-router-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        },
+        "x86_64": {
+          "evidence": 1,
+          "tests": {
+            "local-model-task-router-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        }
+      },
+      "binding": {
+        "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+        "branch": "swarm/device-b-local-model-task-router",
+        "candidateId": "cand-device-b-local-model-task-router-21047311",
+        "mergeTrainId": null,
+        "commitSha": "2104731190df27498564d02f44b447a86c88e771",
+        "treeHash": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+        "baseSha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+        "targetTipSha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+        "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+        "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+        "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+        "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "policyDigest": "sha256:1ee5fbe4ebfd53edbd1d4209baeb2a1c3b08d46ba98e8500b1c03ae470f018b7",
+        "evidenceDigest": "sha256:985898bc94112b547b412878137b6f4ae60c7aa42c385d4397a2add18cb5f038",
+        "suites": [
+          "device-b-local-model-task-router-arm64-w867",
+          "device-b-local-model-task-router-x86_64"
+        ],
+        "architectures": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "bindingDigest": "sha256:fe0b0e8741c4e3221e7b2c4895f6c45804e4b6a56e65142dd7cf56d63b85ecd4"
+    },
+    "gateBindingDigest": "sha256:fe0b0e8741c4e3221e7b2c4895f6c45804e4b6a56e65142dd7cf56d63b85ecd4"
+  },
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-local-model-task-router-gated",
+    "action": "created",
+    "before": null,
+    "after": "2104731190df27498564d02f44b447a86c88e771",
+    "tree": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "sharedHeadBefore": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "sharedHeadAfter": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "sharedBranchBefore": "swarm/device-b-task-router-gate",
+    "sharedBranchAfter": "swarm/device-b-task-router-gate"
+  },
+  "sharedRefs": {
+    "candidateBranch": {
+      "ref": "refs/heads/swarm/device-b-local-model-task-router",
+      "shaBefore": "0b345e30c560c207b4910b7e06e4a56188c5e750",
+      "shaAfter": "0b345e30c560c207b4910b7e06e4a56188c5e750",
+      "note": "pre-existing w866 evidence branch observed before/after; NOT moved by this gate (the /tmp replica only resets its own local branch to base)"
+    },
+    "verifyRef": {
+      "ref": "refs/w867-verify/device-b-local-model-task-router",
+      "sha": "2104731190df27498564d02f44b447a86c88e771",
+      "note": "local verification ref created by the w867 bundle fetch (no checkout)"
+    },
+    "workerHead": {
+      "shaBefore": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+      "shaAfter": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+      "branchBefore": "swarm/device-b-task-router-gate",
+      "branchAfter": "swarm/device-b-task-router-gate",
+      "note": "this worker worktree HEAD/branch (not the Lead worktree); left unchanged by the gate"
+    }
+  }
+}

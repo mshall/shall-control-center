@@ -1,0 +1,553 @@
+# w867 independent arm64 verification log
+# candidate 2104731190df27498564d02f44b447a86c88e771 tree 7c7f61ea9d76cb483c6a5688da325e348d23598f parent/base 974ae35d0ea7e9bad11ed9d934affa0dfcc42939 (base tree abfb3e5b25779d141c041317e9f61743a0bfb0a2)
+# device m5-controller hostname Shalls-MBP node v24.15.0 arch arm64 os macOS 27.0.1 (26A434)
+# worktree /tmp/w867-candidate-arm64
+
+===== local-model-task-router-unit =====
+command: node --test packages/shall-product/test/localModelTaskRouter.test.js
+startedAt: 2026-12-26T10:12:33.323Z endedAt: 2026-12-26T10:12:33.410Z exitCode: 0
+--- stdout ---
+✔ exports, vocabularies and policy constants are frozen and consistent (0.899416ms)
+✔ report is deeply frozen, JSON-serialisable and advertises advisory-only no-side-effect boundaries (1.529ms)
+✔ router source has no ambient clock, randomness, timers, filesystem, network or subprocess access (1.303083ms)
+✔ inputs are not mutated and frozen inputs are accepted (0.440792ms)
+✔ report is independent of request input order (0.637792ms)
+✔ invalid top-level input and clocks throw typed errors (0.2965ms)
+✔ policy overrides validate, apply and never mutate the default policy (0.152042ms)
+✔ state validation fails closed for malformed state, ignoring only malformed seen entries (0.1925ms)
+✔ empty requests produce a valid zero-count plan (0.102917ms)
+✔ missing taskId throws invalid_input (0.153875ms)
+✔ duplicate taskId throws invalid_input (0.06875ms)
+✔ non-array requests throws invalid_input (0.055792ms)
+✔ unknown/missing taskClass blocks only the invalid task with invalid_request (0.236875ms)
+✔ missing priority blocks the task with invalid_request (0.077333ms)
+✔ non-finite priority blocks the task with invalid_request (0.0745ms)
+✔ invalid dependsOn types block with invalid_request (0.455708ms)
+✔ self dependency blocks with invalid_request (0.0925ms)
+✔ invalid requiredCapabilities, contextTokens, tier and risk block with invalid_request (0.127167ms)
+✔ ownerId is preserved on valid requests and invalid ownerId blocks (0.058584ms)
+✔ missing quality blocks every otherwise-valid task with model_qualification_unknown (0.077292ms)
+✔ missing selected-model identity blocks with model_identity_unknown (0.044459ms)
+✔ quality model id mismatch blocks with model_identity_mismatch (0.041583ms)
+✔ quality digest mismatch or missing selected digest blocks with model_identity_mismatch (0.052333ms)
+✔ malformed quality reports throw invalid_quality (0.20475ms)
+✔ a qualified repo_summary ledger routes local with the selected model and task class (0.071708ms)
+✔ w818 0/16 strict ledger qualifies nothing and all requested classes escalate, never local (0.117583ms)
+✔ w818 with a lowered sample floor is unqualified -> task_class_unqualified escalate (0.0555ms)
+✔ class qualification never leaks to another class or via the aggregate tier list (0.056083ms)
+✔ low-tier codegen evidence never qualifies a high-risk codegen task (0.126084ms)
+✔ a low requested tier cannot downgrade the inherent risk tier (0.042042ms)
+✔ a requested tier above the qualified evidence tier escalates quality_tier_insufficient (0.049709ms)
+✔ qualifiedTaskClasses omission with a qualified bucket fails closed as inconsistent (0.082166ms)
+✔ bucket riskTier not matching the task class inherent risk fails closed as inconsistent (0.067875ms)
+✔ requiredSamplesMet false or missing aggregate tier in a qualified bucket fails closed (0.104709ms)
+✔ a ledger bucket unqualified for low pass rate escalates task_class_unqualified (0.093542ms)
+✔ stale ledger evidence escalates instead of routing local (0.091834ms)
+✔ a supported required capability allows local routing (0.059208ms)
+✔ a missing required capability escalates required_capability_unsupported (0.047083ms)
+✔ required capabilities without model capability metadata block capability_evidence_missing (0.426375ms)
+✔ contextTokens above the model context window escalates context_window_insufficient (0.072667ms)
+✔ contextTokens without model context metadata blocks context_window_unknown (0.068458ms)
+✔ contextTokens equal to the context window is allowed and contextTokensPerSlot is accepted as window metadata (0.060708ms)
+✔ missing capacity blocks eligible tasks with capacity_evidence_missing (0.057583ms)
+✔ capacity blocked by CI queues quality-qualified tasks with queue_ci_priority (0.09ms)
+✔ memory, Kiorly, thermal, power, backpressure and capacity blockers queue with distinct reasons (0.137042ms)
+✔ capacity blockers that are not temporary block instead of queueing (0.111791ms)
+✔ an unmapped capacity blocker fails closed as capacity_blocked_unknown (0.038334ms)
+✔ capacity model and device mismatches block (0.067542ms)
+✔ malformed capacity reports throw invalid_capacity (0.107208ms)
+✔ zero free slots queue all eligible tasks in priority order with a queuePosition (0.061125ms)
+✔ slotsUsed consumes capacity before admission (0.0445ms)
+✔ local assignments never exceed available slots; first N eligible tasks are local and the rest queue (0.066458ms)
+✔ a smaller supplied slotsFree is respected (min with slotsAllowed - slotsUsed) (0.038084ms)
+✔ a saturated capacity queue routes candidates to queue with queue_backpressure (0.034125ms)
+✔ an actual planLocalModelConcurrency report drives capacity admission and local routing (0.814375ms)
+✔ an actual concurrency plan blocked by running CI queues with queue_ci_priority (0.110958ms)
+✔ an actual concurrency plan blocked by memory queues with queue_memory (0.083042ms)
+✔ a same-request concurrency plan is honoured: admit outcomes are local, the deferred overflow is queued (0.201375ms)
+✔ a continue capacity decision is admitted without spending slotsFree (0.040333ms)
+✔ capacity admission decisions cannot over-assign beyond slotsAllowed on an inconsistent report (0.050166ms)
+✔ per-request capacity decisions map defer reasons and unknown outcomes fail closed (0.070791ms)
+✔ an in-batch dependency that is not completed blocks the dependent and consumes no slot (0.057208ms)
+✔ completedTaskIds satisfies a dependency and allows local routing (0.441666ms)
+✔ an unknown dependency blocks with dependency_unknown (0.111917ms)
+✔ a dependency outside the batch is met when listed as completed and unknown otherwise (0.146708ms)
+✔ a dependency cycle blocks every member with dependency_cycle (0.092167ms)
+✔ topologicalOrder and topologicalRank place dependencies before dependents (0.065125ms)
+✔ higher effective priority is admitted first and equal priorities fall back to taskId (0.050667ms)
+✔ aging boost lets an older lower-priority task overtake a newer higher-priority one (0.066167ms)
+✔ queuedAt supplies initial wait time and earns deterministic aging (0.053875ms)
+✔ state round-trip preserves firstSeenAt and increases the aging boost on a later tick (0.061375ms)
+✔ starved is true at or beyond the starvation deadline (0.244ms)
+✔ malformed state.seen entries are ignored while valid aging carries (0.124416ms)
+✔ counts, byRoute, admissionOrder, queueOrder, barriers and routingRationale are mutually consistent (0.266542ms)
+✔ next state carries seen entries and completedTaskIds deterministically sorted (0.139875ms)
+✔ local decisions carry the model and quality/capacity basis while non-local decisions do not select a model (0.078583ms)
+ℹ tests 76
+ℹ suites 0
+ℹ pass 76
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.273333
+
+--- stderr ---
+
+
+===== local-model-task-router-combined =====
+command: node --test packages/shall-product/test/localModelTaskRouter.test.js packages/shall-product/test/localModelQualityLedger.test.js packages/shall-product/test/localModelConcurrencyPolicy.test.js packages/shall-product/test/localModelWorkerBroker.test.js packages/shall-product/test/localModelPoolController.test.js
+startedAt: 2026-12-26T10:12:33.411Z endedAt: 2026-12-26T10:12:33.523Z exitCode: 0
+--- stdout ---
+✔ report format/version and default policy shape are stable (1.571666ms)
+✔ w818 evidence constants and qualification are encoded from the run evidence (0.086292ms)
+✔ N=1..4 shared slots fit one model under 6 GiB available with a 4 GiB floor (0.434458ms)
+✔ conservative default is 2 shared slots even though 4 are measured and fit (0.155167ms)
+✔ policy maxSlots above the evidence cap clamps to 4 on Device B (0.112042ms)
+✔ Device B evidence cap of 4 holds even when policy, profile and measurement all claim 8 (0.143ms)
+✔ an applicable measuredParallelism record caps slots below the policy cap (0.077542ms)
+✔ absent measuredParallelism fails closed to one shared slot (0.0845ms)
+✔ unmeasuredMaxSlots is configurable but still bounded by the other caps (0.116125ms)
+✔ a measurement for another device, model or context does not apply (falls back to 1) (0.151ms)
+✔ a malformed measuredParallelism record falls back to one slot (fail safe) (0.132625ms)
+✔ memory pressure reduces slots before the policy cap and reports defer_memory (0.11125ms)
+✔ exact floor boundary allows one slot and one byte less fails closed with defer_memory (0.100375ms)
+✔ model bigger than the budget is blocked with defer_memory (0.078166ms)
+✔ available memory below the floor fails closed with below_memory_floor (0.047667ms)
+✔ caller-supplied perSlotMemoryBytes overrides the KV/work estimate (0.050625ms)
+✔ contextTokensPerSlot scales the per-slot KV estimate and can reduce slots (0.057625ms)
+✔ weights are counted once while per-slot overhead is counted per allowed slot (0.073625ms)
+✔ runtimeOverheadBytes is counted once and does not change per-slot overhead (0.061875ms)
+✔ a policy floor above the device floor raises the required headroom (0.047584ms)
+✔ missing or invalid model memory metadata fails closed with defer_unknown_model (0.302291ms)
+✔ CI running or pending blocks Device B with defer_ci_priority and preempts active work (0.138583ms)
+✔ CI pending defers queued requests with zero slots and never admits (0.037833ms)
+✔ CI idle restores capacity; CI missing or malformed fails closed as unknown telemetry (0.074917ms)
+✔ CI priority wins over memory pressure in blocker precedence (0.02725ms)
+✔ Device A is capped at one slot and still admits one when Kiorly is at normal priority (0.060125ms)
+✔ Device A high-priority Kiorly defers all work and preempts active work (0.061917ms)
+✔ Device A active Kiorly and high Kiorly load both defer (0.040167ms)
+✔ Device A missing Kiorly telemetry fails closed (0.028458ms)
+✔ Device A has a 2 GiB floor while Device B keeps the 4 GiB floor for identical memory (0.063417ms)
+✔ thermal: nominal/fair are allowed, serious/critical fail closed, unknown/missing fail closed (0.108834ms)
+✔ power: AC is required by default, battery is defer_power, unknown power fails closed (0.087083ms)
+✔ allowOnBattery=true still enforces the battery percentage threshold (0.076416ms)
+✔ missing required telemetry fields fail closed individually with defer_unknown_telemetry (0.114125ms)
+✔ architecture mismatch fails closed as incompatible; alias x86_64 is accepted on Device B (0.058166ms)
+✔ telemetry staleness and future timestamps fail closed when observedAt is supplied (0.092958ms)
+✔ unknown device profile, missing device and missing device id fail closed (0.065292ms)
+✔ CPU load per core at or above the threshold defers; just below it admits (0.093917ms)
+✔ unknown model qualification fails closed with defer_model_quality (0.056083ms)
+✔ qwen2.5:0.5b registry qualification admits only repo_summary and docs_prep (0.085708ms)
+✔ quality-denied requests do not consume a slot that an allowed helper can use (0.247166ms)
+✔ an empty qualifiedTaskClasses list is a known qualification that denies every class (0.108666ms)
+✔ unknown taskClass is rejected with defer_model_quality / unknown_task_class (0.051292ms)
+✔ optional qualityTier must be qualified by the model or it is deferred (0.107709ms)
+✔ an active request whose task class is no longer qualified is preempted with defer_model_quality (0.059375ms)
+✔ higher priority is admitted first and queueRank reflects the ranked queue (0.053209ms)
+✔ deterministic aging lets an older low-priority request overtake a fresher higher-priority one (0.048375ms)
+✔ aging boost is capped at maxAgingBoost (0.03125ms)
+✔ tie-breaks are deterministic: earlier queuedAt first, then request id (0.051958ms)
+✔ queue depth backpressure marks requests beyond maxQueueDepth as defer_backpressure (0.067333ms)
+✔ maxQueueDepth 0 backpressures every capacity-waiting request (0.032625ms)
+✔ backpressure counts only slot-waiting requests, not quality or invalid rejections (0.04625ms)
+✔ invalid request fields are rejected deterministically without blocking valid work (0.042375ms)
+✔ state round-trip continues active slots without re-admitting them (0.112334ms)
+✔ when memory shrinks, active work is preempted down to memoryFitSlots by priority (0.095791ms)
+✔ an active id missing from requests is recommended to yield (request_absent) (0.058666ms)
+✔ slots reduced by a lower cap preempt excess active work with defer_capacity (0.058375ms)
+✔ active requests keep their slots where possible when slots shrink (0.072167ms)
+✔ same input produces the same report and request order does not matter (0.120833ms)
+✔ state.active order does not matter on the next tick (0.169708ms)
+✔ inputs and previous state are not mutated (0.183709ms)
+✔ the returned report, state and nested structures are deeply frozen (0.184458ms)
+✔ side-effect boundaries and no speedup/DSH-subagent/cloud claims are explicit (0.059541ms)
+✔ invalid clock/input/policy throw typed policy errors rather than running (0.2645ms)
+✔ a declared future device profile can opt into sharing when dedicated to Vanthor (0.093916ms)
+✔ a future device profile that is not dedicated to Vanthor is capped at one slot (0.071333ms)
+✔ without a device profile a new device id is ineligible (B/A only by default) (0.032416ms)
+✔ policy.maxSlots is configurable per call; defaults stay untouched (0.269542ms)
+✔ source is import-free, clock-free, random-free, timer-free, network-free and filesystem-free (1.0375ms)
+✔ report format, explicit flags, boundaries and claims are side-effect free (3.549542ms)
+✔ default pool policy resolves to the two aligned siblings with min(2,4) ceiling (0.062416ms)
+✔ policy resolution rejects mismatched aging clocks, queue depth and bad shapes (0.310083ms)
+✔ missing or non-finite now throws typed invalid_clock (0.085542ms)
+✔ malformed top-level input shapes throw typed invalid_input (0.381166ms)
+✔ invalid policy shapes throw typed invalid_policy through the controller (0.091084ms)
+✔ state from a sibling layer or wrong version throws invalid_state (0.107042ms)
+✔ state bound to another device or model throws invalid_state (0.694792ms)
+✔ capacity N=1..4 admits exactly N of N+1 jobs onto distinct slots (2.894ms)
+✔ capacity 0 blocks the pool and never starts (0.595666ms)
+✔ policy.maxSlots is respected even with extra idle slots (0.457958ms)
+✔ broker policy.maxSlots only tightens the effective ceiling (0.647625ms)
+✔ measuredParallelism caps sharing below the configured policy (0.339458ms)
+✔ missing measuredParallelism falls closed to one shared slot (0.369792ms)
+✔ fewer configured slots than slotsAllowed leaves later jobs deferred by the broker (0.345833ms)
+✔ missing device fails closed as unknown telemetry (0.252708ms)
+✔ missing required Device B CI telemetry fails closed (0.313917ms)
+✔ stale telemetry fails closed (0.287042ms)
+✔ missing model memory metadata fails closed as unknown model (0.282458ms)
+✔ missing model qualification fails closed as model quality (0.201083ms)
+✔ codegen is quality-rejected even when a slot would accept it; broker start is suppressed (0.301792ms)
+✔ requiredTier not qualified by model quality tier is rejected even when a slot is high tier (0.315125ms)
+✔ unknown qualityTier string is deferred as model quality and never started (0.310042ms)
+✔ unknown task class is rejected by the broker and never started (0.291ms)
+✔ CI running preempts active leases and blocks all starts (0.936958ms)
+✔ CI blocker defers queued jobs with the CI reason and no starts (0.236084ms)
+✔ Kiorly active blocks Device A (0.184375ms)
+✔ Kiorly high priority and high load both block Device A (0.285208ms)
+✔ Device A allows one shared slot only when Kiorly is clear (0.479583ms)
+✔ Device B ignores Kiorly telemetry because its profile does not require it (0.273708ms)
+✔ available memory below the Device B floor blocks (0.184334ms)
+✔ memory fit caps slotsAllowed and defers with defer_memory (0.244083ms)
+✔ serious thermal and battery power fail closed (0.518916ms)
+✔ one job on one slot creates a deterministic lease with the default ttl (0.205458ms)
+✔ four slots admit four jobs on four distinct slots (one job per slot) (0.192334ms)
+✔ attempt count is carried into the next lease attempt (0.14275ms)
+✔ attempt ceiling deadletters instead of starting (0.133166ms)
+✔ state round-trip continues leases with no second start and keeps tokens (0.720416ms)
+✔ tick is deterministic for the same unchanged state and never accumulates (0.619833ms)
+✔ explicit leases override state.leases while the fencing watermark stays monotonic (0.21075ms)
+✔ accepted completion frees the slot for a queued job on the same tick (0.757875ms)
+✔ completed job is not restarted on later ticks (0.935125ms)
+✔ valid heartbeat renews a live lease and extends expiry (0.581083ms)
+✔ heartbeat ttl beyond maxLeaseTtlMs is rejected with no expiry change (0.429292ms)
+✔ lease expiry at the exact boundary reclaims and retries with next attempt and token (0.272084ms)
+✔ lease expiry at maxAttempts deadletters (0.181458ms)
+✔ stale completion after expiry is rejected and does not mark the job completed (0.227833ms)
+✔ failed completion retries the job on the next attempt (0.361833ms)
+✔ failed final attempt deadletters (0.47375ms)
+✔ cancellation revokes a live lease and blocks future attempts (0.541291ms)
+✔ higher priority is admitted before lower priority under one slot (0.160166ms)
+✔ aging boost lets an older lower-priority job outrank a newer one in both layers (0.408083ms)
+✔ queue depth limits enforce backpressure (0.521416ms)
+✔ draining or offline slots are not started (0.465042ms)
+✔ preemption from a tighter maxSlots drops the lowest-priority leases (0.4445ms)
+✔ preemption from a quality change suppresses that lease renewal and drops its lease (0.481083ms)
+✔ deterministic result is invariant to input array order (0.716375ms)
+✔ report and nested outputs are deeply frozen and inputs are not mutated (0.444292ms)
+✔ mutating a frozen plan throws in strict mode (0.226ms)
+✔ malformed job missing requiredTier is rejected and never started (0.113958ms)
+✔ malformed job missing idempotencyKey is rejected and never started (0.2365ms)
+✔ job with missing submittedAt is rejected and never started (0.125625ms)
+✔ duplicate job ids are rejected fail closed (0.094833ms)
+✔ malformed slot rejects all slot availability and blocks (0.131792ms)
+✔ malformed lease is rejected and blocks its job with a lease conflict (0.452125ms)
+✔ missing slots adds a no-valid-slot blocker instead of starting (0.137291ms)
+✔ telemetry provenance identifies the caller snapshot and w818 evidence (0.126ms)
+✔ limitations and claims expose no improvement or side-effect claims (0.286ms)
+✔ planLocalModelPool alias and the requests alias behave like tickLocalModelPool (0.688541ms)
+✔ state contains concurrency, broker and leases and is bound to device/model (0.133125ms)
+✔ static purity guard: only sibling imports and no ambient I/O, clock or randomness (1.197417ms)
+✔ report exposes a stable format, version, boundaries and explicit-only composition (1.255625ms)
+✔ closed vocabularies, risk tiers and status constants are frozen and complete (0.112667ms)
+✔ default policy is conservative, explicit and frozen (0.048084ms)
+✔ policy overrides merge without mutating the default (0.041417ms)
+✔ policy rejects unknown keys and invalid values with invalid_policy (0.238958ms)
+✔ top-level invalid input fails closed with typed errors (0.147625ms)
+✔ model.version is accepted as the digest alias and is echoed canonically (0.1645ms)
+✔ w818 fixture encodes the strict 0/16 measurement without claiming qualification (0.066625ms)
+✔ w818 0/16 strict evidence leaves all four measured task classes unqualified (0.183042ms)
+✔ w818 evidence under the default 16-sample policy is insufficient, never qualified (0.172917ms)
+✔ a single strict 0/16 observation is unqualified with an exact zero pass rate (0.112875ms)
+✔ exact pass-rate boundary qualifies: 3 of 4 at minPassRate 0.75 (0.091834ms)
+✔ one sample below the pass-rate threshold is unqualified: 2 of 4 at 0.75 (0.063791ms)
+✔ integer-safe ppm boundary: 8/10 at 0.8 qualifies, 7/9 at 0.8 fails (0.139042ms)
+✔ passRatePpm floors fractions instead of rounding over the threshold (0.0805ms)
+✔ minSamples boundary: 3 samples is insufficient and 4 samples can qualify (0.071292ms)
+✔ below minSamples stays insufficient_data even at a 100% pass rate (0.069667ms)
+✔ multiple observations aggregate passed/total and sample counts (0.065042ms)
+✔ one low observation drags the aggregate below the threshold (0.051291ms)
+✔ minPassRate 1.0 admits only a perfect aggregate (0.4335ms)
+✔ non-strict evidence is excluded by default and cannot qualify (0.141375ms)
+✔ non-strict evidence never adds samples while requireStrict is true (0.094458ms)
+✔ requireStrict:false is an explicit caller opt-in for non-strict evidence (0.115958ms)
+✔ observations older than maxAgeMs are stale and excluded (0.069125ms)
+✔ freshness boundary: age exactly maxAgeMs is fresh, one millisecond more is stale (0.080625ms)
+✔ qualification TTL boundary: fresh evidence older than TTL is stale (0.104917ms)
+✔ TTL uses the newest counted observation and stale samples do not add to totals (0.072916ms)
+✔ future-dated observations are stale and cannot qualify (0.078542ms)
+✔ a future-dated observation is excluded while fresh evidence still qualifies (0.061459ms)
+✔ duplicate identical observation ids are deduped and not double counted (0.059916ms)
+✔ an identical duplicate does not inflate an otherwise qualifying sample count (0.042958ms)
+✔ conflicting duplicate ids are rejected and the bucket is disputed (0.084375ms)
+✔ a conflicting duplicate disputes the bucket even beside otherwise-valid evidence (0.056709ms)
+✔ conflicting duplicate ids mark every affected task-class bucket disputed (0.04725ms)
+✔ observations without ids are anonymous, counted individually and not deduped (0.061208ms)
+✔ cross-model evidence does not leak into the selected model ledger (0.079416ms)
+✔ a changed model id resets qualification (0.078625ms)
+✔ a digest mismatch isolates evidence even for the same model id (0.063042ms)
+✔ a digest-less target accepts only digest-less evidence (0.377333ms)
+✔ the ledger reports every identity separately and selected exactly once (0.149125ms)
+✔ taskClass isolation: docs_prep success cannot qualify codegen or sibling classes (0.082875ms)
+✔ riskTier is reported per task class (0.1445ms)
+✔ low-tier evidence cannot qualify high-risk codegen: no auto-upgrade (0.159ms)
+✔ standard-risk classes require at least standard evidence; low-risk classes accept low tier (0.148375ms)
+✔ high-tier docs_prep evidence still qualifies only docs_prep, never codegen (0.051333ms)
+✔ conflicting harness versions make the bucket disputed and never merge (0.059666ms)
+✔ same harness provenance aggregates normally across observations (0.123334ms)
+✔ conflicting baselines with the same harnessVersion are disputed (0.085375ms)
+✔ harnessVersion may be omitted when baseline supplies provenance (0.057584ms)
+✔ malformed observation shapes are excluded with explicit reasons and never counted (0.588833ms)
+✔ an unknown taskClass is excluded and cannot appear in qualifiedTaskClasses (0.067333ms)
+✔ a malformed observation does not poison a valid observation in the same bucket (0.132708ms)
+✔ missing or empty observations give insufficient_data for every class, without throwing (0.110041ms)
+✔ inputs are never mutated and the whole report is deeply frozen (0.210084ms)
+✔ reordering observations yields the same JSON report (0.550708ms)
+✔ repeated calls with identical input are deterministic (0.150666ms)
+✔ excluded observations are canonically sorted independent of input order (0.075625ms)
+✔ qualifiedTaskClasses can be passed explicitly to localModelConcurrencyPolicy to allow only the qualified class (1.44775ms)
+✔ evaluation alone never changes how the concurrency planner treats the same model (0.347666ms)
+✔ purity: the source has zero imports and no ambient clock, random, timer, fs, net or process APIs (1.041125ms)
+✔ exports, vocabularies and policy constants are frozen and consistent (0.786833ms)
+✔ report is deeply frozen, JSON-serialisable and advertises advisory-only no-side-effect boundaries (1.061125ms)
+✔ router source has no ambient clock, randomness, timers, filesystem, network or subprocess access (0.897125ms)
+✔ inputs are not mutated and frozen inputs are accepted (0.326583ms)
+✔ report is independent of request input order (0.494209ms)
+✔ invalid top-level input and clocks throw typed errors (0.209083ms)
+✔ policy overrides validate, apply and never mutate the default policy (0.10425ms)
+✔ state validation fails closed for malformed state, ignoring only malformed seen entries (0.145292ms)
+✔ empty requests produce a valid zero-count plan (0.089625ms)
+✔ missing taskId throws invalid_input (0.0965ms)
+✔ duplicate taskId throws invalid_input (0.049917ms)
+✔ non-array requests throws invalid_input (0.043667ms)
+✔ unknown/missing taskClass blocks only the invalid task with invalid_request (0.124ms)
+✔ missing priority blocks the task with invalid_request (0.052375ms)
+✔ non-finite priority blocks the task with invalid_request (0.510583ms)
+✔ invalid dependsOn types block with invalid_request (0.177542ms)
+✔ self dependency blocks with invalid_request (0.0935ms)
+✔ invalid requiredCapabilities, contextTokens, tier and risk block with invalid_request (0.169458ms)
+✔ ownerId is preserved on valid requests and invalid ownerId blocks (0.079834ms)
+✔ missing quality blocks every otherwise-valid task with model_qualification_unknown (0.103542ms)
+✔ missing selected-model identity blocks with model_identity_unknown (0.055917ms)
+✔ quality model id mismatch blocks with model_identity_mismatch (0.059125ms)
+✔ quality digest mismatch or missing selected digest blocks with model_identity_mismatch (0.075084ms)
+✔ malformed quality reports throw invalid_quality (0.269083ms)
+✔ a qualified repo_summary ledger routes local with the selected model and task class (0.110375ms)
+✔ w818 0/16 strict ledger qualifies nothing and all requested classes escalate, never local (0.239416ms)
+✔ w818 with a lowered sample floor is unqualified -> task_class_unqualified escalate (0.178917ms)
+✔ class qualification never leaks to another class or via the aggregate tier list (0.11225ms)
+✔ low-tier codegen evidence never qualifies a high-risk codegen task (0.34675ms)
+✔ a low requested tier cannot downgrade the inherent risk tier (0.174875ms)
+✔ a requested tier above the qualified evidence tier escalates quality_tier_insufficient (0.167708ms)
+✔ qualifiedTaskClasses omission with a qualified bucket fails closed as inconsistent (0.16675ms)
+✔ bucket riskTier not matching the task class inherent risk fails closed as inconsistent (0.129584ms)
+✔ requiredSamplesMet false or missing aggregate tier in a qualified bucket fails closed (0.24225ms)
+✔ a ledger bucket unqualified for low pass rate escalates task_class_unqualified (0.249ms)
+✔ stale ledger evidence escalates instead of routing local (0.157458ms)
+✔ a supported required capability allows local routing (0.081208ms)
+✔ a missing required capability escalates required_capability_unsupported (0.356584ms)
+✔ required capabilities without model capability metadata block capability_evidence_missing (0.144375ms)
+✔ contextTokens above the model context window escalates context_window_insufficient (0.132208ms)
+✔ contextTokens without model context metadata blocks context_window_unknown (0.043416ms)
+✔ contextTokens equal to the context window is allowed and contextTokensPerSlot is accepted as window metadata (0.160708ms)
+✔ missing capacity blocks eligible tasks with capacity_evidence_missing (0.129792ms)
+✔ capacity blocked by CI queues quality-qualified tasks with queue_ci_priority (0.143166ms)
+✔ memory, Kiorly, thermal, power, backpressure and capacity blockers queue with distinct reasons (0.286458ms)
+✔ capacity blockers that are not temporary block instead of queueing (0.234125ms)
+✔ an unmapped capacity blocker fails closed as capacity_blocked_unknown (0.169167ms)
+✔ capacity model and device mismatches block (0.132959ms)
+✔ malformed capacity reports throw invalid_capacity (0.153166ms)
+✔ zero free slots queue all eligible tasks in priority order with a queuePosition (0.103ms)
+✔ slotsUsed consumes capacity before admission (0.067542ms)
+✔ local assignments never exceed available slots; first N eligible tasks are local and the rest queue (0.091959ms)
+✔ a smaller supplied slotsFree is respected (min with slotsAllowed - slotsUsed) (0.056791ms)
+✔ a saturated capacity queue routes candidates to queue with queue_backpressure (0.051625ms)
+✔ an actual planLocalModelConcurrency report drives capacity admission and local routing (1.160792ms)
+✔ an actual concurrency plan blocked by running CI queues with queue_ci_priority (0.224333ms)
+✔ an actual concurrency plan blocked by memory queues with queue_memory (0.154791ms)
+✔ a same-request concurrency plan is honoured: admit outcomes are local, the deferred overflow is queued (0.339625ms)
+✔ a continue capacity decision is admitted without spending slotsFree (0.070208ms)
+✔ capacity admission decisions cannot over-assign beyond slotsAllowed on an inconsistent report (0.081542ms)
+✔ per-request capacity decisions map defer reasons and unknown outcomes fail closed (0.105583ms)
+✔ an in-batch dependency that is not completed blocks the dependent and consumes no slot (0.08175ms)
+✔ completedTaskIds satisfies a dependency and allows local routing (0.379541ms)
+✔ an unknown dependency blocks with dependency_unknown (0.106625ms)
+✔ a dependency outside the batch is met when listed as completed and unknown otherwise (0.070125ms)
+✔ a dependency cycle blocks every member with dependency_cycle (0.062917ms)
+✔ topologicalOrder and topologicalRank place dependencies before dependents (0.083875ms)
+✔ higher effective priority is admitted first and equal priorities fall back to taskId (0.060916ms)
+✔ aging boost lets an older lower-priority task overtake a newer higher-priority one (0.083625ms)
+✔ queuedAt supplies initial wait time and earns deterministic aging (0.07025ms)
+✔ state round-trip preserves firstSeenAt and increases the aging boost on a later tick (0.076791ms)
+✔ starved is true at or beyond the starvation deadline (0.04575ms)
+✔ malformed state.seen entries are ignored while valid aging carries (0.059291ms)
+✔ counts, byRoute, admissionOrder, queueOrder, barriers and routingRationale are mutually consistent (0.153459ms)
+✔ next state carries seen entries and completedTaskIds deterministically sorted (0.060083ms)
+✔ local decisions carry the model and quality/capacity basis while non-local decisions do not select a model (0.057042ms)
+✔ report shape: format, version, injected now, and explicit no-side-effect claims (1.958541ms)
+✔ missing or non-finite now throws a typed invalid_clock error (0.180292ms)
+✔ invalid top-level input shapes throw typed errors and never schedule (0.10725ms)
+✔ slotsAllowed 0 honours zero capacity: no starts and no renewals (0.182166ms)
+✔ blocked planner is passed through and stops every start (0.109333ms)
+✔ missing admission fails closed with zero capacity (0.103584ms)
+✔ one slot and one job create a deterministic leased assignment (0.118083ms)
+✔ two slots admit two jobs on distinct slots (0.166875ms)
+✔ three slots admit three jobs and a fourth waits capacity (0.277542ms)
+✔ four slots admit four jobs; the fifth defers with capacity busy (0.191042ms)
+✔ never assigns more than slotsAllowed when more slots are supplied (0.103791ms)
+✔ policy maxSlots can only tighten the planner allowance, never raise it (0.154041ms)
+✔ one live lease per slot and per job invariant holds under contention (0.095791ms)
+✔ task-class incompatibility fails closed with an explicit reason (0.068042ms)
+✔ quality tier below requiredTier is rejected fail-closed (0.05725ms)
+✔ a slot whose quality tier meets or exceeds requiredTier is compatible (0.054333ms)
+✔ model mismatch is rejected fail-closed (0.064625ms)
+✔ device mismatch is rejected fail-closed (0.053167ms)
+✔ a slot with an unknown quality tier is rejected and cannot receive work (0.067792ms)
+✔ unknown taskClass is rejected as an invalid job (0.417375ms)
+✔ priority ordering starts the highest effective-priority job first (0.112541ms)
+✔ aging lets an older low-priority job overtake a newer higher-priority job (0.075083ms)
+✔ aging boost is capped by maxAgingBoost (0.050708ms)
+✔ starvation flag is set at the exact threshold (0.072416ms)
+✔ FIFO tie-break starts the earlier submitted job at equal priority (0.043375ms)
+✔ job id tie-break is used when priority and submittedAt are equal (0.043542ms)
+✔ the submitedAt spelling alias is accepted (0.043375ms)
+✔ dependency readiness: unmet dependency defers, ready job starts (0.078833ms)
+✔ dependency satisfied by a completed record allows the dependent to start (0.084209ms)
+✔ dependency satisfied by a same-tick completion frees its slot for the dependent (0.167083ms)
+✔ a dependency cycle is blocked and starts nobody (0.134584ms)
+✔ an unknown dependency stays unmet rather than starting early (0.093084ms)
+✔ an active idempotency key suppresses a second job with the same key (0.111125ms)
+✔ a completed idempotency key suppresses a new job (0.060458ms)
+✔ two pending jobs with the same idempotency key start only the canonical one (0.16175ms)
+✔ duplicate job ids reject every claimant and start nothing (0.086625ms)
+✔ completed records are deduped by jobId and merged deterministically (0.108458ms)
+✔ a successful completion is accepted once; a duplicate event is rejected (0.108667ms)
+✔ a successful completion frees its slot for a waiting job in the same tick (0.123458ms)
+✔ a failed completion retries with the next attempt and a new fencing token (0.332583ms)
+✔ a failed completion at maxAttempts deadletters the job (0.172584ms)
+✔ an accepted renewal extends the lease deadline using the policy TTL (0.1745ms)
+✔ a renewal can request an explicit ttlMs within the cap (0.083709ms)
+✔ renewal with a wrong fencing token is rejected and the lease is untouched (0.096542ms)
+✔ renewal with a wrong attempt is rejected (0.088417ms)
+✔ a lease is stale at the exact expiry boundary and is reclaimed (0.111709ms)
+✔ a lease one millisecond before expiry is still live (0.522959ms)
+✔ an expired lease with attempts left is retried with an incremented fencing token (0.140958ms)
+✔ an expired lease at its attempt ceiling deadletters instead of retrying (0.081208ms)
+✔ a stale worker completion after its lease expired is rejected and cannot double-write (0.09625ms)
+✔ a stale completion with an old token while a newer lease is live is rejected (0.118375ms)
+✔ a heartbeat for a lease completed earlier in the same tick is rejected as inactive (0.09075ms)
+✔ cancelling a job revokes its live lease and frees its slot (0.102083ms)
+✔ cancelling an already-cancelled job is idempotent and stays cancelled via state (0.083916ms)
+✔ cancelling an unknown job reports unknown_job without scheduling (0.040584ms)
+✔ cancellation wins over a same-tick completion for the same lease (0.068458ms)
+✔ backpressure rejects eligible waiters beyond maxQueueDepth (0.1085ms)
+✔ maxQueueDepth zero turns every capacity waiter into backpressure (0.06375ms)
+✔ fair share prefers the least-active owner at equal effective priority; FIFO remains the default (0.17275ms)
+✔ shuffling slots, jobs, leases, events and completed inputs yields identical JSON (0.32825ms)
+✔ inputs are not mutated; report is deeply frozen at every level (0.1985ms)
+✔ deeply frozen inputs are accepted without throwing (0.2695ms)
+✔ policy resolution returns frozen defaults and validates every override (0.203292ms)
+✔ malformed job records fail closed without crashing (0.162708ms)
+✔ malformed leases fail closed and block their identifiable job from double-starting (0.161417ms)
+✔ duplicate lease ids and conflicting live leases are rejected fail-closed (0.174333ms)
+✔ malformed slots and unknown statuses are rejected fail-closed (0.103208ms)
+✔ malformed completion / heartbeat / cancellation entries are rejected explicitly (0.134041ms)
+✔ state round-trip keeps fencing tokens monotonic for the next attempt (0.11775ms)
+✔ state watermark rejects a lease with a stale fencing token and blocks that job (0.230125ms)
+✔ state round-trip preserves completed, cancelled and deadlettered terminal sets (0.494833ms)
+✔ slots that are busy, draining or offline are not offered for new work (0.277917ms)
+✔ renewal is rejected when the slot is draining or capacity was reduced (0.159459ms)
+✔ task-class and tier vocabularies match the concurrency planner and stay frozen (0.045708ms)
+✔ static purity: zero dependencies, no ambient clock/randomness/timers, explicit now (1.324166ms)
+✔ decisions, assignments and active leases stay sorted for deterministic output (0.172083ms)
+✔ report state is round-trippable and versioned (0.113083ms)
+ℹ tests 353
+ℹ suites 0
+ℹ pass 353
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.21225
+
+--- stderr ---
+
+
+===== syntax-check-src =====
+command: node --check packages/shall-product/src/localModelTaskRouter.js
+startedAt: 2026-12-26T10:12:33.524Z endedAt: 2026-12-26T10:12:33.550Z exitCode: 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== syntax-check-test =====
+command: node --check packages/shall-product/test/localModelTaskRouter.test.js
+startedAt: 2026-12-26T10:12:33.550Z endedAt: 2026-12-26T10:12:33.576Z exitCode: 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== secret-scan =====
+command: node scripts/secret-scan.mjs
+startedAt: 2026-12-26T10:12:33.576Z endedAt: 2026-12-26T10:12:34.344Z exitCode: 0
+--- stdout ---
+secret scan passed: 4079 tracked text files, 0 findings (current tree only)
+
+--- stderr ---
+
+
+===== purity-static =====
+command: w867 in-process static scan of packages/shall-product/src/localModelTaskRouter.js (comments stripped)
+startedAt: 2026-12-26T10:12:34.345Z endedAt: 2026-12-26T10:12:34.355Z exitCode: 0
+--- stdout ---
+{
+  "schema": "w867.device-b-local-model-task-router.gate.purity-check.v1",
+  "file": "packages/shall-product/src/localModelTaskRouter.js",
+  "sha256": "274e5e657523a4d8db6fb5d27a7e464958901c84ade2c030facd6aad3cdc1e5e",
+  "bytes": 66224,
+  "lines": 1513,
+  "importSources": [
+    "./localModelQualityLedger.js",
+    "./localModelConcurrencyPolicy.js"
+  ],
+  "forbiddenTokensChecked": [
+    "dynamic import call",
+    "require()",
+    "Math.random",
+    "Date.now",
+    "new Date",
+    "timer API",
+    "network API",
+    "process",
+    "node builtin import",
+    "node I/O builtin specifier",
+    "performance.now",
+    "crypto",
+    "localStorage",
+    "misc global access",
+    "global window access"
+  ],
+  "forbiddenHits": [],
+  "checks": {
+    "importsOnlyPureSiblings": true,
+    "noDynamicImport": true,
+    "noReexportsFrom": true,
+    "noRequire": true,
+    "noClockOrRandomness": true,
+    "noTimers": true,
+    "noNetwork": true,
+    "noFilesystem": true,
+    "noSubprocess": true,
+    "noProcessApi": true,
+    "noMiscGlobalAccess": true,
+    "windowShadowIsLocal": true,
+    "siblingsNoImports": true,
+    "siblingsNoForbiddenTokens": true,
+    "declaresAdvisoryOnly": true,
+    "declaresSideEffectsFalse": true,
+    "declaresPerformsModelCallsFalse": true,
+    "declaresReadsClockFalse": true,
+    "declaresMutatesInputsFalse": true,
+    "declaresCompositionNotAutomatic": true,
+    "exportsRoute": true,
+    "exportsResolver": true,
+    "exportsErrorClass": true,
+    "injectsNow": true
+  },
+  "pass": true,
+  "note": "comments stripped before matching; strings retained. Imports only the two pure siblings ./localModelQualityLedger.js and ./localModelConcurrencyPolicy.js (each statically pure, no imports). No clock/randomness/timers/network/filesystem/subprocess/process/misc-global access. The only window token is a function-local let window (context window); no global window access. The injected clock is input.now. Boundary flags advisoryOnly/sideEffects/performsModelCalls/readsClock/mutatesInputs are declared false/true as required."
+}
+

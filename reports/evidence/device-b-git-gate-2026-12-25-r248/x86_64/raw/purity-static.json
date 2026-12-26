@@ -1,0 +1,37 @@
+{
+  "schema": "w866.device-b-local-model-task-router.purity-static.v1",
+  "generatedAt": "2026-12-26T10:08:41.935Z",
+  "commit": "2104731190df27498564d02f44b447a86c88e771",
+  "files": [
+    {
+      "file": "packages/shall-product/src/localModelTaskRouter.js",
+      "bytes": 66224,
+      "lines": 1513,
+      "sha256": "274e5e657523a4d8db6fb5d27a7e464958901c84ade2c030facd6aad3cdc1e5e"
+    },
+    {
+      "file": "packages/shall-product/test/localModelTaskRouter.test.js",
+      "bytes": 57791,
+      "lines": 1347,
+      "sha256": "84ed30182215f12e9b8a297f28e353b9dd07efa78ea89eb475a57b79a01ff401"
+    }
+  ],
+  "sourceImports": [
+    "./localModelQualityLedger.js",
+    "./localModelConcurrencyPolicy.js"
+  ],
+  "forbiddenHits": {},
+  "checks": {
+    "importsOnlyPureSiblings": true,
+    "noAmbientClock": true,
+    "noRandomness": true,
+    "noTimers": true,
+    "noFilesystem": true,
+    "noNetwork": true,
+    "noProcessApi": true,
+    "declaredAdvisoryOnly": true,
+    "declaredSideEffectsFalse": true,
+    "declaredPerformsModelCallsFalse": true,
+    "declaredSpawnsWorkersFalse": true
+  }
+}
