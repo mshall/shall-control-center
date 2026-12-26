@@ -16,12 +16,15 @@ import {
   classifySshFailure,
   computeBackoffDelayMs,
   createRemoteWorkerState,
+  deviceIdentityMismatches,
   expireHeartbeatIfStale,
   heartbeatDue,
   heartbeatFresh,
   isOnline,
+  normalizeIdentityReconcileReason,
   normalizeWorkloadSpec,
   queueJob,
+  reconcileIdentityMismatch,
   recordJobCompleted,
   recordJobFailed,
   recordJobInterrupted,
@@ -581,4 +584,132 @@ test('node offline reporting is a bounded, single-shot decision per outage', () 
   const back = applyProbeResult(stillDown, { at: t(12000), ok: true, device: DEVICE });
   assert.equal(shouldReportNodeOffline(back, { threshold: 2 }), false);
   assertValid(back);
+});
+
+// ---------------------------------------------------------------------------
+// explicit operator identity reconciliation (identity-mismatch only)
+// ---------------------------------------------------------------------------
+
+test('deviceIdentityMismatches checks every pinned expectedDevice field and is shared by probe + reconcile', () => {
+  const expected = baseState().expectedDevice;
+  assert.deepEqual(deviceIdentityMismatches(DEVICE, expected), []);
+  assert.deepEqual(deviceIdentityMismatches({ ...DEVICE, hostname: 'fixture-intel.local' }, expected), ['hostname fixture-intel.local != fixture-intel']);
+  assert.deepEqual(deviceIdentityMismatches({ ...DEVICE, arch: 'arm64' }, expected), ['arch arm64 != x64']);
+  assert.deepEqual(deviceIdentityMismatches({ ...DEVICE, osVersion: '26.6' }, expected), ['osVersion 26.6 != 26.5.2']);
+  assert.deepEqual(deviceIdentityMismatches({ ...DEVICE, nodeVersion: 'v24.16.0' }, expected), ['nodeVersion v24.16.0 != v24.15.0']);
+  assert.deepEqual(
+    deviceIdentityMismatches({ ...DEVICE, hostname: 'x', arch: 'arm64', osVersion: '1', nodeVersion: 'v1.0.0' }, expected),
+    ['hostname x != fixture-intel', 'arch arm64 != x64', 'osVersion 1 != 26.5.2', 'nodeVersion v1.0.0 != v24.15.0'],
+  );
+  // Unpinned optional fields are not compared (same rule as before).
+  assert.deepEqual(deviceIdentityMismatches({ ...DEVICE, osVersion: null, nodeVersion: null }, { hostname: 'fixture-intel', arch: 'x64' }), []);
+});
+
+test('reconcileIdentityMismatch rejects a persisting/partial mismatch or wrong precondition; only an exact match clears', () => {
+  const reason = 'operator verified B hostname returned to pinned value';
+  const mismatched = applyProbeResult(baseState(), { at: T0, ok: true, device: { ...DEVICE, hostname: 'fixture-intel.local' } });
+  assert.equal(mismatched.connection.state, 'identity-mismatch');
+  assert.equal(mismatched.connection.nextAttemptAt, null);
+  const before = JSON.parse(JSON.stringify(mismatched));
+
+  for (const device of [
+    { ...DEVICE, hostname: 'fixture-intel.local' },
+    { ...DEVICE, arch: 'arm64' },
+    { ...DEVICE, osVersion: '26.6' },
+    { ...DEVICE, nodeVersion: 'v24.16.0' },
+  ]) {
+    const rejected = reconcileIdentityMismatch(mismatched, { at: t(1000), reason, device });
+    assert.equal(rejected.ok, false);
+    assert.ok(rejected.mismatches.length > 0);
+    assert.deepEqual(rejected.state, before, 'a rejected reconcile never mutates or weakens the blocked state');
+    assert.equal(rejected.state.connection.state, 'identity-mismatch');
+    assert.equal(rejected.state.connection.lastIdentityReconciliation, undefined);
+  }
+
+  // Non-identity-mismatch states are refused: host-key and auth blocks can
+  // never be cleared by this operator identity command.
+  const hostKey = applyProbeResult(baseState(), { at: T0, ok: false, failure: { kind: 'host-key', retryable: false, requiresOperator: true, detail: 'Host key verification failed.' } });
+  const auth = applyProbeResult(baseState(), { at: T0, ok: false, failure: { kind: 'auth', retryable: false, requiresOperator: true, detail: 'Permission denied (publickey).' } });
+  for (const state of [baseState(), onlineState(), hostKey, auth]) {
+    assert.throws(() => reconcileIdentityMismatch(state, { at: t(1000), reason, device: DEVICE }), (error) => error.code === 'invalid-transition');
+  }
+  for (const bad of [undefined, null, '', 'short', '        ', 'ok\nnot allowed as one line']) {
+    assert.throws(() => normalizeIdentityReconcileReason(bad), (error) => error.code === 'invalid-input');
+  }
+  assert.throws(
+    () => reconcileIdentityMismatch(mismatched, { at: t(1000), reason, device: null }),
+    (error) => error.code === 'invalid-input',
+  );
+  assert.throws(
+    () => reconcileIdentityMismatch(mismatched, { at: 'not-a-timestamp', reason, device: DEVICE }),
+    (error) => error.code === 'invalid-timestamp',
+  );
+
+  const accepted = reconcileIdentityMismatch(mismatched, { at: t(1000), reason, device: DEVICE });
+  assert.equal(accepted.ok, true);
+  const next = accepted.state;
+  assertValid(next);
+  assert.equal(next.connection.state, 'online');
+  assert.equal(next.connection.lastFailure, null);
+  assert.equal(next.connection.consecutiveFailures, 0);
+  assert.equal(next.connection.nextAttemptAt, null);
+  assert.equal(next.connection.lastOnlineAt, t(1000));
+  assert.equal(next.device.hostname, 'fixture-intel');
+  assert.equal(next.device.probedAt, t(1000));
+  assert.deepEqual(next.expectedDevice, before.expectedDevice, 'expectedDevice pins are untouched');
+  assert.deepEqual(next.connection.lastIdentityReconciliation, {
+    action: 'reconcile-identity', at: t(1000), reason,
+    previousState: 'identity-mismatch', previousFailure: before.connection.lastFailure,
+  });
+  assert.equal(next.connection.lastIdentityReconciliation.previousFailure.kind, 'identity-mismatch');
+  assert.match(next.connection.lastIdentityReconciliation.previousFailure.detail, /hostname fixture-intel\.local != fixture-intel/u);
+});
+
+test('reconcileIdentityMismatch always forces heartbeat stale: fresh requires a new verified heartbeat; audit rejects secrets/forgery', () => {
+  const reason = 'operator verified B hostname after WiFi flap';
+  const mismatched = applyProbeResult(baseState(), { at: T0, ok: true, device: { ...DEVICE, hostname: 'fixture-intel.local' } });
+
+  // Reproduce the incident shape: a fresh heartbeat co-existing with an
+  // identity-mismatch block (the worker bug that is fixed to never send that
+  // heartbeat again). Reconcile must NOT treat that old heartbeat as fresh.
+  const hb = applyHeartbeatResult(mismatched, {
+    at: T0, httpStatus: 200, node: { id: NODE_ID, networkHealth: 'online', lastHeartbeatAt: '2026-12-25T09:59:59.000Z' },
+  });
+  assert.equal(hb.verified, true);
+  assert.equal(hb.state.heartbeat.state, 'fresh');
+  assert.equal(hb.state.connection.state, 'identity-mismatch');
+  const reconciled = reconcileIdentityMismatch(hb.state, { at: t(1000), reason, device: DEVICE });
+  assert.equal(reconciled.ok, true);
+  assert.equal(reconciled.state.heartbeat.state, 'stale', 'old fresh heartbeat is invalidated by reconciliation');
+  assert.equal(isOnline(reconciled.state, Date.parse(t(1000))), false, 'online only after a NEW verified heartbeat');
+  assert.equal(heartbeatDue(reconciled.state, Date.parse(t(1000))), true);
+  assertValid(reconciled.state);
+
+  // Only a later, genuinely advanced verified heartbeat makes it fresh again.
+  const verified = applyHeartbeatResult(reconciled.state, {
+    at: t(2000), httpStatus: 200, node: { id: NODE_ID, networkHealth: 'online', lastHeartbeatAt: '2026-12-25T09:59:59.500Z' },
+  });
+  assert.equal(verified.verified, true);
+  assert.equal(isOnline(verified.state, Date.parse(t(2000))), true);
+
+  // Operator reason is sanitised: token-shaped material is redacted and never persisted.
+  const token = `wt_${'ef'.repeat(24)}`;
+  const redacted = reconcileIdentityMismatch(mismatched, {
+    at: t(1000), reason: `operator confirmed hostname after seeing ${token} in a log`, device: DEVICE,
+  });
+  assert.equal(redacted.ok, true);
+  assert.ok(!JSON.stringify(redacted.state).includes(token));
+  assert.match(redacted.state.connection.lastIdentityReconciliation.reason, /\[REDACTED\]/u);
+  assertValid(redacted.state);
+
+  // A forged audit record fails closed on load.
+  const forgedAction = JSON.parse(JSON.stringify(reconciled.state));
+  forgedAction.connection.lastIdentityReconciliation.action = 'auto-recover';
+  assert.throws(() => validateRemoteWorkerState(forgedAction), (error) => error.code === 'corrupt-state');
+  const forgedFailure = JSON.parse(JSON.stringify(reconciled.state));
+  forgedFailure.connection.lastIdentityReconciliation.previousFailure.kind = 'network';
+  assert.throws(() => validateRemoteWorkerState(forgedFailure), (error) => error.code === 'corrupt-state');
+  const forgedReason = JSON.parse(JSON.stringify(reconciled.state));
+  forgedReason.connection.lastIdentityReconciliation.reason = '';
+  assert.throws(() => validateRemoteWorkerState(forgedReason), (error) => error.code === 'corrupt-state');
 });
