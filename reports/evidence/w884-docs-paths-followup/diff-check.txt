@@ -1,1 +1,6 @@
-placeholder
+$ git diff --cached --check
+exit:0
+$ git diff --check
+exit:0
+$ git status --porcelain --untracked-files=normal
+(empty at post-commit check; final evidence-only commit follows)
