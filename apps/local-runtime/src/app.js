@@ -59,6 +59,8 @@ import { createV7RoutingTeamRuntime } from './v7RoutingTeamRuntime.js'; import {
 import { registerV7RoutingTeamRoutes } from './v7RoutingTeamRoutes.js'; // APPJS-EXTRACTION-1: v7 routing/team registrar at the original sequence point
 import { registerGameStudioRoutes } from './gameStudioRoutes.js'; // APPJS-EXTRACTION-2: game-studio registrar at the original sequence point
 import { registerPreviewRoutes } from './previewRoutes.js'; // APPJS-EXTRACTION-3: previews registrar at the original sequence point
+import { registerV7ContextRoutes } from './v7ContextRoutes.js'; // APPJS-EXTRACTION-4: v7 context registrar at the original sequence point
+import { registerV7BackupRoutes } from './v7BackupRoutes.js'; // APPJS-EXTRACTION-4: v7 backups registrar at the original sequence point
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import {
@@ -8488,109 +8490,17 @@ export function createApp({
   app.post('/api/v1/v7/hardware/evaluate', (c) => {
     try { return c.json({ hardware: v7HardwarePayload(v7Runtime.evaluateHardware(undefined, { releaseIdle: true })) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
-  // ---- C3 Context Manager + C4 encrypted backup routes ---------------------
-  // Owner-only through the existing central auth gate: signed-out -> 401
-  // auth/not-signed-in, signed-in non-owner -> 403 authz/route-not-wired (the
-  // gate's explicit instance-owner fallthrough; no per-route branch is added).
-  // No handler trusts an actor/owner/approvedBy/currentRequirements field or a
-  // filesystem path from the caller: actor/owner are server-derived, backup
-  // archives are addressed by stored id and restore selection is validated
-  // against the archive manifest.
+  // APPJS-EXTRACTION-4: the 23 C3 context and 16 C4 backup routes moved verbatim
+  // to v7ContextRoutes.js / v7BackupRoutes.js; both calls stay at the original
+  // sequence points so Hono registration order is unchanged. Both families
+  // remain owner-only through the existing central auth gate.
   const v7CbError = (c, error) => {
     const code = typeof error?.code === 'string' ? error.code : 'v7/error';
     const status = Number.isInteger(error?.status) ? error.status : 500;
     return c.json({ error: error?.message ?? 'v7 context/backup error', code }, status);
   };
 
-  app.get('/api/v1/v7/context/status', (c) => {
-    try { return c.json(v7ContextBackup.context.status()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/context/entries', (c) => {
-    try { return c.json(v7ContextBackup.context.list(c.req.query())); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.create(parsed.body), 201); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/context/entries/:id', (c) => {
-    try { return c.json(v7ContextBackup.context.get(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/approve', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.approve(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/edit', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.edit(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/pin', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.pin(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/exclude', (c) => {
-    try { return c.json(v7ContextBackup.context.exclude(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/expire', (c) => {
-    try { return c.json(v7ContextBackup.context.expire(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/revoke', (c) => {
-    try { return c.json(v7ContextBackup.context.revoke(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/review', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.review(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/transfer', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.transfer(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.delete('/api/v1/v7/context/entries/:id', (c) => {
-    try { return c.json(v7ContextBackup.context.remove(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/entries/:id/delete', (c) => {
-    try { return c.json(v7ContextBackup.context.remove(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/rebuild', (c) => {
-    try { return c.json(v7ContextBackup.context.rebuild()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/retrieve', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.retrieve(parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/summarize', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.summarize(parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/context/policies', (c) => {
-    try { return c.json(v7ContextBackup.context.listPolicies()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/context/policies/:projectId', (c) => {
-    try { return c.json(v7ContextBackup.context.getPolicy(c.req.param('projectId'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/policies', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.context.setPolicy(parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/context/export', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json({ bundle: v7ContextBackup.context.exportBundle(parsed.body) }); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/context/audit', (c) => {
-    try { return c.json(v7ContextBackup.context.audit(c.req.query())); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/context/diagnostics', (c) => {
-    try { return c.json(v7ContextBackup.context.diagnostics()); } catch (error) { return v7CbError(c, error); }
-  });
+  registerV7ContextRoutes(app, { v7ContextBackup, v7JsonBody, v7BadBody, v7CbError });
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
   registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn }); // V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
   registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
@@ -8914,105 +8824,11 @@ export function createApp({
     } catch (error) { return v7StopError(c, error); }
   });
 
-  // ---- C4 encrypted backup routes ------------------------------------------
-  // Static paths are registered before '/backups/:id' so 'status', 'sources',
-  // 'staging', 'security' and 'retention' can never be parsed as a backup id.
-  app.get('/api/v1/v7/backups/status', (c) => {
-    try { return c.json(v7ContextBackup.backups.status()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/backups/sources', (c) => {
-    try { return c.json(v7ContextBackup.backups.sources()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/backups/security', (c) => {
-    try { return c.json(v7ContextBackup.backups.security()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/security', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    if (v7BoundaryFacadeOn) {
-      const bodySha256 = v7SinkBodySha256(parsed.body ?? {});
-      const gate = await v7SinkGate(c, { kind: 'backup_security_set', operationKey: `backup-security:${bodySha256.slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/security', bodySha256 } });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
-    }
-    try { return c.json(v7ContextBackup.backups.setSecurity(parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/backups/staging', (c) => {
-    try { return c.json(v7ContextBackup.backups.listStaging()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/backups/staging/:stagingId', (c) => {
-    try { return c.json(v7ContextBackup.backups.getStaging(c.req.param('stagingId'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/staging/:stagingId/commit', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    if (v7BoundaryFacadeOn) {
-      const stagingId = c.req.param('stagingId');
-      const body = parsed.body ?? {};
-      const target = body.target === undefined ? 'restore-dir' : body.target;
-      const gate = await v7SinkGate(c, { kind: 'backup_restore_commit', operationKey: `backup-commit:${stagingId}`, classification: target === 'live' ? 'confidential' : 'internal', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/staging/:stagingId/commit', stagingId, target: typeof target === 'string' ? target : null, confirm: body.confirm === true, bodySha256: v7SinkBodySha256(body) }, });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
-    }
-    try { return c.json(v7ContextBackup.backups.commit(c.req.param('stagingId'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/staging/:stagingId/discard', async (c) => {
-    if (v7BoundaryFacadeOn) {
-      const stagingId = c.req.param('stagingId');
-      const blocker = await v7SinkGate(c, { kind: 'backup_discard_staging', operationKey: `backup-discard:${stagingId}`, classification: 'confidential', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/staging/:stagingId/discard', stagingId } });
-      if (!blocker.allowed) return v7SinkBlocked(c, blocker);
-    }
-    try { return c.json(v7ContextBackup.backups.discardStaging(c.req.param('stagingId'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/retention/plan', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.backups.retentionPlan(parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/retention/apply', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    if (v7BoundaryFacadeOn) {
-      const body = parsed.body ?? {};
-      const gate = await v7SinkGate(c, { kind: 'backup_retention_apply', operationKey: `backup-retention-apply:${v7SinkBodySha256(body).slice(0, 24)}`, classification: 'internal', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/retention/apply', bodySha256: v7SinkBodySha256(body) }, });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
-    }
-    try { return c.json(v7ContextBackup.backups.applyRetention(parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/backups', (c) => {
-    try { return c.json(v7ContextBackup.backups.list()); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    if (v7BoundaryFacadeOn) {
-      const bodySha256 = v7SinkBodySha256(parsed.body ?? {});
-      const gate = await v7SinkGate(c, { kind: 'backup_create', operationKey: `backup-create:${bodySha256.slice(0, 24)}`, classification: 'internal', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups', bodySha256 } });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
-    }
-    try { return c.json(v7ContextBackup.backups.create(parsed.body), 201); } catch (error) { return v7CbError(c, error); }
-  });
-  app.get('/api/v1/v7/backups/:id', (c) => {
-    try { return c.json(v7ContextBackup.backups.get(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/:id/verify', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.backups.verify(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/:id/preview', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7ContextBackup.backups.preview(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
-  });
-  app.post('/api/v1/v7/backups/:id/stage', async (c) => {
-    const parsed = await v7JsonBody(c);
-    if (!parsed.ok) return v7BadBody(c);
-    if (v7BoundaryFacadeOn) {
-      const backupId = c.req.param('id');
-      const bodySha256 = v7SinkBodySha256(parsed.body ?? {});
-      const gate = await v7SinkGate(c, { kind: 'backup_stage', operationKey: `backup-stage:${backupId}:${bodySha256.slice(0, 24)}`, classification: 'confidential', destination: { id: 'local:backup', locality: 'local' }, details: { version: 1, route: 'POST /api/v1/v7/backups/:id/stage', backupId, bodySha256 } });
-      if (!gate.allowed) return v7SinkBlocked(c, gate);
-    }
-    try { return c.json(v7ContextBackup.backups.stage(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  // APPJS-EXTRACTION-4: the 16 C4 encrypted backup routes moved verbatim to
+  // v7BackupRoutes.js; this call stays at the original sequence point.
+  registerV7BackupRoutes(app, {
+    v7ContextBackup, v7JsonBody, v7BadBody, v7CbError,
+    v7BoundaryFacadeOn, v7SinkGate, v7SinkBlocked, v7SinkBodySha256,
   });
 
   app.post('/api/v1/v7/hardware/profile', async (c) => {

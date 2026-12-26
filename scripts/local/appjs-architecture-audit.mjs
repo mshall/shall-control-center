@@ -1320,8 +1320,11 @@ function buildFindings(ev) {
 // the local count drops by design. With --expand-route-module the module's
 // routes are parsed and re-inserted at the registrar's app.js call line, so
 // --compare can still enforce the original route set, method counts, domain
-// totals and order-sensitive digest across app.js + the moved module.
-function expandRouteModuleContract(evidence, moduleRel) {
+// totals and order-sensitive digest across app.js + the moved modules. The
+// flag is repeatable: modules are merged in their app.js call-line order. A
+// single flag keeps the original singular `extractedRouteExpansion` field;
+// `extractedRouteExpansions` always lists every expanded module.
+function loadRouteModuleExpansion(evidence, moduleRel) {
   const moduleAbs = path.isAbsolute(moduleRel) ? moduleRel : path.join(ROOT, moduleRel);
   const moduleSrc = fs.readFileSync(moduleAbs, 'utf8');
   const moduleLineOf = makeLineIndex(moduleSrc).lineOf;
@@ -1340,7 +1343,28 @@ function expandRouteModuleContract(evidence, moduleRel) {
   if (!registrarName) throw new Error(`no exported register* function in ${moduleRel}`);
   const registrarCall = evidence.structure.routes.registrarCalls.find((call) => call.name === registrarName);
   if (!registrarCall) throw new Error(`${registrarName} is not called from app.js`);
+  return { module: moduleRel, registrar: registrarName, registrarCall, moduleRoutes };
+}
 
+function expandRouteModulesContract(evidence, moduleRels) {
+  const seenModules = new Set();
+  for (const moduleRel of moduleRels) {
+    if (seenModules.has(moduleRel)) throw new Error(`duplicate --expand-route-module argument: ${moduleRel}`);
+    seenModules.add(moduleRel);
+  }
+  const expansions = moduleRels.map((moduleRel) => loadRouteModuleExpansion(evidence, moduleRel));
+  // Re-insert each module's literal route calls before the first app.js route
+  // whose line is greater than that registrar's call line. This matches the
+  // original single-module insertion rule and keeps several extracted modules
+  // in the same app.js call-line order without depending on flag order.
+  const ordered = expansions
+    .map((expansion) => ({ ...expansion }))
+    .sort((a, b) => a.registrarCall.line - b.registrarCall.line);
+  for (let i = 1; i < ordered.length; i += 1) {
+    if (ordered[i].registrarCall.line === ordered[i - 1].registrarCall.line) {
+      throw new Error(`multiple expanded registrars share app.js call line ${ordered[i].registrarCall.line}; order is ambiguous`);
+    }
+  }
   const appSrc = read(SOURCE_REL);
   const appLineOf = makeLineIndex(appSrc).lineOf;
   const { tokens: appTokens } = tokenize(appSrc);
@@ -1349,9 +1373,20 @@ function expandRouteModuleContract(evidence, moduleRel) {
   const { routes: appRoutes } = collectRouteCalls({
     src: appSrc, tokens: appTokens, lineOf: appLineOf, parenPair: appParenPair,
   });
-  const firstAfter = appRoutes.findIndex((route) => route.line > registrarCall.line);
-  const insertAt = firstAfter < 0 ? appRoutes.length : firstAfter;
-  const effective = [...appRoutes.slice(0, insertAt), ...moduleRoutes, ...appRoutes.slice(insertAt)];
+
+  const effective = [];
+  let moduleIndex = 0;
+  for (const route of appRoutes) {
+    while (moduleIndex < ordered.length && ordered[moduleIndex].registrarCall.line < route.line) {
+      effective.push(...ordered[moduleIndex].moduleRoutes);
+      moduleIndex += 1;
+    }
+    effective.push(route);
+  }
+  while (moduleIndex < ordered.length) {
+    effective.push(...ordered[moduleIndex].moduleRoutes);
+    moduleIndex += 1;
+  }
 
   const keys = effective.map((route) => `${route.method} ${route.path}`);
   const distinctKeys = new Set(keys);
@@ -1365,25 +1400,29 @@ function expandRouteModuleContract(evidence, moduleRel) {
   const routeDomains = [...domainTotals].map(([name, total]) => ({ name, total }))
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   const previous = evidence.contractSnapshot;
-  const detail = {
-    option: '--expand-route-module',
-    module: moduleRel,
-    registrar: registrarName,
-    registrarCallLine: registrarCall.line,
-    appDirectRouteCount: appRoutes.length,
-    moduleRouteCount: moduleRoutes.length,
-    effectiveRouteCount: effective.length,
-    nextDirectRouteLine: appRoutes[insertAt]?.line ?? null,
-    appDirectContract: {
-      routeTableDigest: previous.routeTableDigest,
-      routeTableOrderDigest: previous.routeTableOrderDigest,
-      routeMethodPathCount: previous.routeMethodPathCount,
-      routeByMethod: previous.routeByMethod,
-      routeDomains: previous.routeDomains,
-    },
-  };
+  const details = expansions.map((expansion) => {
+    const firstAfter = appRoutes.findIndex((route) => route.line > expansion.registrarCall.line);
+    const insertAt = firstAfter < 0 ? appRoutes.length : firstAfter;
+    return {
+      option: '--expand-route-module',
+      module: expansion.module,
+      registrar: expansion.registrar,
+      registrarCallLine: expansion.registrarCall.line,
+      appDirectRouteCount: appRoutes.length,
+      moduleRouteCount: expansion.moduleRoutes.length,
+      effectiveRouteCount: effective.length,
+      nextDirectRouteLine: appRoutes[insertAt]?.line ?? null,
+      appDirectContract: {
+        routeTableDigest: previous.routeTableDigest,
+        routeTableOrderDigest: previous.routeTableOrderDigest,
+        routeMethodPathCount: previous.routeMethodPathCount,
+        routeByMethod: previous.routeByMethod,
+        routeDomains: previous.routeDomains,
+      },
+    };
+  });
   return {
-    detail,
+    details,
     contract: {
       routeTableDigest: sha256([...distinctKeys].sort().join('\n')),
       routeTableOrderDigest: sha256(keys.join('\n')),
@@ -1397,7 +1436,7 @@ function expandRouteModuleContract(evidence, moduleRel) {
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    process.stdout.write('Usage: node scripts/local/appjs-architecture-audit.mjs [--out <json-path>] [--compare <baseline-evidence.json>] [--expand-route-module <module-path>]\n');
+    process.stdout.write('Usage: node scripts/local/appjs-architecture-audit.mjs [--out <json-path>] [--compare <baseline-evidence.json>] [--expand-route-module <module-path>]... (--expand-route-module is repeatable)\n');
     return;
   }
   let outRel = OUTPUT_REL;
@@ -1406,9 +1445,14 @@ function main() {
   const compareIdx = args.indexOf('--compare');
   const comparePath = compareIdx >= 0 ? args[compareIdx + 1] : null;
   if (compareIdx >= 0 && !comparePath) throw new Error('--compare requires a baseline evidence JSON path');
-  const expandIdx = args.indexOf('--expand-route-module');
-  const expandModule = expandIdx >= 0 ? args[expandIdx + 1] : null;
-  if (expandIdx >= 0 && !expandModule) throw new Error('--expand-route-module requires a route-module path');
+  const expandModules = [];
+  for (let argIndex = 0; argIndex < args.length; argIndex += 1) {
+    if (args[argIndex] !== '--expand-route-module') continue;
+    const expandModule = args[argIndex + 1];
+    if (!expandModule || expandModule.startsWith('--')) throw new Error('--expand-route-module requires a route-module path');
+    expandModules.push(expandModule);
+    argIndex += 1;
+  }
 
   const gitInfo = analyzeGit();
   const app = analyzeApp();
@@ -1463,10 +1507,12 @@ function main() {
   // routes move to a registrar module, so expand the called module's routes
   // back in at the registrar's app.js call line before comparing. Default
   // (no flag) output is unchanged: every number is app.js-local.
-  if (expandModule) {
-    const expansion = expandRouteModuleContract(evidence, expandModule);
+  if (expandModules.length > 0) {
+    const expansion = expandRouteModulesContract(evidence, expandModules);
     evidence.contractSnapshot = { ...evidence.contractSnapshot, ...expansion.contract };
-    evidence.extractedRouteExpansion = expansion.detail;
+    evidence.extractedRouteExpansions = expansion.details;
+    // Backward-compatible singular field for the original single-module usage.
+    if (expansion.details.length === 1) evidence.extractedRouteExpansion = expansion.details[0];
   }
   evidence.findings = buildFindings(evidence);
 
