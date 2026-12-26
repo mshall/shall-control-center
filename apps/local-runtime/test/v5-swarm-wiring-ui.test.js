@@ -209,7 +209,13 @@ test('UI wiring: Variants preview/diff/readiness/worktree plan show safety state
   assert.ok(!client.includes('data-variant-adopt'), 'no variant adopt button/handler');
   assert.ok(!/<button[^>]*>\s*Adopt\b/i.test(client), 'no button labelled Adopt');
   assert.ok(!/\/adopt(?:\/|\?|`|')/.test(client), 'no client adopt endpoint');
-  assert.ok(!client.includes('/merge'), 'no client merge endpoint');
+  // W827 added the read-only merge-train Mission view route
+  // (/api/v1/v7/local-ci/merge-train/mission-view). It is a GET-only owner
+  // projection, not a variant merge endpoint. Strip only that exact known
+  // read-only route before the legacy no-client-merge assertion so any other
+  // '/merge' path (or a mutation endpoint) still fails closed.
+  const clientWithoutMergeTrainMissionView = client.replaceAll('/merge-train/mission-view', '');
+  assert.ok(!clientWithoutMergeTrainMissionView.includes('/merge'), 'no client merge endpoint');
 });
 
 test('UI wiring: Outcome Economics shows provenance, capture modal and null-safe joins', () => {
