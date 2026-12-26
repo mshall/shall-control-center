@@ -1,0 +1,34 @@
+time=2026-12-26T04:45:21.291+04:00 level=INFO source=routes.go:2533 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:0 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:DEBUG OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:11500 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_DIR: OLLAMA_KV_CACHE_DISK_SIZE: OLLAMA_KV_CACHE_DISK_TTL: OLLAMA_KV_CACHE_POLICY: OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:1 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shall/vanthor/ai/ollama-models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:true OLLAMA_NUM_PARALLEL:4 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-26T04:45:21.292+04:00 level=INFO source=routes.go:2535 msg="Ollama cloud disabled: true"
+time=2026-12-26T04:45:21.293+04:00 level=INFO source=images.go:1039 msg="total blobs: 6"
+time=2026-12-26T04:45:21.293+04:00 level=INFO source=images.go:1048 msg="total unused blobs removed: 0"
+time=2026-12-26T04:45:21.294+04:00 level=DEBUG source=model_recommendations.go:57 msg="starting model recommendations cache" default_recommendations=6 refresh_interval=4h0m0s fetch_timeout=3s
+time=2026-12-26T04:45:21.294+04:00 level=DEBUG source=model_show_cache.go:130 msg="starting model show cache"
+time=2026-12-26T04:45:21.294+04:00 level=INFO source=routes.go:2593 msg="Listening on 127.0.0.1:11500 (version 0.40.25)"
+time=2026-12-26T04:45:21.294+04:00 level=DEBUG source=model_recommendations.go:247 msg="model recommendations snapshot not found" path=/Users/shall/vanthor/ai/ollama-home/.ollama/cache/model-recommendations.json
+time=2026-12-26T04:45:21.294+04:00 level=DEBUG source=model_recommendations.go:165 msg="skipping model recommendations refresh because cloud is disabled"
+time=2026-12-26T04:45:21.294+04:00 level=DEBUG source=model_show_cache.go:142 msg="skipping model show cloud cache hydration because cloud is disabled"
+time=2026-12-26T04:45:21.294+04:00 level=DEBUG source=sched.go:267 msg="starting llm scheduler"
+time=2026-12-26T04:45:21.294+04:00 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=4h15m3.312531469s consecutive_failures=0
+time=2026-12-26T04:45:21.294+04:00 level=INFO source=runner.go:60 msg="discovering available GPUs..."
+time=2026-12-26T04:45:51.311+04:00 level=WARN source=runner.go:584 msg="llama-server GPU discovery watchdog timed out" OLLAMA_LIBRARY_PATH=[/Users/shall/vanthor/ai/ollama] extra_envs=map[] error="context deadline exceeded"
+time=2026-12-26T04:45:51.311+04:00 level=DEBUG source=runner.go:494 msg="bootstrap discovery took" duration=30.002393403s OLLAMA_LIBRARY_PATH=[/Users/shall/vanthor/ai/ollama] extra_envs=map[]
+time=2026-12-26T04:45:51.311+04:00 level=INFO source=runner.go:522 msg="failure during llama-server GPU discovery" OLLAMA_LIBRARY_PATH=[/Users/shall/vanthor/ai/ollama] extra_envs=map[] error="context deadline exceeded" detail=""
+time=2026-12-26T04:45:51.311+04:00 level=DEBUG source=runner.go:131 msg="evaluating which, if any, devices to filter out" initial_count=0
+time=2026-12-26T04:45:51.311+04:00 level=DEBUG source=llama_server.go:121 msg="llama-server discovery: stopped subprocess after collecting GPU info" exit=unknown libDirs=[/Users/shall/vanthor/ai/ollama]
+time=2026-12-26T04:45:51.311+04:00 level=WARN source=llama_server.go:130 msg="llama-server discovery: timed out waiting for server startup" error="context deadline exceeded" libDirs=[/Users/shall/vanthor/ai/ollama] lines_captured=0
+time=2026-12-26T04:45:51.311+04:00 level=DEBUG source=runner.go:42 msg="GPU bootstrap discovery took" duration=30.00303524s
+time=2026-12-26T04:45:51.311+04:00 level=DEBUG source=llama_server.go:52 msg="llama-server device discovery took" duration=30.002670954s libDirs=[/Users/shall/vanthor/ai/ollama]
+time=2026-12-26T04:45:51.311+04:00 level=INFO source=types.go:50 msg="inference compute" id=cpu library=cpu compute="" name=cpu description=cpu libdirs=ollama driver="" pci_id="" type="" total="16.0 GiB" available="5.3 GiB"
+time=2026-12-26T04:45:51.312+04:00 level=INFO source=routes.go:2649 msg="vram-based default context" total_vram="0 B" default_num_ctx=4096
+[GIN] 2026/12/26 - 04:45:51 | 200 | 201.68µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 239.327µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 195.062µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 221.677µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 109.538µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 47.847µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 137.938µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 202.868µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 159.742µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 198.137µs |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/12/26 - 04:45:51 | 200 | 22.718µs |       127.0.0.1 | GET      "/api/version"

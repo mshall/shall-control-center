@@ -1,0 +1,42 @@
+== final cleanup 2026-12-26T00:52:38Z
+---PS-END-OF-RUN---
+{"models":[{"name":"qwen2.5:0.5b","model":"qwen2.5:0.5b","size":577304001,"digest":"6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc","details":{"parent_model":"","format":"gguf","family":"qwen2","families":["qwen2"],"parameter_size":"494.03M","quantization_level":"Q4_K_M"},"expires_at":"2026-12-26T04:57:10.148101+04:00","size_vram":0,"context_length":2048,"runner":"llamacpp"}]}
+---UNLOAD-REQUEST---
+{"model":"qwen2.5:0.5b","created_at":"2026-12-26T00:52:38.674724Z","response":"","done":true,"done_reason":"unload"}
+---PS-AFTER-UNLOAD---
+{"models":[]}
+---STOPPING-SERVER-PID=70537---
+---PS-OLLAMA---
+NO_OLLAMA_PROCESSES
+---PORT-11500---
+PORT_11500_CLOSED
+---API--AFTER-STOP---
+curl: (7) Failed to connect to 127.0.0.1 port 11500 after 0 ms: Couldn't connect to server
+API_UNREACHABLE
+---HOME-DOT-OLLAMA---
+NO_HOME_DOT_OLLAMA
+---AI-DIR---
+total 392
+drwxr-xr-x  10 shall  staff     320 Dec 26 04:51 .
+drwx------  10 shall  staff     320 Dec 26 04:42 ..
+-rw-r--r--   1 shall  staff   13239 Dec 26 04:50 local-ai-tasks.json
+-rw-------   1 shall  staff   35051 Dec 26 04:51 local-model-workers.mjs
+drwxr-xr-x  36 shall  staff    1152 Dec 26 04:48 ollama
+drwxr-xr-x   3 shall  staff      96 Dec 26 04:44 ollama-home
+drwxr-xr-x   6 shall  staff     192 Dec 26 04:51 ollama-models
+-rw-r--r--   1 shall  staff    8120 Dec 26 04:44 ollama-server-binary-only-attempt.log
+-rw-r--r--   1 shall  staff  113202 Dec 26 04:52 ollama-server.log
+-rw-r--r--   1 shall  staff       6 Dec 26 04:51 ollama-server.pid
+---VMSTAT---
+Mach Virtual Memory Statistics: (page size of 4096 bytes)
+Pages free:                                   173108.
+Pages active:                                1361174.
+Pages inactive:                              1414995.
+Pages speculative:                              6782.
+Pages throttled:                                   0.
+---SWAP---
+total = 2048.00M  used = 976.75M  free = 1071.25M  (encrypted)
+---LOAD---
+ 4:52  up 26 days,  2:07, 4 users, load averages: 3.86 3.11 2.62
+---PROCS-GREP-DSH---
+NO_DSH_PROCESS
