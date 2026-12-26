@@ -68,7 +68,7 @@ const SKIP = RUN
   ? false
   : 'opt-in V6.4 app-bundle update characterization: set SHALL_V64_APP_BUNDLE_E2E=1';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const TEMPLATE_APP = join(REPO_ROOT, 'packaging/macos/Shall Control Center.app');
+const TEMPLATE_APP = join(REPO_ROOT, 'packaging/macos/Vanthor.app');
 const ENGINE_FILE = join(REPO_ROOT, 'scripts/shall-updates.mjs');
 const EVIDENCE_PATH = resolve(
   process.env.SHALL_V64_APP_BUNDLE_E2E_EVIDENCE
@@ -95,6 +95,9 @@ function run(command, args, options = {}) {
 function findRealApp() {
   const candidates = [
     process.env.SHALL_V64_APP_BUNDLE_APP,
+    join(homedir(), 'Applications', 'Vanthor.app'),
+    '/Applications/Vanthor.app',
+    // Legacy installed bundle filename remains an accepted upgrade alias.
     join(homedir(), 'Applications', 'Shall Control Center.app'),
     '/Applications/Shall Control Center.app',
   ].filter(Boolean);
@@ -477,7 +480,7 @@ test('V6.4 D08 app-bundle update characterization — real packaged app copy is 
     // =====================================================================
     const signingStage = join(base, 'signing-stage');
     mkdirSync(signingStage, { recursive: true });
-    const signedBundle = join(signingStage, 'Shall Control Center.app');
+    const signedBundle = join(signingStage, 'Vanthor.app');
     cpSync(TEMPLATE_APP, signedBundle, { recursive: true, verbatimSymlinks: true });
     // Git restore/umask may leave the template plist 0600; initializeInstall writes files 0644.
     chmodSync(join(signedBundle, 'Contents/Info.plist'), 0o644);
@@ -628,7 +631,7 @@ test('V6.4 D08 app-bundle update characterization — real packaged app copy is 
     assert.equal(sha256File(minDataFile), minOwnerSha, 'owner data is unchanged by the refused flow');
 
     evidence.minimalSignedBundle = {
-      template: 'packaging/macos/Shall Control Center.app (Info.plist, launcher, icon) + runtime fixture, ad-hoc signed by the test',
+      template: 'packaging/macos/Vanthor.app (Info.plist, launcher, icon) + runtime fixture, ad-hoc signed by the test',
       version: minimalVersion,
       candidateVersion: bumpPatch(minimalVersion),
       manifestSha256: sha256(minManifestInfo.manifestBytes),

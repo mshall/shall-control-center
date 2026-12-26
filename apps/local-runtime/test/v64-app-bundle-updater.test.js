@@ -48,7 +48,7 @@ const IS_DARWIN = process.platform === 'darwin';
 const HAS_TOOLS = existsSync('/usr/bin/codesign') && existsSync('/usr/bin/plutil');
 const SKIP = IS_DARWIN && HAS_TOOLS ? false : 'macOS /usr/bin/codesign and /usr/bin/plutil are required for the app-bundle updater prototype';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const TEMPLATE_APP = join(REPO_ROOT, 'packaging/macos/Shall Control Center.app');
+const TEMPLATE_APP = join(REPO_ROOT, 'packaging/macos/Vanthor.app');
 const SCRIPT_FILE = join(REPO_ROOT, 'scripts/app-bundle-updater.mjs');
 const ENGINE_FILE = join(REPO_ROOT, 'scripts/shall-updates.mjs');
 const EVIDENCE_PATH = resolve(
@@ -158,7 +158,7 @@ function backupNames(box) {
 let candidateSeq = 0;
 
 /**
- * Fresh signed source bundle: copy of packaging/macos/Shall Control Center.app
+ * Fresh signed source bundle: copy of packaging/macos/Vanthor.app
  * with a source-only resource, Info.plist set to version/build, ad-hoc signed.
  * A sibling `owner/` dir holds owner data outside the app that must never change.
  */
@@ -289,7 +289,7 @@ const evidence = {
   arch: process.arch,
   node: process.version,
   template: {
-    path: 'packaging/macos/Shall Control Center.app',
+    path: 'packaging/macos/Vanthor.app',
     entryCount: describeTree(TEMPLATE_APP).length,
     infoPlistSha256: shaFile(join(TEMPLATE_APP, 'Contents/Info.plist')),
     committedUnsigned: null,

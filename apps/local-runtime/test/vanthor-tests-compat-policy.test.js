@@ -407,7 +407,7 @@ test('the allowlist file itself is finding-free (escaped legacy bundle path stil
   const special = allowlist.entries.find((entry) => entry.path.includes('.app/Contents/MacOS/Shall'));
   assert.ok(special, 'the stable macOS app-bundle launcher path entry is present after JSON parsing');
   const retired = ['Shall', 'Control', 'Center'].join(' ');
-  assert.equal(special.path, `packaging/macos/${retired}.app/Contents/MacOS/Shall`);
+  assert.equal(special.path, 'packaging/macos/Vanthor.app/Contents/MacOS/Shall');
   assert.equal(special.category, 'migration');
   assert.equal(special.owner, 'Lead');
 });

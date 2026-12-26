@@ -12,7 +12,7 @@ usage() {
 Usage: scripts/build-macos-native-host.sh [--output <directory>] [--config <runtime-config>]
 
 Builds:
-  <output>/Shall Control Center.app
+  <output>/Vanthor.app
 
 --output defaults to packaging/macos/native/build. --config optionally copies an
 isolated or installed runtime-config into Contents/Resources/runtime-config.
@@ -51,7 +51,7 @@ if [ "$(uname -s)" != "Darwin" ]; then
 fi
 
 SOURCE="$ROOT/packaging/macos/native/ShallHost.swift"
-TEMPLATE="$ROOT/packaging/macos/Shall Control Center.app"
+TEMPLATE="$ROOT/packaging/macos/Vanthor.app"
 ICON_SRC="$TEMPLATE/Contents/Resources/Shall.icns"
 BRAND_ICON="$ROOT/brand/vanthor/app-icons/macos/Vanthor.icns"
 # Transitional fallback while the approved w702 icon master is not present.
@@ -71,7 +71,7 @@ if [ "$BUILD_DIR" = "/" ]; then
   echo "Refusing to use / as the build output directory." >&2
   exit 1
 fi
-APP="$BUILD_DIR/Shall Control Center.app"
+APP="$BUILD_DIR/Vanthor.app"
 case "$APP" in
   "$BUILD_DIR"/*) ;;
   *) echo "Refusing an unexpected build target: $APP" >&2; exit 1 ;;

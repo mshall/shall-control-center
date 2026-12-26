@@ -123,8 +123,14 @@ test('V6.4 channel plan separates Stable and Development identity, profile, port
   assert.equal(development.port, 3996);
   assert.equal(stable.hostLogDirName, 'Shall Control Center');
   assert.equal(development.hostLogDirName, 'Shall Control Center Dev');
-  assert.equal(stable.appFileName, 'Shall Control Center.app');
-  assert.equal(development.appFileName, 'Shall Control Center Dev.app');
+  assert.equal(stable.appFileName, 'Vanthor.app');
+  assert.equal(development.appFileName, 'Vanthor Dev.app');
+  // Legacy installed filenames stay declared as migration aliases only; new
+  // packages never emit them and stable inside identifiers are not renamed.
+  assert.equal(stable.legacyAppFileName, 'Shall Control Center.app');
+  assert.equal(development.legacyAppFileName, 'Shall Control Center Dev.app');
+  assert.equal(stable.bundleId, 'com.shall.controlcenter.personal');
+  assert.equal(development.bundleId, 'com.shall.controlcenter.dev');
   assert.equal(stable.dmgFileName, `Vanthor-${RUNTIME_VERSION}.dmg`);
   assert.equal(development.dmgFileName, `Vanthor-Dev-${RUNTIME_VERSION}.dmg`);
   assert.equal(stable.version, RUNTIME_VERSION);

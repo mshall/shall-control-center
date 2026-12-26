@@ -21,7 +21,7 @@ import {
 } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEV = Object.freeze({
   channel: 'development',
@@ -29,8 +29,18 @@ const DEV = Object.freeze({
   product: 'Vanthor',
   bundleId: 'com.shall.controlcenter.dev',
   profileName: 'shall-control-center-dev',
-  appFileName: 'Shall Control Center Dev.app',
+  appFileName: 'Vanthor Dev.app',
+  legacyAppFileName: 'Shall Control Center Dev.app',
+  legacyAppName: 'Shall Control Center Dev',
 });
+// Health labels accepted while an existing Development install is migrating.
+// New packages always report/write the canonical Vanthor Dev name.
+const DEV_HEALTH_APP_NAMES = Object.freeze([DEV.appName, DEV.legacyAppName]);
+function isDevHealthApp(value, expected) {
+  if (typeof value !== 'string') return false;
+  if (value === expected) return true;
+  return (expected === DEV.appName || expected === DEV.legacyAppName) && DEV_HEALTH_APP_NAMES.includes(value);
+}
 const L4_MARKER = '[L4] PASSED (verified)';
 const MIN_NODE = [22, 5, 0];
 const MODEL_RUNNER_PATTERNS = [
@@ -247,6 +257,7 @@ function commandInspectBundle(argv) {
   const out = {
     exists: true,
     appDir,
+    appFileName: basename(appDir),
     bundleId: textField(plist.CFBundleIdentifier),
     displayName: textField(plist.CFBundleDisplayName),
     name: textField(plist.CFBundleName),
@@ -524,7 +535,7 @@ async function commandWaitHealth(argv) {
       await sleep(300);
       continue;
     }
-    if (body.app !== appName) {
+    if (!isDevHealthApp(body.app, appName)) {
       lastProblem = `health app is ${String(body.app)}, expected "${appName}"`;
       await sleep(300);
       continue;
@@ -597,7 +608,7 @@ async function commandWaitStopped(argv) {
     healthStillUp = false;
     if (port !== undefined) {
       const health = await readHealth(port);
-      if (health.reachable && health.ok && health.health?.app === appName) healthStillUp = true;
+      if (health.reachable && health.ok && isDevHealthApp(health.health?.app, appName)) healthStillUp = true;
     }
     if (surviving.length === 0 && !healthStillUp) {
       process.stdout.write(`${JSON.stringify({ stopped: true, pids, port: port ?? null })}\n`);
@@ -614,9 +625,18 @@ async function commandWaitStopped(argv) {
 function commandScanProcesses(argv) {
   const options = parseArgs(argv);
   const appDir = resolve(required(options, 'app'));
+  const legacyOption = optional(options, 'legacy-app', undefined);
+  const appDirs = [appDir];
+  if (typeof legacyOption === 'string' && legacyOption !== '') {
+    const legacyDir = resolve(legacyOption);
+    if (legacyDir !== appDir) appDirs.push(legacyDir);
+  }
   const runJSON = resolve(required(options, 'run-json'));
-  const hostPath = resolve(appDir, 'Contents/MacOS/ShallHost');
-  const runtimeDir = `${resolve(appDir, 'Contents/Resources/runtime')}/`;
+  // Accept both the canonical Vanthor Dev.app and the legacy installed
+  // Shall Control Center Dev.app while a machine is transitioning: the old
+  // host/runtime must still be attributable and stoppable by this deploy.
+  const hostPaths = appDirs.map((dir) => resolve(dir, 'Contents/MacOS/ShallHost'));
+  const runtimeDirs = appDirs.map((dir) => `${resolve(dir, 'Contents/Resources/runtime')}/`);
   const ps = run('/bin/ps', ['-axo', 'pid=,ppid=,command='], { maxBuffer: 16 * 1024 * 1024 });
   if (ps.status !== 0) fail(`ps failed: ${(ps.stderr || ps.error || '').trim().slice(0, 200)}`);
   const processes = [];
@@ -628,15 +648,15 @@ function commandScanProcesses(argv) {
     processes.push(entry);
     byPid.set(entry.pid, entry);
   }
-  const hostPids = processes.filter((entry) => entry.command.includes(hostPath)).map((entry) => entry.pid);
-  const runtimePidSet = new Set(processes.filter((entry) => entry.command.includes(runtimeDir)).map((entry) => entry.pid));
+  const hostPids = processes.filter((entry) => hostPaths.some((hostPath) => entry.command.includes(hostPath))).map((entry) => entry.pid);
+  const runtimePidSet = new Set(processes.filter((entry) => runtimeDirs.some((runtimeDir) => entry.command.includes(runtimeDir))).map((entry) => entry.pid));
   if (existsSync(runJSON)) {
     try {
       const record = JSON.parse(readFileSync(runJSON, 'utf8'));
       const pid = Number(record?.pid);
       if (Number.isInteger(pid) && pid > 0) {
         const entry = byPid.get(pid);
-        if (entry && (entry.command.includes(runtimeDir) || entry.command.includes(appDir))) runtimePidSet.add(pid);
+        if (entry && (runtimeDirs.some((runtimeDir) => entry.command.includes(runtimeDir)) || appDirs.some((dir) => entry.command.includes(dir)))) runtimePidSet.add(pid);
       }
     } catch {
       // A corrupt run record is not trusted; process scanning below still applies.
@@ -674,6 +694,7 @@ function commandScanProcesses(argv) {
     descendants,
     modelProcesses,
     runJSON,
+    scannedAppDirs: appDirs,
   })}\n`);
 }
 
@@ -735,6 +756,13 @@ function commandUpdateDock(argv) {
   const source = resolve(required(options, 'exported-plist'));
   const out = resolve(required(options, 'out'));
   const appPath = canonicalPath(required(options, 'app-path'));
+  const legacyOption = optional(options, 'legacy-app-path', undefined);
+  const legacyAppPath = typeof legacyOption === 'string' && legacyOption !== ''
+    ? canonicalPath(legacyOption)
+    : null;
+  // Tiles may still point at the legacy installed filename during migration.
+  // Match both paths and relocate the legacy tile URL to the canonical bundle.
+  const canonicalFileURL = `${pathToFileURL(appPath).href}/`;
   const label = required(options, 'label');
   if (!isRegularFile(source)) fail(`exported Dock plist missing: ${source}`);
   copyFileSync(source, out);
@@ -751,13 +779,22 @@ function commandUpdateDock(argv) {
       } catch {
         continue;
       }
-      if (canonicalPath(candidate.replace(/\/$/, '') || '/') !== appPath) continue;
+      const candidatePath = canonicalPath(candidate.replace(/\/$/, '') || '/');
+      const matchedLegacy = legacyAppPath !== null && candidatePath === legacyAppPath;
+      if (candidatePath !== appPath && !matchedLegacy) continue;
       matched += 1;
       const current = plistExtractRaw(out, `${container}.${index}.tile-data.file-label`);
-      if (current !== null && current.replace(/\n$/, '') === label) continue;
-      const replace = run('/usr/bin/plutil', ['-replace', `${container}.${index}.tile-data.file-label`, '-string', label, out]);
-      if (replace.status !== 0) fail(`could not update Dock file-label at ${container}.${index}: ${(replace.stderr || replace.error || '').trim().slice(0, 200)}`);
-      changed += 1;
+      if (current === null || current.replace(/\n$/, '') !== label) {
+        const replace = run('/usr/bin/plutil', ['-replace', `${container}.${index}.tile-data.file-label`, '-string', label, out]);
+        if (replace.status !== 0) fail(`could not update Dock file-label at ${container}.${index}: ${(replace.stderr || replace.error || '').trim().slice(0, 200)}`);
+        changed += 1;
+      }
+      const currentURL = plistExtractRaw(out, `${container}.${index}.tile-data.file-data._CFURLString`);
+      if (currentURL !== null && currentURL.replace(/\n$/, '') !== canonicalFileURL) {
+        const replaceURL = run('/usr/bin/plutil', ['-replace', `${container}.${index}.tile-data.file-data._CFURLString`, '-string', canonicalFileURL, out]);
+        if (replaceURL.status !== 0) fail(`could not update Dock _CFURLString at ${container}.${index}: ${(replaceURL.stderr || replaceURL.error || '').trim().slice(0, 200)}`);
+        changed += 1;
+      }
     }
   }
   process.stdout.write(`${JSON.stringify({ matched, changed, out })}\n`);

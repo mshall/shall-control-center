@@ -45,10 +45,16 @@ Options:
   --verify <manifest.json>        Re-hash an existing package from its manifest.
   -h, --help                      Show this help.
 
-Outputs (in --output):  <App Name>.app, <dmg file>, package-manifest.json
-Default channel plan (visible app name; the .app directory keeps its stable technical filename):
-  stable       Vanthor        com.shall.controlcenter.personal  port 3995
-  development  Vanthor Dev    com.shall.controlcenter.dev       port 3996
+Outputs (in --output):  Vanthor.app / Vanthor Dev.app, <dmg file>, package-manifest.json
+Default channel plan (visible app name and canonical Vanthor app filename):
+  stable       Vanthor        Vanthor.app      com.shall.controlcenter.personal  port 3995
+  development  Vanthor Dev    Vanthor Dev.app  com.shall.controlcenter.dev       port 3996
+
+Legacy compatibility alias: an already-installed ~/Applications/Shall Control
+Center*.app bundle is migrated only by scripts/install-macos-app.sh or
+scripts/deploy-macos-dev.sh (hidden backup + rollback); packaging never emits
+the legacy filename. Stable identifiers (bundle id, ShallHost, Shall.icns,
+profile/data/log directories) are unchanged.
 
 Signing: ad-hoc only. This workflow never claims a Developer ID signature or
 notarization. The DMG is a staging artifact, not a Gatekeeper-approved release.
@@ -205,7 +211,7 @@ printf '==> Output: %s\n' "$OUTPUT_DIR" >&2
 # --- 1. verified native host, built from the checkout Swift source -----------
 printf '==> Building verified native host (ad-hoc signed) ...\n' >&2
 HOST_SUMMARY="$("$BUILD_NODE" "$HELPER" prepare-host --channel "$CHANNEL" --work "$WORK_DIR")"
-BUILT_APP="$WORK_DIR/host-build/Shall Control Center.app"
+BUILT_APP="$WORK_DIR/host-build/Vanthor.app"
 [ -x "$BUILT_APP/Contents/MacOS/ShallHost" ] || die "native host build did not produce an executable"
 
 # --- 2. assemble the channel .app (runtime, node, launcher, metadata) --------
