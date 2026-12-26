@@ -1,0 +1,18 @@
+$ node --test --test-reporter=spec apps/local-runtime/test/w862-help-review-audit-fixes.test.js
+✔ W862-F4 validator compares every decision field with the highest-seq decision_recorded event (note, sourceVersion included) (24.645584ms)
+✔ W862-F4 validator: strict ISO UTC timestamps only (Date.parse loose forms and human strings are refused) (4.272834ms)
+✔ W862-F4 validator: latest decision is the highest seq; events must be contiguous ascending in array order; counters and comment ids are exact (18.302167ms)
+✔ W862-F4 CLI fails with exit 1 and writes nothing when promotion validation rejects tampered evidence (46.081792ms)
+✔ W862-F5 loadReviewStore rejects malformed store shapes up front (STORE_INVALID, no mutation) (9.168583ms)
+✔ W862-F5 API: malformed store shapes answer fixed 503 store-invalid (GET+POST) and write nothing (594.785792ms)
+✔ W862-F5 CLI: malformed stores are data errors (exit 1, STORE_INVALID) for queue/decide and are never written (346.026083ms)
+✔ W862 real Help source, review store and prep stay byte-identical; no backup/temp file appeared (0.580333ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1265.724167
+EXIT=0
