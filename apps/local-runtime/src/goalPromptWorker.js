@@ -220,6 +220,120 @@ export function createGoalPromptWorker(env) {
         return { status: 'waiting', error: `budget hold: ${v7BudgetGate.code ?? 'budget_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
       }
     }
+    const releaseSwarmReservation = (reason) => {
+      if (v7BoundaryFacadeOn && v7Boundary) {
+        try { v7Boundary.releasePromptClaim(restored.id, { reason }); spendingMutated(); } catch { /* best effort */ }
+      } else if (v7UnifiedSpendingOn && v7Spending) {
+        try { v7Spending.releasePromptDispatch(restored.id, { reason }); spendingMutated(); } catch { /* best effort */ }
+      } else {
+        try { v7Runtime?.releasePromptBudget?.(restored.id, { reason }); } catch { /* best effort */ }
+      }
+    };
+    // -----------------------------------------------------------------------
+    // P0 WAVE A G1 — LOCAL-AI RUNTIME ADMISSION (W873). Optional injected gate:
+    // env.localAIAdmission = { mode: 'governed', admission, requestForRun(run),
+    // retryDelayMs(attempts), deferRetry(run, delayMs) }. When the composition
+    // root injects it in governed mode and requestForRun classifies this
+    // prompt as a local-model run, a fenced local-model slot/resource/quality
+    // lease is acquired after the budget reservation and BEFORE the global
+    // swarm lease, Goal claim or any innerWorker / model side effect. Absent
+    // gate, non-local run or mode 'off' leaves the existing path unchanged.
+    // A 'blocked' decision (e.g. model_qualification_unknown) is terminal and
+    // visible; 'queued'/'deferred' release the reservation and use the existing
+    // scheduled_for retry mechanism without calling innerWorker. No new timer
+    // is created: local lease renewal piggybacks on the existing global-swarm
+    // renewal interval below, and the per-call model seam must renew/enforce
+    // for long calls.
+    // -----------------------------------------------------------------------
+    const localGate = env.localAIAdmission ?? null;
+    let localRequest = null;
+    let localRequestError = null;
+    if (localGate && localGate.mode === 'governed' && typeof localGate.requestForRun === 'function') {
+      try {
+        localRequest = localGate.requestForRun(restored) ?? null;
+        if (localRequest !== null && (typeof localRequest !== 'object' || Array.isArray(localRequest))) {
+          localRequest = null;
+          localRequestError = 'invalid_classification';
+        }
+      } catch (error) {
+        localRequestError = String(error?.code ?? error?.message ?? 'classifier_error').slice(0, 120);
+      }
+    }
+    let localLease = null;
+    let localRunId = null;
+    const releaseLocalLease = (outcome = 'failed', reason = 'prompt-dispatch-finished') => {
+      if (!localLease || !localGate || !localGate.admission) return null;
+      const held = localLease;
+      const heldRunId = localRunId;
+      localLease = null;
+      try {
+        const released = localGate.admission.release({
+          runId: heldRunId, leaseId: held.leaseId, fencingToken: held.fencingToken, attempt: held.attempt,
+          outcome, reason,
+        });
+        if (released && released.decision !== 'allowed') {
+          try { pushStep(run.id, 'Local AI admission', `lease release refused: ${String(released.reasonCode ?? 'not-released')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+        }
+        return released;
+      } catch (error) {
+        try { pushStep(run.id, 'Local AI admission', `lease release error: ${String(error?.code ?? error?.message ?? 'release-error')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+        return null;
+      }
+    };
+    if (localRequestError !== null) {
+      releaseSwarmReservation('local AI admission classifier error before dispatch');
+      abandonOpenRecovery('local AI admission blocked: local_ai_admission_error');
+      try { pushStep(run.id, 'Local AI admission', `blocked: local_ai_admission_error · ${localRequestError}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+      return {
+        status: 'blocked',
+        error: `local AI admission blocked: local_ai_admission_error (${localRequestError})`.slice(0, 1000),
+        code: 'local_ai_admission_error',
+        localAIAdmission: { decision: 'blocked', reasonCode: 'local_ai_admission_error', detail: localRequestError },
+      };
+    }
+    if (localRequest !== null) {
+      let localDecision = null;
+      try {
+        localDecision = localGate.admission.acquire(localRequest);
+      } catch (error) {
+        localDecision = { decision: 'blocked', reasonCode: 'local_ai_admission_error', detail: `gate_error:${String(error?.code ?? error?.message ?? 'error').slice(0, 120)}` };
+      }
+      if (!localDecision || localDecision.decision !== 'allowed' || !localDecision.lease) {
+        const decisionName = localDecision?.decision === 'queued' || localDecision?.decision === 'deferred' ? localDecision.decision : 'blocked';
+        const reasonCode = String(localDecision?.reasonCode ?? 'local_ai_admission_error').slice(0, 80);
+        const detail = typeof localDecision?.detail === 'string' ? localDecision.detail.slice(0, 300) : null;
+        releaseSwarmReservation(`local AI admission ${decisionName} before dispatch`);
+        if (decisionName === 'blocked') {
+          abandonOpenRecovery(`local AI admission blocked: ${reasonCode}`);
+          try { pushStep(run.id, 'Local AI admission', `blocked: ${reasonCode}${detail ? ` · ${detail}` : ''}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+          return {
+            status: 'blocked',
+            error: `local AI admission blocked: ${reasonCode}${detail ? ` (${detail})` : ''}`.slice(0, 1000),
+            code: reasonCode,
+            localAIAdmission: { decision: 'blocked', reasonCode, detail },
+          };
+        }
+        const attempts = Number(restored.attempts ?? 0) || 0;
+        let delayMs = 1000;
+        try { if (typeof localGate.retryDelayMs === 'function') delayMs = Number(localGate.retryDelayMs(attempts)); } catch { delayMs = 1000; }
+        if (!Number.isFinite(delayMs) || delayMs < 1) delayMs = 1000;
+        delayMs = Math.min(300000, Math.max(1, Math.floor(delayMs)));
+        if (typeof localGate.deferRetry === 'function') {
+          try { localGate.deferRetry(restored, delayMs); } catch { /* the scheduler poll still retries the queued row */ }
+        }
+        try { pushStep(run.id, 'Local AI admission', `${decisionName}: ${reasonCode}${detail ? ` · ${detail}` : ''} · retry in ${delayMs}ms`.slice(0, 1000)); } catch { /* audit is best effort */ }
+        return {
+          status: 'queued',
+          error: `local AI admission ${decisionName}: ${reasonCode}`.slice(0, 1000),
+          code: `local_ai_admission/${decisionName}`,
+          retryAfterMs: delayMs,
+          localAIAdmission: { decision: decisionName, reasonCode, detail },
+        };
+      }
+      localLease = localDecision.lease;
+      localRunId = localDecision.requestId ?? localRequest.runId ?? null;
+      try { pushStep(run.id, 'Local AI admission', `admitted: slot ${localLease.slotId ?? 'n/a'} · attempt ${localLease.attempt ?? 'n/a'} · expiresAt ${localLease.expiresAt ?? 'n/a'}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+    }
     // -----------------------------------------------------------------------
     // P0-GLOBAL-SWARM-ADMISSION (W794). Acquire the authoritative global lease
     // after the claim-time pause/stop/lifecycle/watchdog/policy/budget gates
@@ -251,15 +365,6 @@ export function createGoalPromptWorker(env) {
           try { pushStep(run.id, 'Swarm admission', `lease release refused: ${released.reasonCode ?? released.decision ?? 'not-released'}`.slice(0, 1000)); } catch { /* audit is best effort */ }
         }
       } catch { /* a release failure must never mask the worker outcome */ }
-    };
-    const releaseSwarmReservation = (reason) => {
-      if (v7BoundaryFacadeOn && v7Boundary) {
-        try { v7Boundary.releasePromptClaim(restored.id, { reason }); spendingMutated(); } catch { /* best effort */ }
-      } else if (v7UnifiedSpendingOn && v7Spending) {
-        try { v7Spending.releasePromptDispatch(restored.id, { reason }); spendingMutated(); } catch { /* best effort */ }
-      } else {
-        try { v7Runtime?.releasePromptBudget?.(restored.id, { reason }); } catch { /* best effort */ }
-      }
     };
     if (swarmGate && swarmGate.admission && typeof swarmGate.admission.acquire === 'function') {
       let swarmDecision = null;
@@ -311,6 +416,7 @@ export function createGoalPromptWorker(env) {
         if (!Number.isFinite(delayMs) || delayMs < 1) delayMs = 1000;
         delayMs = Math.min(300000, Math.max(1, Math.floor(delayMs)));
         releaseSwarmReservation('swarm admission deferred before dispatch');
+        releaseLocalLease('failed', 'swarm-admission-deferred');
         if (typeof swarmGate.deferRetry === 'function') {
           try { swarmGate.deferRetry(restored, delayMs); } catch { /* the scheduler poll still retries the queued row */ }
         }
@@ -340,10 +446,30 @@ export function createGoalPromptWorker(env) {
             stopSwarmRenewal();
             try { pushStep(run.id, 'Swarm admission', `lease renewal error: ${String(error?.code ?? 'renew-error')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
           }
+          // W873: renew the local-model lease on the SAME existing interval
+          // (no new timer). A refused renewal invalidates the local lease; the
+          // per-call seam must stop further model calls for this run.
+          if (localLease && localGate && localGate.admission && typeof localGate.admission.renew === 'function') {
+            try {
+              const localRenewed = localGate.admission.renew({
+                runId: localRunId, leaseId: localLease.leaseId, fencingToken: localLease.fencingToken, attempt: localLease.attempt,
+              });
+              if (localRenewed && localRenewed.decision === 'allowed' && localRenewed.lease) {
+                localLease = localRenewed.lease;
+              } else {
+                localLease = null;
+                try { pushStep(run.id, 'Local AI admission', `lease renewal refused: ${String(localRenewed?.reasonCode ?? 'renew-refused')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+              }
+            } catch (error) {
+              localLease = null;
+              try { pushStep(run.id, 'Local AI admission', `lease renewal error: ${String(error?.code ?? error?.message ?? 'renew-error')}`.slice(0, 1000)); } catch { /* audit is best effort */ }
+            }
+          }
         }, Math.max(1, Math.floor(Number(swarmGate.renewEveryMs))));
         swarmRenewTimer.unref?.();
       }
     }
+    let localLeaseOutcome = 'failed';
     try {
     // V10 R05 / SW-568 — durable watchdog-recovery boundary. Acquire a
     // verified checkpoint + monotonic fence epoch BEFORE the first durable
@@ -510,6 +636,13 @@ export function createGoalPromptWorker(env) {
     let outcome;
     try {
       outcome = await innerWorker({ ...restored }, ctx);
+      // W873: a verified/completed local run completes the lease; an aborted or
+      // cancelled run releases it as cancelled; anything else is a failure
+      // release. Terminal either way — the scheduler's next attempt uses a new
+      // attempt-scoped local request id.
+      localLeaseOutcome = outcome && ['succeeded', 'completed', 'verified', 'done', 'passed'].includes(outcome.status) && !ctx?.signal?.aborted
+        ? 'succeeded'
+        : ((ctx?.signal?.aborted || outcome?.status === 'cancelled') ? 'cancelled' : 'failed');
     } catch (error) {
       // A thrown worker is a failed dispatch: release the hold (no invented
       // usage) before the scheduler records its failed outcome.
@@ -566,6 +699,10 @@ export function createGoalPromptWorker(env) {
       // or a thrown innerWorker) releases the fenced lease. Release failures
       // are swallowed so they can never mask the real worker outcome.
       releaseSwarmLease();
+      // W873: every exit after a successful local-model lease acquire releases
+      // it (success completion, cancel or failure). Release failures are
+      // swallowed so they never mask the real worker outcome.
+      releaseLocalLease(localLeaseOutcome, 'prompt-dispatch-finished');
     }
 
   };
