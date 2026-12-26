@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24",
+    "v3ClientSha256": "b9dfc532e6f7e5089e257a6378bf90929761a6662789d1ca08c7914cb6095904",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -3024,6 +3024,47 @@
       "beforeLines": 36574,
       "lines": 37728,
       "summary": "w841 Help review UI changed v3-client/v3-style; H08 live inventory not re-run (new controls off registry)."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round242": {
+    "by": "w678-current-pins-round-242",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "74f9313ef51eda92bc17caa28d790140ac8055c1",
+    "asOf": "2026-12-26",
+    "reason": "Round 242 head 74f9313e integrated w844 Budget forecast UI in V7 Budget & hard limits (v3-client/v3-style + live evidence), w845 owner-only read-only storage admission API (app.js same-line route). v3-client -> 38,588 lines / 3,190,513 bytes / b9dfc532… (was 37,728 / 3,130,037 / 5753e06f…); v3-style -> 2,684 lines / 219,195 bytes / 2ab9cd17…; app.js -> 14,733 lines / 911,188 bytes / 10d593c9…; Help source unchanged 624,421 / 0258c2a9….",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24",
+      "afterSha256": "b9dfc532e6f7e5089e257a6378bf90929761a6662789d1ca08c7914cb6095904",
+      "beforeBytes": 3130037,
+      "bytes": 3190513,
+      "beforeLines": 37728,
+      "lines": 38588,
+      "summary": "w844 budget forecast UI changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
     },
     "unchangedInputs": [
       "helpSourceSha256",

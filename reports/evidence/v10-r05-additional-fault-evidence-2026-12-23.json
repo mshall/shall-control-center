@@ -882,7 +882,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "f6aa67cc9c422d04c215f2fca3aedba472dc13a6f3cc2d3f4d68f52129005cb0"
+      "sha256": "445c8b7073c1ec131f88ad321d0d5d9fb1c4f5838d794502d9de65bd32fc8b5f"
     },
     {
       "path": "packages/shall-product/src/faultLab.js",
@@ -906,8 +906,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 910353,
-      "sha256": "36df94481f5f25fad9a3c2cd58afea98017e173f96b0d9ecbba0ac46baa5fbba"
+      "bytes": 911188,
+      "sha256": "10d593c914813223023b251adc7576b5378bc7912fb06d4586625548eaa9e480"
     },
     {
       "path": "reports/evidence/v10-r05-faultlab-validation-2026-12-23.json",
@@ -1505,7 +1505,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "f6aa67cc9c422d04c215f2fca3aedba472dc13a6f3cc2d3f4d68f52129005cb0"
+          "sha256": "445c8b7073c1ec131f88ad321d0d5d9fb1c4f5838d794502d9de65bd32fc8b5f"
         }
       },
       {
@@ -1515,8 +1515,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 910353,
-          "sha256": "36df94481f5f25fad9a3c2cd58afea98017e173f96b0d9ecbba0ac46baa5fbba"
+          "bytes": 911188,
+          "sha256": "10d593c914813223023b251adc7576b5378bc7912fb06d4586625548eaa9e480"
         }
       }
     ],
@@ -2079,6 +2079,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "0e340dc4270b6deb7f322a67fda81b5816551d4f",
       "reason": "Re-pinned the current W617 refresh block in place after round 241 head 0e340dc4 (w841 Help review UI, w842 budget forecast API same-line route, w843 Device B CI r241 evidence) changed app.js bytes/sha to 910353 / 36df9448… at unchanged 14733 lines and v3-client to 37728 / 3130037 / 5753e06f…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/src/app.js"
+      ]
+    },
+    "reconciledByW678Round242": {
+      "by": "w678-current-pins-round-242",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "74f9313ef51eda92bc17caa28d790140ac8055c1",
+      "reason": "Re-pinned the current W617 refresh block in place after round 242 head 74f9313e (w844 budget forecast UI, w845 storage admission API same-line route) changed app.js bytes/sha to 911188 / 10d593c9… at unchanged 14733 lines and v3-client to 38588 / 3190513 / b9dfc532…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
         "apps/local-runtime/src/app.js",
