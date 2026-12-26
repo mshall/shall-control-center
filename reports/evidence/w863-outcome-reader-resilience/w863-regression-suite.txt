@@ -1,0 +1,14 @@
+✔ W863-1 listUsage/listUsageWithCoverage: unsafe legacy rows are excluded per row, counted, and valid rows stay exact (105.121625ms)
+✔ W863-2 HTTP /usage, /analytics, /joins: poisoned legacy rows no longer 500 and are excluded with coverage counts (87.239917ms)
+✔ W863-3 empty and clean projects report zero invalid rows and no partial warnings (84.429ms)
+✔ W863-4 new POST 2^53 stays 400 with zero writes; MAX_SAFE is accepted and reads back exactly (74.50275ms)
+✔ W863-5 1000-row cap covers usable rows only; truncated and partial coverage are reported (88.191083ms)
+✔ W863-6 capture replay against a legacy-poisoned deterministic id returns a fixed conflict, no overwrite (87.197167ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 723.919917

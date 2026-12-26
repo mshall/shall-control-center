@@ -10,6 +10,38 @@ export const CAPTURE_SOURCE_KINDS = ['provider_usage_export','provider_invoice',
 export const MAX_CAPTURE_ROWS = 2000;
 const CAPTURE_ENVELOPE = 'shall_outcome_capture_v1';
 const PAID_COST_CLASSES = new Set(['actual_billed', 'incremental_spend']);
+// listUsage/analytics/joins read at most the latest 1000 usable rows, as they
+// always have. The tolerant reader explains that bound in usageCoverage.
+const USAGE_READ_LIMIT = 1000;
+const USAGE_INTEGER_COLUMNS = Object.freeze(['tokens_input', 'tokens_output', 'duration_ms', 'retry_count']);
+const SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+const MIN_SAFE_INTEGER_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
+const USAGE_COVERAGE_NOTE = 'usageCoverage describes every resource_usage row matched by the request filters (project, createdBy, costClass, recorded_at from/to), read without the 1000-row cap. totalRows = usableRows + invalidRows. invalidRows are legacy rows whose numeric fields cannot be represented as exact non-negative safe integers (or whose cost class/amount cannot be aggregated safely); they are excluded from every usage, analytics and joins aggregate and their raw values are never echoed. includedRows = usage records returned in this response (most recent first, at most maxRows usable rows); truncated = usableRows > includedRows. When invalidRows > 0 or truncated is true the usage-derived figures are partial: they cover the included usable rows only.';
+
+// A legacy resource_usage row may predate the safe-integer write guard, or be
+// inserted directly by SQL (2^53, a huge REAL, text or a fractional number).
+// One unreadable row must never brick a project's usage/analytics/joins read;
+// it is excluded from every aggregate and counted in usageCoverage.invalidRows.
+const usageRowIsUsable = (row) => {
+  for (const column of USAGE_INTEGER_COLUMNS) {
+    const value = row[column];
+    if (value == null) {
+      // retry_count is NOT NULL in the schema; a null there is a malformed row.
+      if (column === 'retry_count') return false;
+      continue;
+    }
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) return false;
+  }
+  if (!COST_CLASSES.includes(row.cost_class)) return false;
+  const amount = row.amount_usd;
+  if (amount != null) {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return false;
+    // Reject amounts whose micro-USD conversion overflows to Infinity; every
+    // returned aggregate must stay a finite number.
+    if (!Number.isFinite(toMicros(amount))) return false;
+  }
+  return true;
+};
 const text = (value, name, max = 4000, required = false) => {
   if (value == null && !required) return null;
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
@@ -165,7 +197,35 @@ export class OutcomeEconomicsService {
       throw error;
     }
   }
-  listUsage({ projectId = null, costClass = null, from = null, to = null, createdBy = null } = {}) {
+  // SQLite INTEGER columns are read as BigInt so one legacy value outside the
+  // safe JS number range (e.g. tokens_input = 2^53) is counted and skipped per
+  // row instead of throwing while node:sqlite materialises the whole result.
+  // Within-range integers become ordinary numbers again; REAL/TEXT values stay
+  // as handed back and are rejected by usageRowIsUsable when malformed.
+  #readUsageRows(sql, args) {
+    const statement = this.db.prepare(sql);
+    if (typeof statement.setReadBigInts !== 'function') {
+      // Older drivers: keep the historical all-or-nothing read.
+      return { rows: statement.all(...args), unrepresentableRows: 0 };
+    }
+    statement.setReadBigInts(true);
+    const rawRows = statement.all(...args);
+    const rows = [];
+    let unrepresentableRows = 0;
+    for (const raw of rawRows) {
+      let representable = true;
+      const row = {};
+      for (const [key, value] of Object.entries(raw)) {
+        if (typeof value !== 'bigint') { row[key] = value; continue; }
+        if (value > SAFE_INTEGER_BIGINT || value < MIN_SAFE_INTEGER_BIGINT) { representable = false; break; }
+        row[key] = Number(value);
+      }
+      if (!representable) { unrepresentableRows += 1; continue; }
+      rows.push(row);
+    }
+    return { rows, unrepresentableRows };
+  }
+  listUsageWithCoverage({ projectId = null, costClass = null, from = null, to = null, createdBy = null } = {}) {
     if (projectId) this.#validateProject(projectId);
     let sql = 'SELECT * FROM resource_usage WHERE 1=1'; const args = [];
     if (projectId) { sql += ' AND project_id = ?'; args.push(projectId); }
@@ -173,8 +233,38 @@ export class OutcomeEconomicsService {
     if (costClass) { sql += ' AND cost_class = ?'; args.push(costClass); }
     if (from) { sql += ' AND recorded_at >= ?'; args.push(parseDate(from, 'from')); }
     if (to) { sql += ' AND recorded_at <= ?'; args.push(parseDate(to, 'to')); }
-    sql += ' ORDER BY recorded_at DESC, rowid DESC LIMIT 1000';
-    return this.db.prepare(sql).all(...args).map((r) => this.#usageView(r));
+    sql += ' ORDER BY recorded_at DESC, rowid DESC';
+    const { rows, unrepresentableRows } = this.#readUsageRows(sql, args);
+    let invalidRows = unrepresentableRows;
+    const usableRows = [];
+    for (const row of rows) {
+      if (!usageRowIsUsable(row)) { invalidRows += 1; continue; }
+      usableRows.push(row);
+    }
+    // Apply the historical 1000-row cap after excluding invalid rows so an
+    // unreadable legacy row can never consume a usable slot.
+    const usage = usableRows.slice(0, USAGE_READ_LIMIT).map((r) => this.#usageView(r));
+    const usableCount = usableRows.length;
+    const truncated = usableCount > usage.length;
+    const warnings = [];
+    if (invalidRows > 0) warnings.push(`${invalidRows} resource_usage row(s) matched this scope but could not be normalized (unsafe or malformed numeric values) and are excluded from usage, analytics and joins totals (usageCoverage.invalidRows). Returned totals are partial and cover usable rows only. Raw values are not echoed.`);
+    if (truncated) warnings.push(`${usableCount} usable resource_usage row(s) matched this scope; only the latest ${usage.length} are included (usageCoverage.maxRows=${USAGE_READ_LIMIT}, truncated=true). Usage-derived figures cover the included rows only.`);
+    const usageCoverage = {
+      table: 'resource_usage',
+      totalRows: usableCount + invalidRows,
+      usableRows: usableCount,
+      invalidRows,
+      includedRows: usage.length,
+      maxRows: USAGE_READ_LIMIT,
+      truncated,
+      partial: invalidRows > 0 || truncated,
+      warnings,
+      note: USAGE_COVERAGE_NOTE,
+    };
+    return { projectId, usage, usageCoverage };
+  }
+  listUsage(options = {}) {
+    return this.listUsageWithCoverage(options).usage;
   }
   #prepareCapturedRow(row, index, ctx) {
     const prefix = `rows[${index}]`;
@@ -236,7 +326,14 @@ export class OutcomeEconomicsService {
       const p = this.#prepareCapturedRow(rows[i], i, ctx);
       if (seen.has(p.lineRef)) throw new Error(`duplicate lineRef within capture batch: ${p.lineRef}`);
       seen.add(p.lineRef);
-      const prior = this.db.prepare('SELECT * FROM resource_usage WHERE id = ?').get(p.id);
+      // Tolerant prior lookup: the deterministic capture id could name a legacy
+      // row poisoned by direct SQL. Never 500 and never overwrite; report a
+      // fixed conflict instead so the owner can inspect the legacy row.
+      const priorRead = this.#readUsageRows('SELECT * FROM resource_usage WHERE id = ?', [p.id]);
+      const prior = priorRead.rows[0];
+      if (priorRead.unrepresentableRows > 0 || (prior && !usageRowIsUsable(prior))) {
+        throw new Error(`capture line already recorded with unreadable legacy values: ${sourceKind}/${sourceRef}/${p.lineRef}`);
+      }
       if (prior) {
         if (!sameCapturedRow(this.#usageView(prior), p)) throw new Error(`capture line already recorded with different values: ${sourceKind}/${sourceRef}/${p.lineRef}`);
         existing.push(p.id);
@@ -401,25 +498,28 @@ export class OutcomeEconomicsService {
         attribution: 'Attribution uses recorded provider/model values only; no model alias resolution or automatic cost allocation.',
         workflow: 'First-pass/rework is inferred from work-item stage_transitions using the same reopened/failed-after-first-done definition as shall-outcomes doraMetrics; it is not an explicit per-outcome pass flag and does not compare outcome occurred_at with transition time.',
         capture: 'Captured rows come from caller-supplied source metadata and evidence; the service does not verify invoices, fetch provider prices, or convert currencies. Non-USD amountUsd and conversionEvidence must be supplied explicitly.',
-        window: 'Joins reuse listOutcomes/listUsage windows (at most 1000 records each). Outcomes are filtered by occurred_at and usage by recorded_at.',
+        window: 'Joins reuse listOutcomes/listUsage windows: outcomes by occurred_at (at most 1000), usage by recorded_at (at most 1000 usable rows; legacy unreadable rows are excluded and counted in usageCoverage.invalidRows).',
       },
     };
   }
   economicsJoins({ projectId, from = null, to = null } = {}) {
     this.#validateProject(projectId);
     const outcomes = this.listOutcomes({ projectId, from, to });
-    const usage = this.listUsage({ projectId, from, to });
-    return { projectId, from, to, generatedAt: now(), ...this.#buildJoins(projectId, outcomes, usage), provenance: this.#provenanceSummary(usage) };
+    const { usage, usageCoverage } = this.listUsageWithCoverage({ projectId, from, to });
+    return { projectId, from, to, generatedAt: now(), ...this.#buildJoins(projectId, outcomes, usage), provenance: this.#provenanceSummary(usage), usageCoverage };
   }
   analytics({ projectId, from = null, to = null } = {}) {
     this.#validateProject(projectId);
-    const outcomes = this.listOutcomes({ projectId, from, to }); const usage = this.listUsage({ projectId, from, to });
+    const outcomes = this.listOutcomes({ projectId, from, to }); const { usage, usageCoverage } = this.listUsageWithCoverage({ projectId, from, to });
     const byType = {}; const byAgent = {}; for (const o of outcomes) { byType[o.outcomeType] = (byType[o.outcomeType] ?? 0) + 1; const key = o.agent || 'unattributed'; byAgent[key] = (byAgent[key] ?? 0) + 1; }
     const byCostClass = {}; for (const cls of COST_CLASSES) { const rows = usage.filter((u) => u.costClass === cls); byCostClass[cls] = { count: rows.length, amountUsd: cls === 'unavailable' ? null : Math.round(rows.reduce((n, u) => n + (u.amountUsd ?? 0), 0) * 1e6) / 1e6 }; }
     const paidCost = Math.round(((byCostClass.actual_billed.amountUsd ?? 0) + (byCostClass.incremental_spend.amountUsd ?? 0)) * 1e6) / 1e6;
     const totalRetries = usage.reduce((n, u) => n + u.retryCount, 0);
     const totalInput = usage.reduce((n, u) => n + (u.tokensInput ?? 0), 0); const totalOutput = usage.reduce((n, u) => n + (u.tokensOutput ?? 0), 0);
     const missingTokenRecords = usage.filter((u) => u.tokensInput == null && u.tokensOutput == null).length;
+    const limitationNotes = ['Missing/unavailable cost data is never fabricated or estimated to fill gaps. Outcomes are counted only from explicitly verified outcome events with evidence.'];
+    if (usageCoverage.invalidRows > 0) limitationNotes.push(`${usageCoverage.invalidRows} resource_usage row(s) could not be normalized (unsafe or malformed numeric values) and are excluded from every usage-derived figure (usageCoverage.invalidRows); usage-derived figures are partial.`);
+    if (usageCoverage.truncated) limitationNotes.push(`Only the latest ${usageCoverage.includedRows} of ${usageCoverage.usableRows} usable resource_usage row(s) were included (usageCoverage.truncated=true); usage-derived figures cover the included rows only.`);
     return {
       projectId, from, to, generatedAt: now(),
       outcomes: { totalVerified: outcomes.length, byType, byAgent },
@@ -427,7 +527,8 @@ export class OutcomeEconomicsService {
       joins: this.#buildJoins(projectId, outcomes, usage),
       paidCostPerVerifiedOutcome: outcomes.length ? Math.round((paidCost / outcomes.length) * 1e6) / 1e6 : null,
       paidCostBasis: 'Only actual_billed + incremental_spend are divided by verified outcomes. Existing subscription fees, allocated subscription estimates and local estimates are reported separately and never presented as incremental spend.',
-      dataLimitations: { unavailableCostRecords: byCostClass.unavailable.count, recordsWithoutTokenCounts: missingTokenRecords, note: 'Missing/unavailable cost data is never fabricated or estimated to fill gaps. Outcomes are counted only from explicitly verified outcome events with evidence.' },
+      usageCoverage,
+      dataLimitations: { unavailableCostRecords: byCostClass.unavailable.count, recordsWithoutTokenCounts: missingTokenRecords, invalidUsageRows: usageCoverage.invalidRows, usageRowsTruncated: usageCoverage.truncated, note: limitationNotes.join(' ') },
     };
   }
 }

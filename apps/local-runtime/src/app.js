@@ -14205,7 +14205,7 @@ export function createApp({
     try {
       const projectId = c.req.query('projectId') ?? null;
       const createdBy = c.get('authContext') && !projectId ? sessionActorForRequest(c) : null;
-      return c.json({ projectId, usage: outcomeEconomics.listUsage({ projectId, costClass: c.req.query('costClass') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null, createdBy }) });
+      return c.json(outcomeEconomics.listUsageWithCoverage({ projectId, costClass: c.req.query('costClass') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null, createdBy }));
     } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/outcome-economics/usage', async (c) => {
