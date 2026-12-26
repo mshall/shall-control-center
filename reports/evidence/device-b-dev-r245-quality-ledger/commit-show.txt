@@ -1,0 +1,4 @@
+684b53b12 (HEAD -> swarm/device-b-local-model-quality-ledger) feat(ai): evidence-based local-model quality ledger with strict thresholds and staleness
+ .../shall-product/src/localModelQualityLedger.js   |  850 ++++++++++++++++
+ .../test/localModelQualityLedger.test.js           | 1028 ++++++++++++++++++++
+ 2 files changed, 1878 insertions(+)

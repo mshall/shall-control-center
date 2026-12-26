@@ -1,0 +1,1 @@
+684b53b12d84bd81d3d66a9d62b3112400ffe52f refs/heads/swarm/device-b-local-model-quality-ledger

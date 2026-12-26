@@ -1,0 +1,6 @@
+cwd=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-855-device-b-quality-ledger
+top=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-855-device-b-quality-ledger
+branch=swarm/device-b-local-model-quality-ledger
+head=70d9f5915d8833230736845c516f2c4a5ade18ea
+tree=49b36781546322d132d7f235de779a0b681b9285
+base=437ac70538c09d1d4de0fd290a07c91e93305117

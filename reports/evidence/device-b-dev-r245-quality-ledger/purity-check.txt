@@ -1,0 +1,9 @@
+✔ purity: the source has zero imports and no ambient clock, random, timer, fs, net or process APIs (2.389578ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.951507

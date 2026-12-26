@@ -1,0 +1,2 @@
+src_check_exit=0
+test_check_exit=0
