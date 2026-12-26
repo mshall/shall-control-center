@@ -1,7 +1,7 @@
-# Worktree API & Control Center UI
+# Worktree API & Vanthor UI
 
-Project-scoped HTTP lifecycle for isolated git worktrees, plus the Control
-Center UI that drives it. The git safety rules live in
+Project-scoped HTTP lifecycle for isolated git worktrees, plus the Vanthor UI
+that drives it. The git safety rules live in
 `packages/shall-execute/src/worktrees.js`; see
 [WORKTREE_OPERATIONS.md](./WORKTREE_OPERATIONS.md) for the module contract.
 This guide covers the wiring added on top of that module.
@@ -120,7 +120,7 @@ repository root or `process.cwd()`.
 A released worktree immediately stops authorizing execution
 (`context/worktree-invalid` / `directory/worktree-invalid`).
 
-## Control Center UI
+## Vanthor UI
 
 **Where:** Structure tab → *Isolated worktrees — active project*. The project
 workspace drill-down (Overview → Projects → Open project workspace) has a

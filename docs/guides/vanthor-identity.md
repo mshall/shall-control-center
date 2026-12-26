@@ -197,5 +197,9 @@ The deterministic guard is
 [`apps/local-runtime/test/vanthor-docs-identity.test.js`](../../apps/local-runtime/test/vanthor-docs-identity.test.js).
 It checks the canonical identity strings and Arabic code points, brand-contract
 links and files, the absence of unintended visible legacy names in owned
-current guides, and that the compatibility identifiers, legacy asset paths and
-historical records were not removed by a global replacement.
+current guides and in the active Help content (`docs/help/shall-help.v1.json`
+and the Help review README), and that the compatibility identifiers, legacy
+asset paths and historical records were not removed by a global replacement.
+It also checks that the Help review store and prep notes keep pinning the
+current Help source hashes and record no human decisions (`reviewed:false`,
+0 events, all articles pending).

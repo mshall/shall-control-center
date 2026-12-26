@@ -91,7 +91,8 @@ node --test apps/local-runtime/test/branding.test.js
 
 `vanthor-docs-identity.test.js` checks canonical identity strings, the Arabic
 name code points, the brand-contract links and files, the absence of unintended
-visible legacy product names in owned current guides, and that stable
+visible legacy product names in owned current guides and active Help content,
+the unreviewed Help state (no human decisions recorded), and that stable
 compatibility identifiers were not removed. The existing `branding.test.js`
 keeps the legacy 53B asset integrity checks; it is not a statement of current
 brand identity.

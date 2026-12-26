@@ -1,0 +1,22 @@
+As of: 2026-12-26 · Worktree .worktrees/worker-880-docs-help-rebrand · Base HEAD 331db102 + staged w880 changes (all new w880 files tracked in index when this report-only run was made)
+Command: node scripts/branding/check-legacy-branding.mjs --json (report-only; no allowlist/pins edits)
+Exit: 0 · filesListed 5618 · filesScanned 4434 · filesWithFindings 659 · filesWithUnallowedFindings 0
+Findings: 4319 total · 4319 allowlisted · 0 unallowed · allowlistEntries 660 · unusedEntries 1 · errors 0
+New w880 workstream/evidence files findings: 0
+Owned packaged-help-search test findings after manifest-driven path fix: 0
+
+Owned-scope allowlisted entries (path -> allowlist id, finding count):
+  README.md -> BG-360 : 9
+  apps/local-runtime/test/vanthor-docs-identity.test.js -> BG-342 : 9
+  docs/guides/HANDOFF_EXPORT.md -> BG-376 : 2
+  docs/guides/LOCAL_DEPLOYMENT.md -> BG-377 : 20
+  docs/guides/MACOS_APP.md -> BG-379 : 14
+  docs/guides/OPERATIONS_CLI.md -> BG-381 : 7
+  docs/guides/OWNER_QUICK_START.md -> BG-382 : 4
+  docs/guides/SECURITY_AND_PRIVACY.md -> BG-383 : 1
+  docs/guides/V6_ANDROID_WRAPPER.md -> BG-384 : 2
+  docs/guides/VISUAL_QA_REPORT.md -> BG-385 : 1
+  docs/guides/vanthor-identity.md -> BG-387 : 8
+  docs/help/review/README.md -> BG-598 : 2
+
+Notes: WORKTREE_API_UI.md and BRANDING.md have no guarded literal findings; the 53B-era note line in V6_ANDROID_WRAPPER.md adds no guarded triple-name finding; v10-h07-packaged-help-search.test.js retired Dev bundle directory literal is removed (0 findings).
