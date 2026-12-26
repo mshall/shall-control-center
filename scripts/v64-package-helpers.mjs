@@ -443,6 +443,87 @@ export function copyRuntimePayload(repoRoot, runtimeRoot) {
 }
 
 // ---------------------------------------------------------------------------
+// Help human-review store template
+// ---------------------------------------------------------------------------
+
+// The packaged runtime boots with its read-only docs/help template. The first
+// run copies it, byte-for-byte, to the per-user runtime data dir
+// (<dataDir>/help-review/help-review-state.v1.json) and all decisions are
+// written there; the signed app bundle is never a review store. This template
+// is not part of the validated Help content payload metadata, so the payload
+// listing excludes docs/help/review/ and this module verifies it separately.
+export const HELP_REVIEW_STATE_TEMPLATE_RELATIVE_PATH = 'docs/help/review/help-review-state.v1.json';
+const HELP_REVIEW_STATE_SCHEMA = 'shall.help.review-state.v1';
+
+function inspectHelpReviewTemplate(templatePath) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(templatePath, 'utf8'));
+  } catch (error) {
+    fail(`help review store template is not readable JSON: ${templatePath} (${error?.message || error})`);
+  }
+  if (!parsed || parsed.schema !== HELP_REVIEW_STATE_SCHEMA || !parsed.articles || typeof parsed.articles !== 'object') {
+    fail(`help review store template is not a ${HELP_REVIEW_STATE_SCHEMA} document: ${templatePath}`);
+  }
+  if (!parsed.helpSource || typeof parsed.helpSource.sha256 !== 'string' || typeof parsed.helpSource.semanticHash !== 'string') {
+    fail(`help review store template is missing its helpSource digests: ${templatePath}`);
+  }
+  const articles = Object.values(parsed.articles);
+  const critical = articles.filter((entry) => entry && entry.criticalSafety === true);
+  return {
+    schema: parsed.schema,
+    helpSourceSha256: parsed.helpSource.sha256,
+    helpSourceSemanticHash: parsed.helpSource.semanticHash,
+    decidedArticles: articles.filter((entry) => entry && entry.decision).length,
+    criticalCount: critical.length,
+    criticalPending: critical.filter((entry) => entry && !entry.decision).length,
+    events: Array.isArray(parsed.events) ? parsed.events.length : 0,
+  };
+}
+
+function assertHelpReviewTemplateMatchesSource(info, helpMetadata) {
+  const sourceSha256 = helpMetadata?.source?.sha256 ?? null;
+  const sourceSemanticHash = helpMetadata?.source?.sourceHash ?? null;
+  if (info.helpSourceSha256 !== sourceSha256 || info.helpSourceSemanticHash !== sourceSemanticHash) {
+    fail('help review store template helpSource digests do not match the packaged Help source; regenerate docs/help/review/help-review-state.v1.json before packaging');
+  }
+}
+
+/** Copy the repo's initial review store template into the staged runtime. */
+export function installHelpReviewTemplate(runtimeRoot, helpMetadata) {
+  const sourcePath = join(REPO_ROOT, ...HELP_REVIEW_STATE_TEMPLATE_RELATIVE_PATH.split('/'));
+  if (!existsSync(sourcePath)) fail(`help review store template is missing: ${sourcePath}`);
+  const info = inspectHelpReviewTemplate(sourcePath);
+  assertHelpReviewTemplateMatchesSource(info, helpMetadata);
+  const destination = join(runtimeRoot, ...HELP_REVIEW_STATE_TEMPLATE_RELATIVE_PATH.split('/'));
+  mkdirSync(dirname(destination), { recursive: true, mode: 0o755 });
+  copyFileSync(sourcePath, destination);
+  chmodSync(destination, 0o644);
+  return verifyHelpReviewTemplate(runtimeRoot, helpMetadata);
+}
+
+/** Re-read/validate the staged review template (read-only; used by finalize/verify). */
+export function verifyHelpReviewTemplate(runtimeRoot, helpMetadata) {
+  const templatePath = join(runtimeRoot, ...HELP_REVIEW_STATE_TEMPLATE_RELATIVE_PATH.split('/'));
+  if (!existsSync(templatePath)) fail(`packaged help review store template is missing: ${templatePath}`);
+  const info = inspectHelpReviewTemplate(templatePath);
+  assertHelpReviewTemplateMatchesSource(info, helpMetadata);
+  return {
+    path: `Contents/Resources/runtime/${HELP_REVIEW_STATE_TEMPLATE_RELATIVE_PATH}`,
+    relativePath: HELP_REVIEW_STATE_TEMPLATE_RELATIVE_PATH,
+    bytes: statSync(templatePath).size,
+    sha256: sha256File(templatePath),
+    schema: info.schema,
+    helpSourceSha256: info.helpSourceSha256,
+    helpSourceSemanticHash: info.helpSourceSemanticHash,
+    decidedArticles: info.decidedArticles,
+    criticalCount: info.criticalCount,
+    criticalPending: info.criticalPending,
+    events: info.events,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Info.plist + launcher + package-info
 // ---------------------------------------------------------------------------
 
@@ -764,6 +845,7 @@ function verifyAppStructure(appDir, plan) {
     'Contents/Resources/runtime/node_modules/@shall/shall-store/package.json',
     'Contents/Resources/runtime/packages/shall-store/migrations/0001_init.sql',
     'Contents/Resources/runtime/docs/help/shall-help.v1.json',
+    'Contents/Resources/runtime/docs/help/review/help-review-state.v1.json',
     'Contents/Resources/runtime/help/help-package.json',
     'Contents/Resources/runtime/help/help-bundle.json',
     'Contents/Resources/runtime/help/static/manifest.json',
@@ -867,6 +949,12 @@ function assembleApp(options) {
   } catch (error) {
     fail(`help bundle build failed: ${error?.message || error}`);
   }
+  let reviewStoreTemplate;
+  try {
+    reviewStoreTemplate = installHelpReviewTemplate(runtimeRoot, helpMetadata);
+  } catch (error) {
+    fail(`help review store template install failed: ${error?.message || error}`);
+  }
 
   // Development must not present itself as the Stable product in the web UI or
   // in the native host's health identity check. This deterministic one-line
@@ -936,6 +1024,8 @@ function assembleApp(options) {
     '- This is an ad-hoc-signed staging build. It is NOT Developer ID signed and NOT notarized.',
     '- The app-bundle launcher resolves bundled paths at launch and writes its per-user profile to',
     '  ~/Library/Application Support/<profile>/runtime-config. No personal data is shipped in the bundle.',
+    '- Help human-review decisions are stored per user at ~/Library/Application Support/<profile>/data/help-review/help-review-state.v1.json.',
+    '  The app seeds it once from the bundled, unreviewed review template and never writes review state inside the bundle.',
     `- Bundled Node.js runtime: ${nodeVersion} (${nodePlatform}). Node.js is distributed under the MIT`,
     '  license and includes third-party components; see https://github.com/nodejs/node/blob/main/LICENSE.',
     '- Dependencies are installed from the repository package-lock.json with npm ci --omit=dev --ignore-scripts.',
@@ -1009,6 +1099,7 @@ function assembleApp(options) {
       reviewed: helpMetadata.review.reviewed,
       pendingReview: helpMetadata.review.pendingReview,
     },
+    helpReviewStoreTemplate: reviewStoreTemplate,
     selfCheck: 'configuration ok',
   };
   process.stdout.write(`${JSON.stringify(summary)}\n`);
@@ -1042,6 +1133,12 @@ function finalizePackage(options) {
   const helpVerification = verifyHelpPayloadDirectory(runtimeRoot);
   if (!helpVerification.ok) fail(`help payload verification failed during finalize:\n- ${helpVerification.problems.slice(0, 30).join('\n- ')}`);
   const helpMetadata = helpVerification.metadata;
+  let reviewStoreTemplate;
+  try {
+    reviewStoreTemplate = verifyHelpReviewTemplate(runtimeRoot, helpMetadata);
+  } catch (error) {
+    fail(`help review store template verification failed during finalize: ${error?.message || error}`);
+  }
 
   const verification = {
     plistLint: run('/usr/bin/plutil', ['-lint', join(appDir, 'Contents/Info.plist')]).status === 0,
@@ -1053,6 +1150,7 @@ function finalizePackage(options) {
     dmgHdiutilVerify: null,
     dmgAttachCheck: options['dmg-mount-verified'] === true ? true : null,
     helpBundle: helpVerification.ok,
+    helpReviewStoreTemplate: true,
   };
   if (verification.bundleId !== plan.bundleId) fail(`bundle id mismatch during finalize: ${verification.bundleId}`);
   if (verification.plistShortVersion !== plan.version) fail(`Info.plist CFBundleShortVersionString "${verification.plistShortVersion}" does not match the packaging version "${plan.version}"`);
@@ -1102,6 +1200,7 @@ function finalizePackage(options) {
       packageInfoSha256: infoHash?.sha256 ?? null,
     },
     help: helpMetadata,
+    reviewStoreTemplate,
     app: {
       directory: appDir.split(sep).pop(),
       fileCount: files.length,
@@ -1118,6 +1217,7 @@ function finalizePackage(options) {
       'vendor/cezar is an uninitialized submodule in this checkout and is not bundled.',
       'Git-worktree features assume a source checkout; the bundled runtime is not a git repository.',
       `Help source review status is copied from the validated bundle (reviewed=${helpMetadata.review.reviewed}, pendingReview=${helpMetadata.review.pendingReview}); packaging does not certify review.`,
+      'Packaged Help review decisions persist in the per-user runtime data dir (<state>/data/help-review/help-review-state.v1.json), seeded once from the bundled unreviewed template; they are not copied into the repository review store or coverage gate.',
       'Help bundle SHA-256 entries are integrity checks written by this build, not a signature. The w324 help runtime still reports offlinePackaged=false/packaged=false metadata because it was not changed in this packaging-only slice.',
     ],
   };
@@ -1139,6 +1239,7 @@ function finalizePackage(options) {
       pendingReview: helpMetadata.review.pendingReview,
       staticPages: helpMetadata.static.pages.length,
     },
+    reviewStoreTemplate,
   })}\n`);
 }
 
@@ -1186,6 +1287,18 @@ function verifyManifest(options) {
     expected: manifest.help && typeof manifest.help === 'object' ? manifest.help : null,
   });
   for (const problem of helpCheck.problems) problems.push(`help: ${problem}`);
+  if (manifest.reviewStoreTemplate) {
+    try {
+      const templateCheck = verifyHelpReviewTemplate(join(appDir, 'Contents/Resources/runtime'), helpCheck.metadata);
+      for (const key of ['path', 'relativePath', 'bytes', 'sha256', 'schema', 'helpSourceSha256', 'helpSourceSemanticHash']) {
+        if (JSON.stringify(manifest.reviewStoreTemplate[key]) !== JSON.stringify(templateCheck[key])) {
+          problems.push(`review store template ${key} does not match the manifest`);
+        }
+      }
+    } catch (error) {
+      problems.push(`review store template: ${error?.message || error}`);
+    }
+  }
   let dmg = null;
   if (manifest.dmg) {
     const dmgPath = join(baseDir, manifest.dmg.file);

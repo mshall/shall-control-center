@@ -265,6 +265,23 @@ Exit status is `0` only after installation + health/title/commit verification
 (or for a successful `--dry-run` plan); any refusal, failed build or rolled-back
 deployment exits non-zero with the reason on stderr.
 
+## Help review store in the deployed app (w852)
+
+The deployed bundle carries the pending review template at
+`Contents/Resources/runtime/docs/help/review/help-review-state.v1.json`. On first use the
+running app copies it byte-for-byte to the per-user runtime data dir, outside the bundle:
+
+`~/Library/Application Support/shall-control-center-dev/data/help-review/help-review-state.v1.json`
+
+The per-user store lives under the preserved `--state-root`, so it survives a deploy/restart
+and is never overwritten by a newer bundled template. `SHALL_HELP_REVIEW_STORE` or
+`createApp({ helpReviewStorePath })` still wins explicitly. The signed app bundle is never
+written for review state; the app does not auto-approve (template = 0 decisions, 18 critical
+pending) and the repo/coverage gate is unchanged. In-app decisions are user-local evidence;
+copy that file into `docs/help/review/` manually if it should become part of the repo record.
+The Help API reports the selected store honestly as `store.mode` = `packaged-user-data`,
+`store.writable:true` and the absolute `store.path` after first use.
+
 ## Tests and isolated overrides
 
 The supported verification for this flow is the local test file:

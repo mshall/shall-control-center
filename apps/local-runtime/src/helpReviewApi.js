@@ -45,20 +45,33 @@
 //     gives an optimistic concurrency check: 409 help-review/article-changed
 //     when the article no longer matches the digest the human reviewed.
 //   * No network, no credentials, no timers, no child process, no Help source
-//     mutation. The repository review store is the default; tests must pass a
-//     temp copy via createApp({ helpReviewStorePath }).
+//     mutation. The repository review store is the default in a source
+//     checkout; tests must pass a temp copy via createApp({ helpReviewStorePath }).
 //
 // Store path (fixed at app creation, never request-derived):
-//   default -> <runtime-root>/docs/help/review/help-review-state.v1.json
-//              (module-relative; the same file the CLI uses. In a packaged app
-//              this is the bundled resource path and may be read-only.)
 //   override -> createApp({ helpReviewStorePath }) or SHALL_HELP_REVIEW_STORE
 //              (resolved once; relative resolves against cwd at app creation).
-// On a read-only resource path GET still reads the store (store.writable:false);
-// POST answers 503 help-review/storage-unavailable {reason:'store-read-only'}
-// and writes nothing. There is NO silent fallback to app-data/tmp. For durable
-// writes in a packaged/read-only install the owner must point the option/env
-// at a writable owner-controlled copy of the store.
+//              An explicit override always wins and never falls back.
+//   checkout -> <runtime-root>/docs/help/review/help-review-state.v1.json
+//              (module-relative; the same file the CLI uses).
+//   packaged -> <data-dir>/help-review/help-review-state.v1.json, where
+//              data-dir is createApp's effective dataDir (in the bundled CLI
+//              the existing SHALL_DATA_DIR=<state>/data). Only the packaged
+//              layout <App>.app/Contents/Resources/runtime with the packager's
+//              package-info.json selects this mode, so a source checkout can
+//              never accidentally diverge from the CLI store.
+// In packaged mode the app never writes inside the signed bundle. If the
+// per-user store is absent it is initialized exactly once, byte-for-byte, from
+// the bundled template <runtime-root>/docs/help/review/help-review-state.v1.json
+// (validated: schema + helpSource sha256/semanticHash must match the bundled
+// Help source). Seeding copies the pending template; it never invents a
+// decision or auto-approves. Later updates keep the existing per-user store.
+// Missing/invalid/mismatched templates fail closed with
+// 503 help-review/storage-unavailable (store-template-missing / -invalid /
+// -unreadable / -mismatch; store-seed-failed when the copy cannot be written).
+// A read-only store still answers GET (store.writable:false) while POST is 503
+// storage-unavailable {reason:'store-read-only'}. There is NO silent fallback
+// to app-data/tmp outside the explicit packaged layout.
 //
 // Response schema (200):
 //   { schema: 'shall.help.review.api.v1', version: 1, ok: true, asOf,
@@ -68,16 +81,17 @@
 //     reviewerOrder, articles[critical rows], otherArticles[non-critical rows],
 //     events:{count,lastSeq}, policy:{humanAttestationRequired:true,
 //     decisionRequiresHumanFlag:true,doesNotMutateHelpSource:true,
-//     staleDecisionRule,note}, store:{path,writable}, mutation:{...}|null,
+//     staleDecisionRule,note}, store:{path,writable,mode,note?},
+//     mutation:{...}|null,
 //     article:{ ...row, commentThread:[...] } (when requested/after write) }
 // Error body: { schema, ok:false, code, error, field?, reason?, ... }.
 
 import {
-  accessSync, closeSync, constants, fsyncSync, openSync, renameSync,
-  statSync, unlinkSync, writeFileSync,
+  accessSync, closeSync, constants, fsyncSync, linkSync, mkdirSync, openSync, readFileSync,
+  renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   DEFAULT_PREP_PATH, DEFAULT_SOURCE_PATH, DEFAULT_STORE_PATH, HelpReviewError, REPO_ROOT,
   articleById, articleDigest, computeProgress, loadHelpSource, loadPrep, loadReviewStore,
@@ -98,6 +112,8 @@ export const HELP_REVIEW_DECISION_FIELDS = Object.freeze([
 export const HELP_REVIEW_COMMENT_FIELDS = Object.freeze([
   'articleId', 'reviewer', 'text', 'expectedArticleDigest',
 ]);
+export const HELP_REVIEW_PACKAGED_STORE_DIR = 'help-review';
+export const HELP_REVIEW_PACKAGED_STORE_FILE = 'help-review-state.v1.json';
 export const HELP_REVIEW_API_ROUTES = Object.freeze([
   Object.freeze({ method: 'GET', path: HELP_REVIEW_BASE_PATH, purpose: 'owner-only read-only human review progress/queue metadata (optional ?articleId=)' }),
   Object.freeze({ method: 'POST', path: HELP_REVIEW_DECISIONS_PATH, purpose: 'owner-only explicit named-human decision with humanAttestation:true; writes the temp/review store only' }),
@@ -106,6 +122,7 @@ export const HELP_REVIEW_API_ROUTES = Object.freeze([
 
 const STORE_DEFAULT_STALE_RULE = 'A decision counts only while decision.articleDigest matches the current Help source article digest.';
 const POLICY_NOTE = 'This API records named human review evidence only. It never edits the Help source and never sets reviewed:true, verifiedAt or verifiedBaseline.';
+const PACKAGED_STORE_NOTE = 'Packaged app: decisions are saved in this per-user review store. They are not copied into the repository review store, CLI progress export or coverage gate.';
 const REVIEWER_NAME_PATTERN = /[\u0000-\u001f\u007f]/;
 
 export class HelpReviewApiError extends Error {
@@ -148,15 +165,60 @@ function resolvePathOption(input) {
   return { configured: true, path: isAbsolute(trimmed) ? resolve(trimmed) : resolve(process.cwd(), trimmed) };
 }
 
+/**
+ * True only for the macOS package layout the packager assembles:
+ * <App>.app/Contents/Resources/runtime plus Contents/Info.plist and the
+ * Contents/Resources/package-info.json that assemble-app writes. A source
+ * checkout (or any other layout) never selects the packaged user-data store.
+ */
+export function isPackagedRuntimeRoot(runtimeRoot = REPO_ROOT) {
+  const root = resolve(runtimeRoot);
+  if (basename(root) !== 'runtime') return false;
+  const resourcesDir = dirname(root);
+  if (basename(resourcesDir) !== 'Resources') return false;
+  const contentsDir = dirname(resourcesDir);
+  if (basename(contentsDir) !== 'Contents') return false;
+  try {
+    return statSync(join(resourcesDir, 'package-info.json')).isFile()
+      && statSync(join(contentsDir, 'Info.plist')).isFile();
+  } catch { return false; }
+}
+
 /** Resolve paths ONCE at app creation. No request input ever reaches this. */
 export function resolveHelpReviewPaths(options = {}) {
   const storeOption = resolvePathOption(options.helpReviewStorePath);
   const sourceOption = resolvePathOption(options.helpSourcePath);
+  const dataDirOption = resolvePathOption(options.helpReviewDataDir);
+  const packaged = isPackagedRuntimeRoot(REPO_ROOT);
+  let storePath;
+  let storeMode = 'repository';
+  let templatePath = null;
+  let storePathInvalid = false;
+  if (storeOption.configured) {
+    // Explicit option/env always wins, including an unusable value (fail closed).
+    storeMode = 'configured';
+    storePath = storeOption.path;
+    storePathInvalid = storeOption.path === null;
+  } else if (packaged) {
+    storeMode = 'packaged-user-data';
+    templatePath = resolve(REPO_ROOT, DEFAULT_STORE_PATH);
+    if (dataDirOption.configured && dataDirOption.path) {
+      storePath = join(dataDirOption.path, HELP_REVIEW_PACKAGED_STORE_DIR, HELP_REVIEW_PACKAGED_STORE_FILE);
+    } else {
+      // A packaged app must never fall back to writing inside its own bundle.
+      storePath = null;
+      storePathInvalid = true;
+    }
+  } else {
+    storePath = resolve(REPO_ROOT, DEFAULT_STORE_PATH);
+  }
   return {
     sourcePath: sourceOption.path ?? resolve(REPO_ROOT, DEFAULT_SOURCE_PATH),
-    storePath: storeOption.path ?? (storeOption.configured ? null : resolve(REPO_ROOT, DEFAULT_STORE_PATH)),
+    storePath,
+    storeMode,
+    templatePath,
     storeConfigured: storeOption.configured,
-    storePathInvalid: storeOption.configured && storeOption.path === null,
+    storePathInvalid,
     prepPath: resolve(REPO_ROOT, DEFAULT_PREP_PATH),
   };
 }
@@ -194,12 +256,68 @@ function storeIsWritable(storePath) {
   } catch { return false; }
 }
 
-function loadFreshStore(paths) {
+function inspectPackagedTemplate(paths, sourceInfo) {
+  if (!paths.templatePath) throw storageUnavailable('store-template-missing');
+  let stats;
+  try { stats = statSync(paths.templatePath); } catch { throw storageUnavailable('store-template-missing'); }
+  if (!stats.isFile()) throw storageUnavailable('store-template-missing');
+  let template;
+  try { template = loadReviewStore(paths.templatePath).store; } catch (error) {
+    throw storageUnavailable(error?.code === 'STORE_INVALID' ? 'store-template-invalid' : 'store-template-unreadable');
+  }
+  const declared = isRecord(template.helpSource) ? template.helpSource : {};
+  if (declared.sha256 !== sourceInfo.sha256 || declared.semanticHash !== sourceInfo.semanticHash) {
+    throw storageUnavailable('store-template-mismatch');
+  }
+  return template;
+}
+
+/**
+ * Seed the per-user packaged store from the bundled template. The bytes are
+ * copied verbatim through a same-directory temp file + exclusive hard link:
+ * a concurrent seeder can never overwrite an existing (or just-written) store.
+ */
+function seedPackagedStore(paths, sourceInfo) {
+  inspectPackagedTemplate(paths, sourceInfo); // validate before writing anything
+  let bytes;
+  try { bytes = readFileSync(paths.templatePath); } catch { throw storageUnavailable('store-template-unreadable'); }
+  const directory = dirname(paths.storePath);
+  const tmp = join(directory, `.help-review-seed.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+  let fd = null;
+  try {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    fd = openSync(tmp, 'wx', 0o600);
+    writeFileSync(fd, bytes);
+    try { fsyncSync(fd); } catch { /* fsync is best effort */ }
+    closeSync(fd);
+    fd = null;
+    try { linkSync(tmp, paths.storePath); } catch (error) {
+      // EEXIST: another request/process seeded first. Keep that store untouched.
+      if (error?.code !== 'EEXIST') throw error;
+    }
+  } catch {
+    if (fd !== null) { try { closeSync(fd); } catch { /* ignore */ } }
+    throw storageUnavailable('store-seed-failed');
+  } finally {
+    try { unlinkSync(tmp); } catch { /* ignore */ }
+  }
+}
+
+function loadFreshStore(paths, sourceInfo) {
   if (paths.storePathInvalid || !paths.storePath) throw storageUnavailable('store-path-invalid');
   const storePath = paths.storePath;
   let stats;
   try { stats = statSync(storePath); } catch (error) {
-    throw storageUnavailable(error?.code === 'ENOENT' || error?.code === 'ENOTDIR' ? 'store-missing' : 'store-unreadable');
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') {
+      if (paths.storeMode === 'packaged-user-data') {
+        seedPackagedStore(paths, sourceInfo);
+        try { stats = statSync(storePath); } catch { throw storageUnavailable('store-seed-failed'); }
+      } else {
+        throw storageUnavailable('store-missing');
+      }
+    } else {
+      throw storageUnavailable('store-unreadable');
+    }
   }
   if (!stats.isFile()) throw storageUnavailable('store-unreadable');
   let loaded;
@@ -266,7 +384,7 @@ function buildArticleDetail(source, store, rowsById, articleId) {
 
 function buildReviewView(options) {
   const {
-    sourceInfo, store, prep, asOf, storePath, storeWritable, articleId = null, mutation = null,
+    sourceInfo, store, prep, asOf, storePath, storeWritable, storeMode = 'repository', articleId = null, mutation = null,
   } = options;
   const source = sourceInfo.source;
   const progress = computeProgress(store, {
@@ -278,6 +396,8 @@ function buildReviewView(options) {
   const events = Array.isArray(store.events) ? store.events : [];
   const staleRule = typeof store.policy?.staleDecisionRule === 'string' && store.policy.staleDecisionRule
     ? store.policy.staleDecisionRule : STORE_DEFAULT_STALE_RULE;
+  const storeView = { path: displayPath(storePath), writable: storeWritable === true, mode: storeMode };
+  if (storeMode === 'packaged-user-data') storeView.note = PACKAGED_STORE_NOTE;
   const view = {
     schema: HELP_REVIEW_API_SCHEMA,
     version: HELP_REVIEW_API_VERSION,
@@ -308,7 +428,7 @@ function buildReviewView(options) {
       staleDecisionRule: staleRule,
       note: POLICY_NOTE,
     },
-    store: { path: displayPath(storePath), writable: storeWritable === true },
+    store: storeView,
   };
   if (articleId) view.article = article;
   return view;
@@ -507,7 +627,7 @@ export function registerHelpReviewRoutes(app, deps = {}) {
       const asOf = readInjectedNow(now);
       const sourceInfo = loadFreshSource(paths);
       const prep = loadAdvisoryPrep(paths);
-      const { path: storePath, store, writable } = loadFreshStore(paths);
+      const { path: storePath, store, writable } = loadFreshStore(paths, sourceInfo);
       let targetArticleId = null;
       if (articleId !== null) {
         if (!articleById(sourceInfo.source, articleId)) {
@@ -516,7 +636,7 @@ export function registerHelpReviewRoutes(app, deps = {}) {
         targetArticleId = articleId;
       }
       const view = buildReviewView({
-        sourceInfo, store, prep, asOf, storePath, storeWritable: writable, articleId: targetArticleId,
+        sourceInfo, store, prep, asOf, storePath, storeWritable: writable, storeMode: paths.storeMode, articleId: targetArticleId,
       });
       return c.json(view, 200, { 'cache-control': 'no-store' });
     } catch (error) {
@@ -546,7 +666,7 @@ export function registerHelpReviewRoutes(app, deps = {}) {
         const asOf = readInjectedNow(now);
         const sourceInfo = loadFreshSource(paths);
         const prep = loadAdvisoryPrep(paths);
-        const { path: storePath, store, writable } = loadFreshStore(paths);
+        const { path: storePath, store, writable } = loadFreshStore(paths, sourceInfo);
         if (!writable) throw storageUnavailable('store-read-only');
         parseExpectedDigest(sourceInfo.source, body);
         const next = recordDecision(store, {
@@ -562,7 +682,7 @@ export function registerHelpReviewRoutes(app, deps = {}) {
         // Build the success view BEFORE replacing the store: a view failure
         // must not leave a recorded event behind with a 500 response.
         const view = buildReviewView({
-          sourceInfo, store: next, prep, asOf, storePath, storeWritable: true, articleId: body.articleId,
+          sourceInfo, store: next, prep, asOf, storePath, storeWritable: true, storeMode: paths.storeMode, articleId: body.articleId,
           mutation: { type: 'decision_recorded', articleId: body.articleId, eventSeq: event?.seq ?? null },
         });
         writeStoreAtomic(storePath, next);
@@ -584,7 +704,7 @@ export function registerHelpReviewRoutes(app, deps = {}) {
         const asOf = readInjectedNow(now);
         const sourceInfo = loadFreshSource(paths);
         const prep = loadAdvisoryPrep(paths);
-        const { path: storePath, store, writable } = loadFreshStore(paths);
+        const { path: storePath, store, writable } = loadFreshStore(paths, sourceInfo);
         if (!writable) throw storageUnavailable('store-read-only');
         parseExpectedDigest(sourceInfo.source, body);
         const next = recordComment(store, {
@@ -596,7 +716,7 @@ export function registerHelpReviewRoutes(app, deps = {}) {
         });
         const event = next.events[next.events.length - 1];
         const view = buildReviewView({
-          sourceInfo, store: next, prep, asOf, storePath, storeWritable: true, articleId: body.articleId,
+          sourceInfo, store: next, prep, asOf, storePath, storeWritable: true, storeMode: paths.storeMode, articleId: body.articleId,
           mutation: { type: 'comment_added', articleId: body.articleId, eventSeq: event?.seq ?? null, commentId: event?.commentId ?? null },
         });
         writeStoreAtomic(storePath, next);
