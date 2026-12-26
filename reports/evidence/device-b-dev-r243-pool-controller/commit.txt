@@ -1,0 +1,19 @@
+status-before:
+?? packages/shall-product/src/localModelPoolController.js
+?? packages/shall-product/test/localModelPoolController.test.js
+author-identity: Mohamed S. El-Shall mohamed.s.elshall2011@gmail.com 
+[swarm/device-b-local-model-pool-controller 99ae873f3] feat(ai): pure local-model pool controller composing admission policy and fenced broker
+ 2 files changed, 2600 insertions(+)
+ create mode 100644 packages/shall-product/src/localModelPoolController.js
+ create mode 100644 packages/shall-product/test/localModelPoolController.test.js
+---commit---
+99ae873f3a131a23aa8c0a4d6522431452d15c76
+095b59947051617ad9f8d68e3404e9efa742ede8
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+99ae873f3a131a23aa8c0a4d6522431452d15c76
+095b59947051617ad9f8d68e3404e9efa742ede8
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+vanthor-intel-worker <vanthor-intel-worker@local>
+2026-12-26T10:30:51+04:00
+feat(ai): pure local-model pool controller composing admission policy and fenced broker
+---status-after---
