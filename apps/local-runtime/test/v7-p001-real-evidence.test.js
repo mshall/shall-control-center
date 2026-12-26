@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W887: synthetic trusted evidence/telemetry for the allowed local coding fixture path
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import {
@@ -233,6 +234,7 @@ function openAugmentedRuntime({ dir, modelCall, provider }) {
     v7LifecycleLeaseMs: 10 * 60 * 1000,
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 10000, monitorMs: 20 },
     codingModelCall: modelCall,
+    ...localAIAdmissionTestOptions(['qwen3-coder:30b']), // W887: scripted local coding fixture runs through governed admission with synthetic trusted evidence/telemetry
   });
   runtime.db.prepare("INSERT INTO models (id, source, identifier, publisher, lifecycle) VALUES ('m_w266_local','ollama','qwen3-coder:30b','Qwen','active')").run();
   return runtime;
