@@ -34,6 +34,11 @@
 //     --commit b467ecc05a4fc34d23835e6bbee9db89a77a645a \
 //     --evidence-dir reports/evidence/distributed-ci-real-r235 \
 //     [--suite-id distributed-ci-pure-suite] [--files a,b] [--plan-only]
+//   node scripts/local/distributed-ci-runner.mjs \
+//     --job-id w828-distributed-ci-e3d06c62-r237 \
+//     --commit e3d06c629471899d19cf2804aa5cd6487b01ecf5 \
+//     --suite device-b-expanded-pure-suite \
+//     --evidence-dir reports/evidence/device-b-distributed-ci-r237
 //
 // Exit codes: 0 = completed + evidence valid + tests pass; 4 = placement
 // deferred / tests failed (evidence still written for an executed job);
@@ -69,6 +74,10 @@ export const DISTRIBUTED_CI_TEST_FILES = Object.freeze([
 export const DISTRIBUTED_CI_DEFAULT_SSH_HOST = 'vanthor-intel-worker';
 export const DISTRIBUTED_CI_DEFAULT_REMOTE_ROOT = '~/vanthor';
 export const DISTRIBUTED_CI_NODE_BIN = '/usr/local/bin/node';
+export const DISTRIBUTED_CI_SUITES_DIR = path.join(HERE, 'distributed-ci-suites');
+export const DISTRIBUTED_CI_SUITE_SPEC_SCHEMA = 'w819.distributed-ci.suite.v1';
+export const DISTRIBUTED_CI_SUITE_NAME_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
+export const DISTRIBUTED_CI_SUITE_ID_RE = /^[a-z0-9][a-z0-9-]{2,79}$/;
 export const DISTRIBUTED_CI_SSH_OPTIONS = Object.freeze([
   '-o', 'BatchMode=yes',
   '-o', 'StrictHostKeyChecking=yes',
@@ -97,7 +106,9 @@ Required:
 
 Optional:
   --suite-id <id>          default: ${DISTRIBUTED_CI_SUITE_ID}
-  --files <a,b>            test files (default: the four pure suites)
+  --files <a,b>            test files (default: the built-in four-file pure suite)
+  --suite <name>           load suiteId + files from scripts/local/distributed-ci-suites/<name>.json
+                           (data-only spec; cannot be combined with --files or --suite-id)
   --ssh-host <alias>       default: ${DISTRIBUTED_CI_DEFAULT_SSH_HOST}
   --remote-root <path>     default: ~/vanthor
   --timeout-ms <n>         node --test timeout (default 120000)
@@ -109,7 +120,7 @@ Optional:
   --help
 `;
 
-class UsageError extends Error {}
+export class UsageError extends Error {}
 class RemoteRunnerError extends Error {
   constructor(code, message) {
     super(message);
@@ -193,6 +204,72 @@ function intOption(opts, key, fallback) {
   const n = Number(opts[key]);
   if (!Number.isFinite(n) || n <= 0) throw new UsageError(`--${key} must be a positive number`);
   return Math.floor(n);
+}
+
+// ---------------------------------------------------------------------------
+// Named suite specs (repo-local, data-only JSON: no command/shell fields)
+// ---------------------------------------------------------------------------
+
+export function validateSuiteFiles(files) {
+  if (!Array.isArray(files) || files.length === 0 || files.length > 20) {
+    throw new UsageError('suite files must be a list of 1..20 test file paths');
+  }
+  const seen = new Set();
+  for (const rel of files) {
+    if (typeof rel !== 'string' || !TEST_FILE_RE.test(rel)
+      || rel.split('/').some((part) => part === '' || part === '.' || part === '..')) {
+      throw new UsageError(`unsafe or unsupported test file path: ${String(rel)}`);
+    }
+    if (seen.has(rel)) throw new UsageError('duplicate test file paths');
+    seen.add(rel);
+  }
+  return [...files];
+}
+
+export function loadDistributedCISuite(name, { suitesDir = DISTRIBUTED_CI_SUITES_DIR } = {}) {
+  if (typeof name !== 'string' || !DISTRIBUTED_CI_SUITE_NAME_RE.test(name)) {
+    throw new UsageError(`suite name must match ${DISTRIBUTED_CI_SUITE_NAME_RE}`);
+  }
+  const root = path.resolve(suitesDir);
+  const file = path.resolve(root, `${name}.json`);
+  if (path.dirname(file) !== root) throw new UsageError(`suite ${name} resolves outside ${root}`);
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    throw new UsageError(`unknown distributed CI suite: ${name}`);
+  }
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { throw new UsageError(`suite ${name}: spec is not valid JSON`); }
+  if (!isRecord(parsed) || parsed.schema !== DISTRIBUTED_CI_SUITE_SPEC_SCHEMA) {
+    throw new UsageError(`suite ${name}: schema must be ${DISTRIBUTED_CI_SUITE_SPEC_SCHEMA}`);
+  }
+  if (typeof parsed.suiteId !== 'string' || !DISTRIBUTED_CI_SUITE_ID_RE.test(parsed.suiteId)) {
+    throw new UsageError(`suite ${name}: suiteId must match ${DISTRIBUTED_CI_SUITE_ID_RE}`);
+  }
+  const files = validateSuiteFiles(parsed.files);
+  return {
+    name,
+    suiteId: parsed.suiteId,
+    files,
+    description: typeof parsed.description === 'string' ? parsed.description : null,
+    path: file,
+    sha256: sha256Digest(text),
+  };
+}
+
+export function resolveDistributedCISuite({ suite, suiteId, files }, { suitesDir = DISTRIBUTED_CI_SUITES_DIR } = {}) {
+  if (suite !== undefined) {
+    if (suiteId !== undefined || files !== undefined) {
+      throw new UsageError('--suite cannot be combined with --suite-id or --files');
+    }
+    const spec = loadDistributedCISuite(String(suite), { suitesDir });
+    return { suiteName: spec.name, suiteSpec: spec, suiteId: spec.suiteId, files: spec.files };
+  }
+  const resolvedFiles = files === undefined
+    ? [...DISTRIBUTED_CI_TEST_FILES]
+    : validateSuiteFiles(String(files).split(',').map((item) => item.trim()).filter(Boolean));
+  return { suiteName: null, suiteSpec: null, suiteId: suiteId ?? DISTRIBUTED_CI_SUITE_ID, files: resolvedFiles };
 }
 
 // ---------------------------------------------------------------------------
@@ -1407,17 +1484,7 @@ async function main(argv) {
 
   const repoRoot = path.resolve(opts.sourceRoot ?? DISTRIBUTED_CI_REPO_ROOT);
   const jobId = opts.jobId;
-  const suiteId = opts.suiteId ?? DISTRIBUTED_CI_SUITE_ID;
-  const files = opts.files
-    ? String(opts.files).split(',').map((item) => item.trim()).filter(Boolean)
-    : [...DISTRIBUTED_CI_TEST_FILES];
-  if (files.length === 0 || files.length > 20) throw new UsageError('--files must list 1..20 files');
-  for (const rel of files) {
-    if (!TEST_FILE_RE.test(rel) || rel.split('/').some((part) => part === '' || part === '.' || part === '..')) {
-      throw new UsageError(`unsafe or unsupported test file path: ${rel}`);
-    }
-  }
-  if (new Set(files).size !== files.length) throw new UsageError('duplicate test file paths');
+  const { suiteName, suiteSpec, suiteId, files } = resolveDistributedCISuite(opts);
   const timeoutMs = intOption(opts, 'timeoutMs', 120000);
   if (timeoutMs < 1000 || timeoutMs > 900000) throw new UsageError('--timeout-ms must be within 1000..900000');
   const maxAttempts = intOption(opts, 'maxAttempts', 3);
@@ -1449,8 +1516,9 @@ async function main(argv) {
   const evidenceDir = path.resolve(repoRoot, opts.evidenceDir ?? path.join('reports', 'evidence', `distributed-ci-real-${commit.slice(0, 7)}`));
   failureEvidenceDir = evidenceDir;
   fs.mkdirSync(evidenceDir, { recursive: true });
+  if (suiteSpec) fs.copyFileSync(suiteSpec.path, path.join(evidenceDir, 'suite-spec.json'));
   console.log(`[w819] commit ${commit} tree ${tree} branch ${branch} base ${baseSha}`);
-  console.log(`[w819] job ${jobId} suite ${suiteId} files ${files.length} evidence ${evidenceDir}`);
+  console.log(`[w819] job ${jobId} suite ${suiteId}${suiteName ? ` (named suite ${suiteName})` : ''} files ${files.length} evidence ${evidenceDir}`);
 
   // Snapshot bindings are read from the exact commit object (never the dirty checkout).
   const bindings = readGitBindings(repoRoot, commit, files);
@@ -1694,6 +1762,8 @@ async function main(argv) {
     sourceRoot: repoRoot,
     jobIdShort: commit.slice(0, 12),
     suiteId,
+    suiteName,
+    suiteSpecSha256: suiteSpec?.sha256 ?? null,
     files,
     command: [DISTRIBUTED_CI_NODE_BIN, '--test', '--test-reporter=tap', ...files],
     placement: decisionSummary,
@@ -1741,7 +1811,7 @@ async function main(argv) {
     },
     identityNote: 'deviceId is the SSH alias vanthor-intel-worker; hostname is the probed machine name.',
     limits: [
-      'Only the four selected pure test files run; no L4/full suite, no install, no credentials, no cloud.',
+      `Only the ${files.length} selected pure test files run; no L4/full suite, no install, no credentials, no cloud.`,
       'No merge-gate policy evaluation: this script produces a commit-bound evidence record, not a merge decision.',
       'Device A Kiorly state is not observable here and was conservatively treated as busy; Device A thermal/CI telemetry gaps fail closed.',
       'baseSha is the first parent of the commit; branch is the local worktree branch name.',

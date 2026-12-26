@@ -1,0 +1,13 @@
+{
+  "schema": "w819.distributed-ci.suite.v1",
+  "suiteId": "distributed-ci-expanded-pure-suite",
+  "description": "Expanded x86_64 Device B pure unit suite (r237): newer pure planners/views/policies plus the w819 CI placement/cache/impact/context coverage. No node_modules needed; data-only spec (no command or shell fields).",
+  "files": [
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "packages/shall-product/test/mergeTrainMissionView.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js"
+  ]
+}

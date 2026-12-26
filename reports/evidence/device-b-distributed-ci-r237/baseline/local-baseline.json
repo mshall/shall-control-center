@@ -1,0 +1,42 @@
+{
+  "schema": "w819.distributed-ci.local-baseline.v1",
+  "note": "Local estimates baseline only — NOT the CI result. The CI result is the Device B run.",
+  "startedAt": "2026-12-26T02:05:50.354Z",
+  "endedAt": "2026-12-26T02:05:50.459Z",
+  "wallMs": 104,
+  "exitCode": 0,
+  "signal": null,
+  "spawnError": null,
+  "timedWrapperMissing": false,
+  "command": [
+    "/usr/bin/time",
+    "-l",
+    "/usr/local/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "packages/shall-product/test/mergeTrainMissionView.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js"
+  ],
+  "cwd": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-828-device-b-ci-final",
+  "summary": {
+    "tests": 385,
+    "suites": 0,
+    "pass": 385,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 73.223916,
+    "passed": true
+  },
+  "maxRssBytes": 71139328,
+  "realSec": 0.1,
+  "userSec": 0.44,
+  "sysSec": 0.07,
+  "stdoutSha256": "sha256:ebb7b99f4b8d9d5251560e669884dd0d46a579b3b735096ac9d8072519497780",
+  "stderrSha256": "sha256:e8c2919b27291f240b509e68b72172b63fbf80bc96d7880e1e3f7c6c7f2fc3bb"
+}
