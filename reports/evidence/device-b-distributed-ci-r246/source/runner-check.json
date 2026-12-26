@@ -1,0 +1,10 @@
+{
+  "localRunnerPath": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-858-device-b-ci-734/scripts/local/vanthor-remote-job-runner.mjs",
+  "localRunnerSha256": "94ede4b287c67b187033a296b3901e85dd5a670c068005647b06b25e3778845f",
+  "installedPath": "/Users/shall/vanthor/worker/vanthor-remote-job-runner.mjs",
+  "installedSha256": "94ede4b287c67b187033a296b3901e85dd5a670c068005647b06b25e3778845f",
+  "usedPath": "/Users/shall/vanthor/worker/vanthor-remote-job-runner.mjs",
+  "usedSha256": "94ede4b287c67b187033a296b3901e85dd5a670c068005647b06b25e3778845f",
+  "source": "existing-installed-w786-runner",
+  "uploaded": false
+}
