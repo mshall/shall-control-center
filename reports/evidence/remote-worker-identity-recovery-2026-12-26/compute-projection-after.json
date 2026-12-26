@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-12-26T11:33:52.825Z",
+  "source": "GET http://127.0.0.1:3996/api/v1/compute/nodes/cn_3bda8b13-1cc",
+  "node": {
+    "id": "cn_3bda8b13-1cc",
+    "name": "vanthor-intel-worker",
+    "networkHealth": "online",
+    "reportedNetworkHealth": "online",
+    "heartbeatStale": false,
+    "heartbeatAgeMs": 6732,
+    "heartbeatStatus": "fresh",
+    "status": "enrolled",
+    "lastHeartbeatAt": "2026-12-26T11:33:46.106Z",
+    "updatedAt": "2026-12-26T11:33:46.106Z",
+    "os": "macOS 26.5.2 (25F84)",
+    "arch": "x64"
+  }
+}

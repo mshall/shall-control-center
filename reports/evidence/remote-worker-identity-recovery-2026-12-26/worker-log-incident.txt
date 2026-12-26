@@ -1,0 +1,13 @@
+5432:[vanthor-remote-worker] 2026-12-26T10:54:22.325Z probe failed: network
+5433:[vanthor-remote-worker] 2026-12-26T10:54:22.326Z waiting 813ms before reconnect probe (failure 1)
+5434:[vanthor-remote-worker] 2026-12-26T10:54:30.941Z probe failed: network
+5435:[vanthor-remote-worker] 2026-12-26T10:54:30.952Z compute node networkHealth reported offline via existing heartbeat API
+5436:[vanthor-remote-worker] 2026-12-26T10:54:30.952Z waiting 1623ms before reconnect probe (failure 2)
+5437:[vanthor-remote-worker] 2026-12-26T10:54:36.325Z probe online
+5438:[vanthor-remote-worker] 2026-12-26T10:54:36.337Z heartbeat verified (2026-12-26T10:53:14.467Z -> 2026-12-26T10:54:36.327Z)
+5439:[vanthor-remote-worker] 2026-12-26T10:54:36.337Z connection blocked (identity-mismatch); operator action required
+5440:[vanthor-remote-worker] 2026-12-26T10:54:36.338Z daemon tick 1778: status completed; heartbeat fresh; connection identity-mismatch; exit 3
+5441:[vanthor-remote-worker] 2026-12-26T10:54:36.338Z daemon stopping: connection blocked (identity-mismatch); operator action required
+5442:[vanthor-remote-worker] 2026-12-26T10:54:36.456Z connection blocked (identity-mismatch); operator action required
+5443:[vanthor-remote-worker] 2026-12-26T10:54:36.457Z daemon tick 1: status completed; heartbeat fresh; connection identity-mismatch; exit 3
+5444:[vanthor-remote-worker] 2026-12-26T10:54:36.458Z daemon stopping: connection blocked (identity-mismatch); operator action required

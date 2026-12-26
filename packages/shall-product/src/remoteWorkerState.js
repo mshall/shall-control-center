@@ -345,6 +345,17 @@ export function validateRemoteWorkerState(state) {
   validateFailureRecord(c.lastFailure, 'connection.lastFailure', { allowExtended: true });
   requireIsoOrNull(c.nodeHealthOfflineReportedAt ?? null, 'connection.nodeHealthOfflineReportedAt');
   if (!Number.isInteger(c.nodeHealthOfflineReportedFailures ?? 0) || (c.nodeHealthOfflineReportedFailures ?? 0) < 0) corrupt('connection.nodeHealthOfflineReportedFailures is invalid');
+  if (c.lastIdentityReconciliation !== undefined && c.lastIdentityReconciliation !== null) {
+    const rec = c.lastIdentityReconciliation;
+    if (!isObject(rec)) corrupt('connection.lastIdentityReconciliation must be an object or null');
+    if (rec.action !== 'reconcile-identity') corrupt('connection.lastIdentityReconciliation.action is invalid');
+    if (!isIsoTimestamp(rec.at)) corrupt('connection.lastIdentityReconciliation.at must be an ISO-8601 timestamp');
+    if (typeof rec.reason !== 'string' || rec.reason.length < 1 || rec.reason.length > 200) corrupt('connection.lastIdentityReconciliation.reason must be bounded text');
+    if (rec.previousState !== 'identity-mismatch') corrupt('connection.lastIdentityReconciliation.previousState must be identity-mismatch');
+    const previousFailure = rec.previousFailure ?? null;
+    validateFailureRecord(previousFailure, 'connection.lastIdentityReconciliation.previousFailure', { allowExtended: true });
+    if (previousFailure !== null && previousFailure.kind !== 'identity-mismatch') corrupt('connection.lastIdentityReconciliation.previousFailure.kind must be identity-mismatch');
+  }
 
   const hb = state.heartbeat;
   if (!isObject(hb)) corrupt('heartbeat must be an object');
@@ -405,6 +416,22 @@ function failRecord(kind, detail, at) {
 // --- probe / connection transitions ----------------------------------------
 
 /**
+ * The single source of truth for expected-device identity comparison. Every
+ * successful probe observation is checked against ALL pinned expected fields:
+ * hostname and arch, plus osVersion/nodeVersion when configured. Returns an
+ * array of human-readable mismatches (empty means identity matches).
+ */
+export function deviceIdentityMismatches(device, expectedDevice) {
+  if (!isObject(device) || !isObject(expectedDevice)) throw new RemoteWorkerStateError('invalid-input', 'device and expectedDevice are required');
+  const mismatches = [];
+  if (device.hostname !== expectedDevice.hostname) mismatches.push(`hostname ${device.hostname} != ${expectedDevice.hostname}`);
+  if (device.arch !== expectedDevice.arch) mismatches.push(`arch ${device.arch} != ${expectedDevice.arch}`);
+  if (expectedDevice.osVersion != null && device.osVersion !== expectedDevice.osVersion) mismatches.push(`osVersion ${device.osVersion} != ${expectedDevice.osVersion}`);
+  if (expectedDevice.nodeVersion != null && device.nodeVersion !== expectedDevice.nodeVersion) mismatches.push(`nodeVersion ${device.nodeVersion} != ${expectedDevice.nodeVersion}`);
+  return mismatches;
+}
+
+/**
  * Fold one SSH probe observation into the state. On success the device
  * identity is checked against expectedDevice (hostname/arch, plus pinned
  * osVersion/nodeVersion when configured). A mismatch requires an operator.
@@ -443,12 +470,7 @@ export function applyProbeResult(state, { at, ok, device = null, failure = null,
   }
 
   if (!isObject(device)) throw new RemoteWorkerStateError('invalid-input', 'device observation is required for a successful probe');
-  const exp = next.expectedDevice;
-  const mismatches = [];
-  if (device.hostname !== exp.hostname) mismatches.push(`hostname ${device.hostname} != ${exp.hostname}`);
-  if (device.arch !== exp.arch) mismatches.push(`arch ${device.arch} != ${exp.arch}`);
-  if (exp.osVersion != null && device.osVersion !== exp.osVersion) mismatches.push(`osVersion ${device.osVersion} != ${exp.osVersion}`);
-  if (exp.nodeVersion != null && device.nodeVersion !== exp.nodeVersion) mismatches.push(`nodeVersion ${device.nodeVersion} != ${exp.nodeVersion}`);
+  const mismatches = deviceIdentityMismatches(device, next.expectedDevice);
   if (mismatches.length > 0) return failProbe('identity-mismatch', mismatches.join('; '), false, true);
 
   conn.state = 'online';
@@ -469,6 +491,65 @@ export function applyProbeResult(state, { at, ok, device = null, failure = null,
   }
   syncStatus(next);
   return next;
+}
+
+// --- explicit operator identity reconciliation ------------------------------
+
+export const IDENTITY_RECONCILE_MIN_REASON_CHARS = 8;
+export const IDENTITY_RECONCILE_MAX_REASON_CHARS = 200;
+
+/** Normalise and validate the operator-supplied audit reason. */
+export function normalizeIdentityReconcileReason(reason) {
+  if (typeof reason !== 'string') throw new RemoteWorkerStateError('invalid-input', 'reconcile-identity requires an operator-supplied --reason');
+  if (/[\u0000-\u001f\u007f]/u.test(reason)) throw new RemoteWorkerStateError('invalid-input', 'reconcile reason must not contain control characters');
+  const cleaned = sanitizeDetail(reason, IDENTITY_RECONCILE_MAX_REASON_CHARS);
+  if (cleaned.length < IDENTITY_RECONCILE_MIN_REASON_CHARS) {
+    throw new RemoteWorkerStateError('invalid-input', `reconcile reason must be at least ${IDENTITY_RECONCILE_MIN_REASON_CHARS} characters`);
+  }
+  return cleaned;
+}
+
+/**
+ * Explicit operator reconciliation of an `identity-mismatch` block.
+ *
+ * Preconditions (fail closed): the persisted connection is in
+ * `identity-mismatch`, the operator supplied a bounded reason, and a fresh
+ * device observation is present. The observation must pass the EXACT same
+ * expectedDevice checks as `applyProbeResult` (hostname, arch and every pinned
+ * osVersion/nodeVersion). Nothing here clears `host-key-failed` or
+ * `auth-failed`, and a still-mismatching / partial observation returns
+ * `{ ok: false }` with the original state untouched — no bypass, no
+ * auto-recovery when the mismatch persists.
+ *
+ * On success the connection becomes `online`, the prior failure is cleared by
+ * the normal probe transition and preserved inside `lastIdentityReconciliation`
+ * for audit. The heartbeat is forced to `stale`: only a NEW verified heartbeat
+ * through the normal maintenance path can mark the node fresh/online again.
+ */
+export function reconcileIdentityMismatch(state, { at, reason, device } = {}) {
+  assertAt(at);
+  if (!isObject(state) || !isObject(state.connection) || state.connection.state !== 'identity-mismatch') {
+    throw new RemoteWorkerStateError('invalid-transition', 'identity reconciliation requires connection.state identity-mismatch');
+  }
+  const cleanReason = normalizeIdentityReconcileReason(reason);
+  if (!isObject(device)) throw new RemoteWorkerStateError('invalid-input', 'a fresh device observation is required for identity reconciliation');
+  const mismatches = deviceIdentityMismatches(device, state.expectedDevice);
+  if (mismatches.length > 0) return { ok: false, state: clone(state), mismatches, reason: cleanReason };
+
+  const previousFailure = state.connection.lastFailure ? clone(state.connection.lastFailure) : null;
+  const next = applyProbeResult(state, { at, ok: true, device });
+  if (next.connection.state !== 'online') {
+    throw new RemoteWorkerStateError('invalid-transition', `identity reconciliation did not pass: ${next.connection.lastFailure?.detail ?? 'unknown'}`);
+  }
+  next.heartbeat.state = 'stale';
+  next.connection.lastIdentityReconciliation = {
+    action: 'reconcile-identity',
+    at,
+    reason: cleanReason,
+    previousState: 'identity-mismatch',
+    previousFailure,
+  };
+  return { ok: true, state: validateRemoteWorkerState(next), reason: cleanReason };
 }
 
 // --- heartbeat transitions --------------------------------------------------

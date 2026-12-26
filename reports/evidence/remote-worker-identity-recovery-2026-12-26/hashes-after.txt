@@ -1,0 +1,3 @@
+09e3e6a5a33952577536ac19f0dbb5d309970fae6e3d9c11a24a6109d2bc9399  /Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/state.json
+4c5bbe791e9548927fedd5407e2e9a57dde94280eb6c24a08874fe2d6f407835  /Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/journal.ndjson
+36dae97fd9f6a51cbec8f1d8cffde8ac77f125cad8d2056be5358cc406873b3b  /Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/logs/worker.log

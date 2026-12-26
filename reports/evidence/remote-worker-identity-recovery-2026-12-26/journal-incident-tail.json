@@ -1,0 +1,292 @@
+[
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1870,
+  "at": "2026-12-26T10:52:14.167Z",
+  "event": "probe-online",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T10:51:13.733Z",
+   "lastHeartbeatAt": "2026-12-26T10:51:13.735Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1871,
+  "at": "2026-12-26T10:52:14.184Z",
+  "event": "heartbeat-verified",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T10:52:14.175Z",
+   "lastHeartbeatAt": "2026-12-26T10:52:14.180Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1872,
+  "at": "2026-12-26T10:53:14.458Z",
+  "event": "probe-online",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T10:52:14.175Z",
+   "lastHeartbeatAt": "2026-12-26T10:52:14.180Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1873,
+  "at": "2026-12-26T10:53:14.470Z",
+  "event": "heartbeat-verified",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "online",
+   "consecutiveFailures": 0,
+   "nextAttemptAt": null,
+   "lastFailureKind": null
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T10:53:14.465Z",
+   "lastHeartbeatAt": "2026-12-26T10:53:14.467Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1874,
+  "at": "2026-12-26T10:54:22.318Z",
+  "event": "probe-failed",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "offline",
+   "consecutiveFailures": 1,
+   "nextAttemptAt": "2026-12-26T10:54:23.139Z",
+   "lastFailureKind": "network"
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:53:14.465Z",
+   "lastHeartbeatAt": "2026-12-26T10:53:14.467Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1875,
+  "at": "2026-12-26T10:54:30.932Z",
+  "event": "probe-failed",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "offline",
+   "consecutiveFailures": 2,
+   "nextAttemptAt": "2026-12-26T10:54:32.575Z",
+   "lastFailureKind": "network"
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:53:14.465Z",
+   "lastHeartbeatAt": "2026-12-26T10:53:14.467Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1876,
+  "at": "2026-12-26T10:54:30.947Z",
+  "event": "node-reported-offline",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "offline",
+   "consecutiveFailures": 2,
+   "nextAttemptAt": "2026-12-26T10:54:32.575Z",
+   "lastFailureKind": "network"
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:53:14.465Z",
+   "lastHeartbeatAt": "2026-12-26T10:53:14.467Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1877,
+  "at": "2026-12-26T10:54:36.317Z",
+  "event": "probe-online",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "identity-mismatch",
+   "consecutiveFailures": 3,
+   "nextAttemptAt": null,
+   "lastFailureKind": "identity-mismatch"
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:53:14.465Z",
+   "lastHeartbeatAt": "2026-12-26T10:53:14.467Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1878,
+  "at": "2026-12-26T10:54:36.331Z",
+  "event": "heartbeat-verified",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "identity-mismatch",
+   "consecutiveFailures": 3,
+   "nextAttemptAt": null,
+   "lastFailureKind": "identity-mismatch"
+  },
+  "heartbeat": {
+   "state": "fresh",
+   "lastVerifiedAt": "2026-12-26T10:54:36.326Z",
+   "lastHeartbeatAt": "2026-12-26T10:54:36.327Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ },
+ {
+  "schema": "shall.remote-worker.journal.v1",
+  "seq": 1879,
+  "at": "2026-12-26T10:59:37.235Z",
+  "event": "heartbeat-expired",
+  "nodeId": "cn_3bda8b13-1cc",
+  "status": "completed",
+  "activeJobId": "w786-remote-worker-20261225-b",
+  "job": {
+   "id": "w786-remote-worker-20261225-b",
+   "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+   "status": "completed",
+   "attempts": 2,
+   "maxAttempts": 3,
+   "needsReconciliation": false
+  },
+  "connection": {
+   "state": "identity-mismatch",
+   "consecutiveFailures": 3,
+   "nextAttemptAt": null,
+   "lastFailureKind": "identity-mismatch"
+  },
+  "heartbeat": {
+   "state": "stale",
+   "lastVerifiedAt": "2026-12-26T10:54:36.326Z",
+   "lastHeartbeatAt": "2026-12-26T10:54:36.327Z"
+  },
+  "stateSchema": "shall.remote-worker.state.v1"
+ }
+]

@@ -1,0 +1,16 @@
+--- launchagent before
+	path = /Users/shall/Library/LaunchAgents/com.vanthor.remote-worker.plist
+	state = spawn scheduled
+	program = /usr/local/bin/node
+		/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first/scripts/local/vanthor-remote-worker.mjs
+		daemon
+		--state-dir
+		--daemon-interval-ms
+		--daemon-exhausted-cooldown-ms
+		--daemon-error-backoff-max-ms
+	working directory = /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first
+	runs = 38
+	last exit code = 3
+		state = active
+		state = active
+	jetsamproperties category = daemon

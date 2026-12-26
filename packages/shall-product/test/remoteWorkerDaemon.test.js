@@ -112,7 +112,9 @@ function installFakeSsh(t, dir) {
     'process.stdin.on("end", () => {',
     '  if (mode === "offline") { process.stderr.write("ssh: connect to host vanthor-intel-worker port 22: Connection timed out\\n"); process.exit(255); }',
     '  if (mode === "auth-failed") { process.stderr.write("Permission denied (publickey).\\n"); process.exit(255); }',
+    '  if (mode === "host-key-failed") { process.stderr.write("Host key verification failed.\\n"); process.exit(255); }',
     '  const probe = { schema: "shall.remote-worker.probe.v1", hostname: "fixture-intel", arch: "x64", platform: "darwin", osVersion: "26.5.2", nodeVersion: "v24.15.0", home: "/Users/fixture" };',
+    '  if (mode === "identity-mismatch") probe.hostname = "fixture-intel.local";',
     '  process.stdout.write(JSON.stringify(probe) + "\\n");',
     '  process.exit(0);',
     '});',
@@ -1002,6 +1004,250 @@ test('operator-blocked auth failure exits 3 after one probe (no tight retry) and
   assert.equal(state.heartbeat.state, 'unknown');
   assert.equal(api.requests.length, 0);
   assert.match(run.stderr, /operator action required/u);
+});
+
+test('transport-successful probe with a wrong hostname never heartbeats: probe-failed identity-mismatch, no false fresh', async (t) => {
+  const dir = tempDir(t);
+  const ssh = installFakeSsh(t, dir);
+  const api = await startFakeApi(t);
+  const { stateDir, store, tokenPath } = seededStore(t);
+
+  // First tick: a genuinely matching device becomes online + fresh.
+  const first = await runWorker([
+    'daemon', '--heartbeat-only', '--once', '--state-dir', stateDir,
+    '--api-url', api.url, '--token-file', tokenPath,
+  ], ssh.env());
+  assert.equal(first.code, 0, first.stderr);
+  const before = readState(store);
+  assert.equal(before.connection.state, 'online');
+  assert.equal(before.heartbeat.state, 'fresh');
+  const postsBefore = api.requests.filter((r) => r.method === 'POST').length;
+  const getsBefore = api.requests.filter((r) => r.method === 'GET').length;
+  assert.equal(postsBefore, 1);
+  assert.equal(getsBefore, 1);
+
+  // Age the verified heartbeat past TTL, then let the device report a different
+  // hostname over a transport-successful SSH probe (the incident shape).
+  const aged = JSON.parse(JSON.stringify(before));
+  aged.heartbeat.lastVerifiedAt = new Date(Date.now() - 120000).toISOString();
+  aged.updatedAt = new Date().toISOString();
+  store.save(aged, { event: 'test-aged', at: aged.updatedAt });
+  ssh.setMode('identity-mismatch');
+
+  const second = await runWorker([
+    'daemon', '--heartbeat-only', '--once', '--state-dir', stateDir,
+    '--api-url', api.url, '--token-file', tokenPath,
+  ], ssh.env());
+  assert.equal(second.code, 3, second.stderr);
+  const state = readState(store);
+  assert.equal(state.connection.state, 'identity-mismatch');
+  assert.equal(state.connection.lastFailure.kind, 'identity-mismatch');
+  assert.match(state.connection.lastFailure.detail, /hostname fixture-intel\.local != fixture-intel/u);
+  assert.equal(state.connection.nextAttemptAt, null, 'identity mismatch is operator-blocked, not auto-retried');
+  assert.equal(state.heartbeat.state, 'stale');
+  assert.equal(state.heartbeat.lastVerifiedAt, aged.heartbeat.lastVerifiedAt, 'no NEW verified heartbeat after rejected identity');
+  assert.equal(state.heartbeat.lastHeartbeatAt, aged.heartbeat.lastHeartbeatAt, 'server heartbeat value was not accepted after rejected identity');
+  assert.equal(api.requests.filter((r) => r.method === 'POST').length, postsBefore, 'identity-mismatch probe must never POST an online heartbeat');
+  assert.equal(api.requests.filter((r) => r.method === 'GET').length, getsBefore, 'identity-mismatch probe must never run the heartbeat verification GET');
+
+  const events = store.readJournal();
+  assert.equal(events.at(-1).event, 'probe-failed', 'audit says probe-failed, never probe-online, on identity mismatch');
+  assert.equal(events.at(-1).connection.state, 'identity-mismatch');
+  assert.equal(events.at(-1).connection.lastFailureKind, 'identity-mismatch');
+  assert.ok(!events.slice(-2).some((entry) => entry.event === 'heartbeat-verified'));
+  assert.match(second.stderr, /probe identity rejected: hostname fixture-intel\.local != fixture-intel/u);
+  assert.match(second.stderr, /connection blocked \(identity-mismatch\); operator action required/u);
+  assert.doesNotMatch(second.stderr, /heartbeat verified/u);
+
+  // The one-shot `heartbeat` command uses the same acceptance gate: a
+  // transport-successful wrong-identity probe exits 3 and never POSTs.
+  const hbRun = await runWorker([
+    'heartbeat', '--state-dir', stateDir, '--api-url', api.url, '--token-file', tokenPath,
+  ], ssh.env());
+  assert.equal(hbRun.code, 3, hbRun.stderr);
+  assert.match(hbRun.stderr, /probe identity rejected/u);
+  assert.equal(api.requests.filter((r) => r.method === 'POST').length, postsBefore);
+  assert.equal(api.requests.filter((r) => r.method === 'GET').length, getsBefore);
+  assert.equal(readState(store).connection.state, 'identity-mismatch');
+
+  // The one-shot `probe` command also exits non-zero and records probe-failed.
+  const probeRun = await runWorker(['probe', '--state-dir', stateDir], ssh.env());
+  assert.equal(probeRun.code, 3, probeRun.stderr);
+  assert.equal(store.readJournal().at(-1).event, 'probe-failed');
+  assert.equal(readState(store).connection.state, 'identity-mismatch');
+});
+
+function seedIdentityMismatch(store) {
+  const at = new Date().toISOString();
+  const blocked = applyProbeResult(store.load(), {
+    at, ok: true, device: { ...DEVICE, hostname: 'fixture-intel.local' },
+  });
+  assert.equal(blocked.connection.state, 'identity-mismatch');
+  store.save(blocked, { event: 'probe-failed', at });
+  return blocked;
+}
+
+test('reconcile-identity refuses wrong preconditions and missing/short reason without probing', async (t) => {
+  const dir = tempDir(t);
+  const ssh = installFakeSsh(t, dir);
+  const api = await startFakeApi(t);
+  const { stateDir, store, tokenPath } = seededStore(t);
+  const before = fs.readFileSync(store.statePath, 'utf8');
+
+  // Fresh state is `unknown`, not identity-mismatch: refused before any SSH.
+  const unknown = await runWorker([
+    'reconcile-identity', '--state-dir', stateDir, '--reason', 'operator verified hostname is back to pinned value',
+  ], ssh.env());
+  assert.notEqual(unknown.code, 0);
+  assert.match(unknown.stderr, /requires connection\.state identity-mismatch|refused: connection\.state is unknown/u);
+  assert.equal(ssh.readCalls().length, 0, 'no probe on a non-identity-mismatch state');
+  assert.equal(api.requests.length, 0);
+  assert.equal(fs.readFileSync(store.statePath, 'utf8'), before);
+
+  // Missing or too-short --reason is a usage error before any lock/probe.
+  const missing = await runWorker(['reconcile-identity', '--state-dir', stateDir], ssh.env());
+  assert.equal(missing.code, 2, missing.stderr);
+  assert.match(missing.stderr, /--reason is required/u);
+  const short = await runWorker(['reconcile-identity', '--state-dir', stateDir, '--reason', 'ok'], ssh.env());
+  assert.equal(short.code, 2, short.stderr);
+  assert.match(short.stderr, /at least 8 characters/u);
+  assert.equal(ssh.readCalls().length, 0);
+  assert.equal(fs.readFileSync(store.statePath, 'utf8'), before);
+
+  // auth-failed and host-key-failed are NOT identity mismatches: this command
+  // must never clear them (host-key verification is never weakened).
+  for (const kind of ['auth', 'host-key']) {
+    const blocked = applyProbeResult(store.load(), {
+      at: new Date().toISOString(), ok: false,
+      failure: { kind, retryable: false, requiresOperator: true, detail: kind === 'auth' ? 'Permission denied (publickey).' : 'Host key verification failed.' },
+    });
+    store.save(blocked, { event: 'probe-failed', at: blocked.updatedAt });
+    const blockedBytes = fs.readFileSync(store.statePath, 'utf8');
+    const refused = await runWorker([
+      'reconcile-identity', '--state-dir', stateDir, '--reason', 'operator tried to bypass a non-identity operator block',
+    ], ssh.env());
+    assert.notEqual(refused.code, 0, kind);
+    assert.equal(ssh.readCalls().length, 0, `${kind}: no probe`);
+    assert.equal(fs.readFileSync(store.statePath, 'utf8'), blockedBytes, `${kind}: state untouched`);
+    assert.equal(api.requests.length, 0);
+    // reset for the next loop iteration by restoring the initial unknown state
+    fs.writeFileSync(store.statePath, before, { mode: 0o600 });
+  }
+});
+
+test('reconcile-identity rejects a persisting mismatch or host-key failure: state.json untouched, journal-only rejection audit', async (t) => {
+  const dir = tempDir(t);
+  const ssh = installFakeSsh(t, dir);
+  const api = await startFakeApi(t);
+  const { stateDir, store, tokenPath } = seededStore(t);
+  const blocked = seedIdentityMismatch(store);
+  const before = fs.readFileSync(store.statePath, 'utf8');
+  const reason = 'founder incident 2026-12-26: macOS LocalHostName flap investigation';
+
+  ssh.setMode('identity-mismatch');
+  const mismatchRun = await runWorker([
+    'reconcile-identity', '--state-dir', stateDir, '--reason', reason,
+  ], ssh.env());
+  assert.equal(mismatchRun.code, 3, mismatchRun.stderr);
+  assert.match(mismatchRun.stderr, /identity reconciliation rejected: hostname fixture-intel\.local != fixture-intel/u);
+  assert.match(mismatchRun.stderr, /operator block retained; state unchanged/u);
+  assert.equal(fs.readFileSync(store.statePath, 'utf8'), before, 'state.json is byte-identical after a rejected reconcile');
+  assert.equal(ssh.readCalls().length, 1, 'reconcile used the real probe path once');
+  assert.equal(api.requests.length, 0, 'rejected reconcile never touches the heartbeat API');
+  let last = store.readJournal().at(-1);
+  assert.equal(last.event, 'identity-reconcile-rejected');
+  assert.equal(last.connection.state, 'identity-mismatch');
+  assert.equal(last.connection.lastFailureKind, 'identity-mismatch');
+  assert.match(last.detail, /identity mismatch persists: hostname fixture-intel\.local != fixture-intel/u);
+  assert.ok(last.detail.includes(reason));
+
+  // Host-key verification failure during reconcile is classified and rejected;
+  // the state stays in its original identity-mismatch block (no auto-clear, no
+  // downgrade to a retryable state).
+  ssh.setMode('host-key-failed');
+  const hostKeyRun = await runWorker([
+    'reconcile-identity', '--state-dir', stateDir, '--reason', reason,
+  ], ssh.env());
+  assert.equal(hostKeyRun.code, 3, hostKeyRun.stderr);
+  assert.match(hostKeyRun.stderr, /probe failed \(host-key\)/u);
+  assert.equal(fs.readFileSync(store.statePath, 'utf8'), before, 'state.json is byte-identical after a host-key-classified rejection');
+  assert.equal(api.requests.length, 0);
+  last = store.readJournal().at(-1);
+  assert.equal(last.event, 'identity-reconcile-rejected');
+  assert.match(last.detail, /probe failed \(host-key\)/u);
+  assert.equal(readState(store).connection.state, blocked.connection.state);
+  assert.equal(readState(store).heartbeat.state, blocked.heartbeat.state);
+});
+
+test('reconcile-identity success: only a matching pinned identity clears the block, audit is recorded, fresh heartbeat still requires normal verified path', async (t) => {
+  const dir = tempDir(t);
+  const ssh = installFakeSsh(t, dir);
+  const api = await startFakeApi(t);
+  const { stateDir, store, tokenPath } = seededStore(t);
+  const blocked = seedIdentityMismatch(store);
+  const reason = 'operator verified B hostname is back to expected Mohameds-MBP; WiFi flap';
+
+  ssh.setMode('online');
+  const run = await runWorker([
+    'reconcile-identity', '--state-dir', stateDir, '--reason', reason,
+  ], ssh.env());
+  assert.equal(run.code, 0, run.stderr);
+  assert.match(run.stderr, /identity reconciled: identity-mismatch -> online \(observed hostname fixture-intel\)/u);
+  assert.match(run.stderr, /heartbeat marked stale pending normal verified refresh/u);
+  assert.equal(ssh.readCalls().length, 1);
+  assert.equal(api.requests.length, 0, 'reconcile itself never sends or verifies a heartbeat');
+
+  const state = readState(store);
+  validateRemoteWorkerState(state);
+  assert.equal(state.connection.state, 'online');
+  assert.equal(state.connection.lastFailure, null);
+  assert.equal(state.connection.consecutiveFailures, 0);
+  assert.equal(state.connection.nextAttemptAt, null);
+  assert.equal(state.device.hostname, 'fixture-intel');
+  assert.deepEqual(state.expectedDevice, blocked.expectedDevice, 'expectedDevice pins are original and unchanged');
+  assert.equal(state.heartbeat.state, 'stale', 'reconciliation must not make heartbeat fresh');
+  assert.equal(isOnline(state, Date.now()), false, 'online requires a NEW verified heartbeat');
+  assert.deepEqual(state.connection.lastIdentityReconciliation, {
+    action: 'reconcile-identity',
+    at: state.connection.lastProbeAt,
+    reason,
+    previousState: 'identity-mismatch',
+    previousFailure: blocked.connection.lastFailure,
+  });
+  assert.equal(state.connection.lastIdentityReconciliation.previousFailure.kind, 'identity-mismatch');
+
+  const journal = store.readJournal();
+  const reconciled = journal.at(-1);
+  assert.equal(reconciled.event, 'identity-reconciled');
+  assert.equal(reconciled.connection.state, 'online');
+  assert.equal(reconciled.connection.lastFailureKind, null);
+  assert.ok(reconciled.detail.includes(reason));
+  assert.match(reconciled.detail, /observed hostname fixture-intel arch x64/u);
+  const parsed = JSON.parse(run.stdout);
+  assert.equal(parsed.connection.state, 'online');
+  assert.equal(parsed.connection.lastIdentityReconciliation.reason, reason);
+
+  // Normal daemon heartbeat path resumes: its own strict probe + token POST +
+  // verified advanced lastHeartbeatAt are still required for fresh/online.
+  const tick = await runWorker([
+    'daemon', '--heartbeat-only', '--once', '--state-dir', stateDir,
+    '--api-url', api.url, '--token-file', tokenPath,
+  ], ssh.env());
+  assert.equal(tick.code, 0, tick.stderr);
+  const after = readState(store);
+  assert.equal(after.connection.state, 'online');
+  assert.equal(after.heartbeat.state, 'fresh');
+  assert.equal(isOnline(after, Date.now()), true);
+  assert.ok(Date.parse(after.heartbeat.lastHeartbeatAt) > Date.parse('2026-12-25T18:39:26.008Z'));
+  assert.equal(after.heartbeat.lastHeartbeatAt, api.lastHeartbeatAt());
+  assert.equal(after.connection.lastIdentityReconciliation.reason, reason, 'audit survives the normal heartbeat path');
+  assert.equal(ssh.readCalls().length, 2, 'one reconcile probe + one normal daemon probe');
+  const posts = api.requests.filter((r) => r.method === 'POST');
+  assert.equal(posts.length, 1);
+  assert.ok(posts[0].hasTokenHeader && posts[0].tokenMatches);
+  assert.equal(api.requests.filter((r) => r.method === 'GET').length, 1);
+  const events = store.readJournal().map((entry) => entry.event);
+  assert.deepEqual(events.slice(-3), ['identity-reconciled', 'probe-online', 'heartbeat-verified']);
 });
 
 test('heartbeat failure after a successful probe never sets fresh/online; --once exits 3 after bounded retries', async (t) => {
