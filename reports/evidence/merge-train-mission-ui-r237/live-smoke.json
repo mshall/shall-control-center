@@ -1,0 +1,80 @@
+{
+  "kind": "w827-merge-train-mission-ui-live-smoke",
+  "startedAt": "2026-12-26T02:13:13.772Z",
+  "finishedAt": "2026-12-26T02:13:16.626Z",
+  "ok": true,
+  "branch": "swarm/wire-merge-train-mission-view-ui",
+  "head": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "mode": "local-only; temp in-memory runtime; synthetic w823 view via Playwright route; no production data",
+  "route": "/api/v1/v7/local-ci/merge-train/mission-view",
+  "routeServedBy": "playwright route fulfil with buildMergeTrainMissionView(synthetic status) — w826 route is not merged in this worktree",
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:56637/api/v1/v7/local-ci/merge-train/mission-view",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:56637/api/v1/v7/local-ci/merge-train/mission-view",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:56637/api/v1/v7/local-ci/merge-train/mission-view",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    }
+  ],
+  "checks": {
+    "initial": {
+      "state": "ready",
+      "readOnly": "Read-only",
+      "buttons": [
+        {
+          "id": "v3-v7mt-refresh",
+          "type": "button",
+          "text": "Refresh"
+        }
+      ],
+      "candidates": [
+        "cand_q",
+        "cand_c",
+        "cand_a"
+      ]
+    },
+    "rtl": {
+      "lang": "ar",
+      "dir": "rtl",
+      "readOnly": "للقراءة فقط"
+    },
+    "mobile": {
+      "viewOverflow": 0,
+      "docOverflow": 0,
+      "cardWidth": 366,
+      "viewportWidth": 390,
+      "sectionOverflow": 0
+    },
+    "requests": 3,
+    "noMutationRequests": true
+  },
+  "screenshots": [
+    "desktop-1440-merge-train-view.png",
+    "desktop-1440-merge-train-view-rtl-ar.png",
+    "mobile-390-merge-train-view-rtl-ar.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:56637/api/v1/updates/status"
+  ],
+  "port": 56637,
+  "browser": "161.0.8219.4"
+}

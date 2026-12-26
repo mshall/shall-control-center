@@ -1820,6 +1820,23 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7m-approval-actions .btn { min-height: 38px; width: 100%; }
 }
 
+/* W827 — read-only merge-train Mission view inside the V7 Mission card.
+   Theme tokens only, logical properties for RTL, long ids/digests wrap and
+   the Refresh button meets the mobile tap target. */
+.v7mt { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.v7mt-block { display: grid; gap: 6px; min-width: 0; }
+.v7mt-head { display: grid; gap: 4px; min-width: 0; }
+.v7mt code { overflow-wrap: anywhere; word-break: break-word; }
+.v7mt .v7-dl { margin-top: 0; }
+.v7mt-candidates { padding-inline-start: 20px; }
+.v7mt-candidates > li { min-width: 0; overflow-wrap: anywhere; }
+.v7mt-evidence-gate { margin-top: 4px; min-width: 0; }
+.v7mt .v7-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+@media (max-width: 620px) {
+  .v7mt-candidates { padding-inline-start: 16px; }
+  [data-v7mt-toolbar] .btn { min-height: 38px; }
+}
+
 /* Schedules — additive Settings card for the real /api/v1/schedules routes.
    Theme tokens only (no fixed colours, no external assets); long ids and
    timestamps wrap and the create/edit form collapses to one column on phones. */
