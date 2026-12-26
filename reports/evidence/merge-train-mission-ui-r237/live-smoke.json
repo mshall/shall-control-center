@@ -1,31 +1,31 @@
 {
   "kind": "w827-merge-train-mission-ui-live-smoke",
-  "startedAt": "2026-12-26T02:13:13.772Z",
-  "finishedAt": "2026-12-26T02:13:16.626Z",
+  "startedAt": "2026-12-26T02:14:52.676Z",
+  "finishedAt": "2026-12-26T02:14:55.569Z",
   "ok": true,
   "branch": "swarm/wire-merge-train-mission-view-ui",
-  "head": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "head": "1c139abdae8177ca539dfbe136d3ef43c193aaf7",
   "mode": "local-only; temp in-memory runtime; synthetic w823 view via Playwright route; no production data",
   "route": "/api/v1/v7/local-ci/merge-train/mission-view",
   "routeServedBy": "playwright route fulfil with buildMergeTrainMissionView(synthetic status) — w826 route is not merged in this worktree",
   "requests": [
     {
       "method": "GET",
-      "url": "http://127.0.0.1:56637/api/v1/v7/local-ci/merge-train/mission-view",
+      "url": "http://127.0.0.1:57293/api/v1/v7/local-ci/merge-train/mission-view",
       "sameOrigin": true,
       "accept": "application/json",
       "secFetchSite": ""
     },
     {
       "method": "GET",
-      "url": "http://127.0.0.1:56637/api/v1/v7/local-ci/merge-train/mission-view",
+      "url": "http://127.0.0.1:57293/api/v1/v7/local-ci/merge-train/mission-view",
       "sameOrigin": true,
       "accept": "application/json",
       "secFetchSite": ""
     },
     {
       "method": "GET",
-      "url": "http://127.0.0.1:56637/api/v1/v7/local-ci/merge-train/mission-view",
+      "url": "http://127.0.0.1:57293/api/v1/v7/local-ci/merge-train/mission-view",
       "sameOrigin": true,
       "accept": "application/json",
       "secFetchSite": ""
@@ -73,8 +73,8 @@
     "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
   ],
   "serverErrors": [
-    "503 http://127.0.0.1:56637/api/v1/updates/status"
+    "503 http://127.0.0.1:57293/api/v1/updates/status"
   ],
-  "port": 56637,
+  "port": 57293,
   "browser": "161.0.8219.4"
 }
