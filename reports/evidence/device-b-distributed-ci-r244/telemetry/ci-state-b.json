@@ -1,0 +1,32 @@
+{
+  "observedAt": "2026-12-26T07:04:14.183Z",
+  "running": 0,
+  "pending": 0,
+  "runningJobIds": [],
+  "pendingJobIds": [],
+  "liveMarkers": [],
+  "markerCount": 5,
+  "controllerState": {
+    "available": true,
+    "path": "/Users/shall/Library/Application Support/shall-control-center-dev/remote-workers/vanthor-intel-worker/state.json",
+    "stateUpdatedAt": "2026-12-26T07:03:19.882Z",
+    "activeJobId": "w786-remote-worker-20261225-b",
+    "runningJobIds": [],
+    "queuedJobIds": [],
+    "jobCount": 2,
+    "jobStatuses": [
+      {
+        "id": "w786-remote-worker-20261225-a",
+        "status": "completed",
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399"
+      },
+      {
+        "id": "w786-remote-worker-20261225-b",
+        "status": "completed",
+        "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399"
+      }
+    ],
+    "rawStateIncluded": false
+  },
+  "ownJobId": "w851-distributed-ci-437ac705-r244"
+}

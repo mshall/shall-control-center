@@ -1,0 +1,111 @@
+{
+  "schema": "w819.distributed-ci.derived-telemetry.v1",
+  "a": {
+    "hostname": "Shalls-MBP",
+    "arch": "arm64",
+    "os": "macos",
+    "osVersion": "27.0.1",
+    "nodeVersion": "v24.15.0",
+    "gitVersion": "2.54.0",
+    "cpuCores": 18,
+    "load1": 6.5859375,
+    "loadPerCore": 0.3658854166666667,
+    "totalMemoryBytes": 68719476736,
+    "freeMemoryBytes": 5387272192,
+    "availableMemoryBytes": 28960915456,
+    "freeDiskBytes": 174996398080,
+    "thermal": null,
+    "thermalDetail": {
+      "cpuSpeedLimit": null,
+      "cpuSchedulerLimit": null,
+      "cpuAvailableCpus": null,
+      "noWarningRecorded": true,
+      "state": null,
+      "basis": "CPU_Speed_Limit was not reported by pmset -g therm (unknown)"
+    },
+    "power": {
+      "onAc": true,
+      "batteryPercent": 100
+    },
+    "powerDetail": {
+      "source": "AC Power",
+      "onAc": true,
+      "batteryPercent": 100
+    },
+    "memoryPressure": "nominal",
+    "memoryPressureDetail": {
+      "freePercent": 76,
+      "state": "nominal"
+    },
+    "vmStatPageSize": 16384,
+    "observedAt": "2026-12-26T07:04:13.521Z"
+  },
+  "b": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x86_64",
+    "os": "macos",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "gitVersion": "2.50.1",
+    "cpuCores": 12,
+    "load1": 1.939453125,
+    "loadPerCore": 0.16162109375,
+    "totalMemoryBytes": 17179869184,
+    "freeMemoryBytes": 289775616,
+    "availableMemoryBytes": 6322991104,
+    "freeDiskBytes": 293456195584,
+    "thermal": "nominal",
+    "thermalDetail": {
+      "cpuSpeedLimit": 100,
+      "cpuSchedulerLimit": 100,
+      "cpuAvailableCpus": 12,
+      "noWarningRecorded": true,
+      "state": "nominal",
+      "basis": "derived from CPU_Speed_Limit 100 and CPU_Scheduler_Limit 100; noWarningRecorded=true"
+    },
+    "power": {
+      "onAc": true,
+      "batteryPercent": 100
+    },
+    "powerDetail": {
+      "source": "AC Power",
+      "onAc": true,
+      "batteryPercent": 100
+    },
+    "memoryPressure": "nominal",
+    "memoryPressureDetail": {
+      "freePercent": 71,
+      "state": "nominal"
+    },
+    "vmStatPageSize": 4096,
+    "observedAt": "2026-12-26T07:04:13.796Z"
+  },
+  "ciStateB": {
+    "observedAt": "2026-12-26T07:04:14.183Z",
+    "running": 0,
+    "pending": 0,
+    "runningJobIds": [],
+    "pendingJobIds": [],
+    "liveMarkers": [],
+    "markerCount": 5,
+    "controllerState": {
+      "available": true,
+      "stateUpdatedAt": "2026-12-26T07:03:19.882Z",
+      "activeJobId": "w786-remote-worker-20261225-b",
+      "jobCount": 2,
+      "jobStatuses": [
+        {
+          "id": "w786-remote-worker-20261225-a",
+          "status": "completed",
+          "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399"
+        },
+        {
+          "id": "w786-remote-worker-20261225-b",
+          "status": "completed",
+          "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399"
+        }
+      ]
+    },
+    "ownJobId": "w851-distributed-ci-437ac705-r244"
+  }
+}
