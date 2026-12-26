@@ -1,0 +1,22 @@
+remote_sha256=4c7c97b412b8625154b22adae3ff569a57a439d6aba374d8b20f84ef8a5788cb
+remote_bytes=1105063
+/Users/shall/vanthor/repos/w866-46de4267-local.bundle is okay
+The bundle contains this ref:
+974ae35d0ea7e9bad11ed9d934affa0dfcc42939 refs/heads/swarm/device-b-local-model-task-router
+The bundle requires this ref:
+46de42677b59ab8e77d72ab3b9bf4009319731c5 
+The bundle uses this hash algorithm: sha1
+From /Users/shall/vanthor/repos/w866-46de4267-local.bundle
+ * [new branch]          swarm/device-b-local-model-task-router -> swarm/device-b-local-model-task-router
+Preparing worktree (checking out 'swarm/device-b-local-model-task-router')
+Updating files:  43% (2287/5255)Updating files:  44% (2313/5255)Updating files:  45% (2365/5255)Updating files:  46% (2418/5255)Updating files:  47% (2470/5255)Updating files:  48% (2523/5255)Updating files:  49% (2575/5255)Updating files:  50% (2628/5255)Updating files:  51% (2681/5255)Updating files:  52% (2733/5255)Updating files:  53% (2786/5255)Updating files:  54% (2838/5255)Updating files:  55% (2891/5255)Updating files:  56% (2943/5255)Updating files:  57% (2996/5255)Updating files:  58% (3048/5255)Updating files:  59% (3101/5255)Updating files:  60% (3153/5255)Updating files:  61% (3206/5255)Updating files:  62% (3259/5255)Updating files:  63% (3311/5255)Updating files:  64% (3364/5255)Updating files:  65% (3416/5255)Updating files:  66% (3469/5255)Updating files:  67% (3521/5255)Updating files:  68% (3574/5255)Updating files:  69% (3626/5255)Updating files:  70% (3679/5255)Updating files:  71% (3732/5255)Updating files:  72% (3784/5255)Updating files:  73% (3837/5255)Updating files:  74% (3889/5255)Updating files:  75% (3942/5255)Updating files:  76% (3994/5255)Updating files:  77% (4047/5255)Updating files:  78% (4099/5255)Updating files:  79% (4152/5255)Updating files:  79% (4185/5255)Updating files:  80% (4204/5255)Updating files:  81% (4257/5255)Updating files:  82% (4310/5255)Updating files:  83% (4362/5255)Updating files:  84% (4415/5255)Updating files:  85% (4467/5255)Updating files:  86% (4520/5255)Updating files:  87% (4572/5255)Updating files:  88% (4625/5255)Updating files:  89% (4677/5255)Updating files:  90% (4730/5255)Updating files:  91% (4783/5255)Updating files:  92% (4835/5255)Updating files:  92% (4861/5255)Updating files:  93% (4888/5255)Updating files:  94% (4940/5255)Updating files:  95% (4993/5255)Updating files:  96% (5045/5255)Updating files:  97% (5098/5255)Updating files:  98% (5150/5255)Updating files:  99% (5203/5255)Updating files: 100% (5255/5255)Updating files: 100% (5255/5255), done.
+HEAD is now at 974ae35d0 Merge pull request #94 from mshall/local-first/2026-12-24-steer
+worktree=/Users/shall/vanthor/work/device-b-local-model-task-router
+branch=swarm/device-b-local-model-task-router
+head=974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+tree=abfb3e5b25779d141c041317e9f61743a0bfb0a2
+parent=d06b73234180954db71bfbc21b938ca357c3fda1
+status=0
+974ae35d0 Merge pull request #94 from mshall/local-first/2026-12-24-steer
+c97881b5d chore(v10): refresh R01 after CP-378
+5ee514531 docs(v7): CP-378 Round 247 — outcome reader resilience, F1-F7 independent post-fix recheck, L4 74470b1d

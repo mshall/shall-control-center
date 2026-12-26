@@ -1,0 +1,307 @@
+{
+  "schema": "w866.device-b-local-model-task-router.evidence.v1",
+  "recordedAt": "2026-12-26T10:09:30Z",
+  "task": "DEVICE-B-LOCAL-MODEL-TASK-ROUTER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w866-device-b-task-router",
+  "delegatedBy": "lead",
+  "round": "r248",
+  "status": "device_b_built_tested_node_check_purity_scan_clean_bundle_verified_awaiting_lead_w867_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_W867_GATE"
+  ],
+  "resultSummary": "New pure module packages/shall-product/src/localModelTaskRouter.js and tests packages/shall-product/test/localModelTaskRouter.test.js added on Device B only. routeLocalModelTasks({now,device,model,requests,quality,capacity,state,policy}) deterministically routes each requested task to local, queue, escalate or blocked from explicit evidence: a localModelQualityLedger report and a supplied localModelConcurrencyPolicy report or compact capacity admission. It enforces exact model identity, per-task-class qualification, inherent risk tiers (requested tier/risk are minimums and never downgrade), required capabilities/context window, dependency completion + topological order, priority aging with state round-trip, deterministic ordering and strict capacity limits; per-request plan decisions admit/continue or map defer/preempt reasons. queue is only temporary capacity blocking (CI/Kiorly/memory/thermal/power/capacity/backpressure); missing/unusable evidence, identity mismatch, invalid requests and invalid/unmet dependencies block or escalate. Device B: 76/76 new tests, 353/353 across all five local-model suites, node --check clean, static purity clean, secret scan 0 findings. Candidate 2104731190df27498564d02f44b447a86c88e771 (tree 7c7f61ea9d76cb483c6a5688da325e348d23598f, parent 974ae35d0ea7e9bad11ed9d934affa0dfcc42939). Not integrated; Lead/w867 gate pending.",
+  "candidate": {
+    "commit": "2104731190df27498564d02f44b447a86c88e771",
+    "tree": "7c7f61ea9d76cb483c6a5688da325e348d23598f",
+    "parent": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "baseCommit": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "baseTree": "abfb3e5b25779d141c041317e9f61743a0bfb0a2",
+    "message": "feat(ai): deterministic local-model task router with evidence-gated escalation and queue",
+    "branch": "swarm/device-b-local-model-task-router",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T14:08:36+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "worktreeOnDeviceB": "/Users/shall/vanthor/work/device-b-local-model-task-router",
+    "filesChanged": 2,
+    "insertions": 2860,
+    "deletions": 0,
+    "newFilesOnly": true,
+    "statusAfterCommit": "clean"
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/localModelTaskRouter.js",
+      "lines": 1513,
+      "bytes": 66224,
+      "sha256": "274e5e657523a4d8db6fb5d27a7e464958901c84ade2c030facd6aad3cdc1e5e",
+      "status": "added"
+    },
+    {
+      "path": "packages/shall-product/test/localModelTaskRouter.test.js",
+      "lines": 1347,
+      "bytes": 57791,
+      "sha256": "84ed30182215f12e9b8a297f28e353b9dd07efa78ea89eb475a57b79a01ff401",
+      "status": "added"
+    }
+  ],
+  "tests": {
+    "runner": "/usr/local/bin/node --test packages/shall-product/test/localModelTaskRouter.test.js",
+    "nodeVersion": "v24.15.0",
+    "tests": 76,
+    "pass": 76,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 141.547175,
+    "wallMs": 211,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "allSuites": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/localModelTaskRouter.test.js packages/shall-product/test/localModelQualityLedger.test.js packages/shall-product/test/localModelConcurrencyPolicy.test.js packages/shall-product/test/localModelWorkerBroker.test.js packages/shall-product/test/localModelPoolController.test.js",
+    "suiteTests": {
+      "localModelTaskRouter.test.js": 76,
+      "localModelQualityLedger.test.js": 60,
+      "localModelConcurrencyPolicy.test.js": 69,
+      "localModelWorkerBroker.test.js": 77,
+      "localModelPoolController.test.js": 71
+    },
+    "tests": 353,
+    "pass": 353,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 214.98687,
+    "wallMs": 292,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "nodeCheck": {
+    "sourceExit": 0,
+    "testExit": 0,
+    "output": "src_check_exit=0\ntest_check_exit=0",
+    "artifacts": [
+      "node-check.txt",
+      "node-check-src.txt",
+      "node-check-test.txt"
+    ]
+  },
+  "purityStatic": {
+    "schema": "w866.device-b-local-model-task-router.purity-static.v1",
+    "generatedAt": "2026-12-26T10:08:41.935Z",
+    "commit": "2104731190df27498564d02f44b447a86c88e771",
+    "files": [
+      {
+        "file": "packages/shall-product/src/localModelTaskRouter.js",
+        "bytes": 66224,
+        "lines": 1513,
+        "sha256": "274e5e657523a4d8db6fb5d27a7e464958901c84ade2c030facd6aad3cdc1e5e"
+      },
+      {
+        "file": "packages/shall-product/test/localModelTaskRouter.test.js",
+        "bytes": 57791,
+        "lines": 1347,
+        "sha256": "84ed30182215f12e9b8a297f28e353b9dd07efa78ea89eb475a57b79a01ff401"
+      }
+    ],
+    "sourceImports": [
+      "./localModelQualityLedger.js",
+      "./localModelConcurrencyPolicy.js"
+    ],
+    "forbiddenHits": {},
+    "checks": {
+      "importsOnlyPureSiblings": true,
+      "noAmbientClock": true,
+      "noRandomness": true,
+      "noTimers": true,
+      "noFilesystem": true,
+      "noNetwork": true,
+      "noProcessApi": true,
+      "declaredAdvisoryOnly": true,
+      "declaredSideEffectsFalse": true,
+      "declaredPerformsModelCallsFalse": true,
+      "declaredSpawnsWorkersFalse": true
+    }
+  },
+  "secretScan": {
+    "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+    "exitCode": 0,
+    "findings": 0,
+    "output": "secret scan passed: 4079 tracked text files, 0 findings (current tree only)",
+    "artifact": "secret-scan.txt"
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "batchMode": true,
+    "clearAllForwardings": true,
+    "localWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router",
+    "localBranch": "swarm/device-b-local-model-task-router",
+    "localBaseCommit": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "localBaseTree": "abfb3e5b25779d141c041317e9f61743a0bfb0a2",
+    "remoteBareRepo": "/Users/shall/vanthor/repos/vanthor.git",
+    "remoteWorktree": "/Users/shall/vanthor/work/device-b-local-model-task-router",
+    "remoteBranch": "swarm/device-b-local-model-task-router",
+    "nearestPrereq": "46de42677b59ab8e77d72ab3b9bf4009319731c5",
+    "prereqReason": "newest commit present in the Device B bare repo that is an ancestor of local HEAD 974ae35d; 30 commits separate it from local HEAD",
+    "incomingBundle": {
+      "localStagingPath": "/tmp/w866/w866-46de4267-local.bundle",
+      "remotePath": "/Users/shall/vanthor/repos/w866-46de4267-local.bundle",
+      "bytes": 1105063,
+      "sha256": "4c7c97b412b8625154b22adae3ff569a57a439d6aba374d8b20f84ef8a5788cb",
+      "range": "46de42677b59ab8e77d72ab3b9bf4009319731c5..974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+      "commits": 30,
+      "headCommit": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+      "requires": [
+        "46de42677b59ab8e77d72ab3b9bf4009319731c5"
+      ],
+      "prereqPresentOnB": true,
+      "verifiedLocally": true,
+      "verifiedOnB": true
+    },
+    "returnBundle": {
+      "localPath": "reports/evidence/device-b-dev-r248-task-router/device-b-local-model-task-router.bundle",
+      "bytes": 27832,
+      "sha256": "b226108dd4526a6232bcf430e5e4c741b30893a54ccacd24861f651c39c3d46b",
+      "headRef": "refs/heads/swarm/device-b-local-model-task-router",
+      "headCommit": "2104731190df27498564d02f44b447a86c88e771",
+      "requires": [
+        "974ae35d0ea7e9bad11ed9d934affa0dfcc42939"
+      ],
+      "verifiedOnDeviceB": true,
+      "verifiedLocally": true,
+      "localTempBareVerify": "candidate tree 7c7f61ea…, parent 974ae35d…, two added files, diffstat +2860/0; diff sha256 1d7e98c4…6a293 matches diff.patch with core.abbrev=9; unchanged sibling files; content hashes match"
+    },
+    "worktreesBefore": 16,
+    "worktreesAfter": 17,
+    "oneNewWorktreeOnly": true,
+    "existingWorktreesUntouched": true,
+    "noProductEditsLocally": true,
+    "remoteWritesOnlyUnderVanthor": true,
+    "vanthorAiUntouched": true
+  },
+  "bundle": {
+    "file": "device-b-local-model-task-router.bundle",
+    "bytes": 27832,
+    "sha256": "b226108dd4526a6232bcf430e5e4c741b30893a54ccacd24861f651c39c3d46b",
+    "headRef": "refs/heads/swarm/device-b-local-model-task-router",
+    "headCommit": "2104731190df27498564d02f44b447a86c88e771",
+    "requires": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "verifiedLocally": true,
+    "verifiedOnDeviceB": true
+  },
+  "change": {
+    "newModule": "packages/shall-product/src/localModelTaskRouter.js",
+    "newTest": "packages/shall-product/test/localModelTaskRouter.test.js",
+    "siblingModulesModified": false,
+    "localProductFilesModified": false,
+    "localCoordinationOnly": true,
+    "api": {
+      "entrypoint": "routeLocalModelTasks({ now, device, model, requests, quality, capacity, state, policy })",
+      "resolver": "resolveLocalModelTaskRouterPolicy(overrides)",
+      "errorClass": "LocalModelTaskRouterError",
+      "errorCodes": [
+        "invalid_input",
+        "invalid_clock",
+        "invalid_policy",
+        "invalid_state",
+        "invalid_quality",
+        "invalid_capacity"
+      ],
+      "reportFormat": "shall-local-model-task-router-plan",
+      "reportVersion": 1,
+      "stateVersion": 1,
+      "policyVersion": 1,
+      "reportBoundaries": {
+        "advisoryOnly": true,
+        "sideEffects": false,
+        "performsModelCalls": false,
+        "spawnsWorkers": false,
+        "readsClock": false,
+        "mutatesInputs": false,
+        "ticksPoolController": false,
+        "leasesSlots": false
+      }
+    },
+    "policyDefault": {
+      "policyVersion": 1,
+      "agingIntervalMs": 60000,
+      "agingBoost": 10,
+      "maxAgingBoost": 100,
+      "starvationDeadlineMs": 300000
+    },
+    "routes": [
+      "local",
+      "queue",
+      "escalate",
+      "blocked"
+    ],
+    "qualityRules": [
+      "quality must be an evaluateLocalModelQuality report (format shall-local-model-quality-ledger); never recomputed or inferred from model name",
+      "missing quality blocks every otherwise-valid task with model_qualification_unknown",
+      "exact model id + digest identity match required; identity missing -> model_identity_unknown, mismatch -> model_identity_mismatch",
+      "taskClass must be listed in qualifiedTaskClasses and its bucket status qualified, qualified:true, riskTier equal to inherent risk, requiredSamplesMet:true and aggregate qualifiedQualityTiers consistent; otherwise fail closed to escalate quality_evidence_inconsistent",
+      "unqualified -> task_class_unqualified; insufficient_data/stale/disputed -> quality_evidence_insufficient",
+      "tier and risk are minimum required tiers: effective = max(inherent task-class risk, tier, risk); low-tier evidence never qualifies high-risk codegen and a low requested tier cannot downgrade inherent risk",
+      "a qualified bucket covers its riskTier only: a higher required tier escalates quality_tier_insufficient",
+      "capability/context: missing capability metadata -> blocked capability_evidence_missing; unsupported -> escalate required_capability_unsupported; missing context window -> blocked context_window_unknown; too small -> escalate context_window_insufficient",
+      "malformed quality reports throw invalid_quality"
+    ],
+    "capacityRules": [
+      "accepts a full planLocalModelConcurrency report (format shall-local-model-concurrency-plan) or a compact admission object with slotsAllowed/slotsUsed/slotsFree/blocked/blocker/queue.saturated/modelId/deviceId/decisions",
+      "slotsFree = min(max(0, slotsAllowed - slotsUsed), supplied slotsFree); never increases slotsAllowed and never assigns more local tasks than slotsAllowed",
+      "temporary blockers -> queue: CI, Kiorly, memory, thermal, power, capacity, backpressure; other/unmapped blockers -> blocked",
+      "capacity.queue.saturated -> queue_backpressure; model/device identity mismatch -> blocked; missing capacity -> blocked capacity_evidence_missing; malformed -> invalid_capacity",
+      "per-request capacity decisions (admit/continue already in slotsUsed -> local without spending slotsFree; defer/preempt map their reasonCode; unknown outcomes fail closed); undecided pending tasks consume slotsFree; over-assignment beyond slotsAllowed is queued",
+      "without decisions the first N eligible tasks in deterministic order are local and the rest queue; slotAccounting.overAssigned is false"
+    ],
+    "orderingRules": [
+      "effectivePriority = priority + min(maxAgingBoost, floor(waitedMs / agingIntervalMs) * agingBoost); waitedMs = max(0, now - firstSeenAt)",
+      "firstSeenAt from state.seen (if <= now), else queuedAt when earlier, else now; report.state.seen round-trips firstSeenAt; starved = waitedMs >= starvationDeadlineMs",
+      "admission/queue order: effectivePriority desc, firstSeenAt asc, topologicalRank asc, taskId asc; decisions sorted by taskId; input order independent",
+      "dependsOn met only when in state.completedTaskIds; in-batch unmet -> blocked dependency_unmet; absent and not completed -> dependency_unknown; cycles -> dependency_cycle; blocked dependents consume no slot",
+      "deterministic Kahn topologicalOrder reported; rank used as tie-break after aging",
+      "state round-trip {version, updatedAt, deviceId, modelId, seen, completedTaskIds}; malformed state -> invalid_state"
+    ],
+    "w818Fixture": {
+      "source": "reports/evidence/device-b-local-ai-r235/run-summary.json via DEVICE_B_W818_STRICT_QUALITY_OBSERVATIONS",
+      "modelId": "qwen2.5:0.5b",
+      "modelDigest": "6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc",
+      "strictPasses": 0,
+      "strictTotal": 16,
+      "evaluatedDefaultPolicy": "qualifiedTaskClasses [] ; all six classes escalate with quality_evidence_insufficient (four observed classes insufficient_data, two unobserved) ; zero local",
+      "evaluatedMinSamples4": "four observed classes unqualified 0/4 -> task_class_unqualified; docs_prep/tool_driving insufficient_data"
+    },
+    "integration": {
+      "qualityLedger": "tests call evaluateLocalModelQuality with synthetic strict observations (minSamples 4) and the w818 0/16 fixture; qualified repo_summary -> local with selected model, unqualified codegen/structured/tool -> escalate, never local",
+      "concurrencyPolicy": "tests call planLocalModelConcurrency with a Device B telemetry snapshot: clean plan slotsAllowed 2 drives admission; CI-running plan -> queue_ci_priority; low-memory plan -> queue_memory; same-request plan decisions admit/continue/defer honoured",
+      "poolController": "not invoked by the router; caller hands local assignments to pool controller / broker. The capacities are consumed from the concurrency report or compact envelope (optional follow-up)."
+    },
+    "limitations": [
+      "Not integrated: no merge, rebase, push, PR, gh, origin fetch or integration branch change; Lead/w867 gate decides.",
+      "Advisory route plan only; no worker/subagent spawning, model call, load/unload, slot lease, pool-controller/broker tick or state mutation. Caller drives scheduling from returned local decisions.",
+      "Quality is caller-supplied; freshness is as of the supplied ledger report now (quality.evaluatedAt reported). The router does not recompute staleness and never fabricates missing evidence.",
+      "Capacity is caller-supplied and not recomputed; per-request decisions are only read from capacity.decisions entries with a requestId (full concurrency-plan shape). Other report shapes are used only for envelope fields.",
+      "No owner quota / fair-share cap: fairness is deterministic priority aging and tie-breaks carried via state.seen; ownerId is preserved on decisions but does not alter ordering.",
+      "No speedup, throughput, latency, cost, improvement or expected-quality claim is derived.",
+      "No package.json sideEffects field added (new files only); sideEffects:false declared in report/header boundaries.",
+      "Only two new product files added; no sibling module edited; local coordination evidence only in this directory."
+    ]
+  },
+  "integration": {
+    "integrated": false,
+    "pushed": false,
+    "awaiting": "Lead/w867 gate",
+    "productCodeLivesOnDeviceBCommit": "2104731190df27498564d02f44b447a86c88e771"
+  }
+}
