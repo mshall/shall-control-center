@@ -1,0 +1,20 @@
+HEAD=788633a252c7267647997dde94e6c408f84180e1
+TREE=8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1
+PARENT=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+BRANCH=swarm/device-b-ci-cache-policy
+STATUS=0
+commit 788633a252c7267647997dde94e6c408f84180e1
+tree 8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1
+parent 45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+author vanthor-intel-worker <vanthor-intel-worker@local>
+authorDate 2026-12-26T04:11:52+04:00
+committer vanthor-intel-worker <vanthor-intel-worker@local>
+commitDate 2026-12-26T04:11:52+04:00
+subject feat(ci): deterministic content-addressed cache and dedupe policy
+---DIFFSTAT---
+ packages/shall-product/src/ciCachePolicy.js       | 1319 +++++++++++++++++++++
+ packages/shall-product/test/ciCachePolicy.test.js | 1175 ++++++++++++++++++
+ 2 files changed, 2494 insertions(+)
+---NUMSTAT---
+1319	0	packages/shall-product/src/ciCachePolicy.js
+1175	0	packages/shall-product/test/ciCachePolicy.test.js

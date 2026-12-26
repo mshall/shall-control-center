@@ -1,0 +1,224 @@
+{
+  "schema": "w814.device-b-ci-cache-policy.evidence.v1",
+  "recordedAt": "2026-12-26T00:12:59Z",
+  "task": "DEVICE-B-CI-CACHE-POLICY",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w814-device-b-cache-policy",
+  "delegatedBy": "lead",
+  "status": "device_b_built_tested_committed_awaiting_lead_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH"
+  ],
+  "resultSummary": "New pure module packages/shall-product/src/ciCachePolicy.js + new 106-test suite packages/shall-product/test/ciCachePolicy.test.js authored via SSH, syntax-checked, tested (106/106 pass) and committed on Device B at 788633a252c7267647997dde94e6c408f84180e1 (tree 8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1, parent 45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9). No local product files edited; nothing integrated or pushed; local coordination change is this evidence directory only.",
+  "base": {
+    "commit": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "tree": "8956a17913f68f66045ae4f27c773a64f442fb5c",
+    "subject": "Merge pull request #80 from mshall/local-first/2026-12-24-steer",
+    "localWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-814-device-b-cache-policy",
+    "localBranch": "swarm/device-b-ci-cache-policy",
+    "localHeadAtStart": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "localProductEdits": "NONE (coordination worktree only gains reports/evidence/device-b-dev-r234-ci-cache-policy/*)",
+    "baseTransferBundle": {
+      "stagingPath": "/tmp/w814-cache-policy/base-thin.bundle",
+      "bytes": 1341089,
+      "sha256": "13f96242660b88a83be33d4133b5fae67a9b427ea17c3cff84afa3d184d824fe",
+      "committed": false,
+      "note": "thin bundle 7632f1dd..refs/heads/swarm/device-b-ci-cache-policy (58 commits); staging artifact intentionally not committed",
+      "prerequisites": [
+        "7632f1dd007fc3bf539d18186f7960f78cc8cde2",
+        "40b35a3237d4591bddf0a23b06adc6fad9394417"
+      ]
+    }
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "sshOptions": "BatchMode=yes, StrictHostKeyChecking=yes, ConnectTimeout=20; no forwarding; no sudo; writes only under ~/vanthor/",
+    "scpAttempts": 1,
+    "remoteBundle": "~/vanthor/tmp/w814-cache-policy/base-thin.bundle",
+    "remoteBundleSha256": "13f96242660b88a83be33d4133b5fae67a9b427ea17c3cff84afa3d184d824fe",
+    "remoteBundleMatchesLocal": true,
+    "bareRepo": "~/vanthor/repos/vanthor.git",
+    "fetchCommand": "git fetch ~/vanthor/tmp/w814-cache-policy/base-thin.bundle refs/heads/swarm/device-b-ci-cache-policy:refs/heads/swarm/device-b-ci-cache-policy",
+    "worktreeAddCommand": "git worktree add ~/vanthor/work/device-b-ci-cache-policy swarm/device-b-ci-cache-policy",
+    "worktreeHeadAtCreation": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "worktreeBranchAtCreation": "swarm/device-b-ci-cache-policy",
+    "worktreeStatusAtCreation": "clean",
+    "existingWorktreesUntouched": true
+  },
+  "deviceB": {
+    "sshAlias": "vanthor-intel-worker",
+    "host": "Mohameds-MBP",
+    "user": "shall",
+    "os": "Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun 9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64",
+    "node": "/usr/local/bin/node v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "worktree": "/Users/shall/vanthor/work/device-b-ci-cache-policy",
+    "branch": "swarm/device-b-ci-cache-policy",
+    "headAtStart": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "headAfterCommit": "788633a252c7267647997dde94e6c408f84180e1",
+    "worktreeAfterCommit": "clean (git status --porcelain empty)",
+    "siblingWorktreesUntouched": [
+      "device-b-c1-clock @ 53fc1c32b60beef71ec26212c169576b06bfa0ef (swarm/device-b-c1-approval-clock, clean)",
+      "device-b-change-impact @ 81035bf0c7baee3bab464322489255ac1abb0bcc (swarm/device-b-change-impact-planner, clean)",
+      "device-b-ci-placement @ 714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb (swarm/device-b-ci-workload-placement, clean)",
+      "device-b-context-planner @ 64764fbf985be414ace8bca89c9eb3f53888295a (swarm/device-b-context-compression-planner, clean)"
+    ],
+    "writesOnDeviceB": "only under ~/vanthor/ (worktree, ~/vanthor/tmp/w814-cache-policy, bare repo fetch + worktree add)"
+  },
+  "commit": {
+    "sha": "788633a252c7267647997dde94e6c408f84180e1",
+    "tree": "8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1",
+    "parent": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "subject": "feat(ci): deterministic content-addressed cache and dedupe policy",
+    "message": "feat(ci): deterministic content-addressed cache and dedupe policy",
+    "author": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "authorDate": "2026-12-26T04:11:52+04:00",
+    "commitDate": "2026-12-26T04:11:52+04:00",
+    "diffstat": "2 files changed, 2494 insertions(+)",
+    "filesChanged": 2,
+    "insertions": 2494,
+    "deletions": 0,
+    "newFilesOnly": true
+  },
+  "changedFiles": [
+    {
+      "path": "packages/shall-product/src/ciCachePolicy.js",
+      "status": "A",
+      "lines": 1319,
+      "bytes": 49157,
+      "sha256": "bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91",
+      "blob": "5cbfccfde76432796b9b90f19b3feebc066c3738"
+    },
+    {
+      "path": "packages/shall-product/test/ciCachePolicy.test.js",
+      "status": "A",
+      "lines": 1175,
+      "bytes": 53462,
+      "sha256": "09bf13bc0b346fb738bc73cb2e1166c1af7572e114eab9d1c23086daa5dd4ef3",
+      "blob": "d93ecf625733703ed6876260e1d88bb7ce52a2d2"
+    }
+  ],
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/ciCachePolicy.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-ci-cache-policy",
+    "executedOn": "Device B (vanthor-intel-worker), post-commit",
+    "reporter": "default (tap-like) — exact command captured",
+    "exitCode": 0,
+    "tests": 106,
+    "pass": 106,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 181.416375,
+    "passedTestMarkers": 106,
+    "stdoutFile": "exact-command-stdout.txt",
+    "stdoutBytes": 7977,
+    "stdoutSha256": "33779ece256b021e25de8452fd5d006456e66bf472aa3643dec6a0e544669905",
+    "stderrFile": "exact-command-stderr.txt",
+    "stderrBytes": 0,
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "specReporterRun": {
+      "command": "/usr/local/bin/node --test --test-reporter=spec packages/shall-product/test/ciCachePolicy.test.js",
+      "exitCode": 0,
+      "tests": 106,
+      "pass": 106,
+      "fail": 0,
+      "durationMs": 175.324167,
+      "stdoutFile": "test-stdout.txt",
+      "stdoutBytes": 7983,
+      "stdoutSha256": "32be72e0be1e393c8279761014383c054161d592f729329a1dd47472fdc0f69d",
+      "stderrFile": "test-stderr.txt",
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "preCommitRunObserved": {
+      "command": "/usr/local/bin/node --test packages/shall-product/test/ciCachePolicy.test.js",
+      "executedOn": "Device B, pre-commit identical blobs",
+      "exitCode": 0,
+      "tests": 106,
+      "pass": 106,
+      "fail": 0,
+      "durationMs": 215.411253,
+      "note": "observed in session; the captured stdout artifact is the post-commit run"
+    },
+    "localScratchRunObserved": {
+      "executedOn": "local /tmp scratch copy of the identical bytes (not the authoritative run)",
+      "exitCode": 0,
+      "tests": 106,
+      "pass": 106,
+      "fail": 0,
+      "durationMs": 72.320666,
+      "note": "draft was exercised locally before transfer; authoritative run is on Device B"
+    },
+    "nodeCheck": {
+      "file": "node-check.txt",
+      "sha256": "071602bbeca83c7ae063f990b767d40542257092c49a7ba8c2e784f67d06ac6b",
+      "nodeVersion": "v24.15.0",
+      "src": "NODE_CHECK_SRC_OK",
+      "test": "NODE_CHECK_TEST_OK",
+      "postCommitHead": "788633a252c7267647997dde94e6c408f84180e1"
+    }
+  },
+  "purity": {
+    "file": "purity-check.txt",
+    "sha256": "83df03af4db73b2e3fda765f133b48319575476876bb5871b0f84b6c920cb35b",
+    "importsFound": 0,
+    "forbiddenCodeHits": "NONE",
+    "sideEffectsFalseLiteral": "present",
+    "planCICacheExport": "present",
+    "defaultExport": "present",
+    "purityOk": true,
+    "method": "static scan of the exact committed source bytes (sha256 eq) + node --check; also covered as one of the 106 tests"
+  },
+  "bundle": {
+    "file": "device-b-ci-cache-policy.bundle",
+    "bytes": 24553,
+    "sha256": "9b242228f1a0466f411b58268c23c14d3e81078b04caf2db2df6ecb292194f35",
+    "sourceRange": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9..788633a252c7267647997dde94e6c408f84180e1",
+    "containsRef": "788633a252c7267647997dde94e6c408f84180e1 HEAD",
+    "requiresRef": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "gitBundleVerify": "ok (local temp clone fetch verified)",
+    "localVerifyFile": "local-verify.txt",
+    "diffFile": "ci-cache-policy.diff",
+    "diffBytes": 105599,
+    "diffSha256": "25ae4d3991286bc94d3a84c3428c54397ec06d1d77f588b35aabeeafc2d7edd3",
+    "verifiedLocally": {
+      "tempCloneHead": "788633a252c7267647997dde94e6c408f84180e1",
+      "tempCloneTree": "8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1",
+      "tempCloneParent": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+      "srcBlobSha1": "5cbfccfde76432796b9b90f19b3feebc066c3738",
+      "testBlobSha1": "d93ecf625733703ed6876260e1d88bb7ce52a2d2",
+      "srcByteIdenticalToDraft": true,
+      "testByteIdenticalToDraft": true,
+      "diffstat": "2 files changed, 2494 insertions(+)"
+    }
+  },
+  "coordination": {
+    "evidenceDir": "reports/evidence/device-b-dev-r234-ci-cache-policy",
+    "coordinatorWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-814-device-b-cache-policy",
+    "coordinatorBranch": "swarm/device-b-ci-cache-policy",
+    "coordinatorHeadBeforeEvidenceCommit": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "localEvidenceOnly": true,
+    "pushed": false,
+    "prOrMerge": "none",
+    "fetchedOrigin": false,
+    "gh": "not used",
+    "leadGate": "Lead/w815 gates decide integration; this worker did not integrate"
+  },
+  "limits": [
+    "Not integrated: the module is new-only and unwired; no existing file imports it and no index.js export was added (new-files-only scope).",
+    "Tested only with Node v24.15.0 on Device B (Darwin x86_64), targeted test file; no full-repo suite was run.",
+    "Planning only: nothing is stored, fetched, deleted, cancelled or executed. sideEffects is false; report is deeply frozen.",
+    "estimatedBytesSaved is the sum of supplied entry.sizeBytes for distinct matched entries; it is not a measured rebuild time and no speedup is claimed (speedupClaimed: false).",
+    "Architecture-independent sharing relies on caller-supplied hashVerified: true plus integrityHash === outputHash; artifact bytes are not re-hashed by this pure module.",
+    "Quarantine and eviction outputs are recommendations in the report only; no entry is mutated by the planner.",
+    "The 1,341,089-byte thin base transfer bundle is a staging artifact under /tmp and is intentionally not committed.",
+    "An SSH interruption occurred mid-task; remote worktree/bundle state was reconciled before continuing (worktree was clean at 45f42ad8, bundle present, no duplicate worktree).",
+    "Authored over SSH; Node tests were executed on Device B, not locally against the coordination checkout."
+  ]
+}

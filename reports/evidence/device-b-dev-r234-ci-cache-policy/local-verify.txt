@@ -1,0 +1,30 @@
+local_verification=v1
+coord_worktree=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-814-device-b-cache-policy
+coord_branch=swarm/device-b-ci-cache-policy
+coord_head_before=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+no_local_product_edits=yes (only reports/evidence/device-b-dev-r234-ci-cache-policy/* added on this branch)
+
+git_bundle_verify=/tmp/w814-cache-policy/device-b-ci-cache-policy.bundle is okay
+bundle_contains_ref=788633a252c7267647997dde94e6c408f84180e1 HEAD
+bundle_requires_ref=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+bundle_sha_algorithm=sha1
+
+temp_clone_fetch_ref=HEAD:refs/heads/verify-b
+verify_head=788633a252c7267647997dde94e6c408f84180e1
+verify_tree=8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1
+verify_parent=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+verify_subject=feat(ci): deterministic content-addressed cache and dedupe policy
+verify_diffstat=2 files changed, 2494 insertions(+)
+verify_blob_src=5cbfccfde76432796b9b90f19b3feebc066c3738
+verify_blob_test=d93ecf625733703ed6876260e1d88bb7ce52a2d2
+verify_src_sha256=bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91
+verify_test_sha256=09bf13bc0b346fb738bc73cb2e1166c1af7572e114eab9d1c23086daa5dd4ef3
+src_byte_identical_to_draft=yes
+test_byte_identical_to_draft=yes
+
+bundle_file=device-b-ci-cache-policy.bundle
+bundle_bytes=24553
+bundle_sha256=9b242228f1a0466f411b58268c23c14d3e81078b04caf2db2df6ecb292194f35
+diff_file=ci-cache-policy.diff
+diff_bytes=105599
+diff_sha256=25ae4d3991286bc94d3a84c3428c54397ec06d1d77f588b35aabeeafc2d7edd3

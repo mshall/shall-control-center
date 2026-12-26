@@ -1,0 +1,24 @@
+base_transfer=v1
+base_commit=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+base_tree=8956a17913f68f66045ae4f27c773a64f442fb5c
+base_subject=Merge pull request #80 from mshall/local-first/2026-12-24-steer
+local_worktree=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-814-device-b-cache-policy
+local_branch=swarm/device-b-ci-cache-policy
+
+transfer_bundle_staging=/tmp/w814-cache-policy/base-thin.bundle
+transfer_bundle_committed=no (staging artifact, intentionally outside evidence commit)
+transfer_bundle_bytes=1341089
+transfer_bundle_sha256=13f96242660b88a83be33d4133b5fae67a9b427ea17c3cff84afa3d184d824fe
+transfer_bundle_prerequisites=7632f1dd007fc3bf539d18186f7960f78cc8cde2,40b35a3237d4591bddf0a23b06adc6fad9394417
+transfer_bundle_source_range=7632f1dd..refs/heads/swarm/device-b-ci-cache-policy (58 commits)
+transfer_bundle_head=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9 refs/heads/swarm/device-b-ci-cache-policy
+deviceB_remote_bundle=~/vanthor/tmp/w814-cache-policy/base-thin.bundle
+deviceB_remote_bundle_sha256=13f96242660b88a83be33d4133b5fae67a9b427ea17c3cff84afa3d184d824fe (matches local)
+deviceB_bare_repo=~/vanthor/repos/vanthor.git
+deviceB_fetch=git fetch ~/vanthor/tmp/w814-cache-policy/base-thin.bundle refs/heads/swarm/device-b-ci-cache-policy:refs/heads/swarm/device-b-ci-cache-policy
+deviceB_worktree_add=git worktree add ~/vanthor/work/device-b-ci-cache-policy swarm/device-b-ci-cache-policy
+deviceB_worktree_head_at_creation=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+deviceB_branch_at_creation=swarm/device-b-ci-cache-policy
+deviceB_worktree_status_at_creation=clean
+deviceB_worktree_list_includes_existing_4_unmodified_worktrees=yes
+scp_transfer_attempts=1 (bounded retry loop max 3)
