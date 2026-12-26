@@ -1,0 +1,19 @@
+{
+  "schema": "w819.distributed-ci.suite.v1",
+  "suiteId": "distributed-ci-expanded-pure-suite-r249",
+  "description": "Expanded x86_64 Device B pure unit suite (r249): the eleven r246 pure planners/views/policies/models plus localModelTaskRouter. No node_modules needed; data-only spec (no command or shell fields).",
+  "files": [
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "packages/shall-product/test/mergeTrainMissionView.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js",
+    "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+    "packages/shall-product/test/budgetForecast.test.js",
+    "packages/shall-product/test/localModelWorkerBroker.test.js",
+    "packages/shall-product/test/localModelPoolController.test.js",
+    "packages/shall-product/test/localModelQualityLedger.test.js",
+    "packages/shall-product/test/localModelTaskRouter.test.js"
+  ]
+}
