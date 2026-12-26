@@ -143,7 +143,7 @@ import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardware
 import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; import { registerV7GovernanceDiagnosticsRoute } from './governanceDiagnostics.js'; import { registerV7ContextGovernanceDiagnosticsRoute } from './contextGovernanceDiagnostics.js'; import { registerV7OwnerReadinessDiagnosticsRoute } from './ownerReadinessDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics; C1-SLICE read-only consolidated governance diagnostics; C3-SLICE read-only context provenance/revocation/redaction diagnostics; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
-import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js'; import { registerTokenAccountingRoute } from './tokenAccountingApi.js';
+import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js'; import { registerTokenAccountingRoute } from './tokenAccountingApi.js'; import { registerHelpReviewRoutes } from './helpReviewApi.js';
 // V7.1 P0-10 G1 (SW-428) — owner-only read-only release provenance route.
 import { registerReleaseProvenanceRoute as registerReleaseRoute } from './releaseRoute.js';
 import { registerV7ContextQualityRoute } from './v7ContextQualityWiring.js'; // V7.1 P1-08 read-only owner route
@@ -939,7 +939,7 @@ export function createApp({
   // V10 H01/H06 SW-324: test-only source-path override for the read-only help
   // runtime. Production and every HTTP request use the module-relative
   // docs/help/shall-help.v1.json path; request fields are never a path input.
-  helpSourcePath = null, runtimeBuildInfo = null, v7ReleaseEvidenceGateMode = undefined,
+  helpSourcePath = null, runtimeBuildInfo = null, v7ReleaseEvidenceGateMode = undefined, helpReviewStorePath = process.env.SHALL_HELP_REVIEW_STORE?.trim() || null,
 } = {}) {
   // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
   // the moment the destructured option values (with their env-var defaults)
@@ -2439,7 +2439,7 @@ export function createApp({
   // Load/index is lazy and cached in memory for this process; there is no TTL
   // and no file watch. Missing/corrupt source stays structured 503, never a crash.
   const helpRuntime = createHelpRuntime({ sourcePath: helpSourcePath });
-  registerHelpRoutes(app, helpRuntime);
+  registerHelpRoutes(app, helpRuntime); registerHelpReviewRoutes(app, { helpSourcePath, helpReviewStorePath, isOwner: (ctx) => (ctx ? authIsInstanceOwner(ctx) : !authRouteGateEnabled), now: () => new Date(v7NowFn()).toISOString() });
 
   // V4: the calm Claude-inspired conversation workspace is the primary product.
   // The original dashboard remains reachable at /classic for compatibility.
