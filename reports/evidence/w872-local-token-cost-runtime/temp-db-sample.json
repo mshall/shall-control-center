@@ -1,12 +1,12 @@
 {
   "schema": "w872.localTokenCapture.evidence.v1",
-  "generatedAt": "2026-12-26T11:35:36.729Z",
+  "generatedAt": "2026-12-26T11:37:43.667Z",
   "environment": {
     "node": "v24.15.0",
     "platform": "darwin",
     "arch": "arm64",
     "branch": "swarm/local-token-cost-runtime-wiring",
-    "headAtCapture": "70d31fb43d8909693f831cd2e58f088146cbe538",
+    "headAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
     "baseTip": "70d31fb43d8909693f831cd2e58f088146cbe538"
   },
   "scope": {
@@ -26,7 +26,7 @@
   "after": {
     "fixtureCalls": 1,
     "promptRun": {
-      "id": "pr_db78535a",
+      "id": "pr_229fe5c1",
       "status": "completed",
       "attempts": 1,
       "model": "qwen2.5-local:evidence",
@@ -35,9 +35,9 @@
     "resourceUsageRowCount": 1,
     "rows": [
       {
-        "id": "ru_9d3d862a3304ae0c4119d440",
-        "project_id": "p_bd708374",
-        "prompt_id": "pr_db78535a",
+        "id": "ru_d6b2d703ac248e1ebd07671d",
+        "project_id": "p_07ec3382",
+        "prompt_id": "pr_229fe5c1",
         "agent": "local-conversation",
         "provider": "ollama",
         "model": "qwen2.5-local:evidence",
@@ -48,14 +48,14 @@
         "allocation_method": "local_ollama_unmetered",
         "tokens_input": 321,
         "tokens_output": 87,
-        "duration_ms": 0,
+        "duration_ms": 1,
         "retry_count": 0,
         "evidence": {
           "schema": "shall.localModelUsage.v1",
           "source": "ollama_local_http_api:/api/chat",
           "capture": "app_recorded_provider_returned_counts",
           "branch": "chat",
-          "runId": "pr_db78535a",
+          "runId": "pr_229fe5c1",
           "attempt": 1,
           "model": "qwen2.5-local:evidence",
           "callOrdinal": 1,
@@ -65,7 +65,7 @@
           },
           "tokensInput": 321,
           "tokensOutput": 87,
-          "durationMs": 0,
+          "durationMs": 1,
           "ollamaTimingsMs": {
             "total": 2000,
             "load": 250,
@@ -77,18 +77,18 @@
           },
           "note": "Integer token counts returned in the local Ollama /api/chat response body and recorded by the app; not estimated, not a cloud or provider-verified billing record. durationMs is application wall-clock around the HTTP call. cost_class existing_subscription with amount_usd 0: local Ollama inference has no metered per-token price and is not billed; no invoice or currency conversion is claimed."
         },
-        "recorded_at": "2026-12-26T11:35:36.719Z",
+        "recorded_at": "2026-12-26T11:37:43.658Z",
         "created_by": "runtime:local-ollama",
-        "created_at": "2026-12-26T11:35:36.719Z"
+        "created_at": "2026-12-26T11:37:43.658Z"
       }
     ],
     "outcomeUsageView": {
       "status": 200,
       "usage": [
         {
-          "id": "ru_9d3d862a3304ae0c4119d440",
-          "projectId": "p_bd708374",
-          "promptId": "pr_db78535a",
+          "id": "ru_d6b2d703ac248e1ebd07671d",
+          "projectId": "p_07ec3382",
+          "promptId": "pr_229fe5c1",
           "agent": "local-conversation",
           "provider": "ollama",
           "model": "qwen2.5-local:evidence",
@@ -99,9 +99,9 @@
           "allocationMethod": "local_ollama_unmetered",
           "tokensInput": 321,
           "tokensOutput": 87,
-          "durationMs": 0,
+          "durationMs": 1,
           "retryCount": 0,
-          "evidence": "{\"schema\":\"shall.localModelUsage.v1\",\"source\":\"ollama_local_http_api:/api/chat\",\"capture\":\"app_recorded_provider_returned_counts\",\"branch\":\"chat\",\"runId\":\"pr_db78535a\",\"attempt\":1,\"model\":\"qwen2.5-local:evidence\",\"callOrdinal\":1,\"providerFields\":{\"prompt_eval_count\":321,\"eval_count\":87},\"tokensInput\":321,\"tokensOutput\":87,\"durationMs\":0,\"ollamaTimingsMs\":{\"total\":2000,\"load\":250,\"promptEval\":350,\"eval\":900},\"extra\":{\"candidateIndex\":0},\"note\":\"Integer token counts returned in the local Ollama /api/chat response body and recorded by the app; not estimated, not a cloud or provider-verified billing record. durationMs is application wall-clock around the HTTP call. cost_class existing_subscription with amount_usd 0: local Ollama inference has no metered per-token price and is not billed; no invoice or currency conversion is claimed.\"}",
+          "evidence": "{\"schema\":\"shall.localModelUsage.v1\",\"source\":\"ollama_local_http_api:/api/chat\",\"capture\":\"app_recorded_provider_returned_counts\",\"branch\":\"chat\",\"runId\":\"pr_229fe5c1\",\"attempt\":1,\"model\":\"qwen2.5-local:evidence\",\"callOrdinal\":1,\"providerFields\":{\"prompt_eval_count\":321,\"eval_count\":87},\"tokensInput\":321,\"tokensOutput\":87,\"durationMs\":1,\"ollamaTimingsMs\":{\"total\":2000,\"load\":250,\"promptEval\":350,\"eval\":900},\"extra\":{\"candidateIndex\":0},\"note\":\"Integer token counts returned in the local Ollama /api/chat response body and recorded by the app; not estimated, not a cloud or provider-verified billing record. durationMs is application wall-clock around the HTTP call. cost_class existing_subscription with amount_usd 0: local Ollama inference has no metered per-token price and is not billed; no invoice or currency conversion is claimed.\"}",
           "provenance": {
             "mode": "manual",
             "captured": false,
@@ -116,9 +116,9 @@
             "conversionEvidence": null,
             "capturedAt": null
           },
-          "recordedAt": "2026-12-26T11:35:36.719Z",
+          "recordedAt": "2026-12-26T11:37:43.658Z",
           "createdBy": "runtime:local-ollama",
-          "createdAt": "2026-12-26T11:35:36.719Z"
+          "createdAt": "2026-12-26T11:37:43.658Z"
         }
       ],
       "usageCoverage": {

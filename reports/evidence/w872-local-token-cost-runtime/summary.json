@@ -1,6 +1,6 @@
 {
   "schema": "w872.localTokenCostRuntime.evidence.v1",
-  "generatedAt": "2026-12-26T11:36:25.348Z",
+  "generatedAt": "2026-12-26T11:37:47.596Z",
   "task": "P0 WAVE A G3 — actual local token/cost capture in authoritative prompt/goal execution",
   "treeId": "tree-5b69afa374319480",
   "worker": "w872-local-token-cost-runtime",
@@ -73,7 +73,8 @@
         "cacheWriteInputTokens": null,
         "reasoningTokens": null
       }
-    }
+    },
+    "tempDbSampleHeadAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482"
   },
   "tests": {
     "shall-inference-unit.txt": {
@@ -133,10 +134,10 @@
   },
   "staticAudit": {
     "command": "W868_AUDIT_JSON=... node scripts/audit/w868-runtime-integration-audit.mjs",
-    "result": "W868-AUDIT ALL_PASS checks=69 pass=69 fail=0 audited=4ce0e86d50a3 head=70d31fb43d89",
+    "result": "W868-AUDIT ALL_PASS checks=69 pass=69 fail=0 audited=4ce0e86d50a3 head=0aa09e4dc9f8",
     "json": "raw/w868-static-checks.json"
   },
-  "secretScan": "secret scan passed: 4390 tracked text files, 0 findings (current tree only)",
+  "secretScan": "secret scan passed: 4394 tracked text files, 0 findings (current tree only)",
   "diffCheck": "git diff --check exit 0 (empty raw/diff-check.txt at capture)",
   "honestyLimits": [
     "Counts are app-recorded from the local Ollama HTTP response body (measured provenance in tokenAccountingApi); not provider-verified billing records.",
@@ -145,5 +146,8 @@
     "cached/cache-write/reasoning token counts stay null (not recorded); device/overheadKind remain honest unknown in tokenAccountingApi; tokensPerSuccessfulTask remains insufficient_data.",
     "No real Ollama/model call was made for this evidence: only injected in-process fetch fixtures and temp/in-memory DBs.",
     "No budget settlement / spending-authority linking beyond the existing resource_usage ledger; no cost-savings claim."
-  ]
+  ],
+  "implementationCommit": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
+  "finalHeadAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
+  "headAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482"
 }

@@ -1,4 +1,4 @@
-PASS tree builds on Round-249 tip 70d31fb4 (descendant of audited 4ce0e86d); changes since the tip are only W872 G3 wiring files — head=70d31fb43d89 wiredTip=70d31fb43d89 audited=4ce0e86d50a3 changedSinceTip=0 notW872=[]
+PASS tree builds on Round-249 tip 70d31fb4 (descendant of audited 4ce0e86d); changes since the tip are only W872 G3 wiring files — head=0aa09e4dc9f8 wiredTip=70d31fb43d89 audited=4ce0e86d50a3 changedSinceTip=23 notW872=[]
 PASS app.js defines exactly one runPromptRun — line 4656
 PASS app.js constructs exactly one DurablePromptScheduler — line 5308
 PASS runtime src/bin has no reference to localModelTaskRouter — 0 files
@@ -67,4 +67,4 @@ PASS worktree create/release runtime calls (4102/4130) do not call planWorktreeO
 PASS repo Help review store: 0 decisions, 0 comments, 0 events at HEAD — articles=30 decisions=0 comments=0 events=0
 PASS R01 manifest at HEAD: digestValid=true, gateStatus=blocked, releaseReady=false, 0 artifacts — repo.commit=23d8433b2aad candidate=v10-r01-source-checkout-23d8433b2aad
 PASS R01 manifest records a blocked release gate (valid=false)
-W868-AUDIT ALL_PASS checks=69 pass=69 fail=0 audited=4ce0e86d50a3 head=70d31fb43d89
+W868-AUDIT ALL_PASS checks=69 pass=69 fail=0 audited=4ce0e86d50a3 head=0aa09e4dc9f8

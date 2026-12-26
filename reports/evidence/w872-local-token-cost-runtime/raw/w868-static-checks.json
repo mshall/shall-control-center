@@ -1,7 +1,7 @@
 {
   "schema": "w868.runtimeIntegrationAudit.staticChecks.v1",
-  "head": "70d31fb43d8909693f831cd2e58f088146cbe538",
-  "generatedAt": "2026-12-26T11:36:06.425Z",
+  "head": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
+  "generatedAt": "2026-12-26T11:37:44.099Z",
   "checks": 69,
   "pass": 69,
   "fail": 0,
@@ -9,7 +9,7 @@
     {
       "name": "tree builds on Round-249 tip 70d31fb4 (descendant of audited 4ce0e86d); changes since the tip are only W872 G3 wiring files",
       "pass": true,
-      "detail": "head=70d31fb43d89 wiredTip=70d31fb43d89 audited=4ce0e86d50a3 changedSinceTip=0 notW872=[]"
+      "detail": "head=0aa09e4dc9f8 wiredTip=70d31fb43d89 audited=4ce0e86d50a3 changedSinceTip=23 notW872=[]"
     },
     {
       "name": "app.js defines exactly one runPromptRun",
