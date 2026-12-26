@@ -1,0 +1,37 @@
+Mohameds-MBP
+shall
+x86_64
+v24.15.0
+git version 2.50.1 (Apple Git-155)
+---
+/Users/shall/vanthor/work/device-b-local-model-broker
+swarm/device-b-local-model-worker-broker
+1d02535260f547242ba86698f6e302e54cecdc77
+f76b181dff331e87fc2f35d38e293787ecf11770
+b73b56384cf3c8003d768f23c3655aaa376b384c
+---
+1d02535260f547242ba86698f6e302e54cecdc77
+f76b181dff331e87fc2f35d38e293787ecf11770
+b73b56384cf3c8003d768f23c3655aaa376b384c
+feat(ai): deterministic shared local-model worker broker with leases and fencing
+vanthor-intel-worker <vanthor-intel-worker@local>
+2026-12-26T08:31:14+04:00
+---
+/Users/shall/vanthor/repos/vanthor.git                                      (bare)
+/Users/shall/vanthor/work/device-b-budget-forecast                          14546409a [swarm/device-b-budget-forecast]
+/Users/shall/vanthor/work/device-b-c1-clock                                 53fc1c32b [swarm/device-b-c1-approval-clock]
+/Users/shall/vanthor/work/device-b-change-impact                            81035bf0c [swarm/device-b-change-impact-planner]
+/Users/shall/vanthor/work/device-b-ci-cache-policy                          b294191a4 [swarm/device-b-ci-cache-policy]
+/Users/shall/vanthor/work/device-b-ci-placement                             714a5952d [swarm/device-b-ci-workload-placement]
+/Users/shall/vanthor/work/device-b-context-planner                          64764fbf9 [swarm/device-b-context-compression-planner]
+/Users/shall/vanthor/work/device-b-local-model-broker                       1d0253526 [swarm/device-b-local-model-worker-broker]
+/Users/shall/vanthor/work/device-b-local-model-concurrency                  34c2503fd [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/vanthor/work/device-b-worktree-ownership                       1db46c911 [swarm/device-b-worktree-ownership-planner]
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
+---
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 refs/heads/swarm/device-b-local-model-concurrency-policy
+1d02535260f547242ba86698f6e302e54cecdc77 refs/heads/swarm/device-b-local-model-worker-broker
+---
+-rw-r--r--  1 shall  staff  1026200 Dec 26 08:26 /Users/shall/vanthor/repos/w839-b73b5638-local.bundle
+-rw-r--r--  1 shall  staff    27427 Dec 26 08:31 /Users/shall/vanthor/repos/w839-device-b-local-model-worker-broker.bundle

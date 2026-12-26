@@ -1,0 +1,11 @@
+commit 1d02535260f547242ba86698f6e302e54cecdc77
+Author:     vanthor-intel-worker <vanthor-intel-worker@local>
+AuthorDate: Sat Dec 26 08:31:14 2026 +0400
+Commit:     vanthor-intel-worker <vanthor-intel-worker@local>
+CommitDate: Sat Dec 26 08:31:14 2026 +0400
+
+    feat(ai): deterministic shared local-model worker broker with leases and fencing
+
+ .../shall-product/src/localModelWorkerBroker.js    | 1916 ++++++++++++++++++++
+ .../test/localModelWorkerBroker.test.js            | 1294 +++++++++++++
+ 2 files changed, 3210 insertions(+)

@@ -1,0 +1,6 @@
+reports/evidence/device-b-dev-r240-model-broker/device-b-local-model-worker-broker.bundle is okay
+The bundle contains this ref:
+1d02535260f547242ba86698f6e302e54cecdc77 refs/heads/swarm/device-b-local-model-worker-broker
+The bundle requires this ref:
+b73b56384cf3c8003d768f23c3655aaa376b384c 
+The bundle uses this hash algorithm: sha1

@@ -1,0 +1,24 @@
+w840 shared refs snapshot at 2026-12-26T04:35:59Z
+
+candidate branch refs/heads/swarm/device-b-local-model-worker-broker: 7849c541b2b2c3012097f0fbacb2d660b6e22fe5
+  (pre-existing w839 evidence commit 7849c541; unchanged before/after gate)
+gated ref refs/heads/swarm/device-b-local-model-worker-gated: 1d02535260f547242ba86698f6e302e54cecdc77
+gated ref tree: f76b181dff331e87fc2f35d38e293787ecf11770
+gated ref parent: b73b56384cf3c8003d768f23c3655aaa376b384c
+verify ref refs/w840-verify/device-b-local-model-worker-broker: 1d02535260f547242ba86698f6e302e54cecdc77
+
+worker worktree HEAD: b73b56384cf3c8003d768f23c3655aaa376b384c  branch: swarm/device-b-model-broker-gate
+worker worktree path: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-840-device-b-broker-gate
+lead-local-first worktree HEAD (read-only observed): b73b56384cf3c8003d768f23c3655aaa376b384c  branch: local-first/2026-12-24-steer
+main checkout HEAD (read-only observed): 746928e143607aef4ffc38334b93ff5920a5c324  branch: main
+
+replica /tmp/w840-localci-replica target after integration: 1d02535260f547242ba86698f6e302e54cecdc77 tree: f76b181dff331e87fc2f35d38e293787ecf11770
+replica remotes: 
+replica status: []
+negative replica final target: 45a88a9cf08db3694df035eff2de78394c1f0809 (moved by negative control only)
+
+relevant worktrees:
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter                                                   746928e1 [main]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first                       b73b5638 [local-first/2026-12-24-steer]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-839-device-b-model-broker       7849c541 [swarm/device-b-local-model-worker-broker]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-840-device-b-broker-gate        b73b5638 [swarm/device-b-model-broker-gate]

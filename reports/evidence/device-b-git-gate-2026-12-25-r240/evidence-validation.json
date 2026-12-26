@@ -1,0 +1,13 @@
+{
+  "schema": "w840.device-b-local-model-worker-broker-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:8164fd6ccd92e67d72b61161310c33c588d47523f45bdf157ab4a47c0ae5c78f"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:d4d5f27b3faa22c5f3310c8bb68a3531baae7fd1cd41e288b36cfbeac86ed28a"
+  }
+}
