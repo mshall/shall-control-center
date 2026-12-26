@@ -686,7 +686,15 @@ let paletteReturnFocus = null;
 // W877 — Operations Center (Wave 1) read-only overlay state. Module-local and
 // cleared at every auth/workspace reset; never persisted and never shared
 // across accounts. The data itself lives in results once a load settles.
-const opsCenterUi = { open: false, loading: false, loaded: false, loadedAt: null, startedAt: null, results: {}, blocked: null, requestSeq: 0 };
+// W891 — `section` selects the internal section ('overview' | 'approvals');
+// `approvals` is that section's own cache so switching sections keeps the
+// loaded overview and never refetches it (and the reverse). The top-level
+// loading/loaded/results fields stay the Executive Overview's own state.
+const opsCenterUi = {
+  open: false, section: 'overview',
+  loading: false, loaded: false, loadedAt: null, startedAt: null, results: {}, blocked: null, requestSeq: 0,
+  approvals: { loading: false, loaded: false, loadedAt: null, startedAt: null, result: null, requestSeq: 0 },
+};
 
 function toast(message) {
   const el = $('#v3-toast'); if (!el) return;
@@ -1136,7 +1144,7 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
   translateStaticShell();
   if (rerender) {
     renderHeader(); renderNav(); renderConversationList();
-    if (opsCenterUi.open) { opsCenterApplyChrome(); paintOpsOverview(); }
+    if (opsCenterUi.open) { opsCenterApplyChrome(); paintOpsCenter(); }
     else {
       if (state.view === 'settings') renderSettings();
       localizeRenderedView();
@@ -36628,7 +36636,10 @@ async function loadOpsSource(source, seq) {
     else if (status > 0) kind = 'http';
     opsStoreResult(source.key, { ok: false, error: { kind, status, code } });
   }
-  if (seq === opsCenterUi.requestSeq && opsCenterUi.open) paintOpsOverview();
+  // W891: results are kept per section; only repaint the overview when it is
+  // the section on screen (an in-flight overview round keeps settling while
+  // the Approvals Center is open and paints from cache on return).
+  if (seq === opsCenterUi.requestSeq && opsCenterUi.open && opsCenterSection() === 'overview') paintOpsOverview();
 }
 
 // One load = one GET per source, in parallel. Re-entrant calls while a load is
@@ -36659,16 +36670,23 @@ async function loadOpsOverview(options = {}) {
 function opsCenterCloseState() {
   if (!opsCenterUi.open) return false;
   opsCenterUi.open = false;
+  opsCenterUi.section = 'overview';
   opsCenterUi.requestSeq += 1;
   opsCenterUi.loading = false; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null;
   opsCenterUi.results = {}; opsCenterUi.startedAt = null; opsCenterUi.blocked = null;
+  // W891: closing the overlay drops the Approvals Center cache and invalidates
+  // any approvals read still in flight (per-section cache never outlives it).
+  opsApprovalsClearState();
   return true;
 }
-function opsCenterReset() { opsCenterUi.requestSeq += 1; opsCenterUi.open = false; opsCenterUi.loading = false; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null; opsCenterUi.results = {}; opsCenterUi.startedAt = null; opsCenterUi.blocked = null; }
+function opsCenterReset() { opsCenterUi.requestSeq += 1; opsCenterUi.open = false; opsCenterUi.section = 'overview'; opsCenterUi.loading = false; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null; opsCenterUi.results = {}; opsCenterUi.startedAt = null; opsCenterUi.blocked = null; opsApprovalsClearState(); }
 
 function opsCenterApplyChrome() {
   if (!opsCenterUi.open) return;
-  if (typeof setHeaderText === 'function') setHeaderText(opsTx('centerTitle', 'Operations Center'), opsTx('centerSubtitle', 'Executive Overview — read-only'));
+  const subtitle = opsCenterSection() === 'approvals'
+    ? opsApTx('centerSubtitleApprovals', 'Approvals Center — read-only')
+    : opsTx('centerSubtitle', 'Executive Overview — read-only');
+  if (typeof setHeaderText === 'function') setHeaderText(opsTx('centerTitle', 'Operations Center'), subtitle);
   const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
   const viewEl = $('#v3-view'); if (viewEl) viewEl.className = 'view ops-center-view';
 }
@@ -36694,6 +36712,10 @@ async function openOperationsCenter() {
   }
   const access = opsCenterAccess();
   if (access.reason === 'locked') return false;
+  // W891: every fresh open starts on the Executive Overview with no approvals
+  // cache (the section cache never outlives the overlay or an auth reset).
+  opsCenterUi.section = 'overview';
+  opsApprovalsClearState();
   const navReady = Boolean(nav && navContext);
   if (!authContentAllowed() || !navReady) {
     // Explicit blocked note only; never a fetch. A locked screen owns the UI.
@@ -36702,7 +36724,7 @@ async function openOperationsCenter() {
     opsCenterUi.loaded = true; opsCenterUi.loadedAt = null; opsCenterUi.results = {}; opsCenterUi.startedAt = null;
     opsCenterUi.requestSeq += 1;
     renderNav();
-    paintOpsOverview();
+    paintOpsCenter();
     return false;
   }
   opsCenterUi.open = true;
@@ -36735,7 +36757,7 @@ async function opsCenterRestoreUnderlying() {
   return true;
 }
 
-async function opsCenterDrill(target) {
+async function opsCenterDrill(target, approvalRef) {
   const t = typeof target === 'string' ? target : '';
   if (!t) return false;
   const settingsNav = OPS_CENTER_SETTINGS_DRILLS[t];
@@ -36761,6 +36783,14 @@ async function opsCenterDrill(target) {
     const result = await navigateAction({ type: 'navigate', view: t, source: 'ops-overview' });
     if (!result) return false;
     if (!result.changed && !result.opsClosed) await loadCurrentView();
+    // W891: a row-scoped drill ("Review in Approvals inbox") lands on the
+    // existing Approvals panel and opens that existing read-only detail view
+    // for the row it just loaded. Nothing is decided or sent from here.
+    if (t === 'approvals' && typeof approvalRef === 'string' && approvalRef) {
+      try {
+        if (typeof approvalRowById === 'function' && typeof openApprovalDetail === 'function' && approvalRowById(approvalRef)) openApprovalDetail(approvalRef);
+      } catch { /* the inbox stays usable even if the row is gone */ }
+    }
     return true;
   }
   return false;
@@ -37142,6 +37172,10 @@ function opsCenterOverviewHtml() {
       ${canGoBack ? `<button type="button" class="btn small ghost" id="ops-close" data-ops-close="1">${esc(backLabel)}</button>` : ''}
     </div>
   </div>`);
+  // W891: the overlay's own section list (Executive Overview · Approvals Center).
+  // It lives inside the view only; the top sidebar keeps its single Operations
+  // Center entry and no route/URL changes when a section is chosen.
+  parts.push(opsSectionNavHtml());
   if (blocked) {
     parts.push(opsBlockedHtml(access));
     parts.push('</div>');
@@ -37174,6 +37208,7 @@ function opsCenterOverviewHtml() {
 function paintOpsOverview() {
   if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
   if (!opsCenterUi.open) return;
+  if (opsCenterSection() === 'approvals') return;
   const host = $('#v3-view');
   if (!host) return;
   const active = typeof document !== 'undefined' ? document.activeElement : null;
@@ -37189,13 +37224,616 @@ function paintOpsOverview() {
 }
 
 // ---------------------------------------------------------------------------
+// W891 — Operations Center: Approvals Center (read-only internal section)
+//
+// A second section inside the existing Operations Center overlay, reached from
+// the overlay's own section nav (not from the top sidebar, not a route, no URL
+// change). One existing authoritative read is used:
+//   GET /api/v1/approvals   (no query string, no status filter)
+// One same-origin GET on first open of this section and one more per explicit
+// Refresh only; results stay cached per section while the overlay is open and
+// switching sections re-reads nothing. No polling, no approve/reject control
+// and no state-changing request of any kind: decisions stay in the existing
+// Approvals inbox, which the drill buttons navigate to.
+// ---------------------------------------------------------------------------
+const OPS_APPROVAL_STATUS_KEYS = Object.freeze(['pending', 'approved', 'rejected', 'expired', 'invalidated']);
+const OPS_APPROVALS_SOURCE = Object.freeze({ key: 'approvals', path: '/api/v1/approvals', map: opsMapApprovals });
+
+// Arabic display strings for the Approvals Center (English stays the inline
+// fallback at every call site). Keys and routes are never rewritten.
+const OPS_APPROVALS_TEXT_AR = Object.freeze({
+  centerSubtitleApprovals: 'مركز الموافقات — للقراءة فقط',
+  openedSectionApprovals: 'مركز العمليات — قسم مركز الموافقات، للقراءة فقط. القرارات تبقى في صندوق الموافقات القائم.',
+  openedSectionOverview: 'مركز العمليات — قسم النظرة التنفيذية، للقراءة فقط.',
+  navAria: 'أقسام مركز العمليات',
+  navOverview: 'النظرة التنفيذية',
+  navApprovals: 'مركز الموافقات',
+  kicker: 'مركز العمليات · مركز الموافقات',
+  title: 'مركز الموافقات',
+  intro: 'عرض للقراءة فقط لصفوف الموافقات التي يعيدها وقت التشغيل لمالك النسخة. كل صف يُعرض كما سجّله المصدر؛ الحقول المفقودة تظهر «غير مُبلّغة». لا شيء هنا يوافق أو يرفض أو يغيّر أي موافقة.',
+  refreshAria: 'تحديث لقطة مركز الموافقات',
+  statusLoading: 'جارٍ قراءة الموافقات من صندوق الموافقات الموثوق…',
+  statusReady: 'اكتملت القراءة الحية {time} · {n} صف موافقة',
+  statusEmpty: 'لا توجد موافقات مُبلّغة {time} · أعاد وقت التشغيل قائمة فارغة',
+  statusUnavailable: 'الموافقات غير متاحة {time} · لا يُعرض أي شيء كصفر أو كخلو من الموافقات',
+  statusNoPolling: 'تُقرأ عند فتح القسم وعند «تحديث» فقط — بلا استطلاع دوري',
+  total: '{n} صف موافقة مُبلّغ',
+  countsNote: 'الأعداد محسوبة من الصفوف المعادة في هذه الاستجابة فقط، وبالترتيب الذي أعاده وقت التشغيل.',
+  sourceBadge: 'GET /api/v1/approvals',
+  loadingTitle: 'جارٍ قراءة الموافقات…',
+  loadingBody: 'طلب GET واحد إلى /api/v1/approvals للقراءة فقط — بلا استطلاع دوري.',
+  unavailableTitle: 'الموافقات غير متاحة',
+  unavailableBadge: 'غير متاحة',
+  unavailableBody: 'لم تُعرض أي قائمة موافقات. لا يُحسب أي شيء كصفر أو كـ«لا توجد موافقات».',
+  emptyTitle: 'لا توجد موافقات مُبلّغة',
+  emptyBadge: 'مُبلَّغ',
+  emptyBody: 'أعاد وقت التشغيل قائمة موافقات فارغة لجلسة المالك هذه. هذا صفر حقيقي: لا توجد صفوف موافقات مسجّلة لهذا الحساب حالياً.',
+  emptyCaveat: 'القائمة الفارغة لا تعني عدم إمكانية طلب موافقة لاحقاً، ولا تغطي عائلات الموافقات الأخرى خارج GET /api/v1/approvals.',
+  listAria: 'صفوف الموافقات كما أعادها GET /api/v1/approvals',
+  approvalId: 'الموافقة',
+  decisionTitle: 'عنوان القرار',
+  requestingAgent: 'الجهة الطالبة',
+  workspace: 'مساحة العمل',
+  scopeTarget: 'هدف النطاق',
+  actionRequested: 'الإجراء المطلوب',
+  risk: 'المخاطر',
+  highImpact: 'أثر عالٍ',
+  notHighImpact: 'غير موسوم بأثر عالٍ',
+  impact: 'الأثر',
+  reason: 'السبب',
+  evidence: 'الدليل',
+  expiry: 'الانتهاء',
+  unreadableExpiry: 'أُبلغ عن طابع وقت لكنه غير قابل للقراءة',
+  state: 'الحالة',
+  payloadDigest: 'بصمة الحمولة (sha256)',
+  contextRecorded: 'سياق الطلب مُسجَّل: {v}',
+  yes: 'نعم',
+  no: 'لا',
+  binding: 'الربط',
+  criterionHash: 'بصمة المعيار',
+  decided: 'القرار المُسجَّل',
+  capability: 'إشارة قدرة القرار (للقراءة فقط)',
+  canDecide: 'يذكر وقت التشغيل أن هذا الحساب يستطيع البتّ في هذه الموافقة من صندوق الموافقات',
+  cannotDecide: 'يذكر وقت التشغيل أن هذا الحساب لا يستطيع البتّ في هذه الموافقة',
+  unknownStatusNote: 'حالة أعادها وقت التشغيل خارج القائمة المعروفة — تُعرض كما وردت',
+  kindChip: 'الإجراء',
+  additionalContext: 'سياق إضافي مُبلَّغ',
+  environment: 'البيئة',
+  cost: 'التكلفة المُبلَّغة',
+  alternatives: 'البدائل',
+  rollback: 'خطة التراجع',
+  decisionHintNote: 'القرارات، إن وُجدت، تتم فقط في صندوق الموافقات القائم — لا هنا.',
+  reviewInInbox: 'فتح في صندوق الموافقات',
+  reviewInInboxAria: 'فتح الموافقة {id} في صندوق الموافقات القائم',
+  openInbox: 'فتح صندوق الموافقات',
+  openInboxAria: 'فتح صندوق الموافقات القائم',
+  sourceTitle: 'المصدر والنطاق والحداثة',
+  sourceQueryNote: 'بلا سلسلة استعلام وبلا مرشّح حالة',
+  definitionLabel: 'التعريف',
+  definition: 'صفوف الموافقات كما يعيدها مسار GET /api/v1/approvals القائم بلا مرشّح حالة: كل الحالات المسموح بها لهذا الحساب، بالترتيب الذي يعيده وقت التشغيل. هذه هي بيانات صندوق الموافقات الموثوق نفسه.',
+  scope: 'جلسة مالك النسخة — صفوف الموافقات المقروءة لهذا الحساب فقط. قد تختلف عن أعداد الحوكمة على مستوى النسخة؛ ولا تُطلب أي بيانات من حساب آخر.',
+  freshness: 'قُرئ {time} · استجابة الموافقات بلا طابع وقت مُولَّد؛ الحداثة هي وقت القراءة.',
+  freshnessNoResponse: 'استجابة الموافقات بلا طابع وقت مُولَّد؛ الحداثة هي وقت القراءة عند نجاح القراءة.',
+  lastReadLabel: 'آخر قراءة / محاولة',
+  lastUpdated: 'آخر تحديث {time}',
+  lastAttempt: 'آخر محاولة {time}',
+  reading: 'جارٍ القراءة…',
+  notReported: 'غير مُبلّغة',
+  boundariesTitle: 'حدود هذا القسم',
+  limReadOnly: 'للقراءة فقط: لا توجد أزرار موافقة أو رفض أو طلب تغييرات أو إبطال أو أي طلب تغيير. القرارات تبقى في صندوق الموافقات القائم.',
+  limScope: 'يعرض هذا القسم فقط صفوف GET /api/v1/approvals القابلة للقراءة لهذا الحساب؛ عائلات الموافقات الأخرى (مثل موافقات الخروج أو السياسة) لا تُستدعى هنا.',
+  limMissing: 'الحقول التي لا يعيدها المصدر — مثل السبب أو عنوان قرار مستقل — تظهر «غير مُبلّغة» ولا تُخترع أو تستنتج.',
+  limAddress: 'قسم داخلي في مركز العمليات وليس مساراً قابلاً للحفظ؛ لا يتغير عنوان URL عند تبديل الأقسام.',
+  footerNote: 'للقراءة فقط · يُقرأ عند فتح القسم وعند «تحديث» فقط · بلا استطلاع دوري · الحالات نصية وليست لونية فقط.',
+  apStatus_pending: 'قيد الانتظار',
+  apStatus_approved: 'معتمد',
+  apStatus_rejected: 'مرفوض',
+  apStatus_expired: 'منتهي الصلاحية',
+  apStatus_invalidated: 'مُبطَل',
+});
+
+function opsApTx(key, en) { return currentLocale() === 'ar' ? (OPS_APPROVALS_TEXT_AR[key] ?? en) : en; }
+function opsCenterSection() { return opsCenterUi.section === 'approvals' ? 'approvals' : 'overview'; }
+function opsApprovalsState() {
+  if (!opsCenterUi.approvals || typeof opsCenterUi.approvals !== 'object') {
+    opsCenterUi.approvals = { loading: false, loaded: false, loadedAt: null, startedAt: null, result: null, requestSeq: 0 };
+  }
+  return opsCenterUi.approvals;
+}
+function opsApprovalsClearState() {
+  // The cache never outlives the overlay or an auth/workspace reset; bumping
+  // the section sequence discards any approvals response still in flight.
+  const a = opsApprovalsState();
+  a.requestSeq += 1; a.loading = false; a.loaded = false; a.loadedAt = null; a.startedAt = null; a.result = null;
+}
+
+// --- authoritative read-only mapping of GET /api/v1/approvals --------------
+// Rows are the ApprovalService rows (snake_case columns preserved by the list
+// use case) plus the existing additive decoration (operationDetail, impact,
+// highImpact, cost, alternatives, rollback, environment, workspaceId,
+// contextRecorded, canDecide, decisionBlockedReason, goalId, stepId,
+// scheduleId, revision, criterionHash, binding). Free text goes through the
+// same existing redaction helper as the Approvals inbox before escaping.
+function opsApprovalText(raw, keys, max = 1000) {
+  for (const key of keys) {
+    const value = raw[key];
+    if (typeof value === 'string' && value.trim()) return approvalSafeText(value, max);
+  }
+  return null;
+}
+
+function opsMapApprovals(raw) {
+  if (!opsIsRecord(raw) || !Array.isArray(raw.approvals)) return { ok: false };
+  const rows = [];
+  const counts = Object.create(null);
+  for (const row of raw.approvals) {
+    if (!opsIsRecord(row) || typeof row.id !== 'string' || !row.id.trim()) return { ok: false };
+    if (typeof row.kind !== 'string' || !row.kind.trim()) return { ok: false };
+    if (typeof row.status !== 'string' || !row.status.trim()) return { ok: false };
+    const id = row.id.trim();
+    const rawKind = row.kind.trim();
+    const rawStatus = row.status.trim();
+    const statusLower = rawStatus.toLowerCase();
+    const statusKnown = OPS_APPROVAL_STATUS_KEYS.includes(statusLower);
+    const status = statusKnown ? statusLower : (approvalSafeText(rawStatus, 80) || 'unknown');
+    const kind = approvalSafeText(rawKind, 160) || rawKind.slice(0, 160);
+    const operationDetail = opsApprovalText(row, ['operationDetail', 'operation_detail', 'decisionTitle', 'title', 'description', 'summary'], 1000);
+    const expiresRaw = opsApprovalText(row, ['expires_at', 'expiresAt'], 80);
+    const expiresAt = expiresRaw && opsValidIso(expiresRaw) ? expiresRaw : null;
+    const decidedRaw = opsApprovalText(row, ['decided_at', 'decidedAt'], 80);
+    const decidedAt = decidedRaw && opsValidIso(decidedRaw) ? decidedRaw : null;
+    rows.push({
+      id,
+      kind,
+      status,
+      statusKnown,
+      title: operationDetail || kind,
+      operationDetail,
+      requestedBy: opsApprovalText(row, ['requested_by', 'requestedBy'], 200),
+      workspaceId: opsApprovalText(row, ['workspaceId', 'workspace_id'], 200),
+      scope: typeof row.scope === 'string' && row.scope.trim() ? approvalSafeText(row.scope, 80) : null,
+      scopeId: opsApprovalText(row, ['scope_id', 'scopeId'], 200),
+      impact: opsApprovalText(row, ['impact', 'impactDetail', 'impact_detail'], 1000),
+      highImpact: typeof row.highImpact === 'boolean' ? row.highImpact : null,
+      reason: opsApprovalText(row, ['reason', 'decisionReason', 'justification'], 1000),
+      expiresAt,
+      expiresInvalid: Boolean(expiresRaw) && expiresAt === null,
+      decidedBy: opsApprovalText(row, ['decided_by', 'decidedBy'], 200),
+      decidedAt,
+      evidence: {
+        payloadHash: opsApprovalText(row, ['payload_hash', 'payloadHash', 'digest'], 128),
+        contextRecorded: typeof row.contextRecorded === 'boolean' ? row.contextRecorded : null,
+        goalId: opsApprovalText(row, ['goalId', 'goal_id'], 200),
+        stepId: opsApprovalText(row, ['stepId', 'step_id'], 200),
+        scheduleId: opsApprovalText(row, ['scheduleId', 'schedule_id'], 200),
+        revision: typeof row.revision === 'number' || typeof row.revision === 'string' ? String(row.revision).slice(0, 40) : null,
+        criterionHash: opsApprovalText(row, ['criterionHash', 'criterion_hash'], 128),
+      },
+      canDecide: typeof row.canDecide === 'boolean' ? row.canDecide : null,
+      decisionBlockedReason: opsApprovalText(row, ['decisionBlockedReason', 'decision_blocked_reason'], 500),
+      environment: opsApprovalText(row, ['environment'], 300),
+      cost: opsApprovalText(row, ['cost', 'estimatedCost', 'costDetail'], 300),
+      alternatives: opsApprovalText(row, ['alternatives'], 1000),
+      rollback: opsApprovalText(row, ['rollback'], 1000),
+    });
+    counts[status] = (Object.prototype.hasOwnProperty.call(counts, status) ? counts[status] : 0) + 1;
+  }
+  return { ok: true, value: { total: rows.length, rows, counts } };
+}
+
+// --- one read per open of this section + explicit Refresh only --------------
+async function loadOpsApprovals(options = {}) {
+  void options;
+  if (!opsCenterUi.open) return false;
+  const a = opsApprovalsState();
+  const access = opsCenterAccess();
+  if (!access.allowed) {
+    // Same owner/auth gate as the overview: blocked states never request and
+    // never keep a previously buffered list.
+    a.requestSeq += 1; a.loading = false; a.loaded = false; a.loadedAt = null; a.startedAt = null; a.result = null;
+    opsCenterUi.blocked = access.reason;
+    paintOpsCenter();
+    return false;
+  }
+  if (a.loading) return false;
+  const seq = ++a.requestSeq;
+  a.loading = true; a.loaded = false; a.loadedAt = null; a.startedAt = new Date().toISOString(); a.result = null;
+  opsCenterUi.blocked = null;
+  paintOpsCenter();
+  let controller = null; let timer = null; let result;
+  try {
+    if (typeof AbortController === 'function') {
+      controller = new AbortController();
+      timer = setTimeout(() => { try { controller.abort(); } catch { /* already settled */ } }, OPS_CENTER_FETCH_TIMEOUT_MS);
+    }
+    let raw;
+    try {
+      const reqOptions = { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } };
+      if (controller) reqOptions.signal = controller.signal;
+      raw = await api(OPS_APPROVALS_SOURCE.path, reqOptions);
+    } finally {
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+    if (seq !== a.requestSeq || !opsCenterUi.open) return false;
+    const mapped = OPS_APPROVALS_SOURCE.map(raw);
+    if (!mapped || mapped.ok !== true) result = { ok: false, error: { kind: 'shape', status: 200, code: 'ui/unexpected-shape' } };
+    else result = { ok: true, value: mapped.value };
+  } catch (error) {
+    if (timer) clearTimeout(timer);
+    if (seq !== a.requestSeq || !opsCenterUi.open) return false;
+    const status = Number(error && error.status) || 0;
+    const code = (error && typeof error.code === 'string' && error.code) || (error && error.data && typeof error.data.code === 'string' ? error.data.code : '');
+    const name = error && error.name ? String(error.name) : '';
+    let kind = 'network';
+    if (name === 'AbortError' || code === 'ABORT_ERR') kind = 'timeout';
+    else if (status === 403) kind = 'forbidden';
+    else if (status === 404) kind = 'missing';
+    else if (status === 503) kind = 'unavailable';
+    else if (status === 401 || status === 423) kind = 'session';
+    else if (status >= 500) kind = 'server';
+    else if (status > 0) kind = 'http';
+    result = { ok: false, error: { kind, status, code } };
+  }
+  if (seq !== a.requestSeq || !opsCenterUi.open) return false;
+  a.loading = false; a.loaded = true; a.loadedAt = new Date().toISOString();
+  a.result = { ...result, at: a.loadedAt };
+  paintOpsCenter();
+  return result.ok === true;
+}
+
+function opsCenterFocusTitle() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const title = document.getElementById('ops-center-title');
+  if (title && typeof title.focus === 'function') { try { title.focus({ preventScroll: true }); } catch { /* best effort */ } }
+}
+
+// --- overlay-internal section switch (never a route / URL change) -----------
+async function opsCenterOpenSection(section) {
+  if (!opsCenterUi.open) return false;
+  const next = section === 'approvals' ? 'approvals' : (section === 'overview' ? 'overview' : null);
+  if (!next) return false;
+  if (next === opsCenterSection()) { opsCenterFocusTitle(); return true; }
+  opsCenterUi.section = next;
+  paintOpsCenter();
+  opsCenterFocusTitle();
+  const routeStatus = $('#v3-route-status');
+  if (routeStatus) {
+    routeStatus.textContent = next === 'approvals'
+      ? opsApTx('openedSectionApprovals', 'Operations Center — Approvals Center section, read-only. Decisions stay in the existing Approvals inbox.')
+      : opsApTx('openedSectionOverview', 'Operations Center — Executive Overview section, read-only.');
+  }
+  if (next === 'approvals') {
+    const a = opsApprovalsState();
+    // Loaded or in flight: paint from the per-section cache, request nothing.
+    if (!a.loaded && !a.loading) await loadOpsApprovals({ reason: 'section-open' });
+    return true;
+  }
+  // Overview already on screen before: its results are still cached, nothing
+  // to read. Only an overview that never loaded because it opened blocked
+  // (and access has since become valid) loads once for this switch.
+  const access = opsCenterAccess();
+  if (access.allowed && !opsCenterUi.loading && Object.keys(opsCenterUi.results || {}).length === 0) {
+    await loadOpsOverview({ reason: 'section-open' });
+  }
+  return true;
+}
+
+function paintOpsCenter() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  if (!opsCenterUi.open) return;
+  if (opsCenterSection() === 'approvals') paintOpsApprovals();
+  else paintOpsOverview();
+}
+
+// --- rendering ---------------------------------------------------------------
+function opsApprovalStatusInfo(status) {
+  const key = String(status || '');
+  const known = OPS_APPROVAL_STATUS_KEYS.includes(key);
+  const fallback = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', expired: 'Expired', invalidated: 'Invalidated' }[key] || key || 'Unknown';
+  const tones = { pending: 'warn', approved: 'ok', rejected: 'bad', expired: 'bad', invalidated: '' };
+  const icons = { pending: '◷', approved: '✓', rejected: '✕', expired: '⌛', invalidated: '⊘' };
+  return { known, tone: known ? (tones[key] || '') : '', icon: known ? (icons[key] || '•') : '?', label: known ? opsApTx(`apStatus_${key}`, fallback) : (key || 'Unknown') };
+}
+
+function opsApStatusPill(status) {
+  const info = opsApprovalStatusInfo(status);
+  return `<span class="ops-chip ops-ap-status${info.tone ? ` ops-chip--${info.tone}` : ''}" data-ops-ap-status-pill="${esc(String(status))}" data-ops-ap-status-known="${info.known ? '1' : '0'}"><span aria-hidden="true">${esc(info.icon)}</span> ${esc(info.label)}</span>`;
+}
+
+function opsApMissing() { return `<span class="ops-ap-missing">${esc(opsApTx('notReported', 'Not reported'))}</span>`; }
+function opsApValue(value) { return typeof value === 'string' && value ? esc(value) : opsApMissing(); }
+function opsApFact(label, field, valueHtml, wide = false) {
+  return `<div class="ops-ap-fact${wide ? ' ops-ap-fact--wide' : ''}"><dt>${esc(label)}</dt><dd data-ops-ap-field="${esc(field)}">${valueHtml}</dd></div>`;
+}
+
+function opsSectionNavHtml() {
+  const current = opsCenterSection();
+  const items = [
+    Object.freeze({ id: 'overview', icon: '⊞', label: opsApTx('navOverview', 'Executive Overview') }),
+    Object.freeze({ id: 'approvals', icon: '☑', label: opsApTx('navApprovals', 'Approvals Center') }),
+  ];
+  const buttons = items.map((item) => {
+    const active = current === item.id;
+    return `<button type="button" class="ops-subnav-btn${active ? ' is-active' : ''}" id="ops-section-${item.id}" data-ops-section="${item.id}" data-ops-section-active="${active ? '1' : '0'}"${active ? ' aria-current="page"' : ''}><span class="ops-subnav-icon" aria-hidden="true">${item.icon}</span><span class="ops-subnav-label">${esc(item.label)}</span></button>`;
+  }).join('');
+  return `<nav class="ops-subnav" data-ops-subnav="1" aria-label="${esc(opsApTx('navAria', 'Operations Center sections'))}">${buttons}</nav>`;
+}
+
+function opsApEvidenceHtml(row) {
+  const ev = row.evidence || {};
+  const parts = [];
+  if (ev.payloadHash) parts.push(`<span class="ops-ap-ev"><span class="muted small">${esc(opsApTx('payloadDigest', 'Payload digest (sha256)'))}:</span> <code dir="ltr">${esc(ev.payloadHash)}</code></span>`);
+  if (ev.contextRecorded !== null && ev.contextRecorded !== undefined) {
+    parts.push(opsChip(opsTpl(opsApTx('contextRecorded', 'Request context recorded: {v}'), { v: ev.contextRecorded ? opsApTx('yes', 'Yes') : opsApTx('no', 'No') })));
+  }
+  const binding = [];
+  if (ev.goalId) binding.push(`goal ${ev.goalId}`);
+  if (ev.stepId) binding.push(`step ${ev.stepId}`);
+  if (ev.scheduleId) binding.push(`schedule ${ev.scheduleId}`);
+  if (ev.revision) binding.push(`revision ${ev.revision}`);
+  if (binding.length) parts.push(opsChip(`${opsApTx('binding', 'Binding')}: ${binding.join(' · ')}`));
+  if (ev.criterionHash) parts.push(`<span class="ops-ap-ev"><span class="muted small">${esc(opsApTx('criterionHash', 'Criterion hash'))}:</span> <code dir="ltr">${esc(ev.criterionHash)}</code></span>`);
+  return parts.length ? parts.join(' ') : opsApMissing();
+}
+
+function opsApprovalCardHtml(row, index) {
+  const titleId = `ops-ap-title-${index}`;
+  const nr = opsTx('notReported', 'Not reported');
+  const riskText = row.highImpact === true ? opsApTx('highImpact', 'High impact') : row.highImpact === false ? opsApTx('notHighImpact', 'Not flagged high impact') : nr;
+  const scopeHtml = row.scope || row.scopeId
+    ? `${row.scope ? `<code dir="ltr">${esc(row.scope)}</code>` : ''}${row.scope && row.scopeId ? ' · ' : ''}${row.scopeId ? `<code dir="ltr">${esc(row.scopeId)}</code>` : ''}`
+    : opsApMissing();
+  const expiresHtml = row.expiresAt
+    ? `<time datetime="${esc(row.expiresAt)}" title="${esc(row.expiresAt)}">${esc(opsWhen(row.expiresAt))}</time>`
+    : (row.expiresInvalid ? `${opsApMissing()} <span class="muted small">(${esc(opsApTx('unreadableExpiry', 'a timestamp was reported but is unreadable'))})</span>` : opsApMissing());
+  const stateNote = row.statusKnown ? '' : ` <span class="muted small">(${esc(opsApTx('unknownStatusNote', 'state reported by the runtime outside the known list — shown as reported'))})</span>`;
+  const capability = row.canDecide === true
+    ? opsApTx('canDecide', 'The runtime reports this account can decide this approval in the Approvals inbox')
+    : row.canDecide === false
+      ? `${opsApTx('cannotDecide', 'The runtime reports this account cannot decide this approval')}${row.decisionBlockedReason ? ` (${row.decisionBlockedReason})` : ''}`
+      : nr;
+  const facts = [];
+  facts.push(opsApFact(opsApTx('decisionTitle', 'Decision title'), 'title', opsApValue(row.operationDetail)));
+  facts.push(opsApFact(opsApTx('requestingAgent', 'Requesting agent'), 'requestedBy', opsApValue(row.requestedBy)));
+  facts.push(opsApFact(opsApTx('workspace', 'Workspace'), 'workspace', opsApValue(row.workspaceId)));
+  facts.push(opsApFact(opsApTx('scopeTarget', 'Scope target'), 'scope', scopeHtml));
+  facts.push(opsApFact(opsApTx('actionRequested', 'Action requested'), 'kind', `<code dir="ltr">${esc(row.kind)}</code>`));
+  facts.push(opsApFact(opsApTx('risk', 'Risk'), 'risk', esc(riskText)));
+  facts.push(opsApFact(opsApTx('impact', 'Impact'), 'impact', opsApValue(row.impact)));
+  facts.push(opsApFact(opsApTx('reason', 'Reason'), 'reason', opsApValue(row.reason)));
+  facts.push(opsApFact(opsApTx('evidence', 'Evidence'), 'evidence', opsApEvidenceHtml(row), true));
+  facts.push(opsApFact(opsApTx('expiry', 'Expires'), 'expires', expiresHtml));
+  facts.push(opsApFact(opsApTx('state', 'State'), 'state', `${opsApStatusPill(row.status)}${stateNote}`));
+  if (row.decidedBy || row.decidedAt) {
+    const bits = [row.decidedBy ? esc(row.decidedBy) : opsApMissing(), row.decidedAt ? `<time datetime="${esc(row.decidedAt)}">${esc(opsWhen(row.decidedAt))}</time>` : ''].filter(Boolean).join(' · ');
+    facts.push(opsApFact(opsApTx('decided', 'Recorded decision'), 'decided', bits));
+  }
+  facts.push(opsApFact(opsApTx('capability', 'Decision capability hint (read-only)'), 'capability', esc(capability)));
+  const extra = [];
+  if (row.environment) extra.push(opsApFact(opsApTx('environment', 'Environment'), 'environment', esc(row.environment)));
+  if (row.cost) extra.push(opsApFact(opsApTx('cost', 'Reported cost'), 'cost', esc(row.cost)));
+  if (row.alternatives) extra.push(opsApFact(opsApTx('alternatives', 'Alternatives'), 'alternatives', esc(row.alternatives)));
+  if (row.rollback) extra.push(opsApFact(opsApTx('rollback', 'Rollback plan'), 'rollback', esc(row.rollback)));
+  const reviewAria = esc(opsTpl(opsApTx('reviewInInboxAria', 'Open approval {id} in the existing Approvals inbox'), { id: row.id }));
+  return `<article class="card ops-ap-card" role="listitem" data-ops-approval-row="${esc(row.id)}" data-ops-approval-status="${esc(row.status)}" aria-labelledby="${esc(titleId)}">
+    <div class="ops-card-head">
+      ${opsApStatusPill(row.status)}
+      ${row.highImpact === true ? `<span class="ops-chip ops-chip--bad" data-ops-ap-high-impact="1"><span aria-hidden="true">▲</span> ${esc(opsApTx('highImpact', 'High impact'))}</span>` : ''}
+      <span class="ops-chip ops-ap-kind" data-ops-ap-kind-chip="1">${esc(opsApTx('kindChip', 'Action'))}: <code dir="ltr">${esc(row.kind)}</code></span>
+    </div>
+    <h4 class="ops-ap-title" id="${esc(titleId)}">${esc(row.title)}</h4>
+    <p class="muted small ops-ap-idline">${esc(opsApTx('approvalId', 'Approval'))}: <code dir="ltr">${esc(row.id)}</code></p>
+    <dl class="ops-ap-facts">${facts.join('')}</dl>
+    ${extra.length ? `<div class="ops-ap-extra-wrap"><h5 class="ops-ap-subtitle">${esc(opsApTx('additionalContext', 'Additional reported context'))}</h5><dl class="ops-ap-facts ops-ap-facts--extra">${extra.join('')}</dl></div>` : ''}
+    <div class="ops-card-actions">
+      <button type="button" class="btn small ghost" data-ops-drill="approvals" data-ops-approval-ref="${esc(row.id)}" aria-label="${reviewAria}">${esc(opsApTx('reviewInInbox', 'Review in Approvals inbox'))}</button>
+      <span class="muted small">${esc(opsApTx('decisionHintNote', 'Decisions, if available, happen only in the existing Approvals inbox — never here.'))}</span>
+    </div>
+  </article>`;
+}
+
+function opsApprovalsSummaryHtml(value) {
+  const counts = value.counts || {};
+  const chips = [];
+  for (const key of OPS_APPROVAL_STATUS_KEYS) {
+    const n = counts[key] || 0;
+    if (n > 0) {
+      const info = opsApprovalStatusInfo(key);
+      chips.push(`<span class="ops-chip ops-ap-count-chip${info.tone ? ` ops-chip--${info.tone}` : ''}" data-ops-ap-count="${esc(key)}"><span aria-hidden="true">${esc(info.icon)}</span> ${esc(info.label)} <span class="ops-num">${esc(String(n))}</span></span>`);
+    }
+  }
+  for (const [key, n] of Object.entries(counts)) {
+    if (OPS_APPROVAL_STATUS_KEYS.includes(key) || !n) continue;
+    chips.push(`<span class="ops-chip ops-ap-count-chip" data-ops-ap-count="${esc(key)}" data-ops-ap-count-unknown="1"><span aria-hidden="true">?</span> ${esc(key)} <span class="ops-num">${esc(String(n))}</span></span>`);
+  }
+  return `<div class="card ops-ap-summary" data-ops-ap-summary="1">
+    <div class="ops-ap-summary-head">
+      <span class="ops-ap-total" data-ops-ap-total="1">${esc(opsTpl(opsApTx('total', '{n} approval row(s) reported'), { n: value.total }))}</span>
+      <span class="badge neutral" data-ops-ap-source-badge="1"><span aria-hidden="true">☑</span> <code dir="ltr">${esc(opsApTx('sourceBadge', 'GET /api/v1/approvals'))}</code></span>
+    </div>
+    <div class="ops-ap-summary-chips">${chips.join('')}</div>
+    <p class="muted small">${esc(opsApTx('countsNote', 'Counts are computed from the rows returned in this response only, in the order the runtime returned them.'))}</p>
+  </div>`;
+}
+
+function opsApprovalsStatusStripHtml(a) {
+  const r = a.result;
+  let state = 'loading'; let tone = ''; let symbol = '◷'; let text = '';
+  if (a.loading || (!a.loaded && !r)) {
+    state = 'loading'; symbol = '…';
+    text = opsApTx('statusLoading', 'Reading approvals from the authoritative inbox…');
+  } else if (r && r.ok === true) {
+    const total = r.value.total;
+    if (total === 0) {
+      state = 'empty'; tone = 'ok'; symbol = '◎';
+      text = opsTpl(opsApTx('statusEmpty', 'No approvals reported {time} · the runtime returned an empty list'), { time: opsWhen(a.loadedAt) });
+    } else {
+      state = 'ready'; tone = 'ok'; symbol = '✓';
+      text = opsTpl(opsApTx('statusReady', 'Live read completed {time} · {n} approval row(s) returned'), { time: opsWhen(a.loadedAt), n: total });
+    }
+  } else {
+    state = 'unavailable'; tone = 'bad'; symbol = '✕';
+    text = opsTpl(opsApTx('statusUnavailable', 'Approvals are unavailable at {time} · nothing is shown as zero or clear'), { time: opsWhen(a.loadedAt) || opsApTx('reading', 'the last attempt') });
+  }
+  return `<div class="ops-status-strip ops-ap-status-strip" role="status" aria-live="polite" data-ops-ap-status-strip="${state}"${tone ? ` data-ops-tone="${tone}"` : ''}><span class="ops-status-symbol" aria-hidden="true">${symbol}</span><span data-ops-ap-status-text="1">${esc(text)}</span><span class="ops-status-note">${esc(opsApTx('statusNoPolling', 'Read when this section opens and on explicit Refresh only — no polling.'))}</span></div>`;
+}
+
+function opsApprovalsSourceHtml(a) {
+  const r = a.result;
+  const at = r && r.at ? opsWhen(r.at) : '';
+  const freshness = r && r.ok === true
+    ? opsTpl(opsApTx('freshness', 'Read {time} · the approvals response has no generated timestamp; freshness is the read time.'), { time: at || opsApTx('notReported', 'Not reported') })
+    : opsApTx('freshnessNoResponse', 'The approvals response has no generated timestamp; freshness is the read time once a read succeeds.');
+  const lastRead = a.loading || (!a.loaded && !r)
+    ? opsApTx('reading', 'Reading…')
+    : r && r.ok === true
+      ? opsTpl(opsApTx('lastUpdated', 'Last updated {time}'), { time: opsWhen(a.loadedAt) || opsApTx('notReported', 'Not reported') })
+      : opsTpl(opsApTx('lastAttempt', 'Last attempt {time}'), { time: at || opsApTx('notReported', 'Not reported') });
+  return `<section class="card ops-note-card ops-ap-source" data-ops-ap-source="1" aria-labelledby="ops-ap-source-title">
+    <h4 class="ops-card-title" id="ops-ap-source-title">${esc(opsApTx('sourceTitle', 'Source, scope & freshness'))}</h4>
+    <dl class="ops-meta">
+      <dt>${esc(opsTx('metaSource', 'Source'))}</dt><dd><code dir="ltr">GET /api/v1/approvals</code> — ${esc(opsApTx('sourceQueryNote', 'no query string and no status filter'))}</dd>
+      <dt>${esc(opsApTx('definitionLabel', 'Definition'))}</dt><dd>${esc(opsApTx('definition', 'Approval rows as returned by the existing GET /api/v1/approvals route with no status filter: every status readable by this account, in the order the runtime returns them. This is the existing Approvals inbox data itself.'))}</dd>
+      <dt>${esc(opsTx('metaScope', 'Scope'))}</dt><dd>${esc(opsApTx('scope', 'Instance owner session — approval rows readable by this account only. May differ from instance-wide governance counts; no other account data is requested.'))}</dd>
+      <dt>${esc(opsTx('metaFreshness', 'Freshness'))}</dt><dd>${esc(freshness)}</dd>
+      <dt>${esc(opsApTx('lastReadLabel', 'Last read / attempt'))}</dt><dd>${esc(lastRead)}</dd>
+    </dl>
+  </section>`;
+}
+
+function opsCenterApprovalsHtml() {
+  const ar = currentLocale() === 'ar';
+  const dirAttr = ar ? ' lang="ar" dir="rtl"' : '';
+  const a = opsApprovalsState();
+  const access = opsCenterAccess();
+  const blocked = !access.allowed || Boolean(opsCenterUi.blocked);
+  const loading = Boolean(a.loading) || (!a.loaded && !a.result);
+  const r = a.result;
+  const canGoBack = !blocked && Boolean(nav);
+  const backLabel = canGoBack ? `${opsTx('backTo', 'Back to')} ${viewMetaFor(state.view)[0]}` : '';
+  const refreshDisabled = blocked || Boolean(a.loading) || loading;
+  const nr = opsTx('notReported', 'Not reported');
+  const parts = [];
+  parts.push(`<div class="view-inner wide ops-center ops-approvals" id="ops-center" data-ops-center="approvals"${dirAttr} aria-labelledby="ops-center-title">`);
+  parts.push(`<div class="ops-hero">
+    <div class="ops-hero-main">
+      <div class="ops-kicker">${esc(opsApTx('kicker', 'OPERATIONS CENTER · APPROVALS CENTER'))}</div>
+      <h2 id="ops-center-title" tabindex="-1">${esc(opsApTx('title', 'Approvals Center'))}</h2>
+      <p class="ops-intro">${esc(opsApTx('intro', 'A read-only view of the approval rows this runtime returns to the instance owner. Every row is shown as recorded by the source; missing fields read Not reported. Nothing here approves, rejects or changes an approval.'))}</p>
+    </div>
+    <div class="ops-hero-actions">
+      <span class="badge neutral" data-ops-readonly="1"><span aria-hidden="true">◌</span> ${esc(opsTx('readOnlyBadge', 'Read-only · no actions'))}</span>
+      <button type="button" class="btn small primary" id="ops-refresh" data-ops-refresh="1" aria-label="${esc(opsApTx('refreshAria', 'Refresh the Approvals Center snapshot'))}"${refreshDisabled ? ' disabled aria-disabled="true"' : ''}>${esc(opsTx(a.loading ? 'refreshing' : 'refresh', a.loading ? 'Refreshing…' : 'Refresh'))}</button>
+      ${canGoBack ? `<button type="button" class="btn small ghost" id="ops-close" data-ops-close="1">${esc(backLabel)}</button>` : ''}
+    </div>
+  </div>`);
+  parts.push(opsSectionNavHtml());
+  if (blocked) {
+    parts.push(opsBlockedHtml(access));
+    parts.push('</div>');
+    return parts.join('');
+  }
+  parts.push(opsApprovalsStatusStripHtml(a));
+  if (loading) {
+    parts.push(`<div class="card ops-card ops-ap-state" data-ops-ap-loading="1" role="status" aria-live="polite">
+      <div class="ops-card-head"><span class="ops-card-icon" aria-hidden="true">☑</span><h3 class="ops-ap-state-title">${esc(opsApTx('loadingTitle', 'Reading approvals…'))}</h3><span class="badge neutral"><span aria-hidden="true">…</span> ${esc(opsTx('stateReading', 'Reading…'))}</span></div>
+      <p class="muted small">${esc(opsApTx('loadingBody', 'One read-only GET to /api/v1/approvals — no polling.'))}</p>
+    </div>`);
+  } else if (!r || r.ok !== true) {
+    const at = r && r.at ? opsWhen(r.at) : '';
+    parts.push(`<section class="card ops-ap-unavailable" data-ops-approvals-unavailable="1" data-ops-state="unavailable" role="alert" aria-labelledby="ops-ap-unavailable-title">
+      <div class="ops-card-head"><span class="ops-card-icon" aria-hidden="true">!</span><h3 class="ops-ap-state-title" id="ops-ap-unavailable-title">${esc(opsApTx('unavailableTitle', 'Approvals are unavailable'))}</h3><span class="badge red" data-ops-ap-state-badge="unavailable"><span aria-hidden="true">✕</span> ${esc(opsApTx('unavailableBadge', 'Unavailable'))}</span></div>
+      ${opsErrorHtml(r && r.error)}
+      <p class="muted small">${esc(opsApTx('unavailableBody', 'No approval list is shown. Nothing is counted as zero or as “no approvals”.'))}</p>
+      <p class="muted small">${esc(opsTpl(opsTx('lastAttempt', 'Last attempt {time}'), { time: at || nr }))}</p>
+    </section>`);
+  } else {
+    const v = r.value;
+    parts.push(opsApprovalsSummaryHtml(v));
+    if (v.total === 0) {
+      parts.push(`<div class="card ops-ap-empty" data-ops-approvals-empty="1" role="status">
+        <div class="ops-card-head"><span class="ops-card-icon" aria-hidden="true">◎</span><h3 class="ops-ap-state-title">${esc(opsApTx('emptyTitle', 'No approvals reported'))}</h3><span class="badge neutral" data-ops-ap-empty-count="1"><span aria-hidden="true">0</span> ${esc(opsApTx('emptyBadge', 'reported'))}</span></div>
+        <p>${esc(opsApTx('emptyBody', 'The runtime returned an empty approvals list for this owner session. This is a real zero: no approval rows are currently recorded for this account.'))}</p>
+        <p class="muted small">${esc(opsApTx('emptyCaveat', 'An empty list does not mean no approval can be requested later, and it does not cover other approval families outside GET /api/v1/approvals.'))}</p>
+      </div>`);
+    } else {
+      parts.push(`<div class="ops-ap-list" data-ops-ap-list="1" role="list" aria-label="${esc(opsApTx('listAria', 'Approval rows as returned by GET /api/v1/approvals'))}">${v.rows.map((row, index) => opsApprovalCardHtml(row, index)).join('')}</div>`);
+    }
+    parts.push(opsApprovalsSourceHtml(a));
+    parts.push(`<div class="ops-ap-actions-row" data-ops-ap-actions="1">
+      ${opsDrillButton('approvals', opsApTx('openInbox', 'Open Approvals inbox'), 'ops-approvals-open-inbox')}
+      <span class="muted small">${esc(opsApTx('decisionHintNote', 'Decisions, if available, happen only in the existing Approvals inbox — never here.'))}</span>
+    </div>`);
+  }
+  if (!loading && (!r || r.ok !== true)) parts.push(opsApprovalsSourceHtml(a));
+  parts.push(`<section class="card ops-note-card" data-ops-ap-boundaries="1" aria-labelledby="ops-ap-boundaries-title">
+    <h4 class="ops-card-title" id="ops-ap-boundaries-title">${esc(opsApTx('boundariesTitle', 'Boundaries of this section'))}</h4>
+    <ul class="ops-note-list">
+      <li>${esc(opsApTx('limReadOnly', 'Read-only: no approve, reject, request-changes, invalidate or any other state-changing control. Decisions stay in the existing Approvals inbox.'))}</li>
+      <li>${esc(opsApTx('limScope', 'This section shows only the rows of GET /api/v1/approvals readable by this account; other approval families (for example egress or policy approvals) are not called here.'))}</li>
+      <li>${esc(opsApTx('limMissing', 'Fields this endpoint does not return — such as a reason or an independent decision title — read Not reported; they are never invented or inferred.'))}</li>
+      <li>${esc(opsApTx('limAddress', 'An internal Operations Center section, not a bookmarkable route; the URL does not change when sections are switched.'))}</li>
+    </ul>
+  </section>`);
+  parts.push(`<p class="ops-footnote">${esc(opsApTx('footerNote', 'Read-only · read when the section opens and on explicit Refresh only · no polling · status is carried by text, not colour alone.'))}</p>`);
+  parts.push('</div>');
+  return parts.join('');
+}
+
+function paintOpsApprovals() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  if (!opsCenterUi.open || opsCenterSection() !== 'approvals') return;
+  const host = $('#v3-view');
+  if (!host) return;
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? String(active.id) : null;
+  opsCenterApplyChrome();
+  host.innerHTML = opsCenterApprovalsHtml();
+  if (activeId) {
+    try {
+      const target = document.getElementById ? document.getElementById(activeId) : null;
+      if (target && typeof target.focus === 'function' && !target.disabled) target.focus({ preventScroll: true });
+    } catch { /* focus restoration is best effort */ }
+  }
+}
+
+// Roving arrow-key support for the overlay's two-button section nav. Enter and
+// Space stay native button activation; Home/End and the arrow keys move
+// between the two sections (the arrow pairs simply swap the other section).
+function handleOpsCenterKeydown(e) {
+  if (!opsCenterUi.open) return false;
+  const target = e && e.target;
+  if (!target || !target.dataset || !target.dataset.opsSection) return false;
+  const key = e.key;
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Home' && key !== 'End') return false;
+  const order = ['overview', 'approvals'];
+  const current = opsCenterSection();
+  const next = key === 'Home' ? order[0] : (key === 'End' ? order[order.length - 1] : order[(order.indexOf(current) + 1) % order.length]);
+  if (typeof e.preventDefault === 'function') e.preventDefault();
+  if (next === current) return true;
+  const pending = opsCenterOpenSection(next);
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const button = document.getElementById(`ops-section-${next}`);
+    if (button && typeof button.focus === 'function') { try { button.focus({ preventScroll: true }); } catch { /* best effort */ } }
+  }
+  if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Delegated events
 // ---------------------------------------------------------------------------
 function handleViewClick(e) {
   const t = e.target.closest('button, [data-suggestion]'); if (!t) return;
-  if (t.dataset.opsRefresh !== undefined) { loadOpsOverview({ reason: 'manual-refresh' }).catch(() => {}); return; }
+  // W891: Refresh re-reads the section currently on screen only.
+  if (t.dataset.opsRefresh !== undefined) {
+    if (opsCenterSection() === 'approvals') loadOpsApprovals({ reason: 'manual-refresh' }).catch(() => {});
+    else loadOpsOverview({ reason: 'manual-refresh' }).catch(() => {});
+    return;
+  }
+  if (t.dataset.opsSection !== undefined) { opsCenterOpenSection(t.dataset.opsSection).catch(() => {}); return; }
   if (t.dataset.opsClose !== undefined) { opsCenterRestoreUnderlying().catch(() => {}); return; }
-  if (t.dataset.opsDrill) { opsCenterDrill(t.dataset.opsDrill).catch(() => {}); return; }
+  if (t.dataset.opsDrill) { opsCenterDrill(t.dataset.opsDrill, t.dataset.opsApprovalRef || null).catch(() => {}); return; }
   if (t.dataset.authAction) {
     if (t.dataset.authAction === 'migration-rollback' && t.dataset.migrationClaim) { openAccountMigrationRollbackModal(t.dataset.migrationClaim); return; }
     dispatchAuthAction(t.dataset.authAction); return;
@@ -38229,6 +38867,7 @@ function bindStatic() {
   viewEl.addEventListener('click', handleViewClick);
   viewEl.addEventListener('change', handleViewChange);
   viewEl.addEventListener('keydown', (e) => {
+    if (handleOpsCenterKeydown(e)) return;
     if (state.view === 'approvals' && handleApprovalsKeydown(e)) return;
     if (handleShareTabKeydown(e)) return;
     if (handlePluginHealthKeydown(e)) return;

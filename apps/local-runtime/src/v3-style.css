@@ -2872,3 +2872,59 @@ html[lang="ar"] .ops-meta code, html[lang="ar"] .ops-error code, html[lang="ar"]
 @media (max-width: 380px) {
   .ops-metrics-grid, .ops-notes { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   W891 — Operations Center · Approvals Center (read-only internal section).
+   Additive only: overlay-internal section nav + read-only approval rows.
+   Theme tokens only; logical properties for RTL; text labels (never colour
+   alone); no motion; fluid grids that stack at phone width without overflow.
+   ========================================================================== */
+.ops-subnav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-inline-size: 0; padding: 4px; border: 1px solid var(--line); border-radius: var(--shall-radius-md); background: var(--surface-2); }
+.ops-subnav-btn { display: inline-flex; align-items: center; gap: 6px; min-block-size: 38px; max-inline-size: 100%; padding: 6px 12px; border: 1px solid transparent; border-radius: var(--shall-radius-sm); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.35; cursor: pointer; text-align: start; overflow-wrap: anywhere; }
+.ops-subnav-btn:hover { background: var(--surface); }
+.ops-subnav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ops-subnav-btn.is-active, .ops-subnav-btn[aria-current="page"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 46%, var(--line)); color: var(--text); font-weight: 700; }
+.ops-subnav-icon { flex: none; font-size: 13px; line-height: 1; }
+.ops-subnav-label { min-inline-size: 0; overflow-wrap: anywhere; }
+.ops-approvals .ops-status-strip { margin: 0; }
+.ops-ap-status { flex: none; font-weight: 700; }
+.ops-ap-status[data-ops-ap-status-known="0"] { border-style: dashed; }
+.ops-ap-card { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; overflow-wrap: anywhere; }
+.ops-ap-title { margin: 0; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }
+.ops-ap-idline { margin: 0; overflow-wrap: anywhere; }
+.ops-ap-idline code, .ops-ap-facts code, .ops-ap-kind code, .ops-ap-ev code { font-family: var(--shall-typography-family-mono); font-size: 11.5px; overflow-wrap: anywhere; word-break: break-word; }
+.ops-ap-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 14px; margin: 0; min-inline-size: 0; }
+.ops-ap-fact { min-inline-size: 0; }
+.ops-ap-fact--wide { grid-column: 1 / -1; }
+.ops-ap-facts dt { font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.ops-ap-facts dd { margin: 0; margin-block-start: 2px; min-inline-size: 0; font-size: 12.5px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.ops-ap-missing { color: var(--muted); font-style: italic; }
+.ops-ap-ev { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; max-inline-size: 100%; min-inline-size: 0; }
+.ops-ap-facts dd .ops-chip { margin-block: 2px; margin-inline-end: 4px; }
+.ops-ap-summary { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.ops-ap-summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-inline-size: 0; }
+.ops-ap-total { font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--text); }
+.ops-ap-summary-chips { display: flex; flex-wrap: wrap; gap: 6px; min-inline-size: 0; }
+.ops-ap-summary p, .ops-ap-empty p, .ops-ap-unavailable p, .ops-ap-state p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.ops-ap-summary p { font-size: 11.5px; }
+.ops-ap-empty, .ops-ap-unavailable, .ops-ap-state { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; overflow-wrap: anywhere; }
+.ops-ap-state-title { flex: 1 1 auto; margin: 0; min-inline-size: 0; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: 0; color: var(--text); overflow-wrap: anywhere; }
+.ops-ap-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--shall-space-3); min-inline-size: 0; }
+.ops-ap-list > * { min-inline-size: 0; }
+.ops-ap-extra-wrap { display: flex; flex-direction: column; gap: 6px; padding-block-start: 8px; border-block-start: 1px dashed var(--line); min-inline-size: 0; }
+.ops-ap-subtitle { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ops-ap-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-inline-size: 0; }
+.ops-ap-actions-row .btn, .ops-ap-card .ops-card-actions .btn { max-inline-size: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.ops-ap-source { min-inline-size: 0; }
+html[lang="ar"] .ops-subnav-btn, html[lang="ar"] .ops-ap-facts dt { letter-spacing: 0; }
+html[lang="ar"] .ops-ap-facts code, html[lang="ar"] .ops-ap-idline code, html[lang="ar"] .ops-ap-ev code { direction: ltr; unicode-bidi: isolate; }
+@media (max-width: 640px) {
+  .ops-subnav { align-items: stretch; }
+  .ops-subnav-btn { flex: 1 1 auto; justify-content: center; min-block-size: 42px; }
+  .ops-ap-card { padding: 13px; }
+  .ops-ap-facts { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+@media (max-width: 380px) {
+  .ops-subnav { flex-direction: column; align-items: stretch; }
+  .ops-subnav-btn { inline-size: 100%; }
+}
