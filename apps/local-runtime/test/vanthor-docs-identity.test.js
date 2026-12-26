@@ -2,10 +2,12 @@
 // Read-only: no network, no writes, no credentials, no live data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVICE_LABEL as REMOTE_WORKER_SERVICE_LABEL } from '../../../scripts/local/vanthor-remote-worker-service.mjs';
+import { helpSourceHash } from '../../../packages/shall-product/src/helpBundle.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -15,7 +17,7 @@ const ARABIC_NAME = 'فانثور';
 const ARABIC_CODE_POINTS = ['641', '627', '646', '62b', '648', '631'];
 const POSITIONING = 'The Unified AI Operating Platform';
 const TAGLINE = 'Intelligence. Under Your Command.';
-const LEGACY_VISIBLE = /\bShall\b/;
+const LEGACY_VISIBLE = /\bShall\b|\bControl Center\b/;
 const COMPAT_CONTEXT = /\b(?:legacy|compatib\w*|migrat\w*|historical|formerly|previously|previous|deprecated|renam\w*|replacement|replaced|alias(?:es)?)\b/i;
 
 const OWNED_TOP = ['AGENTS.md', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'DELIVERY.md'];
@@ -24,6 +26,17 @@ const OWNED_GUIDES = readdirSync(join(ROOT, 'docs', 'guides'))
   .sort()
   .map((name) => `docs/guides/${name}`);
 const OWNED_DOCS = [...OWNED_TOP, ...OWNED_GUIDES];
+
+// Dated historical records in docs/guides preserve the product name used at the
+// time they were written (identity rule: dated records are not rewritten).
+// VISUAL_QA_REPORT.md is the Phase 2 synthetic pass recorded on 2026-12-21; its
+// two "Control Center" references describe the app under test on that date.
+const DATED_HISTORICAL_GUIDES = new Set(['docs/guides/VISUAL_QA_REPORT.md']);
+
+const HELP_SOURCE = 'docs/help/shall-help.v1.json';
+const HELP_REVIEW_README = 'docs/help/review/README.md';
+const HELP_REVIEW_STATE = 'docs/help/review/help-review-state.v1.json';
+const HELP_REVIEW_PREP = 'docs/help/review/help-review-prep.v1.json';
 
 // Narrow, documented exception to the `com.vanthor.` global-replacement scan:
 // `com.vanthor.remote-worker` is the NEW user-level launchd label of the new
@@ -164,6 +177,7 @@ test('every relative Markdown/HTML link in the owned docs resolves to a file or 
 
 test('owned current docs use Vanthor; visible legacy names appear only in compatibility or migration contexts', () => {
   for (const rel of OWNED_DOCS) {
+    if (DATED_HISTORICAL_GUIDES.has(rel)) continue;
     const prose = proseOnly(read(rel));
     for (const para of paragraphs(prose)) {
       if (!LEGACY_VISIBLE.test(para)) continue;
@@ -174,6 +188,73 @@ test('owned current docs use Vanthor; visible legacy names appear only in compat
       assert.match(line, /legacy|compatib|historical|migrat/i, `${rel}: legacy product name in a current heading: ${line}`);
     }
   }
+});
+
+test('active Help content uses Vanthor and human review stays pending with zero decisions', () => {
+  const helpBytes = readFileSync(join(ROOT, HELP_SOURCE));
+  const help = JSON.parse(helpBytes.toString('utf8'));
+  const strings = [];
+  const collect = (value, at) => {
+    if (typeof value === 'string') {
+      strings.push([at, value]);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => collect(item, `${at}[${index}]`));
+      return;
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) {
+        collect(key, `${at}#key`);
+        collect(item, `${at}.${key}`);
+      }
+    }
+  };
+  collect(help, 'help');
+  assert.ok(strings.length > 6000, `expected the active Help source strings to be scanned, got ${strings.length}`);
+  for (const [at, text] of strings) {
+    assert.doesNotMatch(text, LEGACY_VISIBLE, `unintended visible legacy product name in active Help content at ${at}: ${text.slice(0, 140).replace(/\n/g, ' ')}`);
+  }
+  const helpText = strings.map(([, text]) => text).join('\n');
+  assert.ok(helpText.includes('Vanthor'), 'active Help source must carry the canonical Vanthor name');
+  assert.ok(helpText.includes(ARABIC_NAME), 'active Help source must carry the Arabic فانثور name');
+
+  // The human review path is evidence only: automation must never mark the
+  // source reviewed or record human decisions on the owner's behalf.
+  assert.equal(help.sourceStatus, 'baseline-authored-unreviewed');
+  assert.equal(help.reviewed, false);
+  assert.equal(help.reviewQueue?.reviewed, false);
+  assert.equal(help.benchmark?.reviewed, false);
+  const critical = help.articles.filter((article) => article.criticalSafety === true);
+  assert.equal(help.articles.length, 30);
+  assert.equal(critical.length, 18);
+  for (const article of help.articles) {
+    assert.equal(article.sourceStatus, 'baseline-authored-unreviewed', `${article.id} sourceStatus`);
+    assert.equal(article.verifiedAt, null, `${article.id} must keep verifiedAt:null without independent human review`);
+    assert.equal(article.verifiedBaseline, null, `${article.id} must keep verifiedBaseline:null without independent human review`);
+  }
+
+  const reviewReadme = proseOnly(read(HELP_REVIEW_README));
+  for (const para of paragraphs(reviewReadme)) {
+    if (!LEGACY_VISIBLE.test(para)) continue;
+    assert.match(para, COMPAT_CONTEXT, `Help review README: unintended visible legacy product name: ${para.slice(0, 160).replace(/\n/g, ' ')}`);
+  }
+
+  const state = JSON.parse(read(HELP_REVIEW_STATE));
+  assert.equal(state.helpSource.path, HELP_SOURCE);
+  assert.equal(state.helpSource.sha256, createHash('sha256').update(helpBytes).digest('hex'), 'review store must pin the unchanged Help source file hash');
+  assert.equal(state.helpSource.semanticHash, helpSourceHash(help), 'review store must pin the unchanged Help semantic source hash');
+  assert.equal(state.events.length, 0, 'checked-in human review store must stay at 0 events');
+  for (const [id, record] of Object.entries(state.articles)) {
+    assert.equal(record.decision, null, `${id} must stay pending (no fabricated human decision)`);
+    assert.deepEqual(record.comments, [], `${id} must have no fabricated review comments`);
+  }
+  assert.deepEqual(state.counters, { nextCommentId: 1, nextEventSeq: 1 });
+
+  const prep = JSON.parse(read(HELP_REVIEW_PREP));
+  assert.equal(prep.helpSource.sha256, state.helpSource.sha256, 'prep notes must pin the same Help source file hash');
+  assert.equal(prep.helpSource.semanticHash, state.helpSource.semanticHash, 'prep notes must pin the same Help semantic source hash');
+  assert.match(prep.scope, /NOT a human review and NOT approval/i);
 });
 
 test('compatibility section keeps legacy names as aliases only and stable security identifiers unchanged', () => {

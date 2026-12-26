@@ -1366,7 +1366,7 @@ test('V10 H07/H01 packaged Development app help search — real temp app, bundle
     }
     evidence.driver = {
       executedWith: 'the app\'s bundled Contents/Helpers/node (realpath inside temp app)',
-      bundledNodeUsed: driver ? driver.node?.execPath === '<tempBase>/out/Shall Control Center Dev.app/Contents/Helpers/node' : false,
+      bundledNodeUsed: driver ? driver.node?.execPath === `<tempBase>/out/${manifest.app.directory}/Contents/Helpers/node` : false,
       nodeVersion: driver?.node?.version ?? null,
       exitCode: child.status,
       signal: child.signal ?? null,

@@ -1,0 +1,567 @@
+{
+  "schema": "w880.docs-help-rebrand-evidence.v1",
+  "task": "w880 docs/help rebrand (Vanthor)",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/vanthor-docs-help-rebrand",
+  "baseHead": "331db10276ce36297301d1df539c1072bb33b6b2",
+  "verifiedWorktree": ".worktrees/worker-880-docs-help-rebrand",
+  "asOf": "2026-12-26",
+  "localOnly": true,
+  "networkPushPrFetchGh": false,
+  "allowlistTouched": false,
+  "r01OrPinsTouched": false,
+  "helpSourceEdited": false,
+  "scope": {
+    "owned": [
+      "README.md",
+      "docs/guides/*.md (current active guides)",
+      "docs/help/** (active help source/review README; review state/prep read-only)",
+      "docs-identity/help tests",
+      "new workstream + new evidence dir only"
+    ],
+    "notTouched": [
+      "docs/implementation/** existing files",
+      "docs/help/review/help-review-state.v1.json",
+      "docs/help/review/help-review-prep.v1.json",
+      "scripts/branding/allowlist.json",
+      "packaging/CLI/runtime source and tests outside Help-owned path fix",
+      "reports/evidence existing files/R01"
+    ]
+  },
+  "activeCopyReplacements": [
+    {
+      "path": "docs/guides/WORKTREE_API_UI.md",
+      "occurrences": 3,
+      "replaced": "retired short product name in active title/prose/heading",
+      "with": "Vanthor UI",
+      "lines": [
+        1,
+        3,
+        4,
+        123
+      ]
+    }
+  ],
+  "legacyContextClarifications": [
+    {
+      "path": "docs/guides/V6_ANDROID_WRAPPER.md",
+      "lines": [
+        25,
+        26
+      ],
+      "note": "53B brand-era reference retained in historical build record and explicitly labelled legacy compatibility assets; not current Vanthor identity."
+    }
+  ],
+  "helpSource": {
+    "path": "docs/help/shall-help.v1.json",
+    "bytes": 624421,
+    "rawSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "semanticHash": "d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204",
+    "version": "1.4.6",
+    "updatedAt": "2026-12-23",
+    "articles": 30,
+    "criticalArticles": 18,
+    "stringsScanned": 7018,
+    "visibleLegacyProductNameHits": 0,
+    "canonicalVanthorOccurrencesInStrings": 11,
+    "arabicVanthorOccurrencesInStrings": 9,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "reviewQueueReviewed": false,
+    "benchmarkReviewed": false,
+    "articlesUnreviewedSourceStatus": true,
+    "articlesVerifiedAtNull": 30,
+    "articlesVerifiedBaselineNull": 30,
+    "priorCopyRebrandCommit": "36c3aed12304fc56fe57d412202d8b4ef600f235",
+    "note": "Active Help copy was already rebranded by 36c3aed1 (4 full-name + 22 short-form visible strings, EN+AR; IDs/keys kept). Current HEAD was re-scanned decoded (7018 strings; keys included by the guard test): zero visible legacy product names. No Help source/template/bundle edit was made; raw and semantic hashes/pins unchanged."
+  },
+  "helpReview": {
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "criticalArticles": 18,
+    "criticalVerifiedAtNull": 18,
+    "criticalVerifiedBaselineNull": 18,
+    "storeEvents": 0,
+    "storeNonPendingDecisions": 0,
+    "storeComments": 0,
+    "files": {
+      "docs/help/review/help-review-state.v1.json": {
+        "sha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+        "bytes": 7728
+      },
+      "docs/help/review/help-review-prep.v1.json": {
+        "sha256": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8",
+        "bytes": 44489
+      },
+      "docs/help/review/README.md": {
+        "sha256": "cb5cb5a8de70a8c022928f9696c36aaf3422071fa34583a590999f985549b8e0",
+        "bytes": 8017
+      }
+    },
+    "note": "State decisions/events and prep notes were read only and are byte-identical to HEAD. No human review or attestation was fabricated or claimed."
+  },
+  "legacyOccurrencesPreserved": {
+    "beforeAfterByFile": {
+      "README.md": {
+        "before": {
+          "full": 3,
+          "surface": 2,
+          "bareShort": 0,
+          "linesWithAny": [
+            95,
+            105,
+            107
+          ]
+        },
+        "after": {
+          "full": 3,
+          "surface": 2,
+          "bareShort": 0,
+          "linesWithAny": [
+            95,
+            105,
+            107
+          ]
+        }
+      },
+      "docs/guides/BRANDING.md": {
+        "before": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            58,
+            69,
+            82,
+            96
+          ]
+        },
+        "after": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            58,
+            69,
+            82,
+            97
+          ]
+        }
+      },
+      "docs/guides/HANDOFF_EXPORT.md": {
+        "before": {
+          "full": 2,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            68,
+            73
+          ]
+        },
+        "after": {
+          "full": 2,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            68,
+            73
+          ]
+        }
+      },
+      "docs/guides/LOCAL_DEPLOYMENT.md": {
+        "before": {
+          "full": 9,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            20,
+            131,
+            150,
+            191,
+            194,
+            234,
+            236
+          ]
+        },
+        "after": {
+          "full": 9,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            20,
+            131,
+            150,
+            191,
+            194,
+            234,
+            236
+          ]
+        }
+      },
+      "docs/guides/MACOS_APP.md": {
+        "before": {
+          "full": 11,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            3,
+            7,
+            8,
+            10,
+            11,
+            12,
+            28,
+            30,
+            39,
+            40
+          ]
+        },
+        "after": {
+          "full": 11,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            3,
+            7,
+            8,
+            10,
+            11,
+            12,
+            28,
+            30,
+            39,
+            40
+          ]
+        }
+      },
+      "docs/guides/OPERATIONS_CLI.md": {
+        "before": {
+          "full": 1,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            289
+          ]
+        },
+        "after": {
+          "full": 1,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            289
+          ]
+        }
+      },
+      "docs/guides/OWNER_QUICK_START.md": {
+        "before": {
+          "full": 2,
+          "surface": 0,
+          "bareShort": 1,
+          "linesWithAny": [
+            10,
+            33
+          ]
+        },
+        "after": {
+          "full": 2,
+          "surface": 0,
+          "bareShort": 1,
+          "linesWithAny": [
+            10,
+            33
+          ]
+        }
+      },
+      "docs/guides/SECURITY_AND_PRIVACY.md": {
+        "before": {
+          "full": 1,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            3
+          ]
+        },
+        "after": {
+          "full": 1,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            3
+          ]
+        }
+      },
+      "docs/guides/SHALL_MARKETPLACE_SKILL.md": {
+        "before": {
+          "full": 0,
+          "surface": 1,
+          "bareShort": 0,
+          "linesWithAny": [
+            3
+          ]
+        },
+        "after": {
+          "full": 0,
+          "surface": 1,
+          "bareShort": 0,
+          "linesWithAny": [
+            3
+          ]
+        }
+      },
+      "docs/guides/V6_ANDROID_WRAPPER.md": {
+        "before": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            25
+          ]
+        },
+        "after": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": [
+            25
+          ]
+        }
+      },
+      "docs/guides/VISUAL_QA_REPORT.md": {
+        "before": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 2,
+          "linesWithAny": [
+            25,
+            27
+          ]
+        },
+        "after": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 2,
+          "linesWithAny": [
+            25,
+            27
+          ]
+        }
+      },
+      "docs/guides/WORKTREE_API_UI.md": {
+        "before": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 2,
+          "linesWithAny": [
+            1,
+            123
+          ]
+        },
+        "after": {
+          "full": 0,
+          "surface": 0,
+          "bareShort": 0,
+          "linesWithAny": []
+        }
+      },
+      "docs/guides/vanthor-identity.md": {
+        "before": {
+          "full": 4,
+          "surface": 3,
+          "bareShort": 0,
+          "linesWithAny": [
+            47,
+            86,
+            87,
+            88,
+            148,
+            149,
+            151,
+            177
+          ]
+        },
+        "after": {
+          "full": 4,
+          "surface": 3,
+          "bareShort": 0,
+          "linesWithAny": [
+            47,
+            86,
+            87,
+            88,
+            148,
+            149,
+            151,
+            177
+          ]
+        }
+      }
+    },
+    "totalsBefore": {
+      "fullName": 33,
+      "legacySurfaceNames": 6,
+      "bareShortName": 5
+    },
+    "totalsAfter": {
+      "fullName": 33,
+      "legacySurfaceNames": 6,
+      "bareShortName": 3
+    },
+    "classification": [
+      {
+        "paths": [
+          "README.md"
+        ],
+        "lines": [
+          95,
+          105,
+          107
+        ],
+        "category": "explicit compatibility note / stable identifiers",
+        "reason": "Naming and compatibility section defines legacy aliases, lists app identity identifiers and the accepted legacy health channel value."
+      },
+      {
+        "paths": [
+          "docs/guides/MACOS_APP.md"
+        ],
+        "lines": [
+          3,
+          7,
+          8,
+          10,
+          11,
+          12,
+          28,
+          30,
+          39,
+          40
+        ],
+        "category": "dated V6.3 installed-state record + stable technical identifiers",
+        "reason": "Actual installed/backup/Chrome bundle paths, host/executable name and log directory; top note labels them compatibility identifiers, not current branding."
+      },
+      {
+        "paths": [
+          "docs/guides/LOCAL_DEPLOYMENT.md"
+        ],
+        "lines": [
+          20,
+          131,
+          150,
+          191,
+          194,
+          234,
+          236
+        ],
+        "category": "stable technical filenames/paths",
+        "reason": "Installed Dev/Stable bundle filename, backup/failed/staging paths and host executable used by the guarded deployment script; visible Dock names are already Vanthor Dev/Vanthor."
+      },
+      {
+        "paths": [
+          "docs/guides/OWNER_QUICK_START.md"
+        ],
+        "lines": [
+          10,
+          33
+        ],
+        "category": "literal checkout path / documented compatibility workspace and symlink names",
+        "reason": "Owner iCloud checkout path in a code block and stored DSH workspace/project symlink names; text already names them compatibility names."
+      },
+      {
+        "paths": [
+          "docs/guides/HANDOFF_EXPORT.md"
+        ],
+        "lines": [
+          68,
+          73
+        ],
+        "category": "explicit compatibility note + verbatim legacy generator output",
+        "reason": "Generator code owner still emits the legacy notice and stable wire format; docs excerpt is marked compatibility/legacy output text. Needs code-owner migration, not docs rewrite."
+      },
+      {
+        "paths": [
+          "docs/guides/SHALL_MARKETPLACE_SKILL.md"
+        ],
+        "line": 3,
+        "category": "explicit compatibility note",
+        "reason": "Legacy display name only; current display name Vanthor Marketplace and stable skill id shall-marketplace keep working."
+      },
+      {
+        "paths": [
+          "docs/guides/SECURITY_AND_PRIVACY.md"
+        ],
+        "line": 3,
+        "category": "explicit naming compatibility note",
+        "reason": "Declares legacy name a compatibility alias; security identifiers remain explicit stable values."
+      },
+      {
+        "paths": [
+          "docs/guides/OPERATIONS_CLI.md"
+        ],
+        "line": 289,
+        "category": "stable health-channel compatibility value",
+        "reason": "CLI health app field accepts canonical Vanthor and legacy channel value."
+      },
+      {
+        "paths": [
+          "docs/guides/vanthor-identity.md"
+        ],
+        "lines": [
+          86,
+          87,
+          88,
+          148,
+          149,
+          151,
+          155,
+          168
+        ],
+        "category": "canonical compatibility guide",
+        "reason": "Defines legacy names as aliases only and lists stable identifiers/paths; no current product copy is presented as legacy."
+      },
+      {
+        "paths": [
+          "docs/guides/VISUAL_QA_REPORT.md"
+        ],
+        "lines": [
+          25,
+          27
+        ],
+        "category": "dated historical record (2026-12-21)",
+        "reason": "Phase 2 synthetic headless QA report records the product name in use at that date; historical dated records are preserved, not rewritten."
+      },
+      {
+        "paths": [
+          "docs/guides/V6_ANDROID_WRAPPER.md"
+        ],
+        "lines": [
+          25,
+          26
+        ],
+        "category": "historical build record; legacy brand-era asset explicitly labelled",
+        "reason": "Built debug APK used then-approved 53B-era derivatives; now explicitly labelled legacy compatibility assets, not current identity."
+      },
+      {
+        "paths": [
+          "docs/guides/BRANDING.md"
+        ],
+        "lines": [
+          58,
+          69,
+          82,
+          97
+        ],
+        "category": "legacy brand boundary / stable asset paths",
+        "reason": "Legacy brand boundary section and legacy 53B asset integrity checks/paths; current Vanthor identity remains canonical."
+      }
+    ]
+  },
+  "pinsAndReconciliation": {
+    "helpSourcePins": "unchanged: review state and prep notes still pin raw 0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f and semantic d6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204; no Help hash/template pin update needed.",
+    "r01SourceManifest": "Lead/w678 refresh required after merge: tracked docs/tests changed, so the committed real-source manifest evidence at reports/evidence/v10-r01-real-source-manifest-2026-12-23.json no longer matches the fresh tracked tree until refreshed.",
+    "brandingAllowlist": "Not edited. New tracked files w880 workstream/evidence intentionally avoid the retired full three-word phrase in their own text. Existing allowlisted entries for README.md/HANDOFF_EXPORT.md/MACOS_APP.md/OWNER_QUICK_START.md/vanthor-identity.md/docs/help/review/README.md retain accurate reasons; BG-387 etc reviewCondition says re-review when guide edited (BRANDING/vanthor-identity/V6_ANDROID_WRAPPER edits); Lead/w678 should confirm re-review.",
+    "leadOrW678Action": [
+      "Refresh R01 real-source-manifest evidence after merge.",
+      "Re-review allowlist entries whose guide was edited (BG-387 vanthor-identity; README/HANDOFF_EXPORT/MACOS_APP/OWNER_QUICK_START unchanged).",
+      "After w879 packaging migration is integrated, refresh real installed app paths in docs/guides/MACOS_APP.md/LOCAL_DEPLOYMENT.md/OWNER_QUICK_START.md if the migration changes installed paths; current text preserves pre-migration paths."
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+R01 real-source manifest — known pin residual after w880 commit
+
+Command (in worktree, post-commit): node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js
+Result: tests 6 · pass 5 · fail 1 · skipped 0 · EXIT:1
+Failure: "committed real evidence: digest verifies, source manifest re-hashes to the current tracked tree, and the gate is honestly blocked"
+Assertion: "real evidence source must match the current checkout" (fresh manifest fileCount 2596 vs recorded 2595; the tracked docs/tests/new workstream from w880 differ).
+
+Expected residual: R01 real-source manifest evidence at base HEAD 331db102 predates this branch's tracked docs/tests. Lead/w678 must refresh R01 after merge. w880 did not edit R01 evidence, existing pins, or allowlist. Help source/review pins are unaffected (unchanged raw/semantic hashes).

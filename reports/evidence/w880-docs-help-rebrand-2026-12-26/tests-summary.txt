@@ -1,0 +1,11 @@
+As of: 2026-12-26 (Asia/Dubai) · Node v24.15.0 · darwin arm64 · worktree .worktrees/worker-880-docs-help-rebrand
+
+Command: node --test apps/local-runtime/test/vanthor-docs-identity.test.js apps/local-runtime/test/branding.test.js apps/local-runtime/test/*help*.test.js
+Result: tests 322 · pass 307 · fail 0 · cancelled 0 · skipped 15 · todo 0 · EXIT:0
+Includes: vanthor-docs-identity 11/11 pass (canonical identity, Arabic code points, brand contract, owned links, current docs legacy-name scan, active Help content + review honesty, compatibility identifiers, CLI identity, migrate-data, no global replacement, exception negative controls); branding.test.js 6/6; Help runtime/static/browser opt-in/audit/coverage/review/package/provenance/benchmark/search suites.
+
+Command: node --check apps/local-runtime/test/v10-h07-packaged-help-search.test.js
+Result: syntax ok
+
+Command: node --test apps/local-runtime/test/v10-h07-packaged-help-search.test.js
+Result: opt-in skipped (Tests 1, pass 0, fail 0, skipped 1, EXIT:0); env SHALL_V10_PACKAGED_HELP_SEARCH=1 not set (no packaged-app run claimed).
