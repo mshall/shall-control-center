@@ -1,0 +1,106 @@
+w839 base transfer into Device B (existing SSH alias vanthor-intel-worker, BatchMode=yes)
+=======================================================================================
+
+Local coordination worktree : /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-839-device-b-model-broker
+Local branch               : swarm/device-b-local-model-worker-broker
+Local HEAD (verified)      : b73b56384cf3c8003d768f23c3655aaa376b384c
+Local tree                 : a3d8555731d58d40e5e8dea5b4f9c62d9cc37eeb
+Local parents              : 101038f285673de2d0bd5ae6b75b280d528c5b09, 1819e8e38e7b401dc42d2745823328ed894480ce
+Device B bare repo         : /Users/shall/vanthor/repos/vanthor.git
+Incoming staging file on B : /Users/shall/vanthor/repos/w839-b73b5638-local.bundle
+New worktree on Device B   : /Users/shall/vanthor/work/device-b-local-model-broker
+New branch on Device B     : swarm/device-b-local-model-worker-broker
+Return bundle on B         : /Users/shall/vanthor/repos/w839-device-b-local-model-worker-broker.bundle
+
+Local state
+-----------
+$ git -C <worktree> rev-parse --show-toplevel
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-839-device-b-model-broker
+$ git -C <worktree> branch --show-current
+swarm/device-b-local-model-worker-broker
+$ git -C <worktree> rev-parse HEAD
+b73b56384cf3c8003d768f23c3655aaa376b384c
+$ git -C <worktree> status --short
+(clean before adding evidence)
+
+Remote state before transfer
+----------------------------
+hostname: Mohameds-MBP ; whoami: shall ; uname -m: x86_64
+/usr/local/bin/node --version : v24.15.0
+git --version : git version 2.50.1 (Apple Git-155)
+$ git -C ~/vanthor/repos/vanthor.git rev-parse --is-bare-repository -> true
+$ git -C ~/vanthor/repos/vanthor.git cat-file -t b73b56384cf3c8003d768f23c3655aaa376b384c
+fatal: Not a valid object name b73b56384cf3c8003d768f23c3655aaa376b384c   (not yet present)
+$ git -C ~/vanthor/repos/vanthor.git cat-file -t 14546409a5c8b0e0985e32aa6b97701981d402e5 -> commit (present)
+$ git -C ~/vanthor/repos/vanthor.git cat-file -t 101038f285673de2d0bd5ae6b75b280d528c5b09 -> commit (present)
+$ git -C ~/vanthor/repos/vanthor.git branch --list "swarm/device-b-local-model-worker-broker" -> (empty)
+$ git -C ~/vanthor/repos/vanthor.git show-ref | grep -i broker -> (empty)
+$ ls ~/vanthor/work/ | grep -i broker -> (empty; target path did not exist)
+
+Existing worktrees observed before (all left untouched):
+  /Users/shall/vanthor/repos/vanthor.git (bare)
+  device-b-budget-forecast              14546409a [swarm/device-b-budget-forecast]
+  device-b-c1-clock                     53fc1c32b [swarm/device-b-c1-approval-clock]
+  device-b-change-impact                81035bf0c [swarm/device-b-change-impact-planner]
+  device-b-ci-cache-policy              b294191a4 [swarm/device-b-ci-cache-policy]
+  device-b-ci-placement                 714a5952d [swarm/device-b-ci-workload-placement]
+  device-b-context-planner              64764fbf9 [swarm/device-b-context-compression-planner]
+  device-b-local-model-concurrency      34c2503fd [swarm/device-b-local-model-concurrency-policy]
+  device-b-worktree-ownership           1db46c911 [swarm/device-b-worktree-ownership-planner]
+  vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a (detached)
+  vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5 (detached)
+
+Incremental transfer bundle (local /tmp staging; not committed)
+---------------------------------------------------------------
+Command:
+  git bundle create /tmp/w839/w839-b73b5638-local.bundle \
+      14546409a..swarm/device-b-local-model-worker-broker
+bytes  : 1026200
+sha256 : 6a2b2a25bc9cfbac3ea5dd3661942e0acd11352dc54600aac02b076af7699b9c
+head   : b73b56384cf3c8003d768f23c3655aaa376b384c refs/heads/swarm/device-b-local-model-worker-broker
+commits: 14 (14546409a..b73b5638)
+requires (git bundle list-heads / verify):
+  14546409a5c8b0e0985e32aa6b97701981d402e5 (present on B)
+  101038f285673de2d0bd5ae6b75b280d528c5b09 (present on B)
+git bundle verify: requires are present; bundle is valid.
+
+Transfer and install on Device B
+--------------------------------
+$ scp -o BatchMode=yes -o ConnectTimeout=20 \
+    /tmp/w839/w839-b73b5638-local.bundle \
+    vanthor-intel-worker:vanthor/repos/w839-b73b5638-local.bundle
+(one attempt; succeeded)
+Remote sha256 verification:
+  6a2b2a25bc9cfbac3ea5dd3661942e0acd11352dc54600aac02b076af7699b9c  w839-b73b5638-local.bundle
+
+$ ssh -o BatchMode=yes vanthor-intel-worker \
+    'git -C ~/vanthor/repos/vanthor.git bundle verify ~/vanthor/repos/w839-b73b5638-local.bundle'
+  -> bundle is valid; contains b73b5638 refs/heads/swarm/device-b-local-model-worker-broker;
+     requires 14546409a and 101038f2 (both present)
+
+$ ssh -o BatchMode=yes vanthor-intel-worker \
+    'git -C ~/vanthor/repos/vanthor.git fetch ~/vanthor/repos/w839-b73b5638-local.bundle \
+       refs/heads/swarm/device-b-local-model-worker-broker:refs/heads/swarm/device-b-local-model-worker-broker'
+From /Users/shall/vanthor/repos/w839-b73b5638-local.bundle
+ * [new branch]      swarm/device-b-local-model-worker-broker -> swarm/device-b-local-model-worker-broker
+$ git -C ~/vanthor/repos/vanthor.git rev-parse swarm/device-b-local-model-worker-broker^{commit} -> b73b56384cf3c8003d768f23c3655aaa376b384c
+$ git -C ~/vanthor/repos/vanthor.git rev-parse swarm/device-b-local-model-worker-broker^{tree}   -> a3d8555731d58d40e5e8dea5b4f9c62d9cc37eeb
+
+$ ssh -o BatchMode=yes vanthor-intel-worker \
+    'git -C ~/vanthor/repos/vanthor.git worktree add ~/vanthor/work/device-b-local-model-broker \
+       swarm/device-b-local-model-worker-broker'
+Preparing worktree (checking out 'swarm/device-b-local-model-worker-broker')
+HEAD is now at b73b56384 Merge pull request #86 from mshall/local-first/2026-12-24-steer
+
+New worktree verified before edits:
+  top-level : /Users/shall/vanthor/work/device-b-local-model-broker
+  branch    : swarm/device-b-local-model-worker-broker
+  HEAD      : b73b56384cf3c8003d768f23c3655aaa376b384c (exact base)
+  tree      : a3d8555731d58d40e5e8dea5b4f9c62d9cc37eeb
+  status    : clean
+
+Constraints honoured on every SSH/scp call: BatchMode=yes, no forwarding, no sudo,
+no router/Kiorly change, no downloads/installs/network. Device B writes were only
+under ~/vanthor/ (repos staging bundles, bare repo ref update, new worktree,
+/tmp/w839-* capture files, ~/vanthor/tmp/w839-purity-check.mjs). No existing
+worktree, runtime directory or model file was written; ~/vanthor/ai was untouched.
