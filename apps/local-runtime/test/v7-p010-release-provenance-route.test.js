@@ -562,7 +562,7 @@ test('W428 static wiring: no writes/network/child process in the route helper; a
 
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 16382, `app.js line budget: ${lines} < 16382`);
+  assert.ok(lines < 16333, `app.js line budget: ${lines} < 16333`);
   assert.equal((appSource.match(/registerReleaseRoute\(app/g) ?? []).length, 1, 'app registers the route once');
   assert.ok(appSource.includes("from './releaseRoute.js'"));
   assert.equal((appSource.split(`'${RELEASE_PROVENANCE_ROUTE_PATH}'`).length - 1), 1,

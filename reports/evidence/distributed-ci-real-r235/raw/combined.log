@@ -1,0 +1,1625 @@
+TAP version 13
+# Subtest: policy defaults are frozen; overrides are validated and cannot authorize merges
+ok 1 - policy defaults are frozen; overrides are validated and cannot authorize merges
+  ---
+  duration_ms: 3.92162
+  type: 'test'
+  ...
+# Subtest: now is required, validated, and accepted as Date, ISO string or epoch ms
+ok 2 - now is required, validated, and accepted as Date, ISO string or epoch ms
+  ---
+  duration_ms: 7.561261
+  type: 'test'
+  ...
+# Subtest: empty changes returns needs_input and never authorizes anything
+ok 3 - empty changes returns needs_input and never authorizes anything
+  ---
+  duration_ms: 1.215152
+  type: 'test'
+  ...
+# Subtest: changes require a non-empty id and duplicate change ids are rejected
+ok 4 - changes require a non-empty id and duplicate change ids are rejected
+  ---
+  duration_ms: 1.002534
+  type: 'test'
+  ...
+# Subtest: changes sharing a taskId merge into one task with unioned files
+ok 5 - changes sharing a taskId merge into one task with unioned files
+  ---
+  duration_ms: 1.947035
+  type: 'test'
+  ...
+# Subtest: closure contains direct files, transitive reverse dependents, tests, interfaces and boundaries
+ok 6 - closure contains direct files, transitive reverse dependents, tests, interfaces and boundaries
+  ---
+  duration_ms: 2.020085
+  type: 'test'
+  ...
+# Subtest: a declared file missing from the graph is a blocking unknown, not zero impact
+ok 7 - a declared file missing from the graph is a blocking unknown, not zero impact
+  ---
+  duration_ms: 1.166185
+  type: 'test'
+  ...
+# Subtest: a missing repository graph fails closed and holds for verification
+ok 8 - a missing repository graph fails closed and holds for verification
+  ---
+  duration_ms: 1.235417
+  type: 'test'
+  ...
+# Subtest: a task without files is blocking, not zero impact
+ok 9 - a task without files is blocking, not zero impact
+  ---
+  duration_ms: 0.68101
+  type: 'test'
+  ...
+# Subtest: a partial graph is fail-closed
+ok 10 - a partial graph is fail-closed
+  ---
+  duration_ms: 0.608992
+  type: 'test'
+  ...
+# Subtest: estimated files join the closure but lower confidence
+ok 11 - estimated files join the closure but lower confidence
+  ---
+  duration_ms: 0.588275
+  type: 'test'
+  ...
+# Subtest: a directory or glob path is unexpanded and blocking
+ok 12 - a directory or glob path is unexpanded and blocking
+  ---
+  duration_ms: 0.528468
+  type: 'test'
+  ...
+# Subtest: path traversal and absolute paths are rejected as blocking unknowns
+ok 13 - path traversal and absolute paths are rejected as blocking unknowns
+  ---
+  duration_ms: 0.818542
+  type: 'test'
+  ...
+# Subtest: an absent ownership snapshot is unknown, not evidence of no overlap
+ok 14 - an absent ownership snapshot is unknown, not evidence of no overlap
+  ---
+  duration_ms: 1.266623
+  type: 'test'
+  ...
+# Subtest: an empty ownership snapshot is accepted as an explicit no-other-work assertion
+ok 15 - an empty ownership snapshot is accepted as an explicit no-other-work assertion
+  ---
+  duration_ms: 0.301662
+  type: 'test'
+  ...
+# Subtest: an ownership entry without changedFiles makes the snapshot partial and holds
+ok 16 - an ownership entry without changedFiles makes the snapshot partial and holds
+  ---
+  duration_ms: 0.602034
+  type: 'test'
+  ...
+# Subtest: an active worktree overlap is an ownership conflict and raises risk
+ok 17 - an active worktree overlap is an ownership conflict and raises risk
+  ---
+  duration_ms: 0.773605
+  type: 'test'
+  ...
+# Subtest: queued work overlap is reported with queued severity and coordination
+ok 18 - queued work overlap is reported with queued severity and coordination
+  ---
+  duration_ms: 0.424348
+  type: 'test'
+  ...
+# Subtest: a task's own worktree or claim is not treated as a conflict
+ok 19 - a task's own worktree or claim is not treated as a conflict
+  ---
+  duration_ms: 0.562588
+  type: 'test'
+  ...
+# Subtest: a shared file between two proposed tasks needs a single writer
+ok 20 - a shared file between two proposed tasks needs a single writer
+  ---
+  duration_ms: 1.567245
+  type: 'test'
+  ...
+# Subtest: a direct file overlap is a high-severity prediction, a serialize group and split_files coordination
+ok 21 - a direct file overlap is a high-severity prediction, a serialize group and split_files coordination
+  ---
+  duration_ms: 0.672319
+  type: 'test'
+  ...
+# Subtest: transitive dependents create an impact-only overlap and a medium-severity pair
+ok 22 - transitive dependents create an impact-only overlap and a medium-severity pair
+  ---
+  duration_ms: 1.063899
+  type: 'test'
+  ...
+# Subtest: a task that depends on another task interface is ordered after the producer
+ok 23 - a task that depends on another task interface is ordered after the producer
+  ---
+  duration_ms: 1.020303
+  type: 'test'
+  ...
+# Subtest: explicit dependsOn and dependsOnFiles produce dependency edges and waves
+ok 24 - explicit dependsOn and dependsOnFiles produce dependency edges and waves
+  ---
+  duration_ms: 1.236877
+  type: 'test'
+  ...
+# Subtest: topological order is lexicographic among independent tasks and parallel by default
+ok 25 - topological order is lexicographic among independent tasks and parallel by default
+  ---
+  duration_ms: 0.472676
+  type: 'test'
+  ...
+# Subtest: a dependency cycle is reported, blocks the schedule and asks for a cycle break
+ok 26 - a dependency cycle is reported, blocks the schedule and asks for a cycle break
+  ---
+  duration_ms: 0.808019
+  type: 'test'
+  ...
+# Subtest: a self-dependency is ignored and does not create a cycle
+ok 27 - a self-dependency is ignored and does not create a cycle
+  ---
+  duration_ms: 0.364804
+  type: 'test'
+  ...
+# Subtest: an unknown dependency reference is warned about but not invented as an edge
+ok 28 - an unknown dependency reference is warned about but not invented as an edge
+  ---
+  duration_ms: 0.370675
+  type: 'test'
+  ...
+# Subtest: a shared schema target is high severity and requires migration ordering
+ok 29 - a shared schema target is high severity and requires migration ordering
+  ---
+  duration_ms: 0.611204
+  type: 'test'
+  ...
+# Subtest: a schema touch alone records the boundary factor and task migration coordination
+ok 30 - a schema touch alone records the boundary factor and task migration coordination
+  ---
+  duration_ms: 0.383285
+  type: 'test'
+  ...
+# Subtest: a lockfile overlap is high severity and requires a single writer
+ok 31 - a lockfile overlap is high severity and requires a single writer
+  ---
+  duration_ms: 0.551869
+  type: 'test'
+  ...
+# Subtest: a standalone config touch records the config boundary factor
+ok 32 - a standalone config touch records the config boundary factor
+  ---
+  duration_ms: 0.323979
+  type: 'test'
+  ...
+# Subtest: a shared component hit yields a component reference and owner coordination
+ok 33 - a shared component hit yields a component reference and owner coordination
+  ---
+  duration_ms: 0.735207
+  type: 'test'
+  ...
+# Subtest: a shared component map keyed by file merges into a component and flags both tasks
+ok 34 - a shared component map keyed by file merges into a component and flags both tasks
+  ---
+  duration_ms: 1.21081
+  type: 'test'
+  ...
+# Subtest: conflict groups are connected components and hard conflicts split waves
+ok 35 - conflict groups are connected components and hard conflicts split waves
+  ---
+  duration_ms: 0.574973
+  type: 'test'
+  ...
+# Subtest: historical conflict rates are used only when supplied with samples
+ok 36 - historical conflict rates are used only when supplied with samples
+  ---
+  duration_ms: 0.664298
+  type: 'test'
+  ...
+# Subtest: unavailable historical rates stay unavailable and never become zero
+ok 37 - unavailable historical rates stay unavailable and never become zero
+  ---
+  duration_ms: 0.338969
+  type: 'test'
+  ...
+# Subtest: invalid historical conflict rates are ignored with warnings
+ok 38 - invalid historical conflict rates are ignored with warnings
+  ---
+  duration_ms: 0.47705
+  type: 'test'
+  ...
+# Subtest: pair-scoped historical conflict rates are reported on the conflict pair
+ok 39 - pair-scoped historical conflict rates are reported on the conflict pair
+  ---
+  duration_ms: 0.440508
+  type: 'test'
+  ...
+# Subtest: risk score equals its explicit factor points, is capped at 100 and lists every factor
+ok 40 - risk score equals its explicit factor points, is capped at 100 and lists every factor
+  ---
+  duration_ms: 0.852604
+  type: 'test'
+  ...
+# Subtest: confidence drops when the graph is unavailable and recovers with a complete snapshot
+ok 41 - confidence drops when the graph is unavailable and recovers with a complete snapshot
+  ---
+  duration_ms: 0.438576
+  type: 'test'
+  ...
+# Subtest: warnings and unknowns are emitted in deterministic sorted order
+ok 42 - warnings and unknowns are emitted in deterministic sorted order
+  ---
+  duration_ms: 0.335646
+  type: 'test'
+  ...
+# Subtest: reordering equivalent input arrays produces byte-identical output
+ok 43 - reordering equivalent input arrays produces byte-identical output
+  ---
+  duration_ms: 2.681249
+  type: 'test'
+  ...
+# Subtest: output is deeply frozen, contains no Date instance and inputs are never mutated
+ok 44 - output is deeply frozen, contains no Date instance and inputs are never mutated
+  ---
+  duration_ms: 1.985448
+  type: 'test'
+  ...
+# Subtest: the module has zero imports and no ambient clock, randomness, timer, network or filesystem access
+ok 45 - the module has zero imports and no ambient clock, randomness, timer, network or filesystem access
+  ---
+  duration_ms: 1.979614
+  type: 'test'
+  ...
+# Subtest: the plan never authorizes merging or approval, and conflicts are predictions only
+ok 46 - the plan never authorizes merging or approval, and conflicts are predictions only
+  ---
+  duration_ms: 0.707429
+  type: 'test'
+  ...
+# Subtest: the edges form and the files-adjacency form of the same graph yield identical plans
+ok 47 - the edges form and the files-adjacency form of the same graph yield identical plans
+  ---
+  duration_ms: 0.654922
+  type: 'test'
+  ...
+# Subtest: graph files map dependents and interfaces are honored
+ok 48 - graph files map dependents and interfaces are honored
+  ---
+  duration_ms: 0.606287
+  type: 'test'
+  ...
+# Subtest: a complete knownFiles-only graph clears unknown-file checks
+ok 49 - a complete knownFiles-only graph clears unknown-file checks
+  ---
+  duration_ms: 0.249531
+  type: 'test'
+  ...
+# Subtest: disjoint tasks are recommended parallel without coordination
+ok 50 - disjoint tasks are recommended parallel without coordination
+  ---
+  duration_ms: 0.320382
+  type: 'test'
+  ...
+# Subtest: exports: default planner, schema, version and constants
+ok 51 - exports: default planner, schema, version and constants
+  ---
+  duration_ms: 2.679837
+  type: 'test'
+  ...
+# Subtest: self-contained sha256Hex matches node crypto vectors
+ok 52 - self-contained sha256Hex matches node crypto vectors
+  ---
+  duration_ms: 4.490729
+  type: 'test'
+  ...
+# Subtest: content-addressed key has ci1:<64 hex> shape and is stable across map key order
+ok 53 - content-addressed key has ci1:<64 hex> shape and is stable across map key order
+  ---
+  duration_ms: 5.834744
+  type: 'test'
+  ...
+# Subtest: equivalent hash spellings (sha256: prefix, uppercase) derive the same key
+ok 54 - equivalent hash spellings (sha256: prefix, uppercase) derive the same key
+  ---
+  duration_ms: 1.614958
+  type: 'test'
+  ...
+# Subtest: cache key changes when repoId changes
+ok 55 - cache key changes when repoId changes
+  ---
+  duration_ms: 0.500184
+  type: 'test'
+  ...
+# Subtest: cache key changes when scopeId changes
+ok 56 - cache key changes when scopeId changes
+  ---
+  duration_ms: 0.397996
+  type: 'test'
+  ...
+# Subtest: cache key changes when commitSha changes
+ok 57 - cache key changes when commitSha changes
+  ---
+  duration_ms: 0.394786
+  type: 'test'
+  ...
+# Subtest: cache key changes when treeHash changes
+ok 58 - cache key changes when treeHash changes
+  ---
+  duration_ms: 0.337652
+  type: 'test'
+  ...
+# Subtest: cache key changes when sourceHashes changes
+ok 59 - cache key changes when sourceHashes changes
+  ---
+  duration_ms: 0.326274
+  type: 'test'
+  ...
+# Subtest: cache key changes when dependencyLockfileHashes changes
+ok 60 - cache key changes when dependencyLockfileHashes changes
+  ---
+  duration_ms: 0.404643
+  type: 'test'
+  ...
+# Subtest: cache key changes when toolchainVersions changes
+ok 61 - cache key changes when toolchainVersions changes
+  ---
+  duration_ms: 0.371993
+  type: 'test'
+  ...
+# Subtest: cache key changes when runtimeVersions changes
+ok 62 - cache key changes when runtimeVersions changes
+  ---
+  duration_ms: 0.369539
+  type: 'test'
+  ...
+# Subtest: cache key changes when os changes
+ok 63 - cache key changes when os changes
+  ---
+  duration_ms: 0.310672
+  type: 'test'
+  ...
+# Subtest: cache key changes when arch changes
+ok 64 - cache key changes when arch changes
+  ---
+  duration_ms: 0.340778
+  type: 'test'
+  ...
+# Subtest: cache key changes when buildFlags changes
+ok 65 - cache key changes when buildFlags changes
+  ---
+  duration_ms: 0.348643
+  type: 'test'
+  ...
+# Subtest: cache key changes when buildFlags order changes
+ok 66 - cache key changes when buildFlags order changes
+  ---
+  duration_ms: 0.408919
+  type: 'test'
+  ...
+# Subtest: cache key changes when configHashes changes
+ok 67 - cache key changes when configHashes changes
+  ---
+  duration_ms: 0.585206
+  type: 'test'
+  ...
+# Subtest: cache key changes when suiteId changes
+ok 68 - cache key changes when suiteId changes
+  ---
+  duration_ms: 0.345466
+  type: 'test'
+  ...
+# Subtest: cache key changes when artifactClass changes
+ok 69 - cache key changes when artifactClass changes
+  ---
+  duration_ms: 0.289318
+  type: 'test'
+  ...
+# Subtest: lifecycle and verification metadata are not part of the address (binary class)
+ok 70 - lifecycle and verification metadata are not part of the address (binary class)
+  ---
+  duration_ms: 1.638786
+  type: 'test'
+  ...
+# Subtest: array-form hash maps derive a stable, order-insensitive key
+ok 71 - array-form hash maps derive a stable, order-insensitive key
+  ---
+  duration_ms: 0.617027
+  type: 'test'
+  ...
+# Subtest: deriveCICacheKey reports the canonical key document
+ok 72 - deriveCICacheKey reports the canonical key document
+  ---
+  duration_ms: 0.334381
+  type: 'test'
+  ...
+# Subtest: binary artifact arch is part of the key: arm64 and x86_64 never share
+ok 73 - binary artifact arch is part of the key: arm64 and x86_64 never share
+  ---
+  duration_ms: 4.022945
+  type: 'test'
+  ...
+# Subtest: a same-key entry that claims the other arch is refused with architecture_mismatch
+ok 74 - a same-key entry that claims the other arch is refused with architecture_mismatch
+  ---
+  duration_ms: 0.878043
+  type: 'test'
+  ...
+# Subtest: architecture-independent jobs derive the same key across architectures
+ok 75 - architecture-independent jobs derive the same key across architectures
+  ---
+  duration_ms: 1.182062
+  type: 'test'
+  ...
+# Subtest: architecture-independent without hashVerified fails closed (no key, miss)
+ok 76 - architecture-independent without hashVerified fails closed (no key, miss)
+  ---
+  duration_ms: 0.384007
+  type: 'test'
+  ...
+# Subtest: architecture-independent entry without hashVerified is quarantined
+ok 77 - architecture-independent entry without hashVerified is quarantined
+  ---
+  duration_ms: 0.783578
+  type: 'test'
+  ...
+# Subtest: architecture-independent hit still requires the integrity hash to match
+ok 78 - architecture-independent hit still requires the integrity hash to match
+  ---
+  duration_ms: 0.721619
+  type: 'test'
+  ...
+# Subtest: a valid, fresh, hash-matching entry is a cache hit
+ok 79 - a valid, fresh, hash-matching entry is a cache hit
+  ---
+  duration_ms: 0.862544
+  type: 'test'
+  ...
+# Subtest: entry TTL expiry makes the entry stale (miss)
+ok 80 - entry TTL expiry makes the entry stale (miss)
+  ---
+  duration_ms: 0.760173
+  type: 'test'
+  ...
+# Subtest: stale boundary: now equal to createdAt + ttlMs is stale
+ok 81 - stale boundary: now equal to createdAt + ttlMs is stale
+  ---
+  duration_ms: 0.730732
+  type: 'test'
+  ...
+# Subtest: a ttlMs of zero is instantly stale
+ok 82 - a ttlMs of zero is instantly stale
+  ---
+  duration_ms: 0.53452
+  type: 'test'
+  ...
+# Subtest: job TTL accepts only fresher entries (entry_exceeds_job_ttl)
+ok 83 - job TTL accepts only fresher entries (entry_exceeds_job_ttl)
+  ---
+  duration_ms: 0.504865
+  type: 'test'
+  ...
+# Subtest: an entry created in the future relative to now is refused
+ok 84 - an entry created in the future relative to now is refused
+  ---
+  duration_ms: 0.427547
+  type: 'test'
+  ...
+# Subtest: integrity hash mismatch is a miss, not a hit
+ok 85 - integrity hash mismatch is a miss, not a hit
+  ---
+  duration_ms: 0.409714
+  type: 'test'
+  ...
+# Subtest: a matching entry plus a corrupt duplicate still hits the valid entry
+ok 86 - a matching entry plus a corrupt duplicate still hits the valid entry
+  ---
+  duration_ms: 0.537027
+  type: 'test'
+  ...
+# Subtest: tampered metadataHash is quarantined and never used
+ok 87 - tampered metadataHash is quarantined and never used
+  ---
+  duration_ms: 0.411604
+  type: 'test'
+  ...
+# Subtest: an entry flagged corrupt is quarantined
+ok 88 - an entry flagged corrupt is quarantined
+  ---
+  duration_ms: 0.422283
+  type: 'test'
+  ...
+# Subtest: an entry with state corrupt is quarantined
+ok 89 - an entry with state corrupt is quarantined
+  ---
+  duration_ms: 0.420304
+  type: 'test'
+  ...
+# Subtest: missing metadataHash is quarantined (metadata required)
+ok 90 - missing metadataHash is quarantined (metadata required)
+  ---
+  duration_ms: 0.424525
+  type: 'test'
+  ...
+# Subtest: malformed integrity hash is quarantined
+ok 91 - malformed integrity hash is quarantined
+  ---
+  duration_ms: 0.411365
+  type: 'test'
+  ...
+# Subtest: missing integrity hash is quarantined
+ok 92 - missing integrity hash is quarantined
+  ---
+  duration_ms: 0.437853
+  type: 'test'
+  ...
+# Subtest: entry missing required metadata fields is quarantined with explicit reasons
+ok 93 - entry missing required metadata fields is quarantined with explicit reasons
+  ---
+  duration_ms: 0.487473
+  type: 'test'
+  ...
+# Subtest: entry missing createdAt / lastAccessedAt / counters is quarantined
+ok 94 - entry missing createdAt / lastAccessedAt / counters is quarantined
+  ---
+  duration_ms: 0.802989
+  type: 'test'
+  ...
+# Subtest: entry with invalid key format is quarantined
+ok 95 - entry with invalid key format is quarantined
+  ---
+  duration_ms: 0.442995
+  type: 'test'
+  ...
+# Subtest: entry with a well-formed key and metadataHash cannot be altered without detection
+ok 96 - entry with a well-formed key and metadataHash cannot be altered without detection
+  ---
+  duration_ms: 0.405153
+  type: 'test'
+  ...
+# Subtest: job missing outputHash fails closed with missing_output_hash
+ok 97 - job missing outputHash fails closed with missing_output_hash
+  ---
+  duration_ms: 0.498332
+  type: 'test'
+  ...
+# Subtest: job with invalid lifecycle inputs (bad createdAt / ttlMs) fails closed
+ok 98 - job with invalid lifecycle inputs (bad createdAt / ttlMs) fails closed
+  ---
+  duration_ms: 0.378777
+  type: 'test'
+  ...
+# Subtest: missing required build input -> miss with null key and missingFields
+ok 99 - missing required build input -> miss with null key and missingFields
+  ---
+  duration_ms: 0.242882
+  type: 'test'
+  ...
+# Subtest: several missing inputs are all reported
+ok 100 - several missing inputs are all reported
+  ---
+  duration_ms: 0.274946
+  type: 'test'
+  ...
+# Subtest: malformed build inputs -> invalid_key_inputs and null key
+ok 101 - malformed build inputs -> invalid_key_inputs and null key
+  ---
+  duration_ms: 0.254776
+  type: 'test'
+  ...
+# Subtest: unknown artifactClass fails closed
+ok 102 - unknown artifactClass fails closed
+  ---
+  duration_ms: 0.224062
+  type: 'test'
+  ...
+# Subtest: malformed source hash map fails closed
+ok 103 - malformed source hash map fails closed
+  ---
+  duration_ms: 0.197046
+  type: 'test'
+  ...
+# Subtest: wrong buildFlags type fails closed
+ok 104 - wrong buildFlags type fails closed
+  ---
+  duration_ms: 0.233964
+  type: 'test'
+  ...
+# Subtest: non-object job and job without id fail closed
+ok 105 - non-object job and job without id fail closed
+  ---
+  duration_ms: 0.281583
+  type: 'test'
+  ...
+# Subtest: no fabricated keys: a plan where every job lacks inputs has zero cache keys
+ok 106 - no fabricated keys: a plan where every job lacks inputs has zero cache keys
+  ---
+  duration_ms: 0.376677
+  type: 'test'
+  ...
+# Subtest: different repoId derives a different key and never matches another repo entry
+ok 107 - different repoId derives a different key and never matches another repo entry
+  ---
+  duration_ms: 0.49878
+  type: 'test'
+  ...
+# Subtest: a same-key entry from another repo is refused with scope_mismatch
+ok 108 - a same-key entry from another repo is refused with scope_mismatch
+  ---
+  duration_ms: 0.379543
+  type: 'test'
+  ...
+# Subtest: scopeId is part of the key and a same-key other-scope entry is refused
+ok 109 - scopeId is part of the key and a same-key other-scope entry is refused
+  ---
+  duration_ms: 0.490845
+  type: 'test'
+  ...
+# Subtest: scope null vs scoped are distinct keys
+ok 110 - scope null vs scoped are distinct keys
+  ---
+  duration_ms: 0.215335
+  type: 'test'
+  ...
+# Subtest: two identical misses: the in-flight job leads and the other attaches
+ok 111 - two identical misses: the in-flight job leads and the other attaches
+  ---
+  duration_ms: 0.600043
+  type: 'test'
+  ...
+# Subtest: an in-flight job leads even when it was created after a queued duplicate
+ok 112 - an in-flight job leads even when it was created after a queued duplicate
+  ---
+  duration_ms: 0.398434
+  type: 'test'
+  ...
+# Subtest: without an in-flight job the earliest createdAt leads, ties broken by id
+ok 113 - without an in-flight job the earliest createdAt leads, ties broken by id
+  ---
+  duration_ms: 0.563338
+  type: 'test'
+  ...
+# Subtest: evidence required by an active candidate is flagged and the job is only attached
+ok 114 - evidence required by an active candidate is flagged and the job is only attached
+  ---
+  duration_ms: 0.443281
+  type: 'test'
+  ...
+# Subtest: history: evidence required only by a queued (non-active) job is not flagged
+ok 115 - history: evidence required only by a queued (non-active) job is not flagged
+  ---
+  duration_ms: 0.335811
+  type: 'test'
+  ...
+# Subtest: three identical misses elect one leader and attach two followers; no cancel action exists
+ok 116 - three identical misses elect one leader and attach two followers; no cancel action exists
+  ---
+  duration_ms: 0.444902
+  type: 'test'
+  ...
+# Subtest: jobs with different keys are never deduped together
+ok 117 - jobs with different keys are never deduped together
+  ---
+  duration_ms: 0.333482
+  type: 'test'
+  ...
+# Subtest: a duplicate of a hitting job is not turned into an attach
+ok 118 - a duplicate of a hitting job is not turned into an attach
+  ---
+  duration_ms: 0.518931
+  type: 'test'
+  ...
+# Subtest: a plaintext token in buildFlags rejects the job without echoing the value
+ok 119 - a plaintext token in buildFlags rejects the job without echoing the value
+  ---
+  duration_ms: 0.354015
+  type: 'test'
+  ...
+# Subtest: a secret-like field name (apiKey) rejects the job
+ok 120 - a secret-like field name (apiKey) rejects the job
+  ---
+  duration_ms: 0.38595
+  type: 'test'
+  ...
+# Subtest: a private key marker rejects the job
+ok 121 - a private key marker rejects the job
+  ---
+  duration_ms: 0.211702
+  type: 'test'
+  ...
+# Subtest: a secret in an entry quarantines it and is not echoed
+ok 122 - a secret in an entry quarantines it and is not echoed
+  ---
+  duration_ms: 2.561854
+  type: 'test'
+  ...
+# Subtest: a secret-looking key is rejected/quarantined and never accepted as a key
+ok 123 - a secret-looking key is rejected/quarantined and never accepted as a key
+  ---
+  duration_ms: 0.898064
+  type: 'test'
+  ...
+# Subtest: clean flags and hashes do not trigger secret detection
+ok 124 - clean flags and hashes do not trigger secret detection
+  ---
+  duration_ms: 0.43598
+  type: 'test'
+  ...
+# Subtest: size cap evicts least-recently-used entries first and reports bytes after
+ok 125 - size cap evicts least-recently-used entries first and reports bytes after
+  ---
+  duration_ms: 0.876855
+  type: 'test'
+  ...
+# Subtest: TTL-expired, unprotected entries are evicted before any LRU choice
+ok 126 - TTL-expired, unprotected entries are evicted before any LRU choice
+  ---
+  duration_ms: 0.542361
+  type: 'test'
+  ...
+# Subtest: protected active refs are never evicted; the plan reports the over-cap state
+ok 127 - protected active refs are never evicted; the plan reports the over-cap state
+  ---
+  duration_ms: 0.642332
+  type: 'test'
+  ...
+# Subtest: explicit protected entries survive a zero cap
+ok 128 - explicit protected entries survive a zero cap
+  ---
+  duration_ms: 0.302199
+  type: 'test'
+  ...
+# Subtest: entries matched as plan hits are protected from eviction
+ok 129 - entries matched as plan hits are protected from eviction
+  ---
+  duration_ms: 0.385295
+  type: 'test'
+  ...
+# Subtest: maxEntries cap evicts LRU entries until the count fits
+ok 130 - maxEntries cap evicts LRU entries until the count fits
+  ---
+  duration_ms: 0.756517
+  type: 'test'
+  ...
+# Subtest: no size cap and fresh entries: nothing is evicted
+ok 131 - no size cap and fresh entries: nothing is evicted
+  ---
+  duration_ms: 0.390409
+  type: 'test'
+  ...
+# Subtest: sizeCapBytes alias behaves like maxCacheBytes
+ok 132 - sizeCapBytes alias behaves like maxCacheBytes
+  ---
+  duration_ms: 0.432467
+  type: 'test'
+  ...
+# Subtest: quarantined entries are excluded from eviction sizing
+ok 133 - quarantined entries are excluded from eviction sizing
+  ---
+  duration_ms: 0.418061
+  type: 'test'
+  ...
+# Subtest: supplied counters are aggregated from entry hits/misses only
+ok 134 - supplied counters are aggregated from entry hits/misses only
+  ---
+  duration_ms: 0.761756
+  type: 'test'
+  ...
+# Subtest: missing counters are skipped and never fabricated as zero
+ok 135 - missing counters are skipped and never fabricated as zero
+  ---
+  duration_ms: 0.287103
+  type: 'test'
+  ...
+# Subtest: empty entries produce null supplied counters (not zero) and a null hitRate
+ok 136 - empty entries produce null supplied counters (not zero) and a null hitRate
+  ---
+  duration_ms: 0.108534
+  type: 'test'
+  ...
+# Subtest: zero total supplied counters yield a null hitRate
+ok 137 - zero total supplied counters yield a null hitRate
+  ---
+  duration_ms: 0.254673
+  type: 'test'
+  ...
+# Subtest: plan decision metrics count actual decision statuses
+ok 138 - plan decision metrics count actual decision statuses
+  ---
+  duration_ms: 0.459161
+  type: 'test'
+  ...
+# Subtest: estimatedBytesSaved is the actual supplied entry size of distinct matched entries
+ok 139 - estimatedBytesSaved is the actual supplied entry size of distinct matched entries
+  ---
+  duration_ms: 0.770117
+  type: 'test'
+  ...
+# Subtest: repeated hits on the same entry are credited once (no double counting)
+ok 140 - repeated hits on the same entry are credited once (no double counting)
+  ---
+  duration_ms: 0.573899
+  type: 'test'
+  ...
+# Subtest: a zero-size hit reports zero bytes saved (never invents a size)
+ok 141 - a zero-size hit reports zero bytes saved (never invents a size)
+  ---
+  duration_ms: 0.450731
+  type: 'test'
+  ...
+# Subtest: the report never claims a speedup
+ok 142 - the report never claims a speedup
+  ---
+  duration_ms: 0.3847
+  type: 'test'
+  ...
+# Subtest: reordering jobs and entries produces a byte-identical JSON report
+ok 143 - reordering jobs and entries produces a byte-identical JSON report
+  ---
+  duration_ms: 2.438961
+  type: 'test'
+  ...
+# Subtest: decisions are sorted by jobId regardless of input order
+ok 144 - decisions are sorted by jobId regardless of input order
+  ---
+  duration_ms: 0.90326
+  type: 'test'
+  ...
+# Subtest: the report is deeply frozen
+ok 145 - the report is deeply frozen
+  ---
+  duration_ms: 0.656621
+  type: 'test'
+  ...
+# Subtest: inputs are never mutated, even when deeply frozen
+ok 146 - inputs are never mutated, even when deeply frozen
+  ---
+  duration_ms: 0.644562
+  type: 'test'
+  ...
+# Subtest: the report is JSON-serializable and contains no Date instances
+ok 147 - the report is JSON-serializable and contains no Date instances
+  ---
+  duration_ms: 0.583659
+  type: 'test'
+  ...
+# Subtest: now accepts Date and epoch ms with the same result as an ISO string
+ok 148 - now accepts Date and epoch ms with the same result as an ISO string
+  ---
+  duration_ms: 0.905148
+  type: 'test'
+  ...
+# Subtest: a missing or invalid now throws CICachePolicyError
+ok 149 - a missing or invalid now throws CICachePolicyError
+  ---
+  duration_ms: 0.408332
+  type: 'test'
+  ...
+# Subtest: invalid policy values throw CICachePolicyError
+ok 150 - invalid policy values throw CICachePolicyError
+  ---
+  duration_ms: 0.308328
+  type: 'test'
+  ...
+# Subtest: non-array jobs or entries throw CICachePolicyError
+ok 151 - non-array jobs or entries throw CICachePolicyError
+  ---
+  duration_ms: 0.228464
+  type: 'test'
+  ...
+# Subtest: empty plan: schema present, sideEffects false, zero counts
+ok 152 - empty plan: schema present, sideEffects false, zero counts
+  ---
+  duration_ms: 0.18624
+  type: 'test'
+  ...
+# Subtest: metadata hash is deterministic and matches node sha256 of the canonical metadata JSON
+ok 153 - metadata hash is deterministic and matches node sha256 of the canonical metadata JSON
+  ---
+  duration_ms: 0.35002
+  type: 'test'
+  ...
+# Subtest: metadata hash accepts a sha256: prefix on metadataHash
+ok 154 - metadata hash accepts a sha256: prefix on metadataHash
+  ---
+  duration_ms: 0.454745
+  type: 'test'
+  ...
+# Subtest: purity static scan: zero imports, no clock, no randomness, no timers/IO
+ok 155 - purity static scan: zero imports, no clock, no randomness, no timers/IO
+  ---
+  duration_ms: 1.587116
+  type: 'test'
+  ...
+# Subtest: every artifact class is accepted for a valid keyed job
+ok 156 - every artifact class is accepted for a valid keyed job
+  ---
+  duration_ms: 0.482468
+  type: 'test'
+  ...
+# Subtest: Kiorly active defers an arm64-only Vanthor CI job on shared Device A
+ok 157 - Kiorly active defers an arm64-only Vanthor CI job on shared Device A
+  ---
+  duration_ms: 8.721628
+  type: 'test'
+  ...
+# Subtest: Kiorly active leaves Device B placement allowed for a universal unit job
+ok 158 - Kiorly active leaves Device B placement allowed for a universal unit job
+  ---
+  duration_ms: 0.741932
+  type: 'test'
+  ...
+# Subtest: Kiorly foreground, high priority, reservation, host load and memory pressure all defer on A
+ok 159 - Kiorly foreground, high priority, reservation, host load and memory pressure all defer on A
+  ---
+  duration_ms: 1.975465
+  type: 'test'
+  ...
+# Subtest: architecture-pinned A work is admitted while Kiorly is busy only with explicit policy opt-in
+ok 160 - architecture-pinned A work is admitted while Kiorly is busy only with explicit policy opt-in
+  ---
+  duration_ms: 1.324968
+  type: 'test'
+  ...
+# Subtest: Device B offline defers an x86_64-only workload (explicit online=false)
+ok 161 - Device B offline defers an x86_64-only workload (explicit online=false)
+  ---
+  duration_ms: 0.332971
+  type: 'test'
+  ...
+# Subtest: Device B offline defers an x86_64-only workload (network stability=offline)
+ok 162 - Device B offline defers an x86_64-only workload (network stability=offline)
+  ---
+  duration_ms: 0.266004
+  type: 'test'
+  ...
+# Subtest: Device B with unstable network defers a non-resumable workload
+ok 163 - Device B with unstable network defers a non-resumable workload
+  ---
+  duration_ms: 0.283637
+  type: 'test'
+  ...
+# Subtest: Device B with unknown network telemetry defers a non-resumable workload
+ok 164 - Device B with unknown network telemetry defers a non-resumable workload
+  ---
+  duration_ms: 0.213133
+  type: 'test'
+  ...
+# Subtest: Device B with unstable network still accepts a resumable workload
+ok 165 - Device B with unstable network still accepts a resumable workload
+  ---
+  duration_ms: 0.253185
+  type: 'test'
+  ...
+# Subtest: checkpointable is accepted as resumable for the unstable-network gate
+ok 166 - checkpointable is accepted as resumable for the unstable-network gate
+  ---
+  duration_ms: 0.356089
+  type: 'test'
+  ...
+# Subtest: Device B network gate also defers a non-resumable architectural fallback job that only B can run
+ok 167 - Device B network gate also defers a non-resumable architectural fallback job that only B can run
+  ---
+  duration_ms: 0.376549
+  type: 'test'
+  ...
+# Subtest: missing network telemetry does not gate the non-dedicated shared Device A by default
+ok 168 - missing network telemetry does not gate the non-dedicated shared Device A by default
+  ---
+  duration_ms: 0.379214
+  type: 'test'
+  ...
+# Subtest: policy.network.gateAllDevices extends the resumable-only gate to Device A
+ok 169 - policy.network.gateAllDevices extends the resumable-only gate to Device A
+  ---
+  duration_ms: 0.387286
+  type: 'test'
+  ...
+# Subtest: architecture mismatch defers when only the opposite-architecture device exists
+ok 170 - architecture mismatch defers when only the opposite-architecture device exists
+  ---
+  duration_ms: 0.235198
+  type: 'test'
+  ...
+# Subtest: universal requirement is eligible on both architectures and falls back to A when B is offline
+ok 171 - universal requirement is eligible on both architectures and falls back to A when B is offline
+  ---
+  duration_ms: 0.337741
+  type: 'test'
+  ...
+# Subtest: x86_64-only unit job lands on Device B by default
+ok 172 - x86_64-only unit job lands on Device B by default
+  ---
+  duration_ms: 0.271513
+  type: 'test'
+  ...
+# Subtest: unit, static-analysis, docs and intel-build kinds prefer dedicated Device B over idle A
+ok 173 - unit, static-analysis, docs and intel-build kinds prefer dedicated Device B over idle A
+  ---
+  duration_ms: 0.586408
+  type: 'test'
+  ...
+# Subtest: nativeIntel and x86_64-preferred kinds flag prefers Device B; heavy-build prefers idle Device A
+ok 174 - nativeIntel and x86_64-preferred kinds flag prefers Device B; heavy-build prefers idle Device A
+  ---
+  duration_ms: 0.438212
+  type: 'test'
+  ...
+# Subtest: capacity spillover: a universal unit job falls back to idle Device A when Device B is full
+ok 175 - capacity spillover: a universal unit job falls back to idle Device A when Device B is full
+  ---
+  duration_ms: 0.493619
+  type: 'test'
+  ...
+# Subtest: allowedDeviceIds restricts eligibility to the named device
+ok 176 - allowedDeviceIds restricts eligibility to the named device
+  ---
+  duration_ms: 0.449398
+  type: 'test'
+  ...
+# Subtest: device dedicatedProjects excludes workloads of another project
+ok 177 - device dedicatedProjects excludes workloads of another project
+  ---
+  duration_ms: 1.640621
+  type: 'test'
+  ...
+# Subtest: missing runtime defers
+ok 178 - missing runtime defers
+  ---
+  duration_ms: 0.251826
+  type: 'test'
+  ...
+# Subtest: runtime version below requirement defers
+ok 179 - runtime version below requirement defers
+  ---
+  duration_ms: 0.181634
+  type: 'test'
+  ...
+# Subtest: missing toolchain defers
+ok 180 - missing toolchain defers
+  ---
+  duration_ms: 0.19364
+  type: 'test'
+  ...
+# Subtest: toolchain version mismatch defers
+ok 181 - toolchain version mismatch defers
+  ---
+  duration_ms: 0.170459
+  type: 'test'
+  ...
+# Subtest: GPU requirement fails closed unless the device proves a GPU
+ok 182 - GPU requirement fails closed unless the device proves a GPU
+  ---
+  duration_ms: 0.250767
+  type: 'test'
+  ...
+# Subtest: native framework requirement fails closed unless the device proves the framework
+ok 183 - native framework requirement fails closed unless the device proves the framework
+  ---
+  duration_ms: 0.340894
+  type: 'test'
+  ...
+# Subtest: OS requirement mismatch defers
+ok 184 - OS requirement mismatch defers
+  ---
+  duration_ms: 0.191379
+  type: 'test'
+  ...
+# Subtest: low available memory defers
+ok 185 - low available memory defers
+  ---
+  duration_ms: 0.1885
+  type: 'test'
+  ...
+# Subtest: the memory floor makes an almost-exact memory fit insufficient
+ok 186 - the memory floor makes an almost-exact memory fit insufficient
+  ---
+  duration_ms: 0.159177
+  type: 'test'
+  ...
+# Subtest: low free disk defers
+ok 187 - low free disk defers
+  ---
+  duration_ms: 0.170369
+  type: 'test'
+  ...
+# Subtest: thermal serious or critical state defers; fair is allowed
+ok 188 - thermal serious or critical state defers; fair is allowed
+  ---
+  duration_ms: 0.343436
+  type: 'test'
+  ...
+# Subtest: battery power defers; AC power is allowed; allowOnBattery respects the battery floor
+ok 189 - battery power defers; AC power is allowed; allowOnBattery respects the battery floor
+  ---
+  duration_ms: 0.519726
+  type: 'test'
+  ...
+# Subtest: CI capacity blocks when the running job count fills the device
+ok 190 - CI capacity blocks when the running job count fills the device
+  ---
+  duration_ms: 0.224663
+  type: 'test'
+  ...
+# Subtest: pending CI work consumes capacity (no overcommit)
+ok 191 - pending CI work consumes capacity (no overcommit)
+  ---
+  duration_ms: 0.186548
+  type: 'test'
+  ...
+# Subtest: Device A default concurrency is 2; policy deviceOverrides can raise it to 3
+ok 192 - Device A default concurrency is 2; policy deviceOverrides can raise it to 3
+  ---
+  duration_ms: 0.52797
+  type: 'test'
+  ...
+# Subtest: Device B default concurrency is 1 and a second x86_64 job defers on capacity
+ok 193 - Device B default concurrency is 1 and a second x86_64 job defers on capacity
+  ---
+  duration_ms: 0.250274
+  type: 'test'
+  ...
+# Subtest: high CPU load per core on a dedicated device defers
+ok 194 - high CPU load per core on a dedicated device defers
+  ---
+  duration_ms: 0.215509
+  type: 'test'
+  ...
+# Subtest: priority ordering places the higher-priority x86_64 job first when capacity is scarce
+ok 195 - priority ordering places the higher-priority x86_64 job first when capacity is scarce
+  ---
+  duration_ms: 0.261844
+  type: 'test'
+  ...
+# Subtest: ageing boost lets an older low-priority job overtake a newer higher-priority job
+ok 196 - ageing boost lets an older low-priority job overtake a newer higher-priority job
+  ---
+  duration_ms: 0.277357
+  type: 'test'
+  ...
+# Subtest: starvation deadline adds starvationBoost and flags the aged workload as starved
+ok 197 - starvation deadline adds starvationBoost and flags the aged workload as starved
+  ---
+  duration_ms: 0.272677
+  type: 'test'
+  ...
+# Subtest: ageing boost before the starvation deadline does not overtake a much higher priority job
+ok 198 - ageing boost before the starvation deadline does not overtake a much higher priority job
+  ---
+  duration_ms: 0.258807
+  type: 'test'
+  ...
+# Subtest: dedupe defers a fingerprint already running (state.running)
+ok 199 - dedupe defers a fingerprint already running (state.running)
+  ---
+  duration_ms: 0.306007
+  type: 'test'
+  ...
+# Subtest: dedupe defers a fingerprint already completed (state.completed and device probes)
+ok 200 - dedupe defers a fingerprint already completed (state.completed and device probes)
+  ---
+  duration_ms: 0.354988
+  type: 'test'
+  ...
+# Subtest: dedupe within the same plan defers the second equivalent workload
+ok 201 - dedupe within the same plan defers the second equivalent workload
+  ---
+  duration_ms: 0.333762
+  type: 'test'
+  ...
+# Subtest: allowDuplicate/force bypasses dedupe
+ok 202 - allowDuplicate/force bypasses dedupe
+  ---
+  duration_ms: 0.240558
+  type: 'test'
+  ...
+# Subtest: dedupe.completed can be disabled by policy
+ok 203 - dedupe.completed can be disabled by policy
+  ---
+  duration_ms: 0.984066
+  type: 'test'
+  ...
+# Subtest: fingerprint is derived from commit + configDigest + suite when not explicit
+ok 204 - fingerprint is derived from commit + configDigest + suite when not explicit
+  ---
+  duration_ms: 0.228026
+  type: 'test'
+  ...
+# Subtest: unknown device telemetry fails closed (missing memory, thermal, load, power, ci, pressure)
+ok 205 - unknown device telemetry fails closed (missing memory, thermal, load, power, ci, pressure)
+  ---
+  duration_ms: 0.916106
+  type: 'test'
+  ...
+# Subtest: unknown workload estimates fail closed (missing or negative cpuSec/memoryBytes/diskBytes)
+ok 206 - unknown workload estimates fail closed (missing or negative cpuSec/memoryBytes/diskBytes)
+  ---
+  duration_ms: 0.482879
+  type: 'test'
+  ...
+# Subtest: explicit estimateClass unknown fails closed even when numeric estimates are present
+ok 207 - explicit estimateClass unknown fails closed even when numeric estimates are present
+  ---
+  duration_ms: 0.179518
+  type: 'test'
+  ...
+# Subtest: missing or unrecognised device architecture fails closed
+ok 208 - missing or unrecognised device architecture fails closed
+  ---
+  duration_ms: 0.226823
+  type: 'test'
+  ...
+# Subtest: inputs are not mutated and the report is deterministic and deeply frozen
+ok 209 - inputs are not mutated and the report is deterministic and deeply frozen
+  ---
+  duration_ms: 1.921254
+  type: 'test'
+  ...
+# Subtest: shuffling device and workload array order does not change the report
+ok 210 - shuffling device and workload array order does not change the report
+  ---
+  duration_ms: 0.488192
+  type: 'test'
+  ...
+# Subtest: now is injected: changing now changes waitingMs and ageing, invalid now is rejected
+ok 211 - now is injected: changing now changes waitingMs and ageing, invalid now is rejected
+  ---
+  duration_ms: 1.147232
+  type: 'test'
+  ...
+# Subtest: invalid policy is rejected by resolveCIWorkloadPlacementPolicy and by the planner
+ok 212 - invalid policy is rejected by resolveCIWorkloadPlacementPolicy and by the planner
+  ---
+  duration_ms: 0.339581
+  type: 'test'
+  ...
+# Subtest: duplicate workload ids and duplicate device ids are rejected
+ok 213 - duplicate workload ids and duplicate device ids are rejected
+  ---
+  duration_ms: 0.263744
+  type: 'test'
+  ...
+# Subtest: empty inputs yield a valid empty report carrying schema, version and sideEffects:false
+ok 214 - empty inputs yield a valid empty report carrying schema, version and sideEffects:false
+  ---
+  duration_ms: 0.707716
+  type: 'test'
+  ...
+# Subtest: report summary counts and per-device assignments are consistent with the decisions
+ok 215 - report summary counts and per-device assignments are consistent with the decisions
+  ---
+  duration_ms: 0.644213
+  type: 'test'
+  ...
+# Subtest: report never recommends killing or signalling Kiorly or any running work
+ok 216 - report never recommends killing or signalling Kiorly or any running work
+  ---
+  duration_ms: 0.393936
+  type: 'test'
+  ...
+# Subtest: no devices supplied: every workload is deferred with defer_no_eligible_device
+ok 217 - no devices supplied: every workload is deferred with defer_no_eligible_device
+  ---
+  duration_ms: 0.151156
+  type: 'test'
+  ...
+# Subtest: sha256Hex matches known SHA-256 vectors and normalization collapses whitespace only
+ok 218 - sha256Hex matches known SHA-256 vectors and normalization collapses whitespace only
+  ---
+  duration_ms: 5.159676
+  type: 'test'
+  ...
+# Subtest: empty input yields a pure, deterministic, frozen ok plan
+ok 219 - empty input yields a pure, deterministic, frozen ok plan
+  ---
+  duration_ms: 4.419394
+  type: 'test'
+  ...
+# Subtest: warnings always carry the do-not-compress-secrets guidance and make no redaction claim
+ok 220 - warnings always carry the do-not-compress-secrets guidance and make no redaction claim
+  ---
+  duration_ms: 0.553585
+  type: 'test'
+  ...
+# Subtest: exact duplicate in one project is excluded with both source refs retained
+ok 221 - exact duplicate in one project is excluded with both source refs retained
+  ---
+  duration_ms: 2.612307
+  type: 'test'
+  ...
+# Subtest: whitespace-only differences collide on normalized hash, keeping the raw-text hash distinct
+ok 222 - whitespace-only differences collide on normalized hash, keeping the raw-text hash distinct
+  ---
+  duration_ms: 1.272267
+  type: 'test'
+  ...
+# Subtest: duplicate detection never crosses project boundaries
+ok 223 - duplicate detection never crosses project boundaries
+  ---
+  duration_ms: 0.980999
+  type: 'test'
+  ...
+# Subtest: duplicate detection never crosses workspace or scope-kind boundaries
+ok 224 - duplicate detection never crosses workspace or scope-kind boundaries
+  ---
+  duration_ms: 1.413065
+  type: 'test'
+  ...
+# Subtest: trust and kind are part of the duplicate safety bucket
+ok 225 - trust and kind are part of the duplicate safety bucket
+  ---
+  duration_ms: 0.787878
+  type: 'test'
+  ...
+# Subtest: policy.dedupe=false disables exact dedupe; dedupe.exact=false alone leaves identical copies intact
+ok 226 - policy.dedupe=false disables exact dedupe; dedupe.exact=false alone leaves identical copies intact
+  ---
+  duration_ms: 1.712167
+  type: 'test'
+  ...
+# Subtest: near-duplicate non-protected segment is excluded with its similarity score and requires review
+ok 227 - near-duplicate non-protected segment is excluded with its similarity score and requires review
+  ---
+  duration_ms: 1.671095
+  type: 'test'
+  ...
+# Subtest: near duplicates below the threshold are both kept
+ok 228 - near duplicates below the threshold are both kept
+  ---
+  duration_ms: 0.427577
+  type: 'test'
+  ...
+# Subtest: near-duplicate detection respects scope isolation
+ok 229 - near-duplicate detection respects scope isolation
+  ---
+  duration_ms: 0.280459
+  type: 'test'
+  ...
+# Subtest: a near duplicate of a protected segment may be dropped, but the protected original is kept verbatim
+ok 230 - a near duplicate of a protected segment may be dropped, but the protected original is kept verbatim
+  ---
+  duration_ms: 0.474159
+  type: 'test'
+  ...
+# Subtest: every protected kind is selected verbatim and listed in protectedSegments
+ok 231 - every protected kind is selected verbatim and listed in protectedSegments
+  ---
+  duration_ms: 0.738898
+  type: 'test'
+  ...
+# Subtest: exact, critical and criticalFlags protect arbitrary kinds
+ok 232 - exact, critical and criticalFlags protect arbitrary kinds
+  ---
+  duration_ms: 0.57859
+  type: 'test'
+  ...
+# Subtest: unresolved blockers are protected; explicitly resolved blockers are not
+ok 233 - unresolved blockers are protected; explicitly resolved blockers are not
+  ---
+  duration_ms: 0.411254
+  type: 'test'
+  ...
+# Subtest: unknown kinds are protected by default and configurable
+ok 234 - unknown kinds are protected by default and configurable
+  ---
+  duration_ms: 0.485326
+  type: 'test'
+  ...
+# Subtest: a valid summary covering protected material is rejected and the original stays verbatim
+ok 235 - a valid summary covering protected material is rejected and the original stays verbatim
+  ---
+  duration_ms: 1.137157
+  type: 'test'
+  ...
+# Subtest: protected budget overflow refuses rather than compressing or dropping protected text
+ok 236 - protected budget overflow refuses rather than compressing or dropping protected text
+  ---
+  duration_ms: 0.576741
+  type: 'test'
+  ...
+# Subtest: a protected segment with an unknown token estimate also refuses
+ok 237 - a protected segment with an unknown token estimate also refuses
+  ---
+  duration_ms: 0.38518
+  type: 'test'
+  ...
+# Subtest: stale summary with a mismatched version is excluded and the current segment is selected
+ok 238 - stale summary with a mismatched version is excluded and the current segment is selected
+  ---
+  duration_ms: 0.543217
+  type: 'test'
+  ...
+# Subtest: hash mismatch is stale and a missing covered hash is stale by default
+ok 239 - hash mismatch is stale and a missing covered hash is stale by default
+  ---
+  duration_ms: 0.6571
+  type: 'test'
+  ...
+# Subtest: policy may allow version-only summaries, but they are flagged as hash-unverified and need review
+ok 240 - policy may allow version-only summaries, but they are flagged as hash-unverified and need review
+  ---
+  duration_ms: 0.917556
+  type: 'test'
+  ...
+# Subtest: a summary without any version binding or with a missing covered segment is stale
+ok 241 - a summary without any version binding or with a missing covered segment is stale
+  ---
+  duration_ms: 0.55908
+  type: 'test'
+  ...
+# Subtest: a valid measured summary is selected, saves estimated tokens and keeps an exact recovery map
+ok 242 - a valid measured summary is selected, saves estimated tokens and keeps an exact recovery map
+  ---
+  duration_ms: 0.564914
+  type: 'test'
+  ...
+# Subtest: summaries older than retention.maxSummaryAgeMs are stale
+ok 243 - summaries older than retention.maxSummaryAgeMs are stale
+  ---
+  duration_ms: 0.668267
+  type: 'test'
+  ...
+# Subtest: summary provenance unknown is ineligible by default and allowed when the requirement is off
+ok 244 - summary provenance unknown is ineligible by default and allowed when the requirement is off
+  ---
+  duration_ms: 1.081954
+  type: 'test'
+  ...
+# Subtest: summaries without sufficient estimated savings are ineligible
+ok 245 - summaries without sufficient estimated savings are ineligible
+  ---
+  duration_ms: 0.370309
+  type: 'test'
+  ...
+# Subtest: a summary covering a dedupe-dropped duplicate is ineligible
+ok 246 - a summary covering a dedupe-dropped duplicate is ineligible
+  ---
+  duration_ms: 0.351115
+  type: 'test'
+  ...
+# Subtest: a summary covering two scopes is stale; a mismatched summary project is stale too
+ok 247 - a summary covering two scopes is stale; a mismatched summary project is stale too
+  ---
+  duration_ms: 0.545693
+  type: 'test'
+  ...
+# Subtest: task.commitSha is an additional current-commit binding for summaries
+ok 248 - task.commitSha is an additional current-commit binding for summaries
+  ---
+  duration_ms: 0.454769
+  type: 'test'
+  ...
+# Subtest: summary coverage can be derived from coveredHashes alone; sha256: prefixes are accepted
+ok 249 - summary coverage can be derived from coveredHashes alone; sha256: prefixes are accepted
+  ---
+  duration_ms: 0.336267
+  type: 'test'
+  ...
+# Subtest: task scope filter excludes other projects and unmatched workspaces and records why
+ok 250 - task scope filter excludes other projects and unmatched workspaces and records why
+  ---
+  duration_ms: 0.45296
+  type: 'test'
+  ...
+# Subtest: a workspace task does not admit project segments whose workspace cannot be verified
+ok 251 - a workspace task does not admit project segments whose workspace cannot be verified
+  ---
+  duration_ms: 0.370274
+  type: 'test'
+  ...
+# Subtest: budget overflow defers the lowest-priority excess and reports unresolvedBudget
+ok 252 - budget overflow defers the lowest-priority excess and reports unresolvedBudget
+  ---
+  duration_ms: 0.47957
+  type: 'test'
+  ...
+# Subtest: an exact budget fit is clean; reserveTokens reduces the effective limit
+ok 253 - an exact budget fit is clean; reserveTokens reduces the effective limit
+  ---
+  duration_ms: 1.127018
+  type: 'test'
+  ...
+# Subtest: unknown token estimates are flagged, not silently counted as zero, and deferred when unprotected
+ok 254 - unknown token estimates are flagged, not silently counted as zero, and deferred when unprotected
+  ---
+  duration_ms: 0.397752
+  type: 'test'
+  ...
+# Subtest: text-derived token estimates are deterministic and flagged; caller tokenEstimate is used as-is
+ok 255 - text-derived token estimates are deterministic and flagged; caller tokenEstimate is used as-is
+  ---
+  duration_ms: 1.754708
+  type: 'test'
+  ...
+# Subtest: summaryCandidates require both allowed and qualified local model policy and are never executed
+ok 256 - summaryCandidates require both allowed and qualified local model policy and are never executed
+  ---
+  duration_ms: 0.623687
+  type: 'test'
+  ...
+# Subtest: local model proposals are suppressed by lossy-summary policy and for protected segments
+ok 257 - local model proposals are suppressed by lossy-summary policy and for protected segments
+  ---
+  duration_ms: 0.420564
+  type: 'test'
+  ...
+# Subtest: task relevance and tags drive selection order under a tight budget; protected always come first
+ok 258 - task relevance and tags drive selection order under a tight budget; protected always come first
+  ---
+  duration_ms: 1.345871
+  type: 'test'
+  ...
+# Subtest: retention.maxSelectedItems caps selection and can refuse a protected overflow
+ok 259 - retention.maxSelectedItems caps selection and can refuse a protected overflow
+  ---
+  duration_ms: 0.733701
+  type: 'test'
+  ...
+# Subtest: input array order and repeated calls are deterministic (byte-identical JSON)
+ok 260 - input array order and repeated calls are deterministic (byte-identical JSON)
+  ---
+  duration_ms: 2.591016
+  type: 'test'
+  ...
+# Subtest: inputs are not mutated, deeply frozen inputs are accepted, and the plan is deeply frozen
+ok 261 - inputs are not mutated, deeply frozen inputs are accepted, and the plan is deeply frozen
+  ---
+  duration_ms: 2.209117
+  type: 'test'
+  ...
+# Subtest: exact original recovery map covers verbatim segments and summary-covered originals
+ok 262 - exact original recovery map covers verbatim segments and summary-covered originals
+  ---
+  duration_ms: 0.797084
+  type: 'test'
+  ...
+# Subtest: textless segments dedupe by a provided content hash and summaries can bind through it
+ok 263 - textless segments dedupe by a provided content hash and summaries can bind through it
+  ---
+  duration_ms: 0.707239
+  type: 'test'
+  ...
+# Subtest: invalid inputs and invalid policies fail closed with coded errors
+ok 264 - invalid inputs and invalid policies fail closed with coded errors
+  ---
+  duration_ms: 2.069483
+  type: 'test'
+  ...
+# Subtest: policy resolver merges partial overrides, freezes results, and leaves the default untouched
+ok 265 - policy resolver merges partial overrides, freezes results, and leaves the default untouched
+  ---
+  duration_ms: 0.345848
+  type: 'test'
+  ...
+# Subtest: boolean, numeric and top-level budget convenience aliases resolve to the canonical policy
+ok 266 - boolean, numeric and top-level budget convenience aliases resolve to the canonical policy
+  ---
+  duration_ms: 0.457438
+  type: 'test'
+  ...
+# Subtest: no Date instances are emitted and every required report field is present
+ok 267 - no Date instances are emitted and every required report field is present
+  ---
+  duration_ms: 0.741403
+  type: 'test'
+  ...
+# Subtest: purity: the planner source has no imports, network, timers, randomness, ambient clock or process access
+ok 268 - purity: the planner source has no imports, network, timers, randomness, ambient clock or process access
+  ---
+  duration_ms: 3.762919
+  type: 'test'
+  ...
+# Subtest: planning never adds retries, ablations or extra selection effects: a second call is independent
+ok 269 - planning never adds retries, ablations or extra selection effects: a second call is independent
+  ---
+  duration_ms: 1.140991
+  type: 'test'
+  ...
+1..269
+# tests 269
+# suites 0
+# pass 269
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 244.931353
+

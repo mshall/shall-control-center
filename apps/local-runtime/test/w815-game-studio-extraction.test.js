@@ -28,7 +28,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16459;
-const APP_LINES_AFTER = 16381;
+const APP_LINES_AFTER = 16332;
 const MODULE_LINES = 101;
 const IMPORT_LINE = "import { registerGameStudioRoutes } from './gameStudioRoutes.js'; // APPJS-EXTRACTION-2: game-studio registrar at the original sequence point";
 const CALL_BLOCK = [
@@ -41,8 +41,8 @@ const CALL_BLOCK = [
 // registrar routes back in at the call line. routeTableDigest is the sorted
 // distinct method+path digest; routeTableOrderDigest is order-sensitive and
 // guards the Hono registration sequence. Values match appjs-architecture-audit.
-const BASELINE_ROUTE_TABLE_DIGEST = 'b7c1f8d49e3fbb75f85672d6595961f55ecc377c242ec49c6e660c4a64db2739';
-const BASELINE_ROUTE_ORDER_DIGEST = '3261ae73a0b8467a3c599235b379e1cb8e8ce2e0e576754f8c8bc5c6290b3c38';
+const BASELINE_ROUTE_TABLE_DIGEST = 'cf657d954250edbb04c1f23f559bdf4930e0ad75b517fa7403dcea34266e6370';
+const BASELINE_ROUTE_ORDER_DIGEST = '9c384571732e23ee025f053e49a906e3de97583eb7cce8b915d4d978d276261a';
 
 // Baseline order-sensitive manifest of the moved block (45f42ad8), 14 GET +
 // 25 POST /api/v1/game-studio/* registrations.
@@ -195,11 +195,11 @@ test('APPJS-EXTRACTION-2 static: app.js calls the registrar at the original sequ
   const before = appRoutes.filter((route) => route.index < callAt).map(({ method, path }) => [method, path]);
   const after = appRoutes.filter((route) => route.index > callAt + CALL_BLOCK.length).map(({ method, path }) => [method, path]);
   const effective = [...before, ...recorded, ...after];
-  assert.equal(before.length + after.length, 756, 'app.js direct static paths after extraction');
-  assert.equal(effective.length, 795);
+  assert.equal(before.length + after.length, 733, 'app.js direct static paths after extraction');
+  assert.equal(effective.length, 772);
   const byMethod = {};
   for (const [method] of effective) byMethod[method] = (byMethod[method] ?? 0) + 1;
-  assert.deepEqual(byMethod, { get: 347, post: 413, patch: 22, delete: 12, put: 1 });
+  assert.deepEqual(byMethod, { get: 341, post: 398, patch: 21, delete: 11, put: 1 });
   const keys = effective.map(([method, path]) => `${method} ${path}`);
   assert.equal(sha256(keys.join('\n')), BASELINE_ROUTE_ORDER_DIGEST);
   assert.equal(sha256([...new Set(keys)].sort().join('\n')), BASELINE_ROUTE_TABLE_DIGEST);
@@ -207,7 +207,7 @@ test('APPJS-EXTRACTION-2 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up line/sha pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 78);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 127);
   assert.ok(lineCount(ROUTES) < 200, 'the new module stays a small, cohesive route module');
 });
 

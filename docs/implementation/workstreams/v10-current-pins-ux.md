@@ -2065,3 +2065,63 @@ bounded BG-524..528 and added BG-529..537 block assertions; compatibility count 
 | legacy-brand guard | exit 0 · 4,117 findings all allowlisted · 537 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 52. Round 235 head b69e7356 — w817 previews extraction #3, w820/w821 audit fixes, w819 distributed CI
+
+Round 235 head b69e7356 = 7c53afa8 ancestry + w820 adversarial audit, w821 F1/F2/F3
+seal/freshness fixes, w817 previews extraction #3 (previewRoutes.js; 23 routes), w818 local-AI
+concurrency evidence, w819 distributed CI runner/evidence. Actual pins:
+- **app.js -> 16,332 lines / 1,000,346 bytes / `9553e940fa913e05c13f6101a2099664741071dc02772698aee39cfce227d07c`**
+  (was 16,381 / 1,009,084 / b337f50d…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 16381→16332 and tight gates 16382→16333 across 38 modified test files; app
+bytes/sha refreshed. w817's `APP_LINES_BEFORE=16381` and `<16381` drop check were restored after
+the literal sweep (AFTER 16332, delta 49); w817's own 795-route global contract and digests pass.
+w815 delta 78→127 after previews extraction; w801 delta 117→166. Both older extraction tests'
+route expansion baselines recomputed: w815 direct 756→733, effective 795→772, order digest
+9c384571…, sorted-set cf657d95…, byMethod get341/post398/patch21/delete11/put1; w801 direct
+756→733, effective 811→788, order ecfa0d8b…, sorted-set f40f84bb…, byMethod
+get349/post398/patch24/delete12/put5. Strict `v7-p002-queue-goals-extraction` `<16500` gate intact
+(6/6).
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round235`; ledger
+`inputPinRefreshW678Round235` chain extended; build-observation appJsBytes 1000346/appJsLines
+16332 + w549/this test sha, graph digest, v146 domHooks.appJs and w683 doc line pin →16332
+refreshed. No product source edit.
+
+Evidence repair: `distributedCIRunner.test.js` exposed that `reports/evidence/distributed-ci-real-r235/raw/combined.log`
+(the runner's stdout.tap + '\n' + stderr.txt output) was referenced by SHA256SUMS and
+evidence-x86_64.json but missing from the tree. Reconstructed it byte-for-byte from those two
+inputs (54,983 B, sha256 92f5d5bc7cb4d164354d420ea88cba7f195e8a8bd71dc083f5c02a4368755bcc, matching
+both references) and force-added it (`.gitignore` has `*.log`).
+
+Allowlist: entry guard exit 1 with **8** unallowed findings: seven historical-evidence host/legacy
+path records in `device-b-local-ai-r235/tasks.json`, `distributed-ci-real-r235/{baseline/local-baseline.json,
+run-summary.json, source/runner-check.json, source/source-sync.json, telemetry/ci-state-b.json,
+telemetry/telemetry-a.json}`, plus the stable dev Application Support remote-worker state path at
+`scripts/local/distributed-ci-runner.mjs:796`. Added exact-path **BG-538..BG-544**
+(historical-evidence) and **BG-545** (`migration`; narrow technical data-directory compatibility
+path for the existing w786 state store, not a blanket script exception). Guard now exit 0:
+4,125 findings / 4,125 allowlisted / 0 unallowed / 545 entries / 0 unused/errors/expired. Policy
+tests bounded BG-529..537 and added BG-538..545 block assertions (7 historical + 1 migration).
+
+### Verification at b69e7356 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-235 changed tests (5 files) | 35 tests · 35 pass · 0 fail |
+| all 39 modified/affected tests | 387 tests · 387 pass · 0 fail |
+| extraction / routing baseline / strict gate | 20 tests · 20 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 34 tests · 34 pass |
+| legacy-brand guard | exit 0 · 4,125 findings all allowlisted · 545 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
