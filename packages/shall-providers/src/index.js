@@ -41,7 +41,7 @@ export const PROVIDER_ADAPTERS = [
     capabilities: { unattendedExec: true, interactive: true, codeExecution: true, modelSelection: false, streaming: false },
     compliance: {
       unattended: 'verified', // codex exec verified end-to-end in the §153 pilot
-      rateLimitRespect: 'subscription quota enforced by OpenAI; CLI surfaces it and the Control Center backs off',
+      rateLimitRespect: 'subscription quota enforced by OpenAI; CLI surfaces it and Vanthor backs off',
       identitySpoofing: false, automationDisguised: false,
       tosNotes: 'ChatGPT subscription; unattended exec uses the official CLI path only.',
     },

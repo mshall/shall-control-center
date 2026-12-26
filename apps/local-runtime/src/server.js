@@ -1,4 +1,4 @@
-// Vanthor (formerly Shall Control Center) — local runtime entry point (spec §161).
+// Vanthor — local runtime entry point (spec §161). Legacy name (compatibility alias): Shall Control Center.
 // Startup/shutdown log labels follow brand.appName (Vanthor, or the channel
 // variant such as Vanthor Dev); they are display identity only.
 import { serve } from '@hono/node-server';

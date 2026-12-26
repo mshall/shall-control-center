@@ -1474,7 +1474,7 @@ const STABLE_IDENTITY_EXCEPTION_LIST = [
     category: 'application-bundle-id',
     identifier: 'com.shall.controlcenter.personal',
     identifiers: ['com.shall.controlcenter.personal'],
-    surfaces: ['packaging/macos/Shall Control Center.app/Contents/Info.plist', 'packages/shall-product/src/releaseProvenance.js'],
+    surfaces: ['packaging/macos/Vanthor.app/Contents/Info.plist', 'packages/shall-product/src/releaseProvenance.js'],
     reason: 'Installed macOS app identity: LaunchServices, TCC/privacy grants, login items, update detection and release-provenance channel isolation all key on CFBundleIdentifier. A rename creates a second app and orphans grants.',
     owner: 'macOS release/packaging owner',
     risk: 'high',

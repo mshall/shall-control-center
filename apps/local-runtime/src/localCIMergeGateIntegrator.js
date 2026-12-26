@@ -39,8 +39,8 @@ import {
 const GIT_TIMEOUT_MS = 120_000;
 const MAX_GIT_BUFFER = 32 * 1024 * 1024;
 const GIT_IDENTITY = [
-  '-c', 'user.name=Shall Local CI Gate',
-  '-c', 'user.email=local-ci-gate@shall.invalid',
+  '-c', 'user.name=Vanthor Local CI Gate',
+  '-c', 'user.email=local-ci-gate@vanthor.invalid',
   '-c', 'commit.gpgsign=false',
   '-c', 'core.hooksPath=/dev/null',
 ];

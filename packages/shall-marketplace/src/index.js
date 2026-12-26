@@ -1,4 +1,5 @@
-// shall-marketplace — Phase 1 asset registry foundation (founder directive 2026-12-24).
+// Vanthor Marketplace — Phase 1 asset registry foundation (founder directive 2026-12-24).
+// Package identifier: @shall/shall-marketplace (stable).
 // Registry + metadata only: NO provider calls, NO downloads, NO code execution.
 // Extensible categories (directive §4) and an open source_provider string mean future providers need no schema change.
 

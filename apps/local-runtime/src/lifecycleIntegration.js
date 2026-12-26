@@ -96,7 +96,7 @@ const SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const GIT_TIMEOUT_MS = 120_000;
 const CHECK_TIMEOUT_MS = 120_000;
 const MAX_GIT_BUFFER = 32 * 1024 * 1024;
-const GIT_IDENTITY = ['-c', 'user.name=Shall Lifecycle Integration', '-c', 'user.email=lifecycle-integration@shall.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
+const GIT_IDENTITY = ['-c', 'user.name=Vanthor Lifecycle Integration', '-c', 'user.email=lifecycle-integration@vanthor.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const sha256Hex = (value) => createHash('sha256').update(value).digest('hex');

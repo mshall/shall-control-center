@@ -1,4 +1,4 @@
-// shall-marketplace — P0-MARKETPLACE-AUTHZ pure access policy.
+// Vanthor Marketplace — P0-MARKETPLACE-AUTHZ pure access policy.
 //
 // The HTTP layer must build the viewer/actor from a server-verified principal
 // (or, only when auth is unconfigured, the legacy local owner). Query strings
