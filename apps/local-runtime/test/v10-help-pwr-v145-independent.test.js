@@ -97,7 +97,7 @@ const V3_SHA = '028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a
 const V3_BYTES = 3258693;
 const V3_LINES = 39549;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const APP_SHA = '10d593c914813223023b251adc7576b5378bc7912fb06d4586625548eaa9e480';
+const APP_SHA = 'c06662960852ab94204fc47d37697bab7c26365fbc20e6a010c6fb391be7b04b';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
 const H08_HOOKED = 997;
@@ -261,7 +261,7 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
   assert.equal(sha256(APP), APP_SHA);
-  assert.equal(lineCount(APP), 14733);
+  assert.equal(lineCount(APP), 14737);
   assert.equal(APP.includes('powerRecoveryInput = null,'), true);
   assert.equal((APP.match(/registerV7PowerRecoveryRoute\(app/g) ?? []).length, 1);
 });

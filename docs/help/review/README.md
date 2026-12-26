@@ -85,14 +85,46 @@ Recording decisions here cannot make `node scripts/check-help-coverage.mjs` gree
 needs the approved independent review to update the source fields (`reviewed`, `verifiedAt`,
 `verifiedBaseline`, benchmark review) in its own controlled change.
 
+## In-app review and packaged apps (w838 / w841 / w852)
+
+The owner-only Help review screen (Settings → Help review, w841) talks to the owner-only
+`/api/v1/v7/help/review` routes (w838). It uses the same store schema and the same named-human
+attestation guard as the CLI; it never edits `docs/help/shall-help.v1.json` and never makes the
+gate green. The form only appears when the API reports `store.writable:true`.
+
+Store selection (resolved once at app creation; no HTTP request can choose a path):
+
+1. **Explicit override wins** — `createApp({ helpReviewStorePath })` or `SHALL_HELP_REVIEW_STORE`.
+   A missing/invalid/unwritable explicit store fails closed with 503; it never falls back.
+2. **Source checkout** (development, tests, CLI default) — `docs/help/review/help-review-state.v1.json`,
+   the same file the CLI reads and writes.
+3. **Packaged macOS app** — the per-user runtime data dir, never the signed `.app` bundle:
+   - Stable: `~/Library/Application Support/shall-control-center/data/help-review/help-review-state.v1.json`
+   - Development: `~/Library/Application Support/shall-control-center-dev/data/help-review/help-review-state.v1.json`
+
+   Only the real bundle layout (`<App>.app/Contents/Resources/runtime` with the packager's
+   `package-info.json` beside it) selects this mode. The bundle carries the initial pending
+   template at `Contents/Resources/runtime/docs/help/review/help-review-state.v1.json`; on first
+   use the app copies it byte-for-byte into the per-user data dir (validated schema + matching
+   `helpSource` sha256/semanticHash; 0 decisions, 18 critical pending), then reads/writes that
+   per-user file. Updates and restarts keep the per-user store. A missing, invalid, unreadable or
+   mismatched template fails closed with 503 `help-review/storage-unavailable` and seeds nothing.
+
+The API adds `store.mode` (`repository` | `configured` | `packaged-user-data`) and, for the
+packaged store, a `store.note`. **Packaged decisions are real review evidence, but they stay in
+the per-user store.** They are not copied into the repository `docs/help/review` store, the CLI
+progress export, or the coverage gate. To put a packaged decision into the repo record, copy that
+per-user `help-review-state.v1.json` over the repo store (or inspect it with
+`node scripts/help-review.mjs progress --store "<per-user path>"`); do it as a reviewed manual
+change. The gate still needs the independent-review source fields and remains red.
+
 ## What is not done here
 
 - No source field was set: `reviewed:false`, `reviewedBy`/`reviewedAt` absent, every critical
   `verifiedAt:null`/`verifiedBaseline:null`, `reviewQueue.reviewed:false`, benchmark unreviewed.
-- No application UI was added. Existing Help Center is read-only (`/api/v1/help/*` GET only);
-  there is no Help review screen or write route. This slice deliberately does not touch
-  `v3-client.js`/`shell.js`/`app.js` (owned by other workers). A future in-app review panel would
-  need a new local owner-only workflow route plus UI; the CLI/store is the working review path now.
+- **D-02 human review is still 0/18**: the checked-in store has 0 events, all 18 critical
+  articles pending. No real human decision was recorded by these code/test/docs changes.
+- Packaged decisions do not propagate to the repo store or gate automatically (see above).
 - No push, no network, no credentials, no deploy.
 
 See `reports/help-review-prep-2026-12-25.md` for the per-article technical evidence and the

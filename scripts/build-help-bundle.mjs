@@ -51,6 +51,11 @@ export const HELP_BUNDLE_RELATIVE_PATH = 'help/help-bundle.json';
 export const HELP_PACKAGE_METADATA_RELATIVE_PATH = 'help/help-package.json';
 export const HELP_STATIC_DIR_RELATIVE = 'help/static';
 export const HELP_STATIC_MANIFEST_RELATIVE_PATH = 'help/static/manifest.json';
+// The human-review store is NOT part of the validated Help payload metadata
+// (no source/bundle/static descriptor). The macOS packager copies its initial
+// template below runtime/docs/help/review/ and verifies it separately, so the
+// payload listing explicitly excludes that directory.
+export const HELP_REVIEW_DIR_RELATIVE = 'docs/help/review/';
 export const HELP_SOURCE_SCHEMA = 'shall.help.source.v1';
 
 export const HELP_PACKAGE_LIMITS = Object.freeze([
@@ -426,6 +431,7 @@ function listHelpFilesUnder(root) {
     for (const entry of entries) {
       const absolute = join(directory, entry.name);
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (rel === HELP_REVIEW_DIR_RELATIVE.slice(0, -1)) continue;
       let stats;
       try {
         stats = lstatSync(absolute);
@@ -708,7 +714,8 @@ export function verifyHelpPayloadFiles(files, { prefix = '', expected = null } =
   const listFiles = () => [...files.keys()]
     .filter((path) => path.startsWith(base))
     .map((path) => path.slice(base.length))
-    .filter((path) => path.startsWith('help/') || path.startsWith('docs/help/'))
+    .filter((path) => (path.startsWith('help/') || path.startsWith('docs/help/'))
+      && !path.startsWith(HELP_REVIEW_DIR_RELATIVE))
     .sort();
   return verifyHelpPayloadWithReader(read, { expected, listFiles });
 }

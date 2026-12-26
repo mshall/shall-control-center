@@ -1,0 +1,184 @@
+{
+  "schema": "shall-ci-workload-placement-plan",
+  "version": 1,
+  "policyVersion": 1,
+  "generatedAt": "2026-12-26T07:04:14.184Z",
+  "sideEffects": false,
+  "summary": {
+    "workloadCount": 1,
+    "placedCount": 1,
+    "deferredCount": 0,
+    "starvedCount": 0,
+    "deferredStarvedCount": 0,
+    "placedByDevice": [
+      {
+        "deviceId": "device-a-m5",
+        "count": 0
+      },
+      {
+        "deviceId": "device-b-intel",
+        "count": 1
+      }
+    ],
+    "deferredByReason": {}
+  },
+  "decisions": [
+    {
+      "rank": 1,
+      "workloadId": "distributed-ci:distributed-ci-expanded-pure-suite-r244:437ac70538c0",
+      "taskId": "DISTRIBUTED-CI-RUNNER",
+      "kind": "unit",
+      "decision": "placed",
+      "deviceId": "device-b-intel",
+      "reasonCode": "placed",
+      "explanation": "Placed on device-b-intel (x86_64, vanthor-dedicated, preferred): all eligibility and capacity checks passed.",
+      "preferredDevice": true,
+      "priority": 100,
+      "effectivePriority": 100,
+      "agingBoost": 0,
+      "starvationBoost": 0,
+      "waitingMs": 0,
+      "starved": false,
+      "resumable": true,
+      "fingerprint": "w819-ci:d077e0fe7680729ac7d192282faf1838c8ee0e08093506f609a8e897b3d59948",
+      "estimateClass": "estimated",
+      "estimate": {
+        "cpuSec": 1,
+        "memoryBytes": 152109056,
+        "diskBytes": 289406092
+      },
+      "consideredDevices": [
+        {
+          "deviceId": "device-b-intel",
+          "preferred": true,
+          "eligible": true,
+          "blockers": []
+        },
+        {
+          "deviceId": "device-a-m5",
+          "preferred": false,
+          "eligible": false,
+          "blockers": [
+            {
+              "code": "defer_unknown_telemetry",
+              "detail": "thermal state is missing or unrecognised"
+            },
+            {
+              "code": "defer_unknown_telemetry",
+              "detail": "ci.running is missing or not a non-negative integer"
+            },
+            {
+              "code": "defer_unknown_telemetry",
+              "detail": "ci.pending is missing or not a non-negative integer"
+            },
+            {
+              "code": "defer_architecture_mismatch",
+              "detail": "requires x86_64 but device architecture is arm64"
+            },
+            {
+              "code": "defer_kiorly_priority",
+              "detail": "Kiorly keeps priority on this shared host (Kiorly is active; Kiorly is foreground); new Vanthor CI waits and running work is left untouched"
+            },
+            {
+              "code": "defer_ci_capacity",
+              "detail": "no CI slot available on device-a-m5 (capacity 2, running null, pending null, assigned in this plan 0)"
+            }
+          ]
+        }
+      ],
+      "loadEstimate": {
+        "cpuSec": 1,
+        "memoryBytes": 152109056,
+        "diskBytes": 289406092,
+        "deviceLoadPerCore": 0.16162109375,
+        "deviceSlotsRemainingAfter": 0,
+        "deviceMemoryAvailableAfterBytes": 6170882048,
+        "deviceDiskFreeAfterBytes": 293166789492,
+        "deviceAssignedAfter": 1
+      }
+    }
+  ],
+  "devices": [
+    {
+      "deviceId": "device-a-m5",
+      "arch": "arm64",
+      "os": "macos",
+      "role": "kiorly-shared",
+      "kiorlyShared": true,
+      "dedicatedVanthor": false,
+      "maxConcurrent": 2,
+      "runningBefore": null,
+      "pendingBefore": null,
+      "placedCount": 0,
+      "committedAfter": null,
+      "slotsAvailableBefore": null,
+      "slotsAvailableAfter": 0,
+      "availableMemoryBytesBefore": 28960915456,
+      "availableMemoryBytesAfter": 28960915456,
+      "freeDiskBytesBefore": 174996398080,
+      "freeDiskBytesAfter": 174996398080,
+      "assignedWorkloadIds": [],
+      "assignedCpuSec": 0,
+      "loadPerCore": 0.3658854166666667,
+      "thermal": null,
+      "onAc": true,
+      "networkStability": "stable",
+      "kiorly": {
+        "active": true,
+        "foreground": true,
+        "priority": "normal",
+        "reservation": false,
+        "reservedMemoryBytes": 0
+      },
+      "baseBlockers": [
+        {
+          "code": "defer_unknown_telemetry",
+          "detail": "thermal state is missing or unrecognised"
+        },
+        {
+          "code": "defer_unknown_telemetry",
+          "detail": "ci.running is missing or not a non-negative integer"
+        },
+        {
+          "code": "defer_unknown_telemetry",
+          "detail": "ci.pending is missing or not a non-negative integer"
+        }
+      ]
+    },
+    {
+      "deviceId": "device-b-intel",
+      "arch": "x86_64",
+      "os": "macos",
+      "role": "vanthor-dedicated",
+      "kiorlyShared": false,
+      "dedicatedVanthor": true,
+      "maxConcurrent": 1,
+      "runningBefore": 0,
+      "pendingBefore": 0,
+      "placedCount": 1,
+      "committedAfter": 1,
+      "slotsAvailableBefore": 1,
+      "slotsAvailableAfter": 0,
+      "availableMemoryBytesBefore": 6322991104,
+      "availableMemoryBytesAfter": 6170882048,
+      "freeDiskBytesBefore": 293456195584,
+      "freeDiskBytesAfter": 293166789492,
+      "assignedWorkloadIds": [
+        "distributed-ci:distributed-ci-expanded-pure-suite-r244:437ac70538c0"
+      ],
+      "assignedCpuSec": 1,
+      "loadPerCore": 0.16162109375,
+      "thermal": "nominal",
+      "onAc": true,
+      "networkStability": "stable",
+      "kiorly": {
+        "active": false,
+        "foreground": false,
+        "priority": "normal",
+        "reservation": false,
+        "reservedMemoryBytes": 0
+      },
+      "baseBlockers": []
+    }
+  ]
+}

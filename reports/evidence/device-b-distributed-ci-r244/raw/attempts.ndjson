@@ -1,0 +1,2 @@
+{"schema":"shall.remote-worker.attempt.v1","event":"started","jobId":"w851-distributed-ci-437ac705-r244","attempt":1,"at":"2026-12-26T07:04:32.147Z","pid":86480}
+{"schema":"shall.remote-worker.attempt.v1","event":"finished","jobId":"w851-distributed-ci-437ac705-r244","attempt":1,"at":"2026-12-26T07:04:32.794Z","state":"completed","exitCode":0,"timedOut":false,"durationMs":542.645}
