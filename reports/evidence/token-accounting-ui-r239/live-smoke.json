@@ -1,0 +1,95 @@
+{
+  "kind": "w834-token-accounting-ui-live-smoke",
+  "startedAt": "2026-12-26T03:51:35.734Z",
+  "finishedAt": "2026-12-26T03:51:37.869Z",
+  "ok": true,
+  "branch": "swarm/wire-token-accounting-ui",
+  "head": "798effba3f586a1e920496bdb6ab1f4440be70df",
+  "mode": "local-only; temp in-memory runtime; synthetic w833-shaped tokenAccounting view via Playwright route; no production data",
+  "route": "/api/v1/outcome-economics/token-accounting",
+  "routeServedBy": "playwright route fulfil with a SYNTHETIC shall.tokenAccounting.api.v1 view — w833 route is not merged in this worktree",
+  "synthetic": true,
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:58188/api/v1/outcome-economics/token-accounting?projectId=p_5b174d51",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:58188/api/v1/outcome-economics/token-accounting?projectId=p_5b174d51",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:58188/api/v1/outcome-economics/token-accounting?projectId=p_5b174d51",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    }
+  ],
+  "checks": {
+    "initial": {
+      "hasSection": true,
+      "withinView": true,
+      "windowDays": "30",
+      "included": "10",
+      "truncated": "no",
+      "cachedUnavailable": "1",
+      "reasoningUnavailable": "1",
+      "combinedPresent": true,
+      "overflow": {
+        "left": 300,
+        "right": 1416,
+        "width": 1440,
+        "scroll": false
+      }
+    },
+    "refresh": {
+      "focused": "oe-ta-refresh",
+      "routeCallsAfter": 2,
+      "otherOutcomeRequests": 3
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "lang": "ar",
+      "dir": "rtl",
+      "hasArabicTitle": true,
+      "hasArabicInput": true,
+      "hasArabicUnavailable": true,
+      "refreshText": "تحديث",
+      "overflow": {
+        "left": 24,
+        "right": 1140,
+        "width": 1440,
+        "scroll": false
+      }
+    },
+    "mobile": {
+      "width": 390,
+      "docScroll": 0,
+      "sectionScroll": 0,
+      "left": 12,
+      "right": 378,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "kpiColumns": 2
+    }
+  },
+  "screenshots": [
+    "desktop-1440-token-accounting-en.png",
+    "desktop-1440-token-accounting-ar.png",
+    "mobile-390-token-accounting-ar.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "serverErrors": [],
+  "port": 58188,
+  "workspaceId": "w_89ce6da8e042a56f",
+  "projectId": "p_5b174d51",
+  "browser": "161.0.8219.4"
+}
