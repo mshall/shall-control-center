@@ -1,0 +1,15 @@
+```json
+{
+  "file": "packages/shall-render/src/escape.js",
+  "purpose": "Allow-list helpers for escaping and sanitizing HTML and CSS",
+  "exports": [
+    "escapeHtml",
+    "normalizeLanguage",
+    "sanitizeLinkUrl",
+    "isSafeLinkUrl"
+  ],
+  "dependencies": [],
+  "sideEffects": false,
+  "defaultExport": null
+}
+```

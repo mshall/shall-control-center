@@ -1,0 +1,9 @@
+```json
+{
+  "severity": "medium",
+  "module": "reports-sync",
+  "error_code": "E_SYNC_409",
+  "requires_restart": false,
+  "arabic_summary": "报告同步错误，未尝试重启应用。用户看到旧数据。"
+}
+```

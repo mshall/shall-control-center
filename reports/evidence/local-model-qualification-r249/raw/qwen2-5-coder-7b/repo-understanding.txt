@@ -1,0 +1,10 @@
+```json
+{
+  "file": "packages/shall-render/src/escape.js",
+  "purpose": "Provides HTML escaping, language normalization, and link URL sanitization utilities.",
+  "exports": ["escapeHtml", "normalizeLanguage", "sanitizeLinkUrl", "isSafeLinkUrl"],
+  "dependencies": [],
+  "sideEffects": false,
+  "defaultExport": null
+}
+```

@@ -1,0 +1,8 @@
+```js
+# Normalizes an id scope prefix; invalid values fall back to `rich`.
+
+````
+export function normalizeBlockIdPrefix(prefix) {
+  return typeof prefix === 'string' && PREFIX_RE.test(prefix) ? prefix : DEFAULT_PREFIX;
+}
+```

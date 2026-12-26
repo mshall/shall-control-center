@@ -1,0 +1,15 @@
+10:46:06 load1=11.03 load/core=.6127 availGiB=24.7 compressorGiB=8.22 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:12 load1=10.87 load/core=.6038 availGiB=24.14 compressorGiB=8.21 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:17 load1=10.40 load/core=.5777 availGiB=24.92 compressorGiB=8.2 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:22 load1=9.80 load/core=.5444 availGiB=24.54 compressorGiB=8.19 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:28 load1=9.34 load/core=.5188 availGiB=24.48 compressorGiB=8.05 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:33 load1=8.99 load/core=.4994 availGiB=24.37 compressorGiB=8.04 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:39 load1=8.59 load/core=.4772 availGiB=24.51 compressorGiB=8.0 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:44 load1=8.46 load/core=.4700 availGiB=24.77 compressorGiB=7.99 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:49 load1=8.59 load/core=.4772 availGiB=24.78 compressorGiB=7.99 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:46:55 load1=8.62 load/core=.4788 availGiB=25.01 compressorGiB=7.99 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:47:00 load1=8.41 load/core=.4672 availGiB=24.68 compressorGiB=7.98 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:47:05 load1=7.98 load/core=.4433 availGiB=25.04 compressorGiB=7.52 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:47:11 load1=7.58 load/core=.4211 availGiB=25.23 compressorGiB=7.18 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:47:16 load1=7.29 load/core=.4050 availGiB=25.26 compressorGiB=7.04 pressureFree= swapUsed=4722.62M cpuIdle=sys
+10:47:21 load1=7.59 load/core=.4216 availGiB=25.6 compressorGiB=7.03 pressureFree= swapUsed=4722.62M cpuIdle=sys

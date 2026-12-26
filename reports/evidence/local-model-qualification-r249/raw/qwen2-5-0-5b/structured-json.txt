@@ -1,0 +1,15 @@
+```json
+{
+  "version": "7.2.1",
+  "date": "2026-12-24",
+  "changeType": "feature",
+  "breaking": false,
+  "files": [
+    "packages/shall-auth/src/session.js"
+  ],
+  "issue": 14,
+  "reporterCount": 14,
+  "databaseMigration": false,
+  "risk": "high"
+}
+```

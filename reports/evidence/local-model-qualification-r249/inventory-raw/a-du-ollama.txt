@@ -1,0 +1,2 @@
+36559012	/Users/shall/.ollama
+36553856	/Users/shall/.ollama/models

@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "module": "reports-sync",
+  "error_code": "E_SYNC_409",
+  "requires_restart": false,
+  "arabic_summary": "عند فتح شاشة التقارير تظهر رسالة الخطأ E_SYNC_409 بعد إعادة المحاولة."
+}

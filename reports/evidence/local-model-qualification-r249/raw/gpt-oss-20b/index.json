@@ -1,0 +1,109 @@
+{
+  "model": "gpt-oss:20b",
+  "runAt": {
+    "startedAt": "2026-12-26T10:51:20.895Z",
+    "endedAt": "2026-12-26T10:52:41.385Z",
+    "durationMs": 80490
+  },
+  "rawOutputs": [
+    {
+      "taskId": "repo-understanding",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/repo-understanding.txt",
+      "chars": 291,
+      "sha256": "4aefca78f7e92dba6d0f3ae0769ae48d39f4aded3951ec6dd4db6a521b9fae89",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/repo-understanding.thinking.txt",
+      "thinkingChars": 13,
+      "thinkingSha256": "cf206cbcf89eb1443bf4dba8b8d02d60957b87412098ec45ceb8ef6a92f11216"
+    },
+    {
+      "taskId": "documentation",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/documentation.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/documentation.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "taskId": "code-generation",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/code-generation.txt",
+      "chars": 379,
+      "sha256": "90b1d2eb91e4cb7effb3376b1b18f9336d253dbd413db50ff9cbe0eb74de0056",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/code-generation.thinking.txt",
+      "thinkingChars": 66,
+      "thinkingSha256": "4bea97bceec2722c3d6c2e8796640a265bdd0612fe19366bfac9672da2c42023"
+    },
+    {
+      "taskId": "refactoring",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/refactoring.txt",
+      "chars": 909,
+      "sha256": "ad90523c37c47ff2b08c9ca956458ce09572287e1773f0dddc34b7e228119cea",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/refactoring.thinking.txt",
+      "thinkingChars": 277,
+      "thinkingSha256": "69ca2b032b6605803838f233a3198a1206d3c2c1b00eb9ee2b3a67f93428c4a7"
+    },
+    {
+      "taskId": "structured-json",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/structured-json.txt",
+      "chars": 197,
+      "sha256": "f7423a859e73c51eb535090e48c02c1e7f2cc8fe34e2af92f2757f1f061fef9d",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/structured-json.thinking.txt",
+      "thinkingChars": 210,
+      "thinkingSha256": "1505b6c33a6e38616c59af24c50f17553a0e189f9642ebebb3732af3765a18c0"
+    },
+    {
+      "taskId": "tool-calling",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/tool-calling.txt",
+      "chars": 58,
+      "sha256": "db26284dc86ea87d504fc21e61043688aedb9385eebb16afdd12f54e695fa031",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/tool-calling.thinking.txt",
+      "thinkingChars": 37,
+      "thinkingSha256": "aaecc39ac3d90a899f5cf176a8283364c83217768db81e279a48878287c40478"
+    },
+    {
+      "taskId": "test-generation",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/test-generation.txt",
+      "chars": 985,
+      "sha256": "a7cd4bd1a29c0c21dcc68ac105d5226316999220d1c2b086989d260283617d8c",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/test-generation.thinking.txt",
+      "thinkingChars": 112,
+      "thinkingSha256": "db25d2621d866280c5eecefdabe71e5b3ed6507c2d255ff646e5de257ac2e671"
+    },
+    {
+      "taskId": "debugging",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/debugging.txt",
+      "chars": 133,
+      "sha256": "4d980bbffc7419b31755361694a76e4eab4fa7503099a3f3ab52566f4c248aca",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/debugging.thinking.txt",
+      "thinkingChars": 320,
+      "thinkingSha256": "89f2531092295c2571c436b2b38d99d3e9aa2886cc28a95f9a3d4eaca3bc7a68"
+    },
+    {
+      "taskId": "context-compression",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/context-compression.txt",
+      "chars": 378,
+      "sha256": "41eccec33adf0a8dc382d7251571e30305f7e5db577c9419315aef0d5af4cf69",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/context-compression.thinking.txt",
+      "thinkingChars": 503,
+      "thinkingSha256": "59fc9155ebdeaa2a69531a13e3cbadb41ad482007aa93b0b749e97962bddc7a4"
+    },
+    {
+      "taskId": "independent-review",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/independent-review.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/independent-review.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "taskId": "ar-mixed-extraction",
+      "file": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/ar-mixed-extraction.txt",
+      "chars": 185,
+      "sha256": "f67840ff7cdd4044dd6dbee87803915ae5af2b404d907c0f61322e38e614d4e8",
+      "thinkingFile": "reports/evidence/local-model-qualification-r249/raw/gpt-oss-20b/ar-mixed-extraction.thinking.txt",
+      "thinkingChars": 444,
+      "thinkingSha256": "64672dfba578a78fdf4e1bccf12bcc772e0c12bf05714726c0f36f2d97aad8c8"
+    }
+  ]
+}
