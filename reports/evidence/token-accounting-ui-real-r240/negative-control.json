@@ -1,0 +1,67 @@
+{
+  "kind": "w837-token-accounting-ui-real-live-negative-control",
+  "startedAt": "2026-12-26T04:31:13.920Z",
+  "finishedAt": "2026-12-26T04:31:15.412Z",
+  "ok": true,
+  "branch": "swarm/token-ui-live-real-backend",
+  "head": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+  "negativeControl": true,
+  "mode": "local-only; separate temp runtime; server-level 404 for GET token-accounting (no Playwright route); main evidence unaffected",
+  "note": "Proves the main evidence run would genuinely fail if the real W833 route were absent/404: the card shows its section-local 404 notice, no view/metric fields render, and the main \"view rendered\" assertions cannot hold.",
+  "route": "/api/v1/outcome-economics/token-accounting",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/outcome-economics/token-accounting",
+      "search": "?projectId=p_w837_token_live_populated",
+      "sameOrigin": true
+    }
+  ],
+  "responseDigest": {
+    "status": 404,
+    "bodySha256": "abcb49e8b33fc3a6e7a7f16f5e0faf183c00581235c2779e0e5ed79d55d9ebbc",
+    "bytes": 91
+  },
+  "checks": {
+    "uiTokenAccountingRequests": 1,
+    "serverHits": 1,
+    "serverStatus": 404,
+    "serverBodySha256": "abcb49e8b33fc3a6e7a7f16f5e0faf183c00581235c2779e0e5ed79d55d9ebbc",
+    "viewPresent": false,
+    "metricCount": 0,
+    "bucketCount": 0,
+    "error": {
+      "status": "404",
+      "code": "w837/negative-control-404",
+      "text": "Could not read token accounting. Token accounting is unavailable on this runtime (HTTP 404). Other Outcome Economics sections are unaffected."
+    },
+    "empty": false,
+    "pageStillRendersOutcomeEconomics": true,
+    "pageStillRendersCostClasses": true,
+    "mainReadyAssertionWouldFail": true,
+    "pageErrors": 0
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "serverErrors": [
+    "404 http://127.0.0.1:49199/api/v1/outcome-economics/token-accounting?projectId=p_w837_token_live_populated"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:49199/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "port": "49199",
+  "seed": {
+    "populated": "p_w837_token_live_populated",
+    "workspaceId": "w_2d932706a05125b5",
+    "rows": 11
+  },
+  "browser": "161.0.8219.4",
+  "screenshots": [
+    "desktop-1440-token-accounting-negative-control-404.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-token-accounting-negative-control-404.png": "0637e39df7d6b78b5681766a0315eb4905e3808337776041c0256ace222931b1"
+  }
+}
