@@ -348,7 +348,7 @@ async function inventoryDeviceA({ rawDir, baseUrl }) {
       disk,
     },
     ollama: {
-      cliPath: '/Users/shall/homebrew/bin/ollama',
+      cliPath: path.join(os.homedir(), 'homebrew', 'bin', 'ollama'),
       appPath: '/Applications/Ollama.app',
       cliVersion: (version.stdout + version.stderr).trim(),
       appVersion: (appVersion.stdout + appVersion.stderr).trim(),
@@ -442,7 +442,7 @@ export function parseDeviceBRaw(text) {
     manifestDigestMatchesExpected: blobHashes['a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67']?.matches === true,
     modelLayerDigest: modelLayer.digest,
     modelLayerSizeBytes: modelLayer.size,
-    diskSizeBytes: sizes[`/Users/shall/vanthor/ai/ollama-models`]?.bytes ?? null,
+    diskSizeBytes: sizes[path.join(os.homedir(), 'vanthor', 'ai', 'ollama-models')]?.bytes ?? null,
     layerCount: layers.length,
     layers: layers.map((l) => ({ mediaType: l.mediaType, digest: l.digest, size: l.size })),
     blobHashes,
@@ -479,8 +479,8 @@ export function parseDeviceBRaw(text) {
       thermal: parseTherm(get('therm')),
     },
     ollama: {
-      runtimeDir: '/Users/shall/vanthor/ai/ollama (copied from Device A Ollama.app on 2026-12-26 by w818)',
-      modelsDir: '/Users/shall/vanthor/ai/ollama-models',
+      runtimeDir: `${path.join(os.homedir(), 'vanthor', 'ai', 'ollama')} (copied from Device A Ollama.app on 2026-12-26 by w818)`,
+      modelsDir: path.join(os.homedir(), 'vanthor', 'ai', 'ollama-models'),
       serverRunning: procs.length > 0 || listeners.length > 0,
       serverNote: 'No Ollama/llama-server process and no listener on 11434/11500 was observed at inventory time; this inventory did NOT start, stop, or load anything on B.',
       processes: procs,

@@ -2880,3 +2880,56 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,471 
 pass / 1 fail / 128 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 67. Round 249 head 4b8ef9ad — w869 storage runtime enforcement, w868 audit, w870 qualification, w871 Device B CI r249
+
+Round 249 head 4b8ef9ad = 395bc303 ancestry + w869 default-on storage runtime admission
+enforcement (new storageRuntimeAdmission.js, model install route seams), w868 runtime-integration
+audit (docs/evidence/script only), w870 local-model qualification (new scripts/tests/docs/evidence
+only) and w871 Device B CI r249 (810/810 at 4ce0e86d). Pins:
+- **app.js -> 14,737 lines (unchanged) / 916,402 bytes / `d064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5`**
+  (was 911795 / f2b73cd7…; lines unchanged)
+- v3-client 39,782 / 3,276,905 / 197f5d40…; v3-style 2,799 / 228,853 / 106d4911…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across affected tests; line pins stay 14737 and tight gates 14738; no
+v3/help pin change. Extraction/routing baselines unchanged 32/32. R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round249`; ledger
+`inputPinRefreshW678Round249`; build-observation appJsBytes 916402 / lines 14737 + test sha;
+graph digest; v146 domHooks.appJs refreshed. No app-source semantic edit.
+
+**Packaging privacy fix (required):** after the pin refresh the full suite's packaging tests
+rejected `scripts/local/local-model-inventory-r249.mjs` ("personal home path appears" — four
+`/Users/shall/...` literals in the new w870 qualification helper). Replaced those four literals
+with `path.join(os.homedir(), ...)` expressions (same paths on this host; still passes the w870
+9/9 tests, and both development/stable packaging tests now pass 6/6). No product behavior change.
+
+Allowlist: entry guard exit 1 with **24** unallowed host-path findings in **11** new r249 files:
+`device-b-distributed-ci-r249` 6 files; `runtime-integration-audit-r249/{README.md,raw/quick-facts.txt×5,raw/swarm-admission-wiring-tests.txt×2}`;
+`w869-storage-runtime-enforcement/app-line-pin-sweep.txt×9`; plus `docs/implementation/workstreams/w868-runtime-integration-audit.md`
+×1. Added reviewed exact-path **BG-646..BG-656**: BG-646 one narrow `migration` doc entry for
+the stable Application Support backup dir names; BG-647..BG-656 ten `historical-evidence`
+entries (23 findings). Guard now exit 0: 4,313 findings / 4,313 allowlisted / 0 unallowed / 656
+entries / 0 unused/errors/expired. Policy tests bounded BG-634..645 and added BG-646..656 block.
+
+### Verification at 4b8ef9ad + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 426 tests · 420 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-249 changed tests (8 files) | 75 tests · 74 pass · 0 fail · 1 skip |
+| all 12 modified/affected tests | 173 tests · 173 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 62 tests · 62 pass |
+| legacy-brand guard | exit 0 · 4,313 findings all allowlisted · 656 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,493 tests / 4,364
+pass / 1 fail / 128 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.

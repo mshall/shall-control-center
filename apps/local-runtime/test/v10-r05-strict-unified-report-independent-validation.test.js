@@ -117,7 +117,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:10:00.000Z',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: '3d2c9320af2f99c8045608acb3d65a5246887c64d992ff641974d2898eb7c0a6',
+    fileSha256: '50f2ed8553d8ed1f64729461fc970a5e0d0e7a9441bb361955e829e5fb490922',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -129,7 +129,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:10:00.000Z',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: '71aeb91d257eeea4bfd1d8ceb589343dbf7cb5c05da2cd169b92b383d5b313f0',
+    fileSha256: '601be1f9a04667f567c8e94cacca133a5d1a0b7f447474778523490cfcf80a05',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -141,7 +141,7 @@ const HISTORICAL_PINS = Object.freeze([
     evaluatedAt: '2026-12-23T10:50:00.000Z',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: 'f34d4d705c9ef64e046670537d8e6f0d93f697d32c2d1fe55c79455983770584',
+    fileSha256: 'd7b177106552b8fd144479a7d0dff39eada42a78f36003500a115719338f2445',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,

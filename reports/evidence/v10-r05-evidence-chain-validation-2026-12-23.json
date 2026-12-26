@@ -671,28 +671,28 @@
   "referencedFileFingerprints": [
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 112121,
-      "sha256": "3d2c9320af2f99c8045608acb3d65a5246887c64d992ff641974d2898eb7c0a6"
+      "bytes": 113139,
+      "sha256": "50f2ed8553d8ed1f64729461fc970a5e0d0e7a9441bb361955e829e5fb490922"
     },
     {
       "path": "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
-      "bytes": 109901,
-      "sha256": "dd42675ef1bc7e3415c1366a8b9d9a15ed64eceaf70cdbb18b92657bc0a0e22a"
+      "bytes": 111241,
+      "sha256": "efc635c338e0420f43391149c3b42080a242f1ebb0e7b8de14f515ae78f4be65"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 103769,
-      "sha256": "71aeb91d257eeea4bfd1d8ceb589343dbf7cb5c05da2cd169b92b383d5b313f0"
+      "bytes": 104701,
+      "sha256": "601be1f9a04667f567c8e94cacca133a5d1a0b7f447474778523490cfcf80a05"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "f7a1b083e2098a4c4f91b3f800e5edf310f0f2979bc82d3e7bb261f00c58d629"
+      "sha256": "d04677f1165de34b8e477173a28af9f1071fab1e3930e1488ccbfb220f0c9263"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88644,
-      "sha256": "5f6b391a9b33dbf80c6837f449e0c2e6fa44b519668a5c2b47ea1cd739be8484"
+      "sha256": "e88fd08e39513baa9b3e21c7a1adaf7082e8bc4faf106151cf6abeec043519ab"
     },
     {
       "path": "apps/local-runtime/test/v10-r05-remaining-fault-scenarios.test.js",
@@ -1782,8 +1782,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 112121,
-          "sha256": "3d2c9320af2f99c8045608acb3d65a5246887c64d992ff641974d2898eb7c0a6"
+          "bytes": 113139,
+          "sha256": "50f2ed8553d8ed1f64729461fc970a5e0d0e7a9441bb361955e829e5fb490922"
         }
       },
       {
@@ -1793,8 +1793,8 @@
           "sha256": "f34266d2dc8c4b70e6df3a0a5ab840e5eb0e472db72ea25592b09f4484a66d81"
         },
         "after": {
-          "bytes": 109901,
-          "sha256": "dd42675ef1bc7e3415c1366a8b9d9a15ed64eceaf70cdbb18b92657bc0a0e22a"
+          "bytes": 111241,
+          "sha256": "efc635c338e0420f43391149c3b42080a242f1ebb0e7b8de14f515ae78f4be65"
         }
       },
       {
@@ -1804,8 +1804,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 103769,
-          "sha256": "71aeb91d257eeea4bfd1d8ceb589343dbf7cb5c05da2cd169b92b383d5b313f0"
+          "bytes": 104701,
+          "sha256": "601be1f9a04667f567c8e94cacca133a5d1a0b7f447474778523490cfcf80a05"
         }
       },
       {
@@ -1816,7 +1816,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "f7a1b083e2098a4c4f91b3f800e5edf310f0f2979bc82d3e7bb261f00c58d629"
+          "sha256": "d04677f1165de34b8e477173a28af9f1071fab1e3930e1488ccbfb220f0c9263"
         }
       },
       {
@@ -1827,7 +1827,7 @@
         },
         "after": {
           "bytes": 88644,
-          "sha256": "5f6b391a9b33dbf80c6837f449e0c2e6fa44b519668a5c2b47ea1cd739be8484"
+          "sha256": "e88fd08e39513baa9b3e21c7a1adaf7082e8bc4faf106151cf6abeec043519ab"
         }
       },
       {
@@ -2797,6 +2797,26 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "75f09292ad21000e99b0e92bb21769c108fc76fc",
       "reason": "Re-pinned the current W617 refresh block in place after round 247 head 75f09292 (w863 outcome reader resilience / USAGE route; w864 post-fix audit recheck) changed app.js bytes/sha to 911795 / f2b73cd7… at unchanged 14737 lines, then cascaded through R05 tests/evidence; v3-client/style unchanged. Earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678Round249": {
+      "by": "w678-current-pins-round-249",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "4b8ef9adb7ca279f93c7e1bd337e566b073699fc",
+      "reason": "Re-pinned the current W617 refresh block in place after round 249 head 4b8ef9ad (w869 storage runtime admission enforcement, w868 runtime integration audit, w870 local-model qualification evidence, w871 Device B CI r249) changed app.js bytes/sha to 916402 / d064b2e7… at unchanged 14737 lines, then cascaded through R05 tests/evidence; v3-client/style unchanged. Earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-watchdog-quota-validation-2026-12-23.json",
