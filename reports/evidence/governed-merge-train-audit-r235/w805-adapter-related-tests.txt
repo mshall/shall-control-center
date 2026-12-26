@@ -1,0 +1,36 @@
+✔ adapter: eligible queue candidates compose and merge once through the real train, then the real queue records integrated (824.015625ms)
+✔ adapter: a CI-failing candidate is isolated to queue conflict with evidence while unaffected candidates merge (1480.394208ms)
+✔ adapter: conflicting edits are isolated to a queue conflict diagnostic; compatible candidates still merge (1356.137792ms)
+✔ adapter: a target that moves during validation is replanned by the engine; the queue base is aligned to the real observed tip (655.320833ms)
+✔ adapter: missing gate evidence is rejected by the real w781 gate and mapped to a queue conflict with no ref movement (369.342958ms)
+✔ adapter: evidence bound to the source commit (not the composed train commit) is rejected with the rejected evidence preserved (365.222417ms)
+✔ adapter: an owner callback that supplies an unauthorised merger actor is rejected by the w781 gate (no override, no merge) (348.07525ms)
+✔ adapter: a deferred dependency and a not-reviewed candidate stay queued with reasons while an unrelated candidate merges (663.299375ms)
+✔ adapter: admission facts are passed through, never invented — missing admission defers with no train and no state change (235.789916ms)
+✔ adapter: applying the same outcome again is a no-op, and re-running on the applied state merges nothing twice (615.535208ms)
+✔ adapter: an absent/stale/unauthorised writer lease is rejected before the real train runs (no ref movement) (547.686917ms)
+✔ adapter: apply itself also refuses a wrong writer token and leaves the caller state untouched (495.45175ms)
+✔ adapter: a declared treeHash mismatch is isolated at precheck and mapped to queue rejected (owner can requeue) (254.532333ms)
+✔ adapter: a dirty target worktree blocks the train and leaves the queue state and owner edits untouched (389.32425ms)
+✔ adapter: no remote refs are touched; the adapter imports no git runner and never forces the target (683.453875ms)
+✔ adapter: reads the existing lifecycle-integration snapshot/service shape read-only without inventing a setter (141.148625ms)
+✔ adapter: the pure mapper refuses a train result whose w781 pass binding is altered or whose applied commit differs from the attempt evidence (461.83725ms)
+✔ W805 app route: loopback owner-only merge-train run is reachable through createApp and merges both candidates; anon 401, non-owner 403, CSRF/strict body rejected, direct single integrate stays governed and replay is idempotent (1896.289875ms)
+✔ W805 lifecycle: runLocalMergeTrain composes/merges two real candidates via the persisted queue, persists doc.queue and delivers both lifecycle runs exactly once (1188.500833ms)
+✔ W805 lifecycle: replay is idempotent (no CI/gate/ref/event churn) and the delivered runs cannot be double-integrated through the single-candidate integrate path (1196.745584ms)
+✔ W805 lifecycle: w781 gate rejection (no composed-candidate evidence) leaves the target ref unchanged and isolates both queue candidates as conflict (1254.39825ms)
+✔ W805 lifecycle: a deterministic CI failure leaves the target ref unchanged, isolates the candidate as conflict and never records delivery (1109.936375ms)
+✔ W805 lifecycle: a real cherry-pick conflict isolates only the conflicting candidate; the other is merged and delivered (1450.84175ms)
+✔ W805 lifecycle: a target race during CI produces a stale round (never merged), then a fresh round on the raced tip merges and stays the queue base (1400.798583ms)
+✔ W805 lifecycle: a missing trusted merge-train provider fails closed with the exact missing producer list and zero side effects (673.478ms)
+✔ W805 lifecycle: no owner-configured Local CI merge policy fails closed (policy_missing) before any train work (652.573458ms)
+✔ W805 lifecycle: governed lifecycle delivery requires the trusted delivery-evidence config/authorization; an injected provider without it fails closed before any CI/ref movement (685.642584ms)
+✔ W805 lifecycle: a wrong token/writer or a strict-body violation is rejected before any CI/gate/ref side effect and never echoes the token or request value (699.011ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10357.729333

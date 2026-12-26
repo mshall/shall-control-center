@@ -1,0 +1,13 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "scenario": "failing-criterion-ci-fail-closed",
+  "startedAt": "2026-12-26T00:53:01.770Z",
+  "verdict": "FAIL-CLOSED CONFIRMED",
+  "ciRuns": 1,
+  "stage": "ci",
+  "isolationReason": "ci_failed",
+  "targetUnchanged": true,
+  "delivered": 0,
+  "durationMs": 819,
+  "finishedAt": "2026-12-26T00:53:02.589Z"
+}

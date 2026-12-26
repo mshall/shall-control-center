@@ -1,0 +1,47 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "scenario": "crash-window-and-tampered-persisted-seal",
+  "startedAt": "2026-12-26T00:52:59.458Z",
+  "verdict": "OBSERVATION F3 CONFIRMED",
+  "crash": {
+    "afterRef": "a5f4c53fc870198470cbd29a14ac0175b790d21a",
+    "delivered": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_6fc6174e-2cb",
+        "candidateId": "cand_06b11c6c419fffa2",
+        "reason": "w820/simulated_crash"
+      }
+    ],
+    "runStatus": "ready_for_integration"
+  },
+  "tamperedChecksDetected": {
+    "delivered": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_6fc6174e-2cb",
+        "candidateId": "cand_06b11c6c419fffa2",
+        "reason": "governed_delivery_seal_mismatch"
+      }
+    ],
+    "refUnchanged": true
+  },
+  "tamperedTreeNotDetected": {
+    "delivered": [
+      {
+        "runId": "lr_6fc6174e-2cb",
+        "candidateId": "cand_06b11c6c419fffa2",
+        "integratedSha": "a5f4c53fc870198470cbd29a14ac0175b790d21a",
+        "baseSha": "4cbeee15aa5c3f33508a48aba140b0adf23eb008"
+      }
+    ],
+    "runStatus": "delivered",
+    "evidenceGateVerdict": "pass",
+    "sealAppliedTreeHash": "ffffffffffffffffffffffffffffffffffffffff",
+    "realGitTree": "a45e2af71939518c1b10666ee079995304ba7e2d",
+    "originalSealTree": "a45e2af71939518c1b10666ee079995304ba7e2d"
+  },
+  "durationMs": 1312,
+  "finishedAt": "2026-12-26T00:53:00.770Z"
+}

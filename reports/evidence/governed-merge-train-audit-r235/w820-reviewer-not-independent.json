@@ -1,0 +1,15 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "scenario": "reviewer-not-independent-fail-closed",
+  "startedAt": "2026-12-26T00:53:00.770Z",
+  "verdict": "FAIL-CLOSED CONFIRMED",
+  "tamperedReceipts": 1,
+  "candidateDisposition": "isolated",
+  "stage": "gate_input",
+  "isolationReason": "gate_input_invalid",
+  "ciRuns": 1,
+  "targetUnchanged": true,
+  "runStatusAfter": "ready_for_integration",
+  "durationMs": 1000,
+  "finishedAt": "2026-12-26T00:53:01.770Z"
+}
