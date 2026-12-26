@@ -937,7 +937,7 @@ test('C4 recovery diagnostics: module is GET-only, SELECT-only and carries no fs
 test('C4 recovery diagnostics: app.js wiring is minimal add-only and keeps the exact recorded line budget', () => {
   const source = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 14962, `app.js stays at the exact 14962-line budget (same-line additive edits only); got ${lines}`);
+  assert.equal(lines, 14979, `app.js stays at the exact 14979-line budget (same-line additive edits only); got ${lines}`);
   assert.equal((source.match(/from '\.\/recoveryDiagnostics\.js'/g) ?? []).length, 1);
   assert.equal((source.match(/registerV7RecoveryDiagnosticsRoute\(app/g) ?? []).length, 1);
   assert.ok(source.includes("registerV7RecoveryDiagnosticsRoute(app, { db, now: v7NowFn })"));

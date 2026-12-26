@@ -28,7 +28,7 @@ const T0 = 1_800_000_000_000;
 const W818_NOW = DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.recordedAt + 60 * 60 * 1000;
 const QWEN_DIGEST = DEVICE_B_W818_STRICT_QUALITY_EVIDENCE.modelDigest;
 const QWEN_ID = 'qwen2.5:0.5b';
-const QWEN_WEIGHTS = 407882176;
+const QWEN_WEIGHTS = 414272176;
 
 const readSource = (name) => readFileSync(fileURLToPath(new URL(`../src/${name}`, import.meta.url)), 'utf8');
 

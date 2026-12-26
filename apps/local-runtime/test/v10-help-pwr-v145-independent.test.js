@@ -93,11 +93,11 @@ const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cf
 const CURRENT_SOURCE_BYTES = 624421;
 const CURRENT_SOURCE_SHA = '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f';
 const CURRENT_SOURCE_SEMANTIC = 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204';
-const V3_SHA = '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96';
-const V3_BYTES = 3345176;
-const V3_LINES = 40788;
+const V3_SHA = '0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3';
+const V3_BYTES = 3389624;
+const V3_LINES = 41427;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const APP_SHA = '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2';
+const APP_SHA = '799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
 const H08_HOOKED = 997;
@@ -261,7 +261,7 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
   assert.equal(sha256(APP), APP_SHA);
-  assert.equal(lineCount(APP), 14962);
+  assert.equal(lineCount(APP), 14979);
   assert.equal(APP.includes('powerRecoveryInput = null,'), true);
   assert.equal((APP.match(/registerV7PowerRecoveryRoute\(app/g) ?? []).length, 1);
 });

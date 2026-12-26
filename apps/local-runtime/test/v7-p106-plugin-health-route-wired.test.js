@@ -558,13 +558,13 @@ test('SW-521 read-only proof: owner GET/405/non-owner requests leave the busines
 // 7. Static wiring contract + line budget + helper hygiene
 // ---------------------------------------------------------------------------
 
-test('SW-521 wiring contract: app.js stays exactly 14962 lines, registers the helper before :id, no client change, helper performs no probe/network/write', () => {
+test('SW-521 wiring contract: app.js stays exactly 14979 lines, registers the helper before :id, no client change, helper performs no probe/network/write', () => {
   const app = readFileSync(APP_PATH, 'utf8');
   const helper = readFileSync(HELPER_PATH, 'utf8');
   const client = readFileSync(CLIENT_PATH, 'utf8');
   const lines = app.split('\n').length - (app.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 14962, `app.js line budget: got ${lines}`);
-  assert.ok(lines < 14963, 'app.js stays below the 16,291-line gate');
+  assert.equal(lines, 14979, `app.js line budget: got ${lines}`);
+  assert.ok(lines < 14980, 'app.js stays below the 16,291-line gate');
 
   const importIndex = app.indexOf("from './v7PluginHealthWiring.js'");
   assert.ok(importIndex > 0, 'app.js imports the wiring helper');

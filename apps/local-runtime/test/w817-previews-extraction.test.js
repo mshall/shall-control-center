@@ -30,7 +30,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16381;
-const APP_LINES_AFTER = 14962;
+const APP_LINES_AFTER = 14979;
 const MODULE_LINES = 74;
 const IMPORT_LINE = "import { registerPreviewRoutes } from './previewRoutes.js'; // APPJS-EXTRACTION-3: previews registrar at the original sequence point";
 const CALL_BLOCK = [
@@ -261,7 +261,7 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up line/sha pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1419);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1402);
   assert.ok(lineCount(APP) < 16381, 'app.js drops below its pre-extraction line count');
   assert.ok(lineCount(ROUTES) < 120, 'the new module stays a small, cohesive route module');
 });

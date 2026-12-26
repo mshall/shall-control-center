@@ -893,13 +893,13 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(VALIDATION.pinnedInputs.helpSourceSha256, 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2', 'sealed v1.4.6 snapshot pin stays historical');
   assert.equal(sha256(readFileSync(HELP_SOURCE_PATH)), '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f', 'current w667 source sha256');
   assert.notEqual(sha256(readFileSync(HELP_SOURCE_PATH)), 'cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2');
-  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96');
+  assert.equal(VALIDATION.pinnedInputs.v3ClientSha256, '0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3');
   // W678 W766 current pin: this is the actual v3-client at this HEAD after the
   // post-snapshot S-01/S-02 approvals wiring; pinnedInputs.v3ClientSha256 is
   // refreshed to the same current digest.
   const CURRENT_V3_CLIENT = Object.freeze({
-    sha256: '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96',
-    bytes: 3345176, lines: 40788,
+    sha256: '0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3',
+    bytes: 3389624, lines: 41427,
   });
   assert.equal(sha256(CLIENT), CURRENT_V3_CLIENT.sha256, 'current v3-client digest (post-snapshot S-01/S-02 pin refresh)');
   assert.equal(Buffer.byteLength(CLIENT), CURRENT_V3_CLIENT.bytes, 'current v3-client byte length');
@@ -1801,25 +1801,41 @@ test('SW-527 validation evidence — hashes recomputed, counts reproduced, stati
   assert.equal(round251.noUiHookChanges, false);
   assert.equal(round251.h08InventoryUnchanged, true);
   assert.equal(round251.noGoClaimed, true);
-  // Round 251b W886 Ops UI chrome restore/opsCenterReset guard: v3-client moved;
-  // round251 stays historical and this block is the current pin.
+  // Round 251b W886 Ops UI chrome restore/opsCenterReset guard block is now historical;
+  // round251 stays historical and round252 is the current pin.
   const round251b = VALIDATION.pinRefreshW678Round251b;
   assert.equal(round251b.by, 'w678-current-pins-round-251b');
   assert.equal(round251b.task, 'CURRENT-PINS-UX');
   assert.equal(round251b.baseCommit, 'f5f211f873d06654241312df9db280d2028d1f98');
   assert.deepEqual(round251b.changedPins, ['v3ClientSha256']);
   assert.equal(round251b.v3Client.beforeSha256, round251.v3Client.afterSha256);
-  assert.equal(round251b.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
   assert.equal(round251b.v3Client.afterSha256, '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96');
   assert.equal(round251b.v3Client.beforeBytes, round251.v3Client.bytes);
   assert.equal(round251b.v3Client.bytes, 3345176);
-  assert.equal(round251b.v3Client.bytes, Buffer.byteLength(CLIENT));
   assert.equal(round251b.v3Client.lines, 40788);
-  assert.equal(round251b.v3Client.lines, CLIENT.split('\n').length - 1);
   assert.equal(round251b.helpContentEdited, false);
   assert.equal(round251b.noUiHookChanges, false);
   assert.equal(round251b.h08InventoryUnchanged, true);
   assert.equal(round251b.noGoClaimed, true);
+  // Round 252 W889 G2 qualification + W891 Ops Approvals Center + W892 overview: v3-client moved;
+  // round251b stays historical and this block is the current pin.
+  const round252 = VALIDATION.pinRefreshW678Round252;
+  assert.equal(round252.by, 'w678-current-pins-round-252');
+  assert.equal(round252.task, 'CURRENT-PINS-UX');
+  assert.equal(round252.baseCommit, 'af45d3b9aea761f670e0fe5cb0c1b1cd4512b6a4');
+  assert.deepEqual(round252.changedPins, ['v3ClientSha256']);
+  assert.equal(round252.v3Client.beforeSha256, round251b.v3Client.afterSha256);
+  assert.equal(round252.v3Client.afterSha256, VALIDATION.pinnedInputs.v3ClientSha256);
+  assert.equal(round252.v3Client.afterSha256, '0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3');
+  assert.equal(round252.v3Client.beforeBytes, round251b.v3Client.bytes);
+  assert.equal(round252.v3Client.bytes, 3389624);
+  assert.equal(round252.v3Client.bytes, Buffer.byteLength(CLIENT));
+  assert.equal(round252.v3Client.lines, 41427);
+  assert.equal(round252.v3Client.lines, CLIENT.split('\n').length - 1);
+  assert.equal(round252.helpContentEdited, false);
+  assert.equal(round252.noUiHookChanges, false);
+  assert.equal(round252.h08InventoryUnchanged, true);
+  assert.equal(round252.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

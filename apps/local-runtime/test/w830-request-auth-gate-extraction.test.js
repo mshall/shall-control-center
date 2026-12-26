@@ -32,12 +32,12 @@ const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).spl
 // Measured before extraction at clean e9bf83cc (app.js 16,148 lines / 988,837 B
 // / 4b441ffdf162…; createApp 15,422 lines; gate 2,247-3,675 = 1,429 lines).
 const APP_LINES_BEFORE = 16148;
-const APP_BYTES_BEFORE = 932740;
-const APP_SHA_BEFORE = '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2';
+const APP_BYTES_BEFORE = 935036;
+const APP_SHA_BEFORE = '799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166';
 const CREATE_APP_LINES_BEFORE = 15422;
-const APP_LINES_AFTER = 14962;
-const APP_BYTES_AFTER = 932740;
-const APP_SHA_AFTER = '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2';
+const APP_LINES_AFTER = 14979;
+const APP_BYTES_AFTER = 935036;
+const APP_SHA_AFTER = '799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166';
 const CREATE_APP_LINES_AFTER = 14006;
 const GATE_MODULE_LINES = 1494;
 const GATE_MODULE_BYTES = 83327;

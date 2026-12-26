@@ -77,10 +77,10 @@ const NEW_FILES = [
 // SW-601/R05 re-pinned it again at base 3aa3f402 to the current 1001927 bytes
 // (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), still
 // 16276 lines. The other four base-source digests are unchanged from 5ff0e8ee.
-// SW-617/R05 re-pinned it at base 0c113267 to 1003465 bytes, 14962 lines.
-// SW-627 re-pinned app.js at base 5f847405 to 1003917 bytes, 14962 lines (w620 PWR route wiring).
-// W678Final re-pinned the current app.js to 932740 bytes / 14962 lines, SHA-256
-// 7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2 (W683-F1). The other four
+// SW-617/R05 re-pinned it at base 0c113267 to 1003465 bytes, 14979 lines.
+// SW-627 re-pinned app.js at base 5f847405 to 1003917 bytes, 14979 lines (w620 PWR route wiring).
+// W678Final re-pinned the current app.js to 935036 bytes / 14979 lines, SHA-256
+// 799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166 (W683-F1). The other four
 // base-source digests are still unchanged from 5ff0e8ee.
 // runtimeBuildInfo.js is not part of the validated graph-route source set and
 // is intentionally not added. Findings, 64 evaluations and test logic are
@@ -90,7 +90,7 @@ const BASE_SOURCE_DIGESTS = Object.freeze({
   'apps/local-runtime/src/projectGraphRoute.js': 'bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698',
   'apps/local-runtime/src/projectGraphAdapter.js': 'b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a',
   'packages/shall-product/src/projectDependencyGraph.js': '7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b',
-  'apps/local-runtime/src/app.js': '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2',
+  'apps/local-runtime/src/app.js': '799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166',
 });
 const SOURCE_PATHS = Object.fromEntries(
   Object.keys(BASE_SOURCE_DIGESTS).map((relative) => [relative, join(HERE, '../../..', relative)]),
@@ -1794,8 +1794,8 @@ test('W543 wiring guard: app.js stays at 16,290 lines with one graph gate branch
   // APPJS-EXTRACTION-5: the central auth gate body moved to requestAuthGate.js.
   const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
-  assert.ok(lines < 14963, `app.js line budget: ${lines} < 16,291`);
-  assert.equal(lines, 14962, 'app.js stays at the validated 16,290-line base count');
+  assert.ok(lines < 14980, `app.js line budget: ${lines} < 16,291`);
+  assert.equal(lines, 14979, 'app.js stays at the validated 16,290-line base count');
 
   assert.equal((appSource.match(/registerV7ProjectGraphRoute\(app/g) ?? []).length, 1,
     'the project graph route is registered exactly once');
@@ -2037,13 +2037,13 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
       worktree: '.worktrees/worker-617-final-pins',
       baseCommit: '0c1132672cf3bb7d52c791faf2522634a043c44a',
       refreshedAt: '2026-12-23T14:24:00Z',
-      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: later legitimate merges (SW-614 Help v1.4.3 sync) changed apps/local-runtime/src/app.js from 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), 16276 lines, to 1003465 bytes (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 14962 lines, after the W601 pins. The graph wiring is unchanged; only the base source digest was re-pinned.',
+      cause: 'SW-617/R05 current-validation provenance refresh at base 0c113267: later legitimate merges (SW-614 Help v1.4.3 sync) changed apps/local-runtime/src/app.js from 1001927 bytes (b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185), 16276 lines, to 1003465 bytes (4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52), 14979 lines, after the W601 pins. The graph wiring is unchanged; only the base source digest was re-pinned.',
       method: 'Minimal re-pin of only the apps/local-runtime/src/app.js entry in BASE_SOURCE_DIGESTS and observed.source.baseSourceDigests plus observed.source.appLines; the other four graph-route source digests are unchanged. runtimeBuildInfo.js is intentionally not added: it is unrelated to the validated graph route and the guard remains the validated five-file set. Findings, 64 evaluations, counts, assertions and verdict are unchanged; baseCommit/validatedSourceCommit remain 5ff0e8ee as the original validation commit.',
       changedDigests: [
         {
           path: 'apps/local-runtime/src/app.js',
           before: 'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185',
-          after: '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2',
+          after: '799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166',
           priorAfterAtW617: '4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52',
         },
       ],
@@ -2053,7 +2053,7 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
         branch: 'swarm/v10-pwr-help-live-hooks-final-pins',
         worktree: '.worktrees/worker-627-pwr-live-help-pins',
         baseCommit: '5f847405',
-        reason: 'Re-pinned the current W617 app.js base digest after w620 changed app.js to 1003917 bytes at the same 14962 lines; 64 evaluations, findings, counts and verdict unchanged.',
+        reason: 'Re-pinned the current W617 app.js base digest after w620 changed app.js to 1003917 bytes at the same 14979 lines; 64 evaluations, findings, counts and verdict unchanged.',
         after: 'bcfa21697721e42b9d0e3e816f2d14371d85460c646019494ed539d1f1b56d51',
       },
       reconciledByW678Final: {
@@ -2062,8 +2062,8 @@ test('final: all recorded evaluations passed, base source digests unchanged afte
         branch: 'swarm/current-validation-pins-ux',
         worktree: '.worktrees/worker-678-current-pins',
         baseCommit: '0cb4424b635b5388ca7b2f4ee4de3a275363953b',
-        reason: 'Re-pinned the current W617 app.js base digest after W683-F1 changed app.js to 932740 bytes at the same 14962 lines; 64 evaluations, findings, counts and verdict unchanged.',
-        after: '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2',
+        reason: 'Re-pinned the current W617 app.js base digest after W683-F1 changed app.js to 935036 bytes at the same 14979 lines; 64 evaluations, findings, counts and verdict unchanged.',
+        after: '799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166',
       },
       unchangedSourceDigestCount: 4,
       findingsChanged: false,

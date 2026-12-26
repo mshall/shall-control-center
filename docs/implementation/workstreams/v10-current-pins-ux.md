@@ -3155,3 +3155,56 @@ Guard unchanged exit0: 4,329 findings / 4,329 allowlisted / 0 unallowed / 656 en
 matched / 0 unused/errors/expired. R01 regenerated once from this documentation commit and
 committed reports-only; full run's timestamp-only rewrite of refreshed v64 updater evidence was
 reverted. No product source edit; no push.
+
+## 72. Round 252 — W889 G2 qualification pipeline, W891 Ops Approvals Center, W892 overview API
+
+Fresh worktree `.worktrees/worker-678-r252-pins`, branch `swarm/current-validation-pins-ux-r252`,
+head `af45d3b9aea761f670e0fe5cb0c1b1cd4512b6a4`. Pins:
+- **app.js -> 14,979 lines / 935,036 bytes / `799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166`**
+- **v3-client -> 41,427 lines / 3,389,624 bytes / `0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3`**
+- **v3-style.css -> 2,930 lines / 242,493 bytes / `4f7c7f01922c3e3f88a1871a2d7a59473b2d4aae5f7ee70ec8d7a74e02493033`**
+- new `localAIQualificationStore.js` 1,491 lines / 76,026 bytes / `facd190775b4e34dea62b3151238b889d887b87bdaa8ce18b5afca48a7d05b34`;
+  new `operationsCenterOverview.js` 803 lines / 36,147 bytes / `e74c44996c525d7cd0e96232869fb19c59fe251e2f22370a2eb718f7ab808234`;
+  goalPromptWorker unchanged 709 / 43,917 / `28d28190…`; Help 624,421 / `0258c2a9…`; shell unchanged.
+
+Refresh: app line pins 14962→14979/gates 14963→14980 and bytes/sha across tests; v3-client
+40,788→41,427 lines, 3,345,176→3,389,624 bytes, sha `9d95591f…`→`0e9e6d2c…` across 8 tests;
+H08 `pinnedInputs.v3ClientSha256`→`0e9e6d2c…` with new `pinRefreshW678Round252` block in
+H08/triggers/QA-faultlab/QA-permission (round251b kept historical). W891 already updated the
+UX/token counts in two tests; the remaining visual-a11y @media pin 12→14 was refreshed (token
+logical mentions 79 unchanged from W891). Extraction cumulative deltas after +17 lines: w822
+1353, w817 1402, w815 1480, w801 1519; extraction/routing 32/32. w683 doc→14979. R05
+w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round252`; ledger
+`inputPinRefreshW678Round252` and validation supersession; build-observation appJsBytes 935036 /
+appJsLines 14979 + test sha; graph digest; v146 domHooks.appJs refreshed. R01 regenerated after
+this candidate includes the new W889/W892 source files in its source entries.
+
+Allowlist before: guard exit 1, 4,332 findings / 4,330 allowlisted / **2 unallowed** in 2 files
+(`apps/local-runtime/test/w891-ops-approvals-center.test.js:230`, `reports/evidence/w891-ops-approvals-center/live-run.txt:3`)
+/ 656 entries / 656 matched / 0 unused / 0 errors. Added reviewed exact-path **BG-665**
+(w891 Ops Approvals Center VM test `compatibility-fixture`) and **BG-666** (w891 live-run
+`historical-evidence`). Policy tests bounded round251, added round252 block, updated totals
+(compatibility-fixture 162→163, all matched 658). Final guard exit 0: **4,332 findings / 4,332
+allowlisted / 0 unallowed / 658 entries / 658 matched / 0 unused / 0 errors / 0 expired**;
+categories historical-evidence 399, migration 95, compatibility-fixture 163, guard-self-test 1.
+
+### Verification at af45d3b9 + pins
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 433 tests · 427 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| token + UX + visual-a11y group | 110 tests · 103 pass · 0 fail · 7 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| ledger | 17 tests · 17 pass |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| new W889/W890/W891/W892 suite | 35 tests · 35 pass |
+| allowlist policy tests | 68 tests · 68 pass |
+| legacy-brand guard | exit 0 · 4,332 findings all allowlisted · 658 entries, 0 unused/errors |
+
+Full local-runtime before final R01 refresh: **4,665 tests / 4,536 pass / 1 fail / 128 skip**;
+the only failure was the expected stale R01 manifest. After R01 regeneration the final run is
+recorded in the handoff (expected 4,665 tests / 4,537 pass / 0 fail / 128 skip). Full run again
+rewrote refreshed v64 updater evidence timestamps; reverted. No product source edit; no push.

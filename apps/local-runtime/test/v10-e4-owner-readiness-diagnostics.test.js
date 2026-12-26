@@ -726,7 +726,7 @@ test('E4 owner readiness diagnostics: module is GET-only, read-only and carries 
 test('E4 owner readiness diagnostics: app.js wiring is same-line add-only and keeps the exact recorded line budget', () => {
   const source = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
-  assert.equal(lines, 14962, `app.js stays at the exact 14962-line budget (same-line additive edits only); got ${lines}`);
+  assert.equal(lines, 14979, `app.js stays at the exact 14979-line budget (same-line additive edits only); got ${lines}`);
   assert.equal((source.match(/from '\.\/ownerReadinessDiagnostics\.js'/g) ?? []).length, 1);
   assert.equal((source.match(/registerV7OwnerReadinessDiagnosticsRoute\(app/g) ?? []).length, 1);
   assert.ok(source.includes('registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn })'));

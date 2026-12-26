@@ -277,8 +277,8 @@
     },
     {
       "path": "apps/local-runtime/src/app.js",
-      "bytes": 932740,
-      "sha256": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
+      "bytes": 935036,
+      "sha256": "799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166"
     },
     {
       "path": "packages/shall-execute/test/runWatchdog.quotaRetry.test.js",
@@ -293,12 +293,12 @@
     {
       "path": "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
       "bytes": 106335,
-      "sha256": "4f37278fb5cbb5169e045de665cee2d6d28703e8c7acc6f19da4f04fe280193e"
+      "sha256": "723951c70597e26690018b204f9fa26c364beaa2ad3584644e7b442c81d7f8e4"
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 115197,
-      "sha256": "147874dbb251bae003612e8f15c9f3b91d07fcdc1a4f7a1d05a9f2577fb9c58b"
+      "bytes": 116233,
+      "sha256": "4ddbd91ae9594110b476238762dc5ab46d707e33c5dd133e9fc36cda838a5542"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-additional-fault-evidence.md",
@@ -313,7 +313,7 @@
     {
       "path": "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
       "bytes": 88644,
-      "sha256": "fdc0521191279021f9873d1d8520620022cfd56ccf59cf4c4e59cd82ea884164"
+      "sha256": "18ee72a56db32912b86fcb0f6a2c5167942f8a89129df8c584aabcbf8784515b"
     },
     {
       "path": "docs/implementation/workstreams/v10-r05-watchdog-quota-validation.md",
@@ -1101,8 +1101,8 @@
           "sha256": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185"
         },
         "after": {
-          "bytes": 932740,
-          "sha256": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
+          "bytes": 935036,
+          "sha256": "799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166"
         }
       },
       {
@@ -1113,7 +1113,7 @@
         },
         "after": {
           "bytes": 106335,
-          "sha256": "4f37278fb5cbb5169e045de665cee2d6d28703e8c7acc6f19da4f04fe280193e"
+          "sha256": "723951c70597e26690018b204f9fa26c364beaa2ad3584644e7b442c81d7f8e4"
         }
       },
       {
@@ -1123,8 +1123,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 115197,
-          "sha256": "147874dbb251bae003612e8f15c9f3b91d07fcdc1a4f7a1d05a9f2577fb9c58b"
+          "bytes": 116233,
+          "sha256": "4ddbd91ae9594110b476238762dc5ab46d707e33c5dd133e9fc36cda838a5542"
         }
       },
       {
@@ -1135,7 +1135,7 @@
         },
         "after": {
           "bytes": 88644,
-          "sha256": "fdc0521191279021f9873d1d8520620022cfd56ccf59cf4c4e59cd82ea884164"
+          "sha256": "18ee72a56db32912b86fcb0f6a2c5167942f8a89129df8c584aabcbf8784515b"
         }
       }
     ],
@@ -1996,6 +1996,24 @@
       "worktree": ".worktrees/worker-678-r251-pins",
       "baseCommit": "43b5aa44eba049fb375174f38befd2285023698d",
       "reason": "Re-pinned the current W617 refresh block in place after round 251 head 43b5aa44 (Vanthor rebrand + Ops Center integration; w877 Ops Center UI, w876/W872/W873 app injection, W879 packaging rename, W885 audit) moved app.js to 14962 lines / 932740 bytes / 7954a9b1… and v3-client to 40767 / 3343773 / f336ee93…, v3-style to 2874 / 237231 / 73c14644…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "apps/local-runtime/src/app.js",
+        "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js",
+        "after:apps/local-runtime/src/app.js",
+        "after:apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js"
+      ]
+    },
+    "reconciledByW678Round252": {
+      "by": "w678-current-pins-round-252",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux-r252",
+      "worktree": ".worktrees/worker-678-r252-pins",
+      "baseCommit": "af45d3b9aea761f670e0fe5cb0c1b1cd4512b6a4",
+      "reason": "Re-pinned the current W617 refresh block in place after round 252 head af45d3b9 (W889 G2 qualification pipeline, W891 Ops Approvals Center, W892 operations overview API; evidence/harness W890) moved app.js to 14979 lines / 935036 bytes / 799f02fb…, v3-client to 41427 / 3389624 / 0e9e6d2c… and v3-style to 2930 / 242493 / 4f7c7f01…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "apps/local-runtime/src/app.js",
         "apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js",

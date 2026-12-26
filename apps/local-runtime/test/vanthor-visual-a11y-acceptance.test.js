@@ -447,7 +447,7 @@ test('deterministic VVA-F1/F2: topbar CSS contract — content-sized wrapping ti
   const v10Start = STYLE_SOURCE.lastIndexOf('/*', STYLE_SOURCE.indexOf('V10 UX-RESPONSIVE-SHELL — phone reflow'));
   assert.ok(STYLE_SOURCE.indexOf('VVA-F1/F2 — topbar title/subtitle fitting') > STYLE_SOURCE.indexOf('V10 UX-MOBILE-POLISH'), 'VVA block appended after the pinned V10 block');
   const trailing = STYLE_SOURCE.slice(v10Start).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.equal((trailing.match(/@media/g) || []).length, 12, 'still exactly two original @media plus w834 token, w841 help review, w844 budget, w847 storage, w865 coverage and round251 rebrand media in the trailing block');
+  assert.equal((trailing.match(/@media/g) || []).length, 14, 'still exactly two original @media plus w834 token, w841 help review, w844 budget, w847 storage, w865 coverage, round251 rebrand and w891 approvals-center media in the trailing block');
   assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(trailing), false, 'no raw hex in the trailing block');
   // The phone-width clamp that predates this fix is still ordered after the V10 marker / before the VVA block.
   const clampAt = STYLE_SOURCE.indexOf('.topbar h1 { display: -webkit-box;');
