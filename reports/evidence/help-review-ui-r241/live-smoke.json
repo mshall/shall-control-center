@@ -1,0 +1,2714 @@
+{
+  "kind": "w841-help-review-ui-live-smoke",
+  "title": "SYNTHETIC TEMP-STORE ONLY — NOT a real human review decision",
+  "startedAt": "2026-12-26T05:22:32.611Z",
+  "finishedAt": "2026-12-26T05:22:46.782Z",
+  "ok": true,
+  "branch": "swarm/wire-help-review-ui",
+  "head": "f4a9d120fa88f0dd064628bcae756ddde7949f94",
+  "base": "f4a9d120",
+  "mode": "local-only; temp file SQLite + fresh temp dataDir + dynamic loopback port; loopback test IdP signed-in instance owner; temp COPIES of the real Help source and review store via helpSourcePath/helpReviewStorePath; synthetic reviewer fixture only; real docs source/store never written",
+  "syntheticTempStoreOnly": true,
+  "realHumanDecision": false,
+  "fixtures": {
+    "reviewer": "W841 Synthetic Reviewer",
+    "note": "Synthetic live smoke — temp store only",
+    "comment": "Synthetic live smoke comment — temp store only",
+    "label": "synthetic test fixture — not a human reviewer"
+  },
+  "scope": "opt-in live Chromium smoke for the Settings Help human review workspace only; not a full L4 run",
+  "reviewHits": [
+    {
+      "at": "2026-12-26T05:22:33.542Z",
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "query": "",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": null,
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 0,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 18,
+          "remaining": 18,
+          "reviewed": 0
+        },
+        "all": {
+          "total": 30,
+          "approved": 0,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 30,
+          "remaining": 30,
+          "reviewed": 0
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": null
+    },
+    {
+      "at": "2026-12-26T05:22:37.074Z",
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "query": "?articleId=emergency-stop",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": null,
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 0,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 18,
+          "remaining": 18,
+          "reviewed": 0
+        },
+        "all": {
+          "total": 30,
+          "approved": 0,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 30,
+          "remaining": 30,
+          "reviewed": 0
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": {
+        "id": "emergency-stop",
+        "status": "pending",
+        "articleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60",
+        "commentThread": 0
+      }
+    },
+    {
+      "at": "2026-12-26T05:22:39.135Z",
+      "method": "POST",
+      "path": "/api/v1/v7/help/review/decisions",
+      "query": "",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": {
+        "articleId": "emergency-stop",
+        "decision": "approve",
+        "reviewer": "W841 Synthetic Reviewer",
+        "humanAttestation": true,
+        "note": "Synthetic live smoke — temp store only",
+        "expectedArticleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60"
+      },
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": "decision_recorded",
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 17,
+          "remaining": 17,
+          "reviewed": 1
+        },
+        "all": {
+          "total": 30,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 29,
+          "remaining": 29,
+          "reviewed": 1
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": {
+        "id": "emergency-stop",
+        "status": "approved",
+        "articleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60",
+        "commentThread": 0
+      }
+    },
+    {
+      "at": "2026-12-26T05:22:40.174Z",
+      "method": "POST",
+      "path": "/api/v1/v7/help/review/comments",
+      "query": "",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": {
+        "articleId": "emergency-stop",
+        "reviewer": "W841 Synthetic Reviewer",
+        "text": "Synthetic live smoke comment — temp store only",
+        "expectedArticleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60"
+      },
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": "comment_added",
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 17,
+          "remaining": 17,
+          "reviewed": 1
+        },
+        "all": {
+          "total": 30,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 29,
+          "remaining": 29,
+          "reviewed": 1
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": {
+        "id": "emergency-stop",
+        "status": "approved",
+        "articleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60",
+        "commentThread": 1
+      }
+    },
+    {
+      "at": "2026-12-26T05:22:40.534Z",
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "query": "?articleId=emergency-stop",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": null,
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 17,
+          "remaining": 17,
+          "reviewed": 1
+        },
+        "all": {
+          "total": 30,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 29,
+          "remaining": 29,
+          "reviewed": 1
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": {
+        "id": "emergency-stop",
+        "status": "approved",
+        "articleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60",
+        "commentThread": 1
+      }
+    },
+    {
+      "at": "2026-12-26T05:22:42.795Z",
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "query": "",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": null,
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 17,
+          "remaining": 17,
+          "reviewed": 1
+        },
+        "all": {
+          "total": 30,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 29,
+          "remaining": 29,
+          "reviewed": 1
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": null
+    },
+    {
+      "at": "2026-12-26T05:22:44.532Z",
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "query": "",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "responseSchema": "shall.help.review.api.v1",
+      "responseOk": true,
+      "responseCode": null,
+      "responseMutation": null,
+      "responseCounts": {
+        "critical": {
+          "total": 18,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 17,
+          "remaining": 17,
+          "reviewed": 1
+        },
+        "all": {
+          "total": 30,
+          "approved": 1,
+          "rejected": 0,
+          "changesRequested": 0,
+          "stale": 0,
+          "pending": 29,
+          "remaining": 29,
+          "reviewed": 1
+        },
+        "gateReady": false,
+        "sourceReviewed": false,
+        "storeWritable": true
+      },
+      "responseArticle": null
+    }
+  ],
+  "helpArticleHits": [
+    {
+      "at": "2026-12-26T05:22:37.380Z",
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "query": "?slug=emergency-stop&locale=en",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "locale": "en",
+      "slug": "emergency-stop",
+      "responseOk": true,
+      "title": "Emergency stop: freeze new work first, then reconcile what was in flight",
+      "bodySections": 4
+    },
+    {
+      "at": "2026-12-26T05:22:37.382Z",
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "query": "?slug=emergency-stop&locale=ar",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "locale": "ar",
+      "slug": "emergency-stop",
+      "responseOk": true,
+      "title": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+      "bodySections": 4
+    },
+    {
+      "at": "2026-12-26T05:22:40.544Z",
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "query": "?slug=emergency-stop&locale=en",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "locale": "en",
+      "slug": "emergency-stop",
+      "responseOk": true,
+      "title": "Emergency stop: freeze new work first, then reconcile what was in flight",
+      "bodySections": 4
+    },
+    {
+      "at": "2026-12-26T05:22:40.545Z",
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "query": "?slug=emergency-stop&locale=ar",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "hasSessionCookie": true,
+      "requestBody": null,
+      "locale": "ar",
+      "slug": "emergency-stop",
+      "responseOk": true,
+      "title": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال",
+      "bodySections": 4
+    }
+  ],
+  "pageRequests": [
+    {
+      "method": "GET",
+      "path": "/v3",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/style.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/client.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/experienceRoute.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/pluginDiscover.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/updateCenter.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/logoMotion.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settingsRegistry.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/sidebarModel.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTree.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTreeUi.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/index.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/richResponses.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/schema.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/parse.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/render.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/inline.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/escape.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/text.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/ids.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/list-table.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/preferences.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/rich.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/google/start",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/o/oauth2/v2/auth",
+      "search": "?client_id=1234567890-w841help.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A58957%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email+profile&state=VCIGvXw_hIQ5UEtIlm5QWHY07LlqdlT1drEGlQpd9tY&nonce=bT8nM6BeItLxTluu_zSXDSFo7dp_VZSpLwONYj9rHzM&code_challenge=x3vcRJoWt1cZoyYA01oj4nn6Xb7tAhiRZDwN91ORgJw&code_challenge_method=S256",
+      "sameOrigin": false,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/google/callback",
+      "search": "?code=testcode_-Uw-M4XMISM__glM7i9xN15e&state=VCIGvXw_hIQ5UEtIlm5QWHY07LlqdlT1drEGlQpd9tY&scope=openid+email+profile",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/style.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/client.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/experienceRoute.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/pluginDiscover.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/updateCenter.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/logoMotion.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settingsRegistry.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/sidebarModel.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTree.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTreeUi.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/index.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/richResponses.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/schema.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/parse.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/render.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/inline.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/escape.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/text.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/ids.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/list-table.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/preferences.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/rich.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outbox",
+      "search": "?order=desc&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workforce/roles",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "search": "?workspaceId=w_99874505e949866d",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspace-tree",
+      "search": "?windowId=pane-2k7htutv",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inbox",
+      "search": "?status=open",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/catalog",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/adapters/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3",
+      "search": "?workspaceId=w_99874505e949866d&experience=chat&view=settings",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/style.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/client.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/experienceRoute.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/pluginDiscover.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/updateCenter.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/logoMotion.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settingsRegistry.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/sidebarModel.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTree.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTreeUi.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/index.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/richResponses.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/schema.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/parse.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/render.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/inline.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/escape.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/text.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/ids.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/list-table.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/preferences.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/rich.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outbox",
+      "search": "?order=desc&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workforce/roles",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "search": "?workspaceId=w_99874505e949866d",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/migration/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/updates/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/catalog",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/adapters/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/budget",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/hardware",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/watchdog",
+      "search": "?events=50",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/entries",
+      "search": "?limit=500&includeDeleted=1",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/policies",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/audit",
+      "search": "?limit=30",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/sources",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/security",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/staging",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/mission-control",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/morning-report",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/night-shift/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedules",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/scopes",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/pairings",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/devices",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/commands",
+      "search": "?limit=200",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/audit",
+      "search": "?limit=50",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/travel-readiness",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/routing/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/routing/inventory",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/agents",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/plans",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/reviews",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/account-security/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspace-tree",
+      "search": "?windowId=pane-2k7htutv",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inbox",
+      "search": "?status=open",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emergency/stops",
+      "search": "?includeResumed=false&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "search": "?articleId=emergency-stop",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "search": "?slug=emergency-stop&locale=en",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "search": "?slug=emergency-stop&locale=ar",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/v7/help/review/decisions",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/v7/help/review/comments",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "search": "?articleId=emergency-stop",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "search": "?slug=emergency-stop&locale=en",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/help/article",
+      "search": "?slug=emergency-stop&locale=ar",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3",
+      "search": "?workspaceId=w_99874505e949866d&experience=chat&view=settings",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/style.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/client.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/experienceRoute.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/pluginDiscover.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/updateCenter.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/logoMotion.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settingsRegistry.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/sidebarModel.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTree.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTreeUi.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/index.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/richResponses.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/schema.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/parse.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/render.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/inline.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/escape.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/text.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/ids.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/list-table.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/preferences.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/rich.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outbox",
+      "search": "?order=desc&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workforce/roles",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "search": "?workspaceId=w_99874505e949866d",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/migration/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/updates/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/catalog",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/adapters/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/budget",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/hardware",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/watchdog",
+      "search": "?events=50",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/entries",
+      "search": "?limit=500&includeDeleted=1",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/policies",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/audit",
+      "search": "?limit=30",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/sources",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/security",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/staging",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/mission-control",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/morning-report",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/night-shift/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedules",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/scopes",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/pairings",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/devices",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/commands",
+      "search": "?limit=200",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/audit",
+      "search": "?limit=50",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/travel-readiness",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/routing/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/routing/inventory",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/agents",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/plans",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/reviews",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/account-security/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspace-tree",
+      "search": "?windowId=pane-2k7htutv",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inbox",
+      "search": "?status=open",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emergency/stops",
+      "search": "?includeResumed=false&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3",
+      "search": "?workspaceId=w_99874505e949866d&experience=chat&view=settings",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/style.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/client.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/experienceRoute.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/pluginDiscover.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/updateCenter.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/logoMotion.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settingsRegistry.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/sidebarModel.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTree.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/workspaceTreeUi.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/index.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/richResponses.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/schema.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/parse.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/render.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/inline.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/escape.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/text.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/ids.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/list-table.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/render/preferences.js",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/v3/rich.css",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/outbox",
+      "search": "?order=desc&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workforce/roles",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "search": "?workspaceId=w_99874505e949866d",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/migration/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/updates/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/catalog",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/adapters/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/budget",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/hardware",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/watchdog",
+      "search": "?events=50",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/entries",
+      "search": "?limit=500&includeDeleted=1",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/policies",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/context/audit",
+      "search": "?limit=30",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/sources",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/security",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/backups/staging",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/mission-control",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/morning-report",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/night-shift/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedules",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/scopes",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/pairings",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/devices",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/commands",
+      "search": "?limit=200",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/audit",
+      "search": "?limit=50",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/remote-control/travel-readiness",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/routing/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/routing/inventory",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/workspaces",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/agents",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/plans",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/team/reviews",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/account-security/status",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/help/review",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspace-tree",
+      "search": "?windowId=pane-2k7htutv",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inbox",
+      "search": "?status=open",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/models",
+      "search": "",
+      "sameOrigin": true,
+      "loopback": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emergency/stops",
+      "search": "?includeResumed=false&limit=100",
+      "sameOrigin": true,
+      "loopback": true
+    }
+  ],
+  "externalRequests": [],
+  "loopbackOtherRequests": [
+    "http://127.0.0.1:58958/o/oauth2/v2/auth?client_id=1234567890-w841help.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A58957%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=openid+email+profile&state=VCIGvXw_hIQ5UEtIlm5QWHY07LlqdlT1drEGlQpd9tY&nonce=bT8nM6BeItLxTluu_zSXDSFo7dp_VZSpLwONYj9rHzM&code_challenge=x3vcRJoWt1cZoyYA01oj4nn6Xb7tAhiRZDwN91ORgJw&code_challenge_method=S256"
+  ],
+  "checks": {
+    "signedIn": true,
+    "initialGet": {
+      "count": 1,
+      "query": "",
+      "status": 200
+    },
+    "noPolling": {
+      "idleWindowMs": 2000,
+      "reviewGetsAfterIdle": 1
+    },
+    "initial": {
+      "sectionPresent": true,
+      "insideExistingSettings": true,
+      "counts": {
+        "critical": {
+          "total": "18",
+          "approved": "0",
+          "rejected": "0",
+          "changesRequested": "0",
+          "stale": "0",
+          "pending": "18",
+          "remaining": "18",
+          "reviewed": "0"
+        },
+        "all": {
+          "total": "30",
+          "approved": "0",
+          "rejected": "0",
+          "changesRequested": "0",
+          "stale": "0",
+          "pending": "30",
+          "remaining": "30",
+          "reviewed": "0"
+        }
+      },
+      "gateReady": "false",
+      "gateText": "Help gate ready: RED · not ready",
+      "sourceReviewed": "false",
+      "sourceReviewedText": "Help source reviewed: false · not reviewed",
+      "storeWritable": "true",
+      "criticalItems": 18,
+      "otherItems": 12,
+      "nextArticle": "emergency-stop",
+      "reviewerOrderCount": 18,
+      "decisionForms": 0
+    },
+    "selectionRequests": {
+      "reviewGets": 2,
+      "reviewGetQueries": [
+        "",
+        "?articleId=emergency-stop"
+      ],
+      "helpArticleGets": 2,
+      "helpArticleLocales": [
+        "en",
+        "ar"
+      ],
+      "helpArticleStatuses": [
+        200,
+        200
+      ]
+    },
+    "selected": {
+      "selectedId": "emergency-stop",
+      "status": "pending",
+      "digestPresent": true,
+      "enAvailable": true,
+      "arAvailable": true,
+      "enSectionCount": 4,
+      "arSectionCount": 4,
+      "reviewerValue": "",
+      "reviewerPlaceholder": null,
+      "attestationChecked": false,
+      "confirmDisabled": true
+    },
+    "decisionPost": {
+      "status": 200,
+      "requestBody": {
+        "articleId": "emergency-stop",
+        "decision": "approve",
+        "reviewer": "W841 Synthetic Reviewer",
+        "humanAttestation": true,
+        "note": "Synthetic live smoke — temp store only",
+        "expectedArticleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60"
+      },
+      "responseOk": true
+    },
+    "afterDecision": {
+      "counts": {
+        "critical": {
+          "total": "18",
+          "approved": "1",
+          "rejected": "0",
+          "changesRequested": "0",
+          "stale": "0",
+          "pending": "17",
+          "remaining": "17",
+          "reviewed": "1"
+        },
+        "all": {
+          "total": "30",
+          "approved": "1",
+          "rejected": "0",
+          "changesRequested": "0",
+          "stale": "0",
+          "pending": "29",
+          "remaining": "29",
+          "reviewed": "1"
+        }
+      },
+      "status": "approved",
+      "decisionState": "approve",
+      "gateReady": "false",
+      "sourceReviewed": "false",
+      "attestationChecked": false,
+      "noteValue": "",
+      "decisionValue": ""
+    },
+    "commentPost": {
+      "status": 200,
+      "requestBody": {
+        "articleId": "emergency-stop",
+        "reviewer": "W841 Synthetic Reviewer",
+        "text": "Synthetic live smoke comment — temp store only",
+        "expectedArticleDigest": "53c500d24ea759ab32c58084c22e160b616543f57cb90e8cfc845b918b68aa60"
+      },
+      "responseOk": true
+    },
+    "afterComment": {
+      "commentVisible": true,
+      "commentCount": 1,
+      "approved": "1",
+      "pending": "17",
+      "status": "approved",
+      "commentNotice": true
+    },
+    "refresh": {
+      "getsAfter": 3,
+      "lastQuery": "?articleId=emergency-stop"
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "sectionDir": "rtl",
+      "sectionLang": "ar",
+      "gateText": "بوابة المساعدة جاهزة: أحمر · غير جاهزة",
+      "hasArabicTitle": true,
+      "overflow": {
+        "scroll": 0,
+        "left": 92,
+        "right": 820,
+        "width": 1440
+      }
+    },
+    "mobileArabic": {
+      "width": 390,
+      "docScroll": 0,
+      "sectionScroll": 0,
+      "left": 12,
+      "right": 378,
+      "refreshVisible": true,
+      "refreshHeight": 38,
+      "buttonCount": 50
+    },
+    "mobileEnglish": {
+      "width": 390,
+      "htmlDir": "ltr",
+      "docScroll": 0,
+      "sectionScroll": 0,
+      "left": 12,
+      "right": 378
+    },
+    "nonOwner": {
+      "blocked": "non_owner",
+      "text": "Owner-only. This account is signed in but is not the instance owner. No Help review request was sent.",
+      "decisionForms": 0,
+      "commentForms": 0,
+      "reviewHitsAfterNonOwnerOpen": 7
+    },
+    "reviewRequestsSummary": {
+      "total": 7,
+      "getCount": 5,
+      "postCount": 2,
+      "paths": [
+        "GET /api/v1/v7/help/review",
+        "GET /api/v1/v7/help/review?articleId=emergency-stop",
+        "POST /api/v1/v7/help/review/decisions",
+        "POST /api/v1/v7/help/review/comments",
+        "GET /api/v1/v7/help/review?articleId=emergency-stop",
+        "GET /api/v1/v7/help/review",
+        "GET /api/v1/v7/help/review"
+      ]
+    }
+  },
+  "screenshots": [
+    "desktop-1440-en-overview.png",
+    "desktop-1440-en-article.png",
+    "desktop-1440-en-form-ready.png",
+    "desktop-1440-en-decision-recorded.png",
+    "desktop-1440-ar-rtl.png",
+    "mobile-390-ar-rtl.png",
+    "mobile-390-en.png",
+    "desktop-1440-en-nonowner-blocked.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-en-overview.png": "08b3fb9c1fc295caf34a4818bef731f98e40e906065cf7a3d0feefa7eaed13b0",
+    "desktop-1440-en-article.png": "e88979211565830b42d0dc41b164a85c5d704799fdf4c5683413354a0c0c1045",
+    "desktop-1440-en-form-ready.png": "f7e8b60c514dd1aae10fb1d204d5e8fb0dd7c97c28ce8c6405288a96587abd01",
+    "desktop-1440-en-decision-recorded.png": "39520a443002f915770f728ec6ba5f5c0a9750c708c48f0b4f360f96b538b198",
+    "desktop-1440-ar-rtl.png": "a53938b26356a76c4b458f369871cf3a5e416cc0ee461789c37e0426e8ccbe71",
+    "mobile-390-ar-rtl.png": "2e5cd246c3e90f965fcef8625b77c67fb1bedb1b7abbc99566ab4cd20104df95",
+    "mobile-390-en.png": "48559ea230ff982b768506f62408abcbb45f3e6f562d80af194f11eb198a1a21",
+    "desktop-1440-en-nonowner-blocked.png": "48eba279bb8640d21474c09f4eb1b81a6505242066cabbf165f297a106a16f8c"
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:58957/api/v1/updates/status",
+    "503 http://127.0.0.1:58957/api/v1/updates/status",
+    "503 http://127.0.0.1:58957/api/v1/updates/status"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:58957/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "temp": {
+    "base": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-mbrzgV",
+    "store": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-mbrzgV/help-review-state.v1.json",
+    "source": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w841-help-review-live-mbrzgV/shall-help.v1.json",
+    "storeIsCopy": true,
+    "sourceIsCopy": true,
+    "originalStorePath": "docs/help/review/help-review-state.v1.json",
+    "originalSourcePath": "docs/help/shall-help.v1.json"
+  },
+  "realFilesBefore": {
+    "sourceSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "storeSha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+    "sourceBytes": 624421,
+    "storeBytes": 7728
+  },
+  "tempFilesBefore": {
+    "storeSha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+    "sourceSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f"
+  },
+  "port": 58957,
+  "workspaceId": "w_99874505e949866d",
+  "db": {
+    "kind": "temp file SQLite",
+    "path": "temp/w841-live.db",
+    "inMemory": false
+  },
+  "browser": "161.0.8219.4",
+  "realFilesAfter": {
+    "sourceSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "storeSha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb"
+  },
+  "tempFilesAfter": {
+    "storeSha256": "37dee2d87d998bc19f906ef36bf236f9c483127791bff7f4fda3e48ec877ffc5",
+    "sourceSha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f"
+  },
+  "resultLabel": "FIXTURE_TESTED — live local Chromium smoke with a synthetic temporary review store copy; NOT a real human review and NOT a full L4 run"
+}

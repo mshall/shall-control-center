@@ -1,0 +1,10 @@
+✔ W841 live Chromium smoke — owner-only Help human review in Settings (temp store COPY only, synthetic fixture) (14171.933292ms)
+ℹ W841 live smoke ok: reviewHits=7, screenshots=8
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14320.860958

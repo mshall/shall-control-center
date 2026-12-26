@@ -4298,6 +4298,9 @@ async function loadCurrentView() {
       // V10 R02 SW-592 Account security: owner-only GET status on open only
       // (explicit Refresh/action-follow-up are the only other reads; no timer).
       loadSettingsAccountSecurity({ reason: 'settings-open' }).catch(() => {});
+      // W841 Help human review: owner-only GET on Settings open only (an
+      // explicit Refresh / article selection are the only other reads; no timer).
+      loadSettingsHelpReview({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -17962,6 +17965,7 @@ function renderSettings() {
       ${updatesSettingsHtml()}
       <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1" data-settings-section="account"${settingsSearchHiddenAttr('account', settingsFilter)}>${accountSettingsHtml()}</div>
       ${settingsAccountSecurityHtml(settingsFilter)}
+      ${settingsHelpReviewHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}${fontScaleSettingsHtml()}</div>
       ${themeSettingsCardHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
@@ -18434,6 +18438,1152 @@ async function confirmAccountSecurityAction() {
     return false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// W841 — Help human review workspace (owner-only Settings section).
+//
+// Wires the real w838 owner-only Help review API into the existing Settings
+// surface (no second dashboard, no navigation change):
+//   GET  /api/v1/v7/help/review[?articleId=<id>]
+//   POST /api/v1/v7/help/review/decisions
+//   POST /api/v1/v7/help/review/comments
+//
+// Contract:
+//   * only a signed-in instance owner (or the legacy local single owner when
+//     auth is unconfigured) may read or write; the existing owner UI gate
+//     helpers are reused and a blocked note is painted with ZERO requests for
+//     signed-out / locked / pending / signed-in non-owner sessions;
+//   * ONE GET when Settings opens, and one more only for an explicit Refresh
+//     or an explicit article selection (?articleId=). No polling, no retry; a
+//     POST error refreshes metadata but never re-sends the POST;
+//   * the decision form only exists while store.writable === true, is never
+//     auto-submitted, has no default reviewer value and defaults the human
+//     attestation checkbox to unchecked; the button stays disabled until a
+//     reviewer name is typed, a valid decision is chosen AND the human
+//     attestation checkbox is checked;
+//   * the POST body is the exact allowlist. humanAttestation is the JSON
+//     boolean true only when the human checked the box. Empty optional fields
+//     are omitted. expectedArticleDigest is bound from the selected article;
+//   * comments are a separate explicit form; their body never carries
+//     humanAttestation and comments never change status;
+//   * Help article content is read from the existing read-only
+//     /api/v1/help/article endpoint (EN + AR), always escaped text; no HTML is
+//     injected unescaped. The Help source and the Help gate are never changed
+//     and a false reviewed/ready is always painted RED / not-ready.
+// ---------------------------------------------------------------------------
+// W841-HELP-REVIEW-UI-BEGIN
+const HELP_REVIEW_UI_PATHS = Object.freeze({
+  get: '/api/v1/v7/help/review',
+  decisions: '/api/v1/v7/help/review/decisions',
+  comments: '/api/v1/v7/help/review/comments',
+  helpArticle: '/api/v1/help/article',
+});
+const HELP_REVIEW_UI_SCHEMA = 'shall.help.review.api.v1';
+const HELP_REVIEW_UI_DECISIONS = Object.freeze(['approve', 'reject', 'request-changes']);
+const HELP_REVIEW_UI_QUEUE_LIMIT = 50;
+
+const HELP_REVIEW_UI_TEXT = Object.freeze({
+  en: Object.freeze({
+    title: 'Help human review',
+    intro: 'Owner-only: read Help review progress and record explicit named-human review evidence in the separate review store. Reviewing never edits the Help source and never marks the Help gate ready. Status is read only when Settings opens or when you press Refresh.',
+    refresh: 'Refresh',
+    refreshAria: 'Refresh Help human review',
+    noHelpSourceWrites: 'No Help source writes',
+    loading: 'Loading Help review progress…',
+    idle: 'Not loaded yet. Choose Refresh to read Help review progress.',
+    lastRead: 'Last read by this page:',
+    never: 'never',
+    onDemand: 'on-demand reads only (no polling timer)',
+    refreshing: 'Refreshing…',
+    ownerOnly: 'Owner-only.',
+    blockedNonOwner: 'This account is signed in but is not the instance owner. No Help review request was sent.',
+    blockedChecking: 'The owner session has not been verified yet; no Help review request was sent.',
+    blockedSignedOut: 'Help human review needs an owner session. This session is signed out or locked, so no Help review request was sent.',
+    errorPrefix: 'Could not read Help review progress.',
+    unavailable: 'Help review is unavailable.',
+    invalidShape: 'The review response did not match shall.help.review.api.v1; the section is unavailable.',
+    couldNotRead: 'Could not read this section.',
+    sourceGate: 'Help source and gate',
+    helpSourceReviewed: 'Help source reviewed',
+    notReviewed: 'false · not reviewed',
+    reviewed: 'true · reviewed',
+    gateReady: 'Help gate ready',
+    notReady: 'RED · not ready',
+    ready: 'GREEN · ready',
+    sourceStatus: 'Source status',
+    sourceVersion: 'Source version',
+    sourceDigest: 'Source sha256',
+    sourceSemanticHash: 'Source semantic hash',
+    nextArticle: 'Next article',
+    reviewerOrder: 'Reviewer order',
+    noNextArticle: 'No next article.',
+    noReviewerOrder: 'No reviewer order reported.',
+    storeHeading: 'Review store',
+    storePath: 'Review store path',
+    storeWritable: 'Store writable',
+    writable: 'yes — writable',
+    readOnly: 'no — read-only',
+    storeReadOnlyWarn: 'The review store is not writable. Decisions and comments are disabled; no write request will be sent.',
+    eventsLabel: 'Recorded events',
+    policyHeading: 'Policy',
+    attestationRequired: 'Human attestation required',
+    requiresHumanFlag: 'Decision requires the human flag',
+    affectsHelpSource: 'Does not mutate the Help source',
+    policyNote: 'Policy note',
+    staleRule: 'Stale decision rule',
+    progressHeading: 'Overall progress',
+    allCountsHeading: 'All articles',
+    criticalCountsHeading: 'Critical safety articles',
+    total: 'Total',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    changesRequested: 'Changes requested',
+    stale: 'Stale',
+    pending: 'Pending',
+    remaining: 'Remaining',
+    reviewedCount: 'Reviewed',
+    allCriticalApproved: 'All critical approved',
+    yes: 'yes',
+    no: 'no',
+    notReported: 'not reported',
+    queueHeading: 'Critical safety review queue',
+    otherArticlesHeading: 'Other articles',
+    showingFirst: 'Showing the first',
+    of: 'of',
+    noArticles: 'No articles reported.',
+    selected: 'Selected',
+    selectNext: 'Select next article',
+    selectedHeading: 'Selected article',
+    noSelection: 'Select an article from the queue to read its content and record a review.',
+    loadingArticle: 'Loading the selected article…',
+    articleUnavailable: 'The selected article metadata is unavailable.',
+    articleMissing: 'No matching article row was reported.',
+    fieldCategory: 'Category',
+    fieldSafety: 'Critical safety',
+    fieldStatus: 'Status',
+    fieldArticleDigest: 'Article digest',
+    fieldDigestAtInit: 'Digest at init',
+    fieldComments: 'Comments',
+    fieldHumanChecks: 'Human checks',
+    fieldOrder: 'Order',
+    fieldDecision: 'Decision',
+    fieldReviewedBy: 'Reviewed by',
+    fieldDecidedAt: 'Decided at',
+    fieldHumanAttestation: 'Human attestation',
+    fieldDecisionNote: 'Decision note',
+    fieldDecisionDigest: 'Decision digest',
+    fieldSourceVersion: 'Source version',
+    criticalSafetyYes: 'critical safety',
+    criticalSafetyNo: 'not critical',
+    commentThread: 'Comment thread',
+    noComments: 'No comments recorded for this article.',
+    commentStale: 'written against an older digest',
+    helpContentHeading: 'Help article content (read-only)',
+    helpContentLoading: 'Loading Help article content in English and Arabic…',
+    helpContentEnglish: 'English',
+    helpContentArabic: 'Arabic',
+    helpContentUnavailable: 'Help content is unavailable',
+    helpContentFallback: 'translation fallback used',
+    decisionLegend: 'Record a human review decision',
+    decisionLabel: 'Decision',
+    decisionChoose: 'Choose a decision…',
+    decisionApprove: 'Approve',
+    decisionReject: 'Reject',
+    decisionRequestChanges: 'Request changes',
+    reviewerLabel: 'Reviewer name (the named human)',
+    reviewerHelp: 'Type your own name. It is never filled from the account, session or environment.',
+    attestationLabel: 'I am a human and I reviewed this content myself — أنا إنسان راجعت هذا المحتوى بنفسي، وأتحمل مسؤولية القرار.',
+    attestationHelp: 'Required. This is a process attestation from the named human; it is never inferred from your session. It is sent only as the JSON boolean true.',
+    noteLabel: 'Note (optional, up to 4000 characters)',
+    noteHelp: 'Optional. Only sent when non-empty.',
+    expectedDigestLabel: 'Expected article digest (bound to the selected article)',
+    expectedDigestNone: 'No digest is available — it will not be sent.',
+    confirmDecision: 'Confirm and record decision',
+    recording: 'Recording…',
+    decisionDisabledHint: 'Disabled until a reviewer name is typed, a decision is chosen, and the human attestation checkbox is checked.',
+    decisionNothingSent: 'Nothing is sent until you press the explicit Confirm button. Loading or changing fields never submits.',
+    decisionRequired: 'A reviewer name, a decision and the human attestation checkbox are required before recording.',
+    commentLegend: 'Add a reviewer comment (optional — never changes status)',
+    commentReviewerLabel: 'Commenter name',
+    commentReviewerHelp: 'Type your own name; it is never filled in automatically.',
+    commentTextLabel: 'Comment (up to 4000 characters)',
+    commentTextHelp: 'Text only. It does not change the review status.',
+    addComment: 'Add comment',
+    commentNothingSent: 'Comments never change review status. Nothing is sent until you press Add comment.',
+    commentRequired: 'A commenter name and comment text are required.',
+    decisionRecorded: 'Decision recorded.',
+    commentAdded: 'Comment added.',
+    actionRejected: 'The server rejected the review request.',
+    staleConflict: 'The article changed since it was read. Refresh and review the current content before deciding again.',
+    forbidden: 'Owner-only: the review request was refused.',
+    storageUnavailable: 'The review store is unavailable; nothing was written.',
+    unknownError: 'The review request failed.',
+    statusPending: 'Pending',
+    statusApproved: 'Approved',
+    statusRejected: 'Rejected',
+    statusChangesRequested: 'Changes requested',
+    statusStale: 'Stale — decide again on current content',
+    noDecision: 'No decision recorded yet.',
+    viewBadge: 'Owner-only · review evidence only',
+  }),
+  ar: Object.freeze({
+    title: 'مراجعة المساعدة البشرية',
+    intro: 'للمالك فقط: اقرأ تقدّم مراجعة المساعدة وسجّل شهادة مراجعة بشرية باسم مراجِع في مخزن المراجعة المنفصل. المراجعة لا تعدّل مصدر المساعدة أبداً ولا تجعل بوابة المساعدة جاهزة. تُقرأ الحالة فقط عند فتح الإعدادات أو عند الضغط على تحديث.',
+    refresh: 'تحديث',
+    refreshAria: 'تحديث مراجعة المساعدة البشرية',
+    noHelpSourceWrites: 'لا كتابة في مصدر المساعدة',
+    loading: 'جارٍ تحميل تقدّم مراجعة المساعدة…',
+    idle: 'لم تُحمَّل بعد. اختر تحديث لقراءة تقدّم مراجعة المساعدة.',
+    lastRead: 'آخر قراءة لهذه الصفحة:',
+    never: 'أبداً',
+    onDemand: 'قراءات عند الطلب فقط (بلا مؤقت استقصاء)',
+    refreshing: 'جارٍ التحديث…',
+    ownerOnly: 'للمالك فقط.',
+    blockedNonOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك المثيل. لم يُرسل أي طلب لمراجعة المساعدة.',
+    blockedChecking: 'لم تُتحقق جلسة المالك بعد؛ لم يُرسل أي طلب لمراجعة المساعدة.',
+    blockedSignedOut: 'مراجعة المساعدة البشرية تحتاج جلسة مالك. هذه الجلسة مسجّلة الخروج أو مقفلة، لذا لم يُرسل أي طلب.',
+    errorPrefix: 'تعذّر قراءة تقدّم مراجعة المساعدة.',
+    unavailable: 'مراجعة المساعدة غير متاحة.',
+    invalidShape: 'استجابة المراجعة لا تطابق shall.help.review.api.v1؛ القسم غير متاح.',
+    couldNotRead: 'تعذّر قراءة هذا القسم.',
+    sourceGate: 'مصدر المساعدة والبوابة',
+    helpSourceReviewed: 'مصدر المساعدة مُراجَع',
+    notReviewed: 'false · غير مُراجَع',
+    reviewed: 'true · مُراجَع',
+    gateReady: 'بوابة المساعدة جاهزة',
+    notReady: 'أحمر · غير جاهزة',
+    ready: 'أخضر · جاهزة',
+    sourceStatus: 'حالة المصدر',
+    sourceVersion: 'إصدار المصدر',
+    sourceDigest: 'بصمة المصدر sha256',
+    sourceSemanticHash: 'البصمة الدلالية للمصدر',
+    nextArticle: 'المقالة التالية',
+    reviewerOrder: 'ترتيب المراجعين',
+    noNextArticle: 'لا مقالة تالية.',
+    noReviewerOrder: 'لا ترتيب مراجعين مُبلَّغ.',
+    storeHeading: 'مخزن المراجعة',
+    storePath: 'مسار مخزن المراجعة',
+    storeWritable: 'المخزن قابل للكتابة',
+    writable: 'نعم — قابل للكتابة',
+    readOnly: 'لا — للقراءة فقط',
+    storeReadOnlyWarn: 'مخزن المراجعة غير قابل للكتابة. القرارات والتعليقات معطّلة؛ لن يُرسل أي طلب كتابة.',
+    eventsLabel: 'الأحداث المسجّلة',
+    policyHeading: 'السياسة',
+    attestationRequired: 'شهادة بشرية مطلوبة',
+    requiresHumanFlag: 'القرار يتطلب علامة الإنسان',
+    affectsHelpSource: 'لا يعدّل مصدر المساعدة',
+    policyNote: 'ملاحظة السياسة',
+    staleRule: 'قاعدة القرار القديم',
+    progressHeading: 'التقدّم الإجمالي',
+    allCountsHeading: 'كل المقالات',
+    criticalCountsHeading: 'مقالات السلامة الحرجة',
+    total: 'الإجمالي',
+    approved: 'موافَق عليها',
+    rejected: 'مرفوضة',
+    changesRequested: 'تغييرات مطلوبة',
+    stale: 'قديمة',
+    pending: 'قيد الانتظار',
+    remaining: 'المتبقية',
+    reviewedCount: 'مُراجَعة',
+    allCriticalApproved: 'كل الحرجة موافَق عليها',
+    yes: 'نعم',
+    no: 'لا',
+    notReported: 'غير مُبلَّغ',
+    queueHeading: 'قائمة مراجعة السلامة الحرجة',
+    otherArticlesHeading: 'مقالات أخرى',
+    showingFirst: 'عرض الأولى',
+    of: 'من',
+    noArticles: 'لا مقالات مُبلَّغة.',
+    selected: 'محدّدة',
+    selectNext: 'اختر المقالة التالية',
+    selectedHeading: 'المقالة المحدّدة',
+    noSelection: 'اختر مقالة من القائمة لقراءة محتواها وتسجيل مراجعة.',
+    loadingArticle: 'جارٍ تحميل المقالة المحدّدة…',
+    articleUnavailable: 'بيانات المقالة المحدّدة غير متاحة.',
+    articleMissing: 'لا توجد بيانات مقالة مطابقة.',
+    fieldCategory: 'الفئة',
+    fieldSafety: 'سلامة حرجة',
+    fieldStatus: 'الحالة',
+    fieldArticleDigest: 'بصمة المقالة',
+    fieldDigestAtInit: 'البصمة عند التهيئة',
+    fieldComments: 'التعليقات',
+    fieldHumanChecks: 'فحوص بشرية',
+    fieldOrder: 'الترتيب',
+    fieldDecision: 'القرار',
+    fieldReviewedBy: 'راجعه',
+    fieldDecidedAt: 'وقت القرار',
+    fieldHumanAttestation: 'الشهادة البشرية',
+    fieldDecisionNote: 'ملاحظة القرار',
+    fieldDecisionDigest: 'بصمة القرار',
+    fieldSourceVersion: 'إصدار المصدر',
+    criticalSafetyYes: 'سلامة حرجة',
+    criticalSafetyNo: 'غير حرجة',
+    commentThread: 'سلسلة التعليقات',
+    noComments: 'لا تعليقات مسجّلة لهذه المقالة.',
+    commentStale: 'كُتب هذا التعليق على بصمة أقدم',
+    helpContentHeading: 'محتوى مقالة المساعدة (للقراءة فقط)',
+    helpContentLoading: 'جارٍ تحميل محتوى المساعدة بالإنجليزية والعربية…',
+    helpContentEnglish: 'الإنجليزية',
+    helpContentArabic: 'العربية',
+    helpContentUnavailable: 'محتوى المساعدة غير متاح',
+    helpContentFallback: 'استُخدم احتياطي الترجمة',
+    decisionLegend: 'تسجيل قرار مراجعة بشرية',
+    decisionLabel: 'القرار',
+    decisionChoose: 'اختر قراراً…',
+    decisionApprove: 'موافقة',
+    decisionReject: 'رفض',
+    decisionRequestChanges: 'طلب تغييرات',
+    reviewerLabel: 'اسم المراجِع (الإنسان المسمّى)',
+    reviewerHelp: 'اكتب اسمك بنفسك. لا يُملأ أبداً من الحساب أو الجلسة أو البيئة.',
+    attestationLabel: 'أنا إنسان راجعت هذا المحتوى بنفسي، وأتحمل مسؤولية القرار.',
+    attestationHelp: 'مطلوبة. شهادة إجرائية من الإنسان المسمّى؛ لا تُستنتج من جلستك. تُرسل فقط كقيمة JSON المنطقية true.',
+    noteLabel: 'ملاحظة (اختيارية، حتى 4000 حرف)',
+    noteHelp: 'اختيارية. تُرسل فقط إذا كانت غير فارغة.',
+    expectedDigestLabel: 'بصمة المقالة المتوقعة (مرتبطة بالمقالة المحدّدة)',
+    expectedDigestNone: 'لا بصمة متاحة — لن تُرسل.',
+    confirmDecision: 'تأكيد وتسجيل القرار',
+    recording: 'جارٍ التسجيل…',
+    decisionDisabledHint: 'معطّل حتى يُكتب اسم المراجِع ويُختار قرار وتُفعّل شهادة الإنسان.',
+    decisionNothingSent: 'لا يُرسل شيء حتى تضغط زر التأكيد الصريح. التحميل أو تغيير الحقول لا يُرسل أبداً.',
+    decisionRequired: 'اسم المراجِع والقرار والشهادة البشرية مطلوبة قبل التسجيل.',
+    commentLegend: 'إضافة تعليق مراجِع (اختياري — لا يغيّر الحالة أبداً)',
+    commentReviewerLabel: 'اسم المعلّق',
+    commentReviewerHelp: 'اكتب اسمك بنفسك؛ لا يُملأ تلقائياً.',
+    commentTextLabel: 'التعليق (حتى 4000 حرف)',
+    commentTextHelp: 'نص فقط. لا يغيّر حالة المراجعة.',
+    addComment: 'إضافة التعليق',
+    commentNothingSent: 'التعليقات لا تغيّر حالة المراجعة. لا يُرسل شيء حتى تضغط إضافة التعليق.',
+    commentRequired: 'اسم المعلّق ونص التعليق مطلوبان.',
+    decisionRecorded: 'سُجّل القرار.',
+    commentAdded: 'أُضيف التعليق.',
+    actionRejected: 'رفض الخادم طلب المراجعة.',
+    staleConflict: 'تغيّرت المقالة منذ قراءتها. حدّث وراجع المحتوى الحالي قبل القرار مجدداً.',
+    forbidden: 'للمالك فقط: رُفض طلب المراجعة.',
+    storageUnavailable: 'مخزن المراجعة غير متاح؛ لم يُكتب شيء.',
+    unknownError: 'فشل طلب المراجعة.',
+    statusPending: 'قيد الانتظار',
+    statusApproved: 'موافَق عليها',
+    statusRejected: 'مرفوضة',
+    statusChangesRequested: 'تغييرات مطلوبة',
+    statusStale: 'قديمة — قرر مجدداً على المحتوى الحالي',
+    noDecision: 'لا قرار مسجّل بعد.',
+    viewBadge: 'للمالك فقط · دليل مراجعة فقط',
+  }),
+});
+
+function hrT(locale, key, vars) {
+  const table = HELP_REVIEW_UI_TEXT[locale === 'ar' ? 'ar' : 'en'] || HELP_REVIEW_UI_TEXT.en;
+  let text = table[key] != null ? table[key] : (HELP_REVIEW_UI_TEXT.en[key] != null ? HELP_REVIEW_UI_TEXT.en[key] : key);
+  if (vars && typeof vars === 'object') for (const [name, value] of Object.entries(vars)) text = text.split(`{${name}}`).join(String(value));
+  return text;
+}
+
+function hrLocale() {
+  try { return (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ar') ? 'ar' : 'en'; } catch { return 'en'; }
+}
+
+function hrCount(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? String(Math.trunc(n)) : '—';
+}
+
+function hrBool(value) { return value === true ? true : value === false ? false : null; }
+function hrBoolLabel(value, locale) {
+  return value === true ? hrT(locale, 'yes') : value === false ? hrT(locale, 'no') : hrT(locale, 'notReported');
+}
+
+function hrDigest(article) {
+  const digest = article && typeof article.articleDigest === 'string' ? article.articleDigest : '';
+  return /^[0-9a-f]{64}$/.test(digest) ? digest : null;
+}
+
+function helpReviewErrorRecord(error) {
+  const data = error && error.data && typeof error.data === 'object' ? error.data : {};
+  return {
+    status: Number(error && error.status) || 0,
+    code: String(data.code || (error && error.code) || ''),
+    message: String(data.error || (error && error.message) || ''),
+    reason: data.reason ? String(data.reason) : null,
+    field: data.field ? String(data.field) : null,
+  };
+}
+
+const helpReviewUi = {
+  loading: false, loaded: false, loadedAt: null, requestSeq: 0,
+  view: null, error: null,
+  selectedArticleId: null, articleLoading: false, articleError: null,
+  helpContent: null, helpContentSeq: 0,
+  form: { reviewer: '', decision: '', note: '', attestation: false },
+  comment: { reviewer: '', text: '' },
+  busy: null, actionError: null, actionNotice: null,
+};
+
+// The same access rules as the rest of the owner-only Settings sections: the
+// content must be auth-allowed and only the instance owner (or the legacy
+// local single owner when auth is unconfigured) may read the review API.
+function helpReviewAccess() {
+  let a = {};
+  try { a = (state && state.auth) || {}; } catch { a = {}; }
+  if (typeof authContentAllowed === 'function' && !authContentAllowed()) {
+    return { allowed: false, reason: a.phase === 'pending' ? 'checking' : 'signed_out' };
+  }
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) {
+    return { allowed: false, reason: 'non_owner' };
+  }
+  if (a.phase === 'signed_in' && a.user) return { allowed: true, reason: 'owner' };
+  if (a.phase === 'local') return { allowed: true, reason: 'local_owner' };
+  if (a.phase === 'pending') return { allowed: false, reason: 'checking' };
+  return { allowed: false, reason: 'signed_out' };
+}
+
+function helpReviewSelectedRow() {
+  const ui = helpReviewUi;
+  const id = ui.selectedArticleId;
+  const view = ui.view;
+  if (!id || !view) return null;
+  if (view.article && view.article.id === id) return view.article;
+  const rows = [...(Array.isArray(view.articles) ? view.articles : []), ...(Array.isArray(view.otherArticles) ? view.otherArticles : [])];
+  return rows.find((row) => row && row.id === id) || null;
+}
+
+function helpReviewWritable() {
+  const ui = helpReviewUi;
+  return helpReviewAccess().allowed === true && Boolean(ui.view) && Boolean(ui.view.store) && ui.view.store.writable === true;
+}
+
+function helpReviewDecisionReady(form, article) {
+  const ui = helpReviewUi;
+  const f = form || (ui && ui.form) || {};
+  const a = article === undefined ? helpReviewSelectedRow() : article;
+  if (!a) return false;
+  if (!HELP_REVIEW_UI_DECISIONS.includes(String(f.decision || ''))) return false;
+  const reviewer = typeof f.reviewer === 'string' ? f.reviewer.trim() : '';
+  if (reviewer.length < 2 || reviewer.length > 120) return false;
+  if (/[\u0000-\u001f\u007f]/.test(reviewer)) return false;
+  if (f.attestation !== true) return false;
+  if (typeof f.note === 'string' && f.note.length > 4000) return false;
+  return true;
+}
+
+function helpReviewCommentReady(form, article) {
+  const ui = helpReviewUi;
+  const f = form || (ui && ui.comment) || {};
+  const a = article === undefined ? helpReviewSelectedRow() : article;
+  if (!a) return false;
+  const reviewer = typeof f.reviewer === 'string' ? f.reviewer.trim() : '';
+  if (reviewer.length < 2 || reviewer.length > 120) return false;
+  if (/[\u0000-\u001f\u007f]/.test(reviewer)) return false;
+  const text = typeof f.text === 'string' ? f.text.trim() : '';
+  return text.length > 0 && text.length <= 4000;
+}
+
+// Exact POST allowlist. Never adds unknown fields; empty optional fields are
+// omitted. humanAttestation is only ever the JSON boolean true (from the
+// explicit checkbox) and is never inferred from the account or session.
+function helpReviewDecisionPayload(form, article) {
+  const f = form || {};
+  const a = article || {};
+  const payload = {
+    articleId: String(a.id || ''),
+    decision: String(f.decision || ''),
+    reviewer: String(f.reviewer || '').trim(),
+    humanAttestation: f.attestation === true,
+  };
+  const note = typeof f.note === 'string' ? f.note.trim() : '';
+  if (note) payload.note = note;
+  const digest = hrDigest(a);
+  if (digest) payload.expectedArticleDigest = digest;
+  return payload;
+}
+
+function helpReviewCommentPayload(form, article) {
+  const f = form || {};
+  const a = article || {};
+  const payload = {
+    articleId: String(a.id || ''),
+    reviewer: String(f.reviewer || '').trim(),
+    text: typeof f.text === 'string' ? f.text.trim() : '',
+  };
+  const digest = hrDigest(a);
+  if (digest) payload.expectedArticleDigest = digest;
+  return payload;
+}
+
+function helpReviewViewIsValid(view, expectedArticleId) {
+  if (!view || typeof view !== 'object') return false;
+  if (view.schema !== HELP_REVIEW_UI_SCHEMA || view.ok !== true) return false;
+  if (!Array.isArray(view.articles) || !Array.isArray(view.otherArticles)) return false;
+  if (!view.helpSource || typeof view.helpSource !== 'object') return false;
+  if (!view.helpGate || typeof view.helpGate !== 'object') return false;
+  if (!view.humanReview || !view.humanReview.critical || !view.humanReview.all) return false;
+  if (!view.store || typeof view.store.writable !== 'boolean') return false;
+  if (expectedArticleId && !(view.article && view.article.id === expectedArticleId)) return false;
+  return true;
+}
+
+function hrStatusLabel(status, locale) {
+  const key = { pending: 'statusPending', approved: 'statusApproved', rejected: 'statusRejected', changes_requested: 'statusChangesRequested', stale: 'statusStale' }[status];
+  return key ? hrT(locale, key) : String(status || 'pending');
+}
+
+function hrStatusHtml(status, locale) {
+  const s = String(status || 'pending');
+  const known = ['pending', 'approved', 'rejected', 'changes_requested', 'stale'].includes(s);
+  return `<span class="hr-status hr-status--${known ? s.replace(/_/g, '-') : 'pending'}" data-help-review-status="${esc(s)}">${esc(known ? hrStatusLabel(s, locale) : s)}</span>`;
+}
+
+function hrCountsHtml(group, counts, locale) {
+  const c = counts && typeof counts === 'object' ? counts : {};
+  const keys = ['total', 'approved', 'rejected', 'changesRequested', 'stale', 'pending', 'remaining', 'reviewed'];
+  return `<dl class="hr-counts" data-help-review-counts="${esc(group)}">${keys.map((key) => `<div class="hr-count" data-help-review-count="${esc(key)}"><dt>${esc(hrT(locale, key === 'reviewed' ? 'reviewedCount' : key))}</dt><dd>${esc(hrCount(c[key]))}</dd></div>`).join('')}</dl>`;
+}
+
+function hrArticleRowHtml(row, locale, selectedId) {
+  if (!row || typeof row !== 'object' || !row.id) return '';
+  const id = String(row.id);
+  const selected = id === selectedId;
+  const titleEn = row.titleEn || id;
+  const titleAr = row.titleAr || '';
+  return `<li class="hr-queue-item" data-help-review-queue-item="${esc(id)}">
+      <button type="button" class="hr-article-btn${selected ? ' is-selected' : ''}" data-help-review-select="${esc(id)}" aria-pressed="${selected ? 'true' : 'false'}">
+        <span class="hr-article-title" lang="en" dir="ltr">${esc(titleEn)}</span>
+        ${titleAr ? `<span class="hr-article-title-ar" lang="ar" dir="rtl">${esc(titleAr)}</span>` : ''}
+        <span class="hr-article-meta"><code dir="ltr">${esc(id)}</code> ${hrStatusHtml(row.status, locale)} <span class="hr-safety">· ${esc(row.criticalSafety === true ? hrT(locale, 'criticalSafetyYes') : hrT(locale, 'criticalSafetyNo'))}</span></span>
+      </button>
+    </li>`;
+}
+
+function hrArticleListHtml(rows, group, locale, selectedId) {
+  const list = Array.isArray(rows) ? rows : [];
+  const shown = list.slice(0, HELP_REVIEW_UI_QUEUE_LIMIT);
+  const more = list.length > shown.length
+    ? `<p class="muted small" data-help-review-queue-truncated="${esc(String(list.length))}">${esc(hrT(locale, 'showingFirst'))} ${esc(String(shown.length))} ${esc(hrT(locale, 'of'))} ${esc(String(list.length))}</p>`
+    : '';
+  const heading = group === 'critical' ? hrT(locale, 'queueHeading') : hrT(locale, 'otherArticlesHeading');
+  return `<section class="hr-queue-section" data-help-review-list-section="${esc(group)}" aria-label="${esc(heading)}">
+      <h4>${esc(heading)}</h4>
+      ${more}
+      ${shown.length ? `<ol class="hr-queue" data-help-review-list="${esc(group)}">${shown.map((row) => hrArticleRowHtml(row, locale, selectedId)).join('')}</ol>` : `<p class="muted small">${esc(hrT(locale, 'noArticles'))}</p>`}
+    </section>`;
+}
+
+function hrArticleMetaHtml(article, locale) {
+  if (!article) return '';
+  const d = article.decision && typeof article.decision === 'object' ? article.decision : null;
+  const decisionText = d ? d.decision : '';
+  const decisionLabel = decisionText === 'approve' ? hrT(locale, 'decisionApprove')
+    : decisionText === 'reject' ? hrT(locale, 'decisionReject')
+      : decisionText === 'request-changes' ? hrT(locale, 'decisionRequestChanges') : decisionText;
+  return `<dl class="hr-dl hr-article-meta-list">
+      <div><dt>${esc(hrT(locale, 'fieldStatus'))}</dt><dd data-help-review-article-status="${esc(article.status || '')}">${hrStatusHtml(article.status, locale)}</dd></div>
+      <div><dt>${esc(hrT(locale, 'fieldSafety'))}</dt><dd>${esc(article.criticalSafety === true ? hrT(locale, 'criticalSafetyYes') : hrT(locale, 'criticalSafetyNo'))}</dd></div>
+      <div><dt>${esc(hrT(locale, 'fieldCategory'))}</dt><dd>${esc(article.category || '—')}</dd></div>
+      <div><dt>${esc(hrT(locale, 'fieldOrder'))}</dt><dd>${esc(article.order == null ? '—' : String(article.order))}</dd></div>
+      <div><dt>${esc(hrT(locale, 'fieldComments'))}</dt><dd>${esc(hrCount(article.comments))}</dd></div>
+      <div><dt>${esc(hrT(locale, 'fieldHumanChecks'))}</dt><dd>${esc(hrCount(article.humanChecks))}</dd></div>
+      <div class="hr-dl-wide"><dt>${esc(hrT(locale, 'fieldArticleDigest'))}</dt><dd><code dir="ltr" data-help-review-article-digest="1">${esc(article.articleDigest || '—')}</code></dd></div>
+      ${article.articleDigestAtInit ? `<div class="hr-dl-wide"><dt>${esc(hrT(locale, 'fieldDigestAtInit'))}</dt><dd><code dir="ltr">${esc(article.articleDigestAtInit)}</code></dd></div>` : ''}
+      <div class="hr-dl-wide"><dt>${esc(hrT(locale, 'fieldDecision'))}</dt><dd data-help-review-decision-state="${esc(d ? decisionText : 'none')}">${d ? `${esc(decisionLabel)} · ${esc(d.reviewer || '—')} · <time>${esc(d.decidedAt || '—')}</time> · ${esc(hrT(locale, 'fieldHumanAttestation'))}: ${esc(hrBoolLabel(d.humanAttestation === true, locale))}${d.note ? ` · <span dir="auto">${esc(d.note)}</span>` : ''}${d.articleDigest ? ` · <code dir="ltr">${esc(d.articleDigest)}</code>` : ''}` : esc(hrT(locale, 'noDecision'))}</dd></div>
+    </dl>`;
+}
+
+function hrCommentThreadHtml(article, locale) {
+  const thread = article && Array.isArray(article.commentThread) ? article.commentThread : [];
+  if (!thread.length) return `<section class="hr-thread" data-help-review-panel="comments"><h4>${esc(hrT(locale, 'commentThread'))}</h4><p class="muted small" data-help-review-no-comments="1">${esc(hrT(locale, 'noComments'))}</p></section>`;
+  return `<section class="hr-thread" data-help-review-panel="comments">
+      <h4>${esc(hrT(locale, 'commentThread'))}</h4>
+      <ol class="hr-comments">${thread.slice(0, 100).map((comment) => `<li class="hr-comment" data-help-review-comment-id="${esc(comment && comment.id != null ? String(comment.id) : '')}">
+        <p class="hr-comment-meta"><strong>${esc(comment && comment.reviewer != null ? String(comment.reviewer) : '—')}</strong> · <time>${esc(comment && comment.at != null ? String(comment.at) : '—')}</time>${comment && comment.currentDigest === false ? ` · <span class="hr-stale-note">${esc(hrT(locale, 'commentStale'))}</span>` : ''}</p>
+        <p class="hr-comment-text" dir="auto">${esc(comment && comment.text != null ? String(comment.text) : '')}</p>
+      </li>`).join('')}</ol>
+    </section>`;
+}
+
+function hrHelpLocaleHtml(lang, data, error, locale) {
+  const L = (key) => hrT(locale, key);
+  const heading = lang === 'ar' ? L('helpContentArabic') : L('helpContentEnglish');
+  if (data && Array.isArray(data.body)) {
+    const body = data.body.slice(0, 200);
+    return `<section class="hr-help-locale" lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-help-review-help-locale="${lang}" data-help-review-help-available="true">
+        <h5>${esc(heading)}</h5>
+        <h6 class="hr-help-title">${esc(data.title || '')}</h6>
+        <p class="muted small">${esc(data.sourceStatus || '—')} · ${esc(data.criticalSafety === true ? L('criticalSafetyYes') : L('criticalSafetyNo'))}${data.translationFallback && data.translationFallback.used ? ` · ${esc(L('helpContentFallback'))}` : ''}</p>
+        ${body.map((section) => `<section class="hr-help-section" data-help-review-help-section="${esc(section && section.id ? String(section.id) : '')}"><h6>${esc(section && section.heading ? String(section.heading) : (section && section.id ? String(section.id) : ''))}</h6><p dir="auto">${esc(section && section.text != null ? String(section.text) : '')}</p></section>`).join('')}
+      </section>`;
+  }
+  const rec = helpReviewErrorRecord(error);
+  return `<section class="hr-help-locale hr-help-unavailable" lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-help-review-help-locale="${lang}" data-help-review-help-available="false" data-help-review-help-unavailable="${lang}">
+      <h5>${esc(heading)}</h5>
+      <p>${esc(L('helpContentUnavailable'))}${rec.status ? ` (HTTP ${esc(String(rec.status))}${rec.code ? ` · ${esc(rec.code)}` : ''})` : ''}</p>
+    </section>`;
+}
+
+function hrHelpContentHtml(locale) {
+  const ui = helpReviewUi;
+  if (!ui.selectedArticleId) return '';
+  const hc = ui.helpContent;
+  if (!hc || hc.articleId !== ui.selectedArticleId) return '';
+  const L = (key) => hrT(locale, key);
+  return `<section class="hr-help-content" data-help-review-panel="help-content" aria-labelledby="hr-help-content-title">
+      <h4 id="hr-help-content-title">${esc(L('helpContentHeading'))}</h4>
+      ${hc.loading ? `<p class="muted small" role="status" data-help-review-help-loading="1">${esc(L('helpContentLoading'))}</p>` : `${hrHelpLocaleHtml('en', hc.en, hc.errors && hc.errors.en, locale)}${hrHelpLocaleHtml('ar', hc.ar, hc.errors && hc.errors.ar, locale)}`}
+    </section>`;
+}
+
+function hrDecisionFormHtml(locale) {
+  const ui = helpReviewUi;
+  if (!helpReviewWritable()) return '';
+  const article = helpReviewSelectedRow();
+  if (!article || ui.articleLoading || ui.articleError) return '';
+  const L = (key) => hrT(locale, key);
+  const ready = helpReviewDecisionReady();
+  const busy = ui.busy === 'decision';
+  const digest = hrDigest(article);
+  const dis = busy ? ' disabled' : '';
+  return `<section class="hr-form" data-help-review-decision-form="1" aria-labelledby="v3-help-review-decision-legend">
+      <fieldset class="hr-fieldset" id="v3-help-review-decision-fieldset">
+        <legend id="v3-help-review-decision-legend">${esc(L('decisionLegend'))}</legend>
+        <div class="hr-field">
+          <label for="v3-help-review-decision">${esc(L('decisionLabel'))}</label>
+          <select class="select hr-input" id="v3-help-review-decision" data-help-review-field="decision" aria-describedby="v3-help-review-decision-hint"${dis}>
+            <option value="">${esc(L('decisionChoose'))}</option>
+            <option value="approve"${ui.form.decision === 'approve' ? ' selected' : ''}>${esc(L('decisionApprove'))}</option>
+            <option value="reject"${ui.form.decision === 'reject' ? ' selected' : ''}>${esc(L('decisionReject'))}</option>
+            <option value="request-changes"${ui.form.decision === 'request-changes' ? ' selected' : ''}>${esc(L('decisionRequestChanges'))}</option>
+          </select>
+        </div>
+        <div class="hr-field">
+          <label for="v3-help-review-reviewer">${esc(L('reviewerLabel'))}</label>
+          <input class="input hr-input" id="v3-help-review-reviewer" data-help-review-field="reviewer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" value="${esc(ui.form.reviewer)}" aria-describedby="v3-help-review-reviewer-help v3-help-review-decision-hint"${dis} />
+          <span class="muted small" id="v3-help-review-reviewer-help">${esc(L('reviewerHelp'))}</span>
+        </div>
+        <div class="hr-field hr-field-check">
+          <label for="v3-help-review-attestation" class="hr-check-label">
+            <input type="checkbox" id="v3-help-review-attestation" data-help-review-field="attestation"${ui.form.attestation === true ? ' checked' : ''}${dis} aria-describedby="v3-help-review-attestation-help" />
+            <span>${esc(L('attestationLabel'))}</span>
+          </label>
+          <span class="muted small" id="v3-help-review-attestation-help">${esc(L('attestationHelp'))}</span>
+        </div>
+        <div class="hr-field">
+          <label for="v3-help-review-note">${esc(L('noteLabel'))}</label>
+          <textarea class="input hr-input" id="v3-help-review-note" data-help-review-field="note" rows="3" maxlength="4000" aria-describedby="v3-help-review-note-help"${dis}>${esc(ui.form.note)}</textarea>
+          <span class="muted small" id="v3-help-review-note-help">${esc(L('noteHelp'))}</span>
+        </div>
+        <div class="hr-digest-bound">
+          <span class="muted small">${esc(L('expectedDigestLabel'))}:</span>
+          ${digest ? `<code dir="ltr" data-help-review-expected-digest="1">${esc(digest)}</code>` : `<span class="muted small" data-help-review-expected-digest="none">${esc(L('expectedDigestNone'))}</span>`}
+        </div>
+        <div class="hr-form-actions">
+          <button type="button" class="btn primary" id="v3-help-review-decision-submit" data-help-review-decision-submit="1" aria-describedby="v3-help-review-decision-hint"${(ready && !busy) ? '' : ' disabled'} aria-disabled="${(ready && !busy) ? 'false' : 'true'}">${esc(busy ? L('recording') : L('confirmDecision'))}</button>
+          <span class="muted small" id="v3-help-review-decision-hint">${esc(L('decisionDisabledHint'))}</span>
+        </div>
+        <p class="muted small hr-nothing">${esc(L('decisionNothingSent'))}</p>
+      </fieldset>
+    </section>`;
+}
+
+function hrCommentFormHtml(locale) {
+  const ui = helpReviewUi;
+  if (!helpReviewWritable()) return '';
+  const article = helpReviewSelectedRow();
+  if (!article || ui.articleLoading || ui.articleError) return '';
+  const L = (key) => hrT(locale, key);
+  const ready = helpReviewCommentReady();
+  const busy = ui.busy === 'comment';
+  const dis = busy ? ' disabled' : '';
+  return `<section class="hr-form hr-comment-form" data-help-review-comment-form="1" aria-labelledby="v3-help-review-comment-legend">
+      <fieldset class="hr-fieldset" id="v3-help-review-comment-fieldset">
+        <legend id="v3-help-review-comment-legend">${esc(L('commentLegend'))}</legend>
+        <div class="hr-field">
+          <label for="v3-help-review-comment-reviewer">${esc(L('commentReviewerLabel'))}</label>
+          <input class="input hr-input" id="v3-help-review-comment-reviewer" data-help-review-field="commentReviewer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" value="${esc(ui.comment.reviewer)}" aria-describedby="v3-help-review-comment-reviewer-help"${dis} />
+          <span class="muted small" id="v3-help-review-comment-reviewer-help">${esc(L('commentReviewerHelp'))}</span>
+        </div>
+        <div class="hr-field">
+          <label for="v3-help-review-comment-text">${esc(L('commentTextLabel'))}</label>
+          <textarea class="input hr-input" id="v3-help-review-comment-text" data-help-review-field="commentText" rows="3" maxlength="4000" aria-describedby="v3-help-review-comment-text-help"${dis}>${esc(ui.comment.text)}</textarea>
+          <span class="muted small" id="v3-help-review-comment-text-help">${esc(L('commentTextHelp'))}</span>
+        </div>
+        <div class="hr-form-actions">
+          <button type="button" class="btn" id="v3-help-review-comment-submit" data-help-review-comment-submit="1"${(ready && !busy) ? '' : ' disabled'} aria-disabled="${(ready && !busy) ? 'false' : 'true'}">${esc(busy ? L('recording') : L('addComment'))}</button>
+        </div>
+        <p class="muted small hr-nothing">${esc(L('commentNothingSent'))}</p>
+      </fieldset>
+    </section>`;
+}
+
+function hrSelectedArticleHtml(locale) {
+  const ui = helpReviewUi;
+  const L = (key) => hrT(locale, key);
+  if (!ui.selectedArticleId) return `<p class="muted small" data-help-review-no-selection="1">${esc(L('noSelection'))}</p>`;
+  if (ui.articleLoading) {
+    return `<div data-help-review-article-loading="1"><p class="muted small" role="status">${esc(L('loadingArticle'))}</p><p class="muted small"><code dir="ltr">${esc(ui.selectedArticleId)}</code></p></div>`;
+  }
+  if (ui.articleError) {
+    const rec = helpReviewErrorRecord(ui.articleError);
+    return `<div class="v7-alert hr-error" role="alert" data-help-review-article-error="1" data-help-review-article-error-status="${esc(String(rec.status))}" data-help-review-article-error-code="${esc(rec.code)}"><strong>${esc(L('articleUnavailable'))}</strong> ${esc(rec.message || L('couldNotRead'))}${rec.status ? ` <span class="muted small">HTTP ${esc(String(rec.status))}</span>` : ''}</div>`;
+  }
+  const article = helpReviewSelectedRow();
+  if (!article) return `<div class="v7-alert hr-error" role="alert" data-help-review-article-missing="1">${esc(L('articleMissing'))}</div>`;
+  return `<div class="hr-selected" data-help-review-selected-article="${esc(String(article.id))}">
+      <h5 class="hr-selected-titles"><span lang="en" dir="ltr">${esc(article.titleEn || article.id)}</span>${article.titleAr ? ` <span lang="ar" dir="rtl">${esc(article.titleAr)}</span>` : ''}</h5>
+      ${hrArticleMetaHtml(article, locale)}
+      ${hrCommentThreadHtml(article, locale)}
+      ${hrHelpContentHtml(locale)}
+      ${hrDecisionFormHtml(locale)}
+      ${hrCommentFormHtml(locale)}
+    </div>`;
+}
+
+function hrActionErrorHtml(locale) {
+  const ui = helpReviewUi;
+  const err = ui.actionError;
+  if (!err) return '';
+  const L = (key) => hrT(locale, key);
+  const rec = helpReviewErrorRecord(err);
+  let base;
+  if (rec.code === 'ui/validation') base = rec.message || L('decisionRequired');
+  else if (rec.status === 409 || rec.code === 'help-review/article-changed') base = L('staleConflict');
+  else if (rec.status === 403) base = L('forbidden');
+  else if (rec.status === 503) base = L('storageUnavailable');
+  else if (rec.status === 400) base = L('actionRejected');
+  else base = rec.message || L('unknownError');
+  const detail = (rec.code !== 'ui/validation' && rec.message) ? ` ${rec.message}` : '';
+  return `<div class="v7-alert hr-error" role="alert" data-help-review-action-error="1" data-help-review-action-error-status="${esc(String(rec.status))}" data-help-review-action-error-code="${esc(rec.code)}"><strong>${esc(base)}</strong>${detail ? ` ${esc(detail)}` : ''}${rec.code ? ` <span class="muted small" dir="ltr">${esc(rec.code)}</span>` : ''}</div>`;
+}
+
+function hrNoticeHtml(locale) {
+  const ui = helpReviewUi;
+  if (!ui.actionNotice) return '';
+  const key = ui.actionNotice === 'decision_recorded' ? 'decisionRecorded' : ui.actionNotice === 'comment_added' ? 'commentAdded' : '';
+  if (!key) return '';
+  return `<div class="v7-notice hr-notice" role="status" data-help-review-action-notice="${esc(ui.actionNotice)}">${esc(hrT(locale, key))}</div>`;
+}
+
+function hrGetErrorHtml(error, locale) {
+  const L = (key) => hrT(locale, key);
+  const rec = helpReviewErrorRecord(error);
+  let message;
+  if (rec.code === 'ui/unexpected-shape') message = L('invalidShape');
+  else if (rec.status === 401) message = L('blockedSignedOut');
+  else if (rec.status === 403) message = L('forbidden');
+  else if (rec.status === 503) message = L('storageUnavailable');
+  else message = rec.message || L('unavailable');
+  return `<div class="v7-alert hr-error" role="alert" data-help-review-error="1" data-help-review-error-status="${esc(String(rec.status))}" data-help-review-error-code="${esc(rec.code)}" data-help-review-error-reason="${esc(rec.reason || '')}">
+      <strong>${esc(L('errorPrefix'))}</strong> ${esc(message)}
+      ${rec.status ? ` <span class="muted small" dir="ltr">HTTP ${esc(String(rec.status))}${rec.code ? ` · ${esc(rec.code)}` : ''}</span>` : ''}
+      <span class="muted small"> ${esc(L('refresh'))} →</span>
+    </div>`;
+}
+
+function helpReviewBlockedHtml(reason, locale) {
+  const L = (key) => hrT(locale, key);
+  const text = reason === 'non_owner' ? L('blockedNonOwner')
+    : reason === 'checking' ? L('blockedChecking')
+      : L('blockedSignedOut');
+  return `<div class="v7-alert hr-blocked" role="alert" data-help-review-blocked="${esc(reason)}"><strong>${esc(L('ownerOnly'))}</strong> ${esc(text)}</div>`;
+}
+
+function helpReviewLastReadHtml(locale) {
+  const ui = helpReviewUi;
+  const L = (key) => hrT(locale, key);
+  const at = ui.loadedAt || null;
+  let stamp = esc(L('never'));
+  if (at) { const iso = esc(at); stamp = `<time dir="ltr" datetime="${iso}">${iso}</time>`; }
+  return `<div class="muted small hr-lastread" data-help-review-loaded-at="1">${esc(L('lastRead'))} ${stamp}${ui.loading && ui.loaded ? ` · ${esc(L('refreshing'))}` : ''} · ${esc(L('onDemand'))}</div>`;
+}
+
+function settingsHelpReviewBodyHtml(localeArg) {
+  const locale = localeArg === 'ar' ? 'ar' : localeArg === 'en' ? 'en' : hrLocale();
+  const L = (key) => hrT(locale, key);
+  const access = helpReviewAccess();
+  if (!access.allowed) return helpReviewBlockedHtml(access.reason, locale);
+  const ui = helpReviewUi;
+  const view = ui.view;
+  const lastRead = helpReviewLastReadHtml(locale);
+  if (ui.loading && !view) return `${lastRead}<div class="muted small hr-loading" role="status" data-help-review-loading="1">${esc(L('loading'))}</div>`;
+  if (ui.error && !view) return `${lastRead}${hrGetErrorHtml(ui.error, locale)}`;
+  if (!view) return `${lastRead}${ui.loaded ? `<div class="v7-alert hr-error" role="alert" data-help-review-unavailable="1"><strong>${esc(L('unavailable'))}</strong> ${esc(L('invalidShape'))}</div>` : `<div class="muted small" data-help-review-idle="1">${esc(L('idle'))}</div>`}`;
+
+  const src = view.helpSource || {};
+  const gate = view.helpGate || {};
+  const review = view.humanReview || {};
+  const crit = review.critical || {};
+  const all = review.all || {};
+  const policy = view.policy || {};
+  const store = view.store || {};
+  const sourceReviewed = src.reviewed === true;
+  const gateReady = gate.ready === true;
+  const writable = store.writable === true;
+  const listForOrder = Array.isArray(view.reviewerOrder) ? view.reviewerOrder.filter((id) => typeof id === 'string' && id) : [];
+  const nextId = typeof view.nextArticleId === 'string' ? view.nextArticleId : '';
+  const events = view.events && typeof view.events === 'object' ? view.events : null;
+  const policyBool = (value) => hrBoolLabel(hrBool(value), locale);
+
+  return `${lastRead}
+    ${ui.loading ? `<div class="muted small" role="status" data-help-review-refreshing="1">${esc(L('refreshing'))}</div>` : ''}
+    ${ui.error ? hrGetErrorHtml(ui.error, locale) : ''}
+    ${hrNoticeHtml(locale)}
+    ${hrActionErrorHtml(locale)}
+    <section class="hr-panel" data-help-review-panel="source-gate" aria-labelledby="hr-source-gate-heading">
+      <h4 id="hr-source-gate-heading">${esc(L('sourceGate'))}</h4>
+      <div class="hr-verdicts">
+        <span class="hr-verdict ${sourceReviewed ? 'hr-verdict--good' : 'hr-verdict--bad'}" data-help-review-source-reviewed="${sourceReviewed}">${esc(L('helpSourceReviewed'))}: <strong>${esc(sourceReviewed ? L('reviewed') : L('notReviewed'))}</strong></span>
+        <span class="hr-verdict ${gateReady ? 'hr-verdict--good' : 'hr-verdict--bad'}" data-help-review-gate-ready="${gateReady}">${esc(L('gateReady'))}: <strong>${esc(gateReady ? L('ready') : L('notReady'))}</strong></span>
+      </div>
+      <dl class="hr-dl">
+        <div><dt>${esc(L('sourceStatus'))}</dt><dd>${esc(src.sourceStatus || gate.sourceStatus || '—')}</dd></div>
+        <div><dt>${esc(L('sourceVersion'))}</dt><dd>${esc(src.version || '—')}</dd></div>
+        <div class="hr-dl-wide"><dt>${esc(L('sourceDigest'))}</dt><dd><code dir="ltr">${esc(src.sha256 || '—')}</code></dd></div>
+        <div class="hr-dl-wide"><dt>${esc(L('sourceSemanticHash'))}</dt><dd><code dir="ltr">${esc(src.semanticHash || '—')}</code></dd></div>
+      </dl>
+      ${gate.note ? `<p class="muted small">${esc(gate.note)}</p>` : ''}
+    </section>
+    <section class="hr-panel" data-help-review-panel="progress" aria-labelledby="hr-progress-heading">
+      <h4 id="hr-progress-heading">${esc(L('progressHeading'))}</h4>
+      <h5>${esc(L('criticalCountsHeading'))}</h5>
+      ${hrCountsHtml('critical', crit, locale)}
+      <h5>${esc(L('allCountsHeading'))}</h5>
+      ${hrCountsHtml('all', all, locale)}
+      <p class="muted small" data-help-review-all-critical-approved="${review.allCriticalApproved === true}">${esc(L('allCriticalApproved'))}: <strong>${esc(hrBoolLabel(hrBool(review.allCriticalApproved), locale))}</strong></p>
+    </section>
+    <section class="hr-panel" data-help-review-panel="order">
+      <h4>${esc(L('nextArticle'))} · ${esc(L('reviewerOrder'))}</h4>
+      <p><span class="muted small">${esc(L('nextArticle'))}:</span> ${nextId ? `<code dir="ltr" data-help-review-next-article="${esc(nextId)}">${esc(nextId)}</code> <button type="button" class="btn small" data-help-review-select="${esc(nextId)}">${esc(L('selectNext'))}</button>` : `<span data-help-review-next-article="">${esc(L('noNextArticle'))}</span>`}</p>
+      ${listForOrder.length ? `<ol class="hr-reviewer-order" data-help-review-reviewer-order="1">${listForOrder.slice(0, HELP_REVIEW_UI_QUEUE_LIMIT).map((id) => `<li><button type="button" class="hr-order-btn" data-help-review-select="${esc(id)}"><code dir="ltr">${esc(id)}</code></button></li>`).join('')}</ol>` : `<p class="muted small">${esc(L('noReviewerOrder'))}</p>`}
+    </section>
+    <section class="hr-panel" data-help-review-panel="store" aria-labelledby="hr-store-heading">
+      <h4 id="hr-store-heading">${esc(L('storeHeading'))}</h4>
+      <p><span class="hr-verdict ${writable ? 'hr-verdict--good' : 'hr-verdict--bad'}" data-help-review-store-writable="${writable}">${esc(L('storeWritable'))}: <strong>${esc(writable ? L('writable') : L('readOnly'))}</strong></span></p>
+      <p class="muted small">${esc(L('storePath'))}: <code dir="ltr">${esc(store.path || '—')}</code></p>
+      ${writable ? '' : `<div class="v7-alert hr-warn" role="alert" data-help-review-store-readonly="1">${esc(L('storeReadOnlyWarn'))}</div>`}
+      ${events ? `<p class="muted small">${esc(L('eventsLabel'))}: <span data-help-review-events-count="${esc(hrCount(events.count))}">${esc(hrCount(events.count))}</span> · lastSeq <span data-help-review-events-last-seq="${esc(hrCount(events.lastSeq))}">${esc(hrCount(events.lastSeq))}</span></p>` : ''}
+    </section>
+    <section class="hr-panel" data-help-review-panel="policy" aria-labelledby="hr-policy-heading">
+      <h4 id="hr-policy-heading">${esc(L('policyHeading'))}</h4>
+      <ul class="hr-policy-list">
+        <li data-help-review-policy="humanAttestationRequired">${esc(L('attestationRequired'))}: <strong>${esc(policyBool(policy.humanAttestationRequired))}</strong></li>
+        <li data-help-review-policy="decisionRequiresHumanFlag">${esc(L('requiresHumanFlag'))}: <strong>${esc(policyBool(policy.decisionRequiresHumanFlag))}</strong></li>
+        <li data-help-review-policy="doesNotMutateHelpSource">${esc(L('affectsHelpSource'))}: <strong>${esc(policyBool(policy.doesNotMutateHelpSource))}</strong></li>
+      </ul>
+      ${policy.staleDecisionRule ? `<p class="muted small">${esc(L('staleRule'))}: ${esc(policy.staleDecisionRule)}</p>` : ''}
+      ${policy.note ? `<p class="muted small">${esc(L('policyNote'))}: ${esc(policy.note)}</p>` : ''}
+    </section>
+    ${view.readOnly === true ? `<p class="muted small" data-help-review-readonly-view="true">${esc(L('viewBadge'))}</p>` : ''}
+    ${hrArticleListHtml(view.articles, 'critical', locale, ui.selectedArticleId)}
+    ${hrArticleListHtml(view.otherArticles, 'other', locale, ui.selectedArticleId)}
+    <section class="hr-panel hr-selected-panel" data-help-review-panel="selected" aria-labelledby="hr-selected-heading">
+      <h4 id="hr-selected-heading">${esc(L('selectedHeading'))}</h4>
+      ${hrSelectedArticleHtml(locale)}
+    </section>`;
+}
+
+function settingsHelpReviewHtml(filter) {
+  const locale = hrLocale();
+  const L = (key) => hrT(locale, key);
+  const access = helpReviewAccess();
+  const ui = helpReviewUi;
+  const rtlAttr = locale === 'ar' ? ' lang="ar" dir="rtl"' : ' lang="en" dir="ltr"';
+  const hidden = filter ? settingsSearchHiddenAttr('help-review', filter) : '';
+  const dis = (!access.allowed || ui.loading);
+  return `<section class="card setting-card hr-section" id="v3-help-review" data-help-review-section="1" data-help-review-locale="${locale}"${hidden} aria-labelledby="v3-help-review-title"${rtlAttr}>
+    <div class="hr-head">
+      <div class="hr-head-copy">
+        <h3 id="v3-help-review-title" tabindex="-1">${esc(L('title'))}</h3>
+        <p class="muted small">${esc(L('intro'))}</p>
+      </div>
+      <button type="button" class="btn small" id="v3-help-review-refresh" data-help-review-refresh="1" aria-label="${esc(L('refreshAria'))}"${dis ? ' disabled aria-disabled="true"' : ' aria-disabled="false"'}>${esc(L('refresh'))}</button>
+    </div>
+    <div id="v3-help-review-body" class="hr-body" data-help-review-body="1" aria-busy="${ui.loading || ui.busy ? 'true' : 'false'}">${settingsHelpReviewBodyHtml(locale)}</div>
+  </section>`;
+}
+
+function paintSettingsHelpReviewPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-help-review-body');
+  if (!body) return false;
+  const ui = helpReviewUi;
+  let restoreId = null; let selStart = null; let selEnd = null;
+  try {
+    const active = document.activeElement;
+    if (active && active.id && typeof body.contains === 'function' && body.contains(active)) {
+      restoreId = active.id;
+      if (typeof active.selectionStart === 'number') { selStart = active.selectionStart; selEnd = active.selectionEnd; }
+    }
+  } catch { restoreId = null; }
+  body.innerHTML = settingsHelpReviewBodyHtml();
+  try { if (typeof body.setAttribute === 'function') body.setAttribute('aria-busy', (ui.loading || ui.busy) ? 'true' : 'false'); } catch { /* best effort */ }
+  try {
+    const refresh = document.getElementById('v3-help-review-refresh');
+    if (refresh) { refresh.disabled = (!helpReviewAccess().allowed || ui.loading); if (typeof refresh.setAttribute === 'function') refresh.setAttribute('aria-disabled', refresh.disabled ? 'true' : 'false'); }
+  } catch { /* best effort */ }
+  if (restoreId) {
+    try {
+      const el = document.getElementById(restoreId);
+      if (el && typeof el.focus === 'function') {
+        el.focus({ preventScroll: true });
+        if (selStart != null && typeof el.setSelectionRange === 'function' && typeof el.value === 'string') el.setSelectionRange(selStart, selEnd);
+      }
+    } catch { /* best effort */ }
+  }
+  return true;
+}
+
+function helpReviewSyncFormButtons() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const ui = helpReviewUi;
+  try {
+    const dec = document.getElementById('v3-help-review-decision-submit');
+    if (dec) {
+      const ready = helpReviewDecisionReady() && helpReviewWritable() && ui.busy !== 'decision';
+      dec.disabled = !ready;
+      if (typeof dec.setAttribute === 'function') dec.setAttribute('aria-disabled', ready ? 'false' : 'true');
+    }
+    const com = document.getElementById('v3-help-review-comment-submit');
+    if (com) {
+      const ready = helpReviewCommentReady() && helpReviewWritable() && ui.busy !== 'comment';
+      com.disabled = !ready;
+      if (typeof com.setAttribute === 'function') com.setAttribute('aria-disabled', ready ? 'false' : 'true');
+    }
+  } catch { /* best effort */ }
+}
+
+function handleHelpReviewInput(target) {
+  if (!target || !target.dataset) return false;
+  const field = target.dataset.helpReviewField;
+  if (!field) return false;
+  const ui = helpReviewUi;
+  if (field === 'reviewer') { ui.form.reviewer = String(target.value == null ? '' : target.value); helpReviewSyncFormButtons(); return true; }
+  if (field === 'note') { ui.form.note = String(target.value == null ? '' : target.value); helpReviewSyncFormButtons(); return true; }
+  if (field === 'commentReviewer') { ui.comment.reviewer = String(target.value == null ? '' : target.value); helpReviewSyncFormButtons(); return true; }
+  if (field === 'commentText') { ui.comment.text = String(target.value == null ? '' : target.value); helpReviewSyncFormButtons(); return true; }
+  return false;
+}
+
+function handleHelpReviewChange(target) {
+  if (!target || !target.dataset) return false;
+  const field = target.dataset.helpReviewField;
+  if (!field) return false;
+  const ui = helpReviewUi;
+  if (field === 'decision') { ui.form.decision = String(target.value == null ? '' : target.value); helpReviewSyncFormButtons(); return true; }
+  if (field === 'attestation') { ui.form.attestation = target.checked === true; helpReviewSyncFormButtons(); return true; }
+  return false;
+}
+
+function helpReviewArticleIdFrom(target) {
+  const raw = target && target.dataset ? target.dataset.helpReviewSelect : '';
+  const id = String(raw == null ? '' : raw).trim();
+  return id && id.length <= 200 && !/[\u0000-\u001f\u007f]/.test(id) ? id : '';
+}
+
+function selectHelpReviewArticle(id) {
+  const ui = helpReviewUi;
+  const articleId = String(id == null ? '' : id).trim();
+  if (!articleId || articleId.length > 200 || /[\u0000-\u001f\u007f]/.test(articleId)) return Promise.resolve(false);
+  if (!helpReviewAccess().allowed) return Promise.resolve(false);
+  if (ui.loading) return Promise.resolve(false);
+  ui.selectedArticleId = articleId;
+  ui.articleLoading = true; ui.articleError = null;
+  ui.actionError = null; ui.actionNotice = null;
+  ui.form.decision = ''; ui.form.note = ''; ui.form.attestation = false;
+  ui.comment.text = '';
+  ui.helpContent = null; ui.helpContentSeq += 1;
+  paintSettingsHelpReviewPanel();
+  return Promise.resolve()
+    .then(() => loadSettingsHelpReview({ reason: 'article-select', articleId }))
+    .then((ok) => {
+      if (ui.selectedArticleId !== articleId) return false;
+      if (!ok) { ui.articleLoading = false; paintSettingsHelpReviewPanel(); return false; }
+      return loadHelpReviewArticleContent(articleId).then(() => {
+        if (ui.selectedArticleId === articleId) ui.articleLoading = false;
+        paintSettingsHelpReviewPanel();
+        return ok;
+      });
+    })
+    .catch(() => { if (ui.selectedArticleId === articleId) ui.articleLoading = false; paintSettingsHelpReviewPanel(); return false; });
+}
+
+function loadSettingsHelpReview(options = {}) {
+  const ui = helpReviewUi;
+  const access = helpReviewAccess();
+  if (!access.allowed) {
+    ui.loading = false; ui.error = null; ui.view = null; ui.loaded = false; ui.loadedAt = null;
+    paintSettingsHelpReviewPanel();
+    return Promise.resolve(false);
+  }
+  if (ui.loading) return Promise.resolve(false);
+  const articleId = options.articleId === undefined
+    ? (ui.selectedArticleId || null)
+    : (options.articleId ? String(options.articleId) : null);
+  ui.loading = true; ui.error = null;
+  if (options.preserveActionError !== true) ui.actionError = null;
+  if (options.reason === 'refresh-button' || options.reason === 'settings-open') ui.actionNotice = null;
+  const seq = ++ui.requestSeq;
+  paintSettingsHelpReviewPanel();
+  const url = HELP_REVIEW_UI_PATHS.get + (articleId ? `?articleId=${encodeURIComponent(articleId)}` : '');
+  return api(url, { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } })
+    .then((data) => {
+      if (seq !== ui.requestSeq) return false;
+      ui.loading = false; ui.loaded = true;
+      if (!helpReviewViewIsValid(data, articleId || null)) {
+        ui.view = null;
+        ui.error = { status: 200, code: 'ui/unexpected-shape', message: hrT(hrLocale(), 'invalidShape'), data: { code: 'ui/unexpected-shape', error: hrT(hrLocale(), 'invalidShape') } };
+        if (articleId) ui.articleLoading = false;
+        paintSettingsHelpReviewPanel();
+        return false;
+      }
+      ui.view = data; ui.loadedAt = new Date().toISOString(); ui.error = null;
+      if (articleId) { ui.selectedArticleId = articleId; ui.articleError = null; }
+      paintSettingsHelpReviewPanel();
+      return true;
+    })
+    .catch((error) => {
+      if (seq !== ui.requestSeq) return false;
+      ui.loading = false; ui.loaded = true; ui.view = null;
+      ui.error = helpReviewErrorRecord(error);
+      if (articleId) ui.articleLoading = false;
+      paintSettingsHelpReviewPanel();
+      return false;
+    });
+}
+
+function loadHelpReviewArticleContent(articleId) {
+  const ui = helpReviewUi;
+  const id = String(articleId == null ? '' : articleId).trim();
+  if (!id || !helpReviewAccess().allowed) return Promise.resolve(false);
+  const seq = ++ui.helpContentSeq;
+  ui.helpContent = { articleId: id, loading: true, en: null, ar: null, errors: { en: null, ar: null } };
+  paintSettingsHelpReviewPanel();
+  const loadLocale = (locale) => api(`${HELP_REVIEW_UI_PATHS.helpArticle}?slug=${encodeURIComponent(id)}&locale=${locale}`, { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } })
+    .then((data) => {
+      if (!data || !Array.isArray(data.body)) {
+        const err = new Error('The Help article response was malformed.');
+        err.status = 200; err.code = 'help/invalid-shape';
+        throw err;
+      }
+      return { data, error: null };
+    })
+    .catch((error) => ({ data: null, error: helpReviewErrorRecord(error) }));
+  return Promise.all([loadLocale('en'), loadLocale('ar')]).then(([en, ar]) => {
+    if (seq !== ui.helpContentSeq || ui.selectedArticleId !== id) return false;
+    ui.helpContent = { articleId: id, loading: false, en: en.data, ar: ar.data, errors: { en: en.error, ar: ar.error } };
+    paintSettingsHelpReviewPanel();
+    return Boolean(en.data || ar.data);
+  }).catch(() => {
+    if (seq === ui.helpContentSeq && ui.selectedArticleId === id) {
+      ui.helpContent = { articleId: id, loading: false, en: null, ar: null, errors: { en: { status: 0, code: '', message: '', reason: null, field: null }, ar: { status: 0, code: '', message: '', reason: null, field: null } } };
+      paintSettingsHelpReviewPanel();
+    }
+    return false;
+  });
+}
+
+function handleHelpReviewClick(target) {
+  if (!target || !target.dataset) return false;
+  const d = target.dataset;
+  if (d.helpReviewRefresh !== undefined) {
+    loadSettingsHelpReview({ reason: 'refresh-button' }).then((ok) => {
+      if (ok && helpReviewUi.selectedArticleId) loadHelpReviewArticleContent(helpReviewUi.selectedArticleId).catch(() => {});
+    }).catch(() => {});
+    return true;
+  }
+  if (d.helpReviewSelect !== undefined) {
+    const id = helpReviewArticleIdFrom(target);
+    if (id) selectHelpReviewArticle(id).catch(() => {});
+    return true;
+  }
+  if (d.helpReviewDecisionSubmit !== undefined) { submitHelpReviewDecision().catch(() => {}); return true; }
+  if (d.helpReviewCommentSubmit !== undefined) { submitHelpReviewComment().catch(() => {}); return true; }
+  return false;
+}
+
+function submitHelpReviewDecision() {
+  const ui = helpReviewUi;
+  if (ui.busy) return Promise.resolve(false);
+  if (!helpReviewAccess().allowed) return Promise.resolve(false);
+  if (!ui.view || !ui.view.store || ui.view.store.writable !== true) return Promise.resolve(false);
+  const article = helpReviewSelectedRow();
+  if (!article) return Promise.resolve(false);
+  if (!helpReviewDecisionReady()) {
+    ui.actionError = { status: 0, code: 'ui/validation', message: hrT(hrLocale(), 'decisionRequired') };
+    ui.actionNotice = null;
+    paintSettingsHelpReviewPanel();
+    return Promise.resolve(false);
+  }
+  const payload = helpReviewDecisionPayload(ui.form, article);
+  ui.busy = 'decision'; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsHelpReviewPanel();
+  return api(HELP_REVIEW_UI_PATHS.decisions, {
+    method: 'POST', cache: 'no-store', credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(payload),
+  }).then((data) => {
+    ui.busy = null;
+    if (!helpReviewViewIsValid(data, article.id)) {
+      const err = new Error(hrT(hrLocale(), 'invalidShape'));
+      err.status = 200; err.code = 'ui/unexpected-shape';
+      ui.actionError = helpReviewErrorRecord(err);
+      paintSettingsHelpReviewPanel();
+      return false;
+    }
+    ui.view = data; ui.loaded = true; ui.loadedAt = new Date().toISOString(); ui.error = null;
+    ui.form.decision = ''; ui.form.note = ''; ui.form.attestation = false;
+    ui.actionNotice = 'decision_recorded';
+    paintSettingsHelpReviewPanel();
+    return true;
+  }).catch((error) => {
+    ui.busy = null;
+    ui.actionError = helpReviewErrorRecord(error);
+    paintSettingsHelpReviewPanel();
+    return loadSettingsHelpReview({ reason: 'after-action-error', articleId: article.id, preserveActionError: true })
+      .then(() => false, () => false);
+  });
+}
+
+function submitHelpReviewComment() {
+  const ui = helpReviewUi;
+  if (ui.busy) return Promise.resolve(false);
+  if (!helpReviewAccess().allowed) return Promise.resolve(false);
+  if (!ui.view || !ui.view.store || ui.view.store.writable !== true) return Promise.resolve(false);
+  const article = helpReviewSelectedRow();
+  if (!article) return Promise.resolve(false);
+  if (!helpReviewCommentReady()) {
+    ui.actionError = { status: 0, code: 'ui/validation', message: hrT(hrLocale(), 'commentRequired') };
+    ui.actionNotice = null;
+    paintSettingsHelpReviewPanel();
+    return Promise.resolve(false);
+  }
+  const payload = helpReviewCommentPayload(ui.comment, article);
+  ui.busy = 'comment'; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsHelpReviewPanel();
+  return api(HELP_REVIEW_UI_PATHS.comments, {
+    method: 'POST', cache: 'no-store', credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(payload),
+  }).then((data) => {
+    ui.busy = null;
+    if (!helpReviewViewIsValid(data, article.id)) {
+      const err = new Error(hrT(hrLocale(), 'invalidShape'));
+      err.status = 200; err.code = 'ui/unexpected-shape';
+      ui.actionError = helpReviewErrorRecord(err);
+      paintSettingsHelpReviewPanel();
+      return false;
+    }
+    ui.view = data; ui.loaded = true; ui.loadedAt = new Date().toISOString(); ui.error = null;
+    ui.comment.text = '';
+    ui.actionNotice = 'comment_added';
+    paintSettingsHelpReviewPanel();
+    return true;
+  }).catch((error) => {
+    ui.busy = null;
+    ui.actionError = helpReviewErrorRecord(error);
+    paintSettingsHelpReviewPanel();
+    return loadSettingsHelpReview({ reason: 'after-action-error', articleId: article.id, preserveActionError: true })
+      .then(() => false, () => false);
+  });
+}
+
+// W841-HELP-REVIEW-UI-END
 
 // ---------------------------------------------------------------------------
 // V7 Controls (C1 budget ledger · C2 hardware intelligence · B4 run watchdog)
@@ -32136,6 +33286,7 @@ function renderBlockedSettingsHtml() {
     <div class="view-title-row"><div><h2>Settings</h2><p>Account &amp; Login and connection diagnostics.</p></div><button type="button" class="btn ghost" data-auth-action="welcome">← Back</button></div>
     <div class="setting-grid">
       <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1">${accountSettingsHtml()}</div>
+      ${settingsHelpReviewHtml({ active: false })}
       <div class="card setting-card"><h3>Connection diagnostics</h3><p>Check whether this browser can reach the local runtime and its account service. Diagnostics are read-only.</p><div class="row"><button type="button" class="btn" data-auth-action="help">Open connection diagnostics</button><button type="button" class="btn" data-auth-action="retry">Retry account check</button></div><div class="muted small" style="margin-top:6px;">Status: ${esc(authPhaseLabel())}${a.probe ? ` · ${esc(a.probe.path)} → HTTP ${esc(a.probe.http || 0)}` : ''}</div></div>
     </div>
   </div>`;
@@ -33000,6 +34151,7 @@ function handleViewClick(e) {
     dispatchAuthAction(t.dataset.authAction); return;
   }
   if (state.auth.blocked) return;
+  if (handleHelpReviewClick(t)) return;
   if (t.dataset && t.dataset.oeTaRefresh !== undefined) { refreshOutcomeTokenAccounting().catch(() => {}); return; }
   if (t.dataset.approvalRefresh !== undefined) { refreshApprovalsFromUi(); return; }
   if (t.dataset.approvalStatus !== undefined) { selectApprovalStatus(t.dataset.approvalStatus); return; }
@@ -33534,6 +34686,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (handleHelpReviewChange(t)) return;
   if (state.view === 'approvals' && handleApprovalsChange(t)) return;
   if (state.view === 'plugins' && handlePluginHealthChange(e)) return;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
@@ -34030,6 +35183,7 @@ function bindStatic() {
     if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
   });
   viewEl.addEventListener('input', (e) => {
+    if (handleHelpReviewInput(e.target)) return;
     if (state.view === 'approvals' && handleApprovalsInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
