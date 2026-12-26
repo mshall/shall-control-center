@@ -5,24 +5,24 @@
   "entry": "/game/",
   "files": {
     "index.html": {
-      "bytes": 3827,
-      "sha256": "78961d2d4d1e96d9f910e01e44f2cef15110d4e8277fc0cb82fed97039471d2f"
+      "bytes": 3837,
+      "sha256": "d77f26c786b0451a22106135ac3ef75a2e41d36ec4a40ebce386eb7f94a4b788"
     },
     "game.js": {
-      "bytes": 33750,
-      "sha256": "fecb076e780b398c3e380be5d89ca98551d3a54b3a0096832067c1e6278182c0"
+      "bytes": 33839,
+      "sha256": "0a08cbc30ed7ed17c305a72413aff8d9fd7fc4e497243a06d27139253c64e0cd"
     },
     "style.css": {
       "bytes": 4664,
       "sha256": "6bb2ac4250ef1be6c19f3f949bfa0aa028461dde117fd03edfba5e5b3f97b8e9"
     },
     "manifest.webmanifest": {
-      "bytes": 653,
-      "sha256": "7616ca81922e2e117d8d41655771c94ec81c7fafec283f7df46477f960c524b6"
+      "bytes": 655,
+      "sha256": "d134374ea262b7a572f89438075c05adfdf977c96b356423bcc36c9418f98579"
     },
     "sw.js": {
-      "bytes": 1452,
-      "sha256": "b6bc73059d72117a4a2aff75c3d9b7642be25f4a77a3a7cfab33a824c65cbeb5"
+      "bytes": 1454,
+      "sha256": "7f6d12eef3d29050a464bf89cec0e7f17d2aeb2b469da49d0c9bff52681d5968"
     }
   },
   "levels": 3,
