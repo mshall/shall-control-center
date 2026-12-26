@@ -1,0 +1,42 @@
+2026-12-26T01:38:39Z
+worktree /Users/shall/vanthor/repos/vanthor.git
+bare
+
+worktree /Users/shall/vanthor/work/device-b-c1-clock
+HEAD 53fc1c32b60beef71ec26212c169576b06bfa0ef
+branch refs/heads/swarm/device-b-c1-approval-clock
+
+worktree /Users/shall/vanthor/work/device-b-change-impact
+HEAD 81035bf0c7baee3bab464322489255ac1abb0bcc
+branch refs/heads/swarm/device-b-change-impact-planner
+
+worktree /Users/shall/vanthor/work/device-b-ci-cache-policy
+HEAD b294191a4555944f57e6d35d3b4af67ae066b571
+branch refs/heads/swarm/device-b-ci-cache-policy
+
+worktree /Users/shall/vanthor/work/device-b-ci-placement
+HEAD 714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb
+branch refs/heads/swarm/device-b-ci-workload-placement
+
+worktree /Users/shall/vanthor/work/device-b-context-planner
+HEAD 64764fbf985be414ace8bca89c9eb3f53888295a
+branch refs/heads/swarm/device-b-context-compression-planner
+
+worktree /Users/shall/vanthor/work/device-b-worktree-ownership
+HEAD 1db46c9113133fe33e8fa5cf1c3b6bea33a0a235
+branch refs/heads/swarm/device-b-worktree-ownership-planner
+
+worktree /Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a
+HEAD b467ecc05a4fc34d23835e6bbee9db89a77a645a
+detached
+
+---states---
+/Users/shall/vanthor/work/device-b-c1-clock|53fc1c32b60beef71ec26212c169576b06bfa0ef|swarm/device-b-c1-approval-clock|0
+/Users/shall/vanthor/work/device-b-change-impact|81035bf0c7baee3bab464322489255ac1abb0bcc|swarm/device-b-change-impact-planner|0
+/Users/shall/vanthor/work/device-b-ci-cache-policy|b294191a4555944f57e6d35d3b4af67ae066b571|swarm/device-b-ci-cache-policy|0
+/Users/shall/vanthor/work/device-b-ci-placement|714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb|swarm/device-b-ci-workload-placement|0
+/Users/shall/vanthor/work/device-b-context-planner|64764fbf985be414ace8bca89c9eb3f53888295a|swarm/device-b-context-compression-planner|0
+/Users/shall/vanthor/work/device-b-worktree-ownership|1db46c9113133fe33e8fa5cf1c3b6bea33a0a235|swarm/device-b-worktree-ownership-planner|0
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a|b467ecc05a4fc34d23835e6bbee9db89a77a645a||1
+---detached-note---
+2026-12-26T04:49:44Z /Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a/SOURCE_COMMIT

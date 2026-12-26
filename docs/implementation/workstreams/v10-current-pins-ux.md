@@ -2125,3 +2125,57 @@ tests bounded BG-529..537 and added BG-538..545 block assertions (7 historical +
 | legacy-brand guard | exit 0 · 4,125 findings all allowlisted · 545 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 53. Round 236 head 78e4da4f — w822 extraction #4, w823 merge-train mission view, Device B ownership planner
+
+Round 236 head 78e4da4f = 397fe040 ancestry + sixth Device B commit 1db46c91
+(worktreeOwnershipPlanner module/tests) + w824/w825 evidence, w823 merge-train mission view
+and w822 extraction #4 (v7 context 23 + backups 16 routes to v7ContextRoutes/v7BackupRoutes;
+repeater `--expand-route-module` support). Actual pins:
+- **app.js -> 16,148 lines / 988,685 bytes / `c7e429d428d7e9df8401cb37db9fd3eb347e6d91a068cf64cee9b6c0dc4223df`**
+  (was 16,332 / 1,000,346 / 9553e940…)
+- v3-client 35,363 / 2,973,343 / bcb37fbc…; v3-style 2,481 / 203,802 / 5b331da7…; Help
+  624,421 / 0258c2a9… semantic d6a55877…; shell 199,742 / c6846d53… unchanged.
+
+Refresh: app line pins 16332→16148 and tight gates 16333→16149 across 39 modified test files;
+app bytes/sha refreshed. w822's own `APP_LINES_BEFORE=16332` was preserved (AFTER 16148, delta
+184) and its full five-module expanded contract remains 850 routes with the same sorted-set
+digest 085e39db… and order digest 278bad79… (byMethod 369/438/25/13/5). The older extraction
+baselines were recomputed after removing context+backups: w817 previews (game+previews expansion)
+local 733→694 direct / local-effective 756→717 and 795→756, new order/set digests
+a5134bdf…/64b4f5fa…, byMethod 333/389/22/11/1, delta 233; w815 game-studio direct 694,
+effective 733, order cc78433e…, set b8336cf2…, byMethod 327/374/21/10/1, delta 311; w801
+routing direct 694, effective 749, order 15748f1a…, set 1ef56f4b…, byMethod 335/374/24/11/5,
+delta 350. Strict `v7-p002-queue-goals-extraction` `<16500` gate unchanged (6/6).
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round236`;
+ledger `inputPinRefreshW678Round236` chain extended; build-observation appJsBytes 988685 /
+appJsLines 16148 + w549/this test sha, graph digest, v146 domHooks.appJs and w683 doc line pin
+→16148 refreshed. No product source edit.
+
+Allowlist: entry guard exit 1 with **9** unallowed findings in **5** new round-236 evidence files
+(`device-b-dev-r236-worktree-ownership/base-transfer.txt`,
+`device-b-git-gate-2026-12-25-r236/arm64/host-facts.json`, `.../r236/integration-result.json`,
+`.../r236/refs-check.txt` ×5, `.../r236/x86_64/raw/base-transfer.txt` — all recorded host
+worktree/repository paths). Added reviewed exact-path **BG-546..BG-550** (historical-evidence).
+Guard now exit 0: 4,134 findings / 4,134 allowlisted / 0 unallowed / 550 entries / 0 unused/
+errors/expired. Policy tests bounded BG-538..545 and added BG-546..550 block assertions.
+
+### Verification at 78e4da4f + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-236 changed tests (3 files) | 122 tests · 122 pass · 0 fail |
+| all 40 modified/affected tests | 394 tests · 394 pass · 0 fail |
+| extraction / routing baseline / strict gate | 26 tests · 26 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 36 tests · 36 pass |
+| legacy-brand guard | exit 0 · 4,134 findings all allowlisted · 550 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.

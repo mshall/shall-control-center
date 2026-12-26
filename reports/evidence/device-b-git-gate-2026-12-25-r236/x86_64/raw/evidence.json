@@ -1,0 +1,193 @@
+{
+  "schema": "w824.device-b-worktree-ownership.evidence.v1",
+  "recordedAt": "2026-12-26T01:39:00Z",
+  "task": "DEVICE-B-WORKTREE-OWNERSHIP-PLANNER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w824-device-b-worktree-ownership",
+  "delegatedBy": "lead",
+  "round": "r236",
+  "status": "device_b_built_tested_scan_clean_awaiting_lead_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_GATE"
+  ],
+  "resultSummary": "Pure deterministic worktree ownership and safe cleanup planner added on Device B as two new files. planWorktreeOwnership({now,tasks,worktrees,leases,agents,policy}) returns a deeply frozen report with sideEffects:false, deletesAnything:false and autoMerge:false. Per-task reuse/create_branch/create_worktree/blocked actions, branch/worktree/task ownership conflicts, lease expiry + fencing checks, declared-claim serialization, safe parallel groups, dependency layering, conservative cleanup eligibility, read-only recovery suggestions and bounded warnings are covered by 85 deterministic tests that pass on Device B (Node v24.15.0). node --check OK, static purity check OK, secret scan 0 findings (3254 tracked text files). Commit 1db46c9113133fe33e8fa5cf1c3b6bea33a0a235 (tree 3e487bca903c9f8b0797f1e644e7df711c8ad72c, parent 32c6857b7e3b342b106419e45817f7c93143dcb2) sits on Device B branch swarm/device-b-worktree-ownership-planner in the new independent worktree ~/vanthor/work/device-b-worktree-ownership. Not integrated; Lead/w825 gate pending.",
+  "candidate": {
+    "commit": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "tree": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "parent": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "baseCommit": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "message": "feat(git): deterministic worktree ownership and safe cleanup planner",
+    "branch": "swarm/device-b-worktree-ownership-planner",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T05:37:31+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>"
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/worktreeOwnershipPlanner.js",
+      "status": "A",
+      "lines": 2007,
+      "bytes": 79491,
+      "sha256": "cf88b8f8c94902cfd880e850a720920e298b9200d2af0aa0a1ae1a3ba4411ec4",
+      "description": "PURE new planner module: zero imports, injected now, deeply frozen report, no storage/execution."
+    },
+    {
+      "path": "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "status": "A",
+      "lines": 1483,
+      "bytes": 64208,
+      "sha256": "e2665daa10c19d470c2e408bb2384f25934a6555b0067e0d44518711d92eb8a4",
+      "description": "85 deterministic node:test cases plus a static purity test."
+    }
+  ],
+  "diffstat": {
+    "range": "32c6857b7e3b342b106419e45817f7c93143dcb2..1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "filesChanged": 2,
+    "insertions": 3490,
+    "deletions": 0,
+    "newFilesOnly": true,
+    "gitDiffCheckExit": 0,
+    "stat": "2 files changed, 3490 insertions(+)"
+  },
+  "tests": {
+    "command": "/usr/local/bin/node --test packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "cwd": "/Users/shall/vanthor/work/device-b-worktree-ownership",
+    "runOn": "Device B (vanthor-intel-worker, x86_64 Darwin, Node v24.15.0)",
+    "exitCode": 0,
+    "tests": 85,
+    "pass": 85,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 161.603553,
+    "verificationRunDurationMs": 167.835269,
+    "verificationRunWallMs": 283,
+    "stdoutFile": "test-stdout.txt",
+    "stderrFile": "test-stderr.txt",
+    "exitFile": "test-exit.txt",
+    "note": "85 check-mark lines in test-stdout.txt; final capture duration_ms 161.603553; the earlier post-commit verification run reported duration_ms 167.835269 and EXACT_COMMAND_WALL_MS=283."
+  },
+  "checks": {
+    "nodeCheck": {
+      "ok": true,
+      "srcExit": 0,
+      "testExit": 0,
+      "node": "v24.15.0",
+      "file": "node-check.txt"
+    },
+    "purityStatic": {
+      "ok": true,
+      "noImportStatements": true,
+      "noFromImports": true,
+      "noRequire": true,
+      "noDynamicImport": true,
+      "noZeroArgDate": true,
+      "forbiddenHits": [],
+      "sideEffectsFalsePresent": true,
+      "deletesAnythingFalsePresent": true,
+      "autoMergeFalsePresent": true,
+      "performedFalsePresent": true,
+      "file": "purity-check.txt"
+    },
+    "secretScan": {
+      "ok": true,
+      "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+      "exitCode": 0,
+      "trackedTextFiles": 3254,
+      "findings": 0,
+      "file": "secret-scan.txt"
+    }
+  },
+  "bundle": {
+    "file": "device-b-worktree-ownership.bundle",
+    "bytes": 30435,
+    "sha256": "61f9d504cc17709f0b0206ccb815e012a79cc54bc76b989c46c6516d3014ae84",
+    "range": "32c6857b7e3b342b106419e45817f7c93143dcb2..refs/heads/swarm/device-b-worktree-ownership-planner",
+    "ref": "refs/heads/swarm/device-b-worktree-ownership-planner",
+    "head": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "prerequisite": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "verifyLocal": "git bundle verify OK; temp repo base 32c6857b fetched from local coordination worktree then bundle fetched: head 1db46c9113133fe33e8fa5cf1c3b6bea33a0a235, tree 3e487bca903c9f8b0797f1e644e7df711c8ad72c, parent 32c6857b7e3b342b106419e45817f7c93143dcb2, commits_in_range 1",
+    "fileListInConfirmedTree": [
+      "packages/shall-product/src/worktreeOwnershipPlanner.js",
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js"
+    ]
+  },
+  "diff": {
+    "file": "diff.patch",
+    "bytes": 147741,
+    "sha256": "7b9f609e7342efb5e30b784094907a34538a1d1048d3d4e6e48cf838f84d9db1",
+    "range": "32c6857b7e3b342b106419e45817f7c93143dcb2..1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "capturedFrom": "Device B: git diff 32c6857b..HEAD"
+  },
+  "localVerification": {
+    "file": "local-verify.txt",
+    "ok": true,
+    "tempVerifyHead": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "tempVerifyTree": "3e487bca903c9f8b0797f1e644e7df711c8ad72c",
+    "tempVerifyParent": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "commitsInRange": 1,
+    "note": "Local coordination worktree HEAD before evidence commit was exactly 32c6857b; temp git init repo fetched base from the coordination worktree and then the returned bundle; tree hash and file list matched."
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "sshOptions": "BatchMode=yes StrictHostKeyChecking=yes ForwardAgent=no ClearAllForwardings=yes ConnectTimeout=15 ServerAliveInterval=10 ServerAliveCountMax=3",
+    "deviceBHost": "Mohameds-MBP (x86_64 Darwin)",
+    "node": "v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "bareRepo": "~/vanthor/repos/vanthor.git",
+    "worktree": "~/vanthor/work/device-b-worktree-ownership",
+    "worktreeCreatedAt": "32c6857b7e3b342b106419e45817f7c93143dcb2",
+    "worktreeBranch": "swarm/device-b-worktree-ownership-planner",
+    "incomingBundle": {
+      "range": "b467ecc05a4fc34d23835e6bbee9db89a77a645a..refs/heads/swarm/device-b-worktree-ownership-planner",
+      "commits": 15,
+      "bytes": 1234737,
+      "sha256": "8f90694a4920d5cab23e0a20f88b81b3147d8566b86a77074d5644d8c489290c",
+      "sha256MatchedOnB": true,
+      "verifyOnB": "ok",
+      "stagingArtifactCommitted": false
+    },
+    "prerequisitesPresentOnB": ["b467ecc05a4fc34d23835e6bbee9db89a77a645a", "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9"],
+    "existingWorktreesBefore": 5,
+    "existingWorktreesAfter": 5,
+    "existingWorktreesUnchanged": true,
+    "newWorktreeOnly": "~/vanthor/work/device-b-worktree-ownership",
+    "detachedWorktreeNote": "~/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a is a pre-existing detached worktree; it carries one pre-existing untracked SOURCE_COMMIT with mtime 2026-12-26T04:49:44Z, which predates this session (05:27Z). It was not touched.",
+    "retryPolicy": "bounded retry loop max 3 attempts; 0 retries needed for mkdir/scp source/scp test/scp bundle-back",
+    "writesOnB": "only under ~/vanthor/: new worktree, ~/vanthor/tmp/w824-worktree-ownership staging dir, bare repo fetch + git worktree add"
+  },
+  "isolation": {
+    "localProductEdits": false,
+    "localChangesOnly": "reports/evidence/device-b-dev-r236-worktree-ownership/ only",
+    "push": false,
+    "pr": false,
+    "merge": false,
+    "fetchOrigin": false,
+    "gh": false,
+    "integrated": false,
+    "sudoRouterKiorly": false,
+    "downloadsInstallsNetwork": false,
+    "deviceBLocalAIUntouched": true
+  },
+  "limits": [
+    "New-only, unwired module: no index export, no lifecycle/app.js wiring, no integration. Lead/w825 gates decide.",
+    "Only the targeted 85-test file was run (Node v24.15.0 on Device B, x86_64 Darwin); no full-repo suite was run. The local arm64 machine was used only for authoring feedback (same 85/85).",
+    "The secret scan covers 3254 tracked text files in the current tree only.",
+    "Pure planner only: nothing is created, deleted, pruned, reset, merged or written. Cleanup eligibility and recovery suggestions are advisory frozen-report entries.",
+    "Claim overlap uses declared claims only after documented normalization (slash direction, leading ./, duplicate/trailing slashes). No glob, directory or history inference is performed.",
+    "Conflict entries reflect only the supplied records; no conflict history or timestamps are invented. No auto-merge is proposed.",
+    "The incoming 1,234,737-byte thin transfer bundle is a /tmp staging artifact and is intentionally not committed; only the returned result bundle is in this evidence directory.",
+    "Authored via SSH-coordinated staging transfers from the local coordination worktree; tests and commit executed on Device B. No independent second-architecture replay was performed for this round.",
+    "Device B remains initial-execution qualified only; not sustained unattended qualification."
+  ],
+  "nextGate": "Lead/w825: inspect the cumulative diff.patch, verify the bundle contains commit 1db46c9113133fe33e8fa5cf1c3b6bea33a0a235 (tree 3e487bca903c9f8b0797f1e644e7df711c8ad72c, parent 32c6857b7e3b342b106419e45817f7c93143dcb2) on top of base 32c6857b, confirm secret-scan.txt, purity-check.txt, node-check.txt and test-stdout.txt, then run the independent gate. This worker did not integrate."
+}

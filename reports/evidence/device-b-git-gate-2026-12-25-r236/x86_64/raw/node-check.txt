@@ -1,0 +1,5 @@
+node: v24.15.0
+cwd: /Users/shall/vanthor/work/device-b-worktree-ownership
+head: 1db46c9113133fe33e8fa5cf1c3b6bea33a0a235
+node --check src exit=0
+node --check test exit=0

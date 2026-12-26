@@ -1,0 +1,16 @@
+commit 1db46c9113133fe33e8fa5cf1c3b6bea33a0a235
+Author:     vanthor-intel-worker <vanthor-intel-worker@local>
+AuthorDate: Sat Dec 26 05:37:20 2026 +0400
+Commit:     vanthor-intel-worker <vanthor-intel-worker@local>
+CommitDate: Sat Dec 26 05:37:31 2026 +0400
+
+    feat(git): deterministic worktree ownership and safe cleanup planner
+---stat---
+ .../shall-product/src/worktreeOwnershipPlanner.js  | 2007 ++++++++++++++++++++
+ .../test/worktreeOwnershipPlanner.test.js          | 1483 +++++++++++++++
+ 2 files changed, 3490 insertions(+)
+---identity---
+1db46c9113133fe33e8fa5cf1c3b6bea33a0a235
+3e487bca903c9f8b0797f1e644e7df711c8ad72c
+32c6857b7e3b342b106419e45817f7c93143dcb2
+swarm/device-b-worktree-ownership-planner

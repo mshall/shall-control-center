@@ -1,0 +1,11 @@
+../worker-824-device-b-worktree-ownership/reports/evidence/device-b-dev-r236-worktree-ownership/device-b-worktree-ownership.bundle is okay
+The bundle contains this ref:
+1db46c9113133fe33e8fa5cf1c3b6bea33a0a235 refs/heads/swarm/device-b-worktree-ownership-planner
+The bundle requires this ref:
+32c6857b7e3b342b106419e45817f7c93143dcb2 
+The bundle uses this hash algorithm: sha1
+1db46c9113133fe33e8fa5cf1c3b6bea33a0a235 refs/heads/swarm/device-b-worktree-ownership-planner
+fatal: couldn't find remote ref HEAD
+fetching refs/heads/swarm/device-b-worktree-ownership-planner:refs/w825-verify/device-b-worktree-ownership
+From ../worker-824-device-b-worktree-ownership/reports/evidence/device-b-dev-r236-worktree-ownership/device-b-worktree-ownership.bundle
+ * [new branch]        swarm/device-b-worktree-ownership-planner -> refs/w825-verify/device-b-worktree-ownership

@@ -1045,7 +1045,7 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
   assert.equal(appRefreshW601.after.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
   // SW-617 refresh block (current-pin block, re-pinned in place by SW-627 after
-  // w620 grew app.js to 1003917 bytes at the same 16332 lines; this test was
+  // w620 grew app.js to 1003917 bytes at the same 16148 lines; this test was
   // edited again). Facts, counts, digests and verdict are unchanged.
   assert.equal(w417RefreshW617.task, 'SW-617/R05');
   assert.equal(w417RefreshW617.worker, 'w617-final-pins');
@@ -1069,9 +1069,9 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
   assert.equal(appRefreshW617.before.bytes, 1001927);
   assert.equal(appRefreshW617.before.sha256,
     'b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185');
-  assert.equal(appRefreshW617.after.bytes, 1000346);
+  assert.equal(appRefreshW617.after.bytes, 988685);
   assert.equal(appRefreshW617.after.sha256,
-    '9553e940fa913e05c13f6101a2099664741071dc02772698aee39cfce227d07c');
+    'c7e429d428d7e9df8401cb37db9fd3eb347e6d91a068cf64cee9b6c0dc4223df');
   const testRefreshW482 = refreshW482.changedFingerprints.find((entry) => entry.path === W417_TEST_FILE);
   assert.equal(testRefreshW482.before.bytes, testRefreshW471.after.bytes);
   assert.equal(testRefreshW482.before.sha256, testRefreshW471.after.sha256);
@@ -1305,7 +1305,7 @@ test('evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance
     OWN_DOC_FILE,
   ]);
   // SW-617 refresh block (current-pin block, re-pinned in place by SW-627 after
-  // w620 grew app.js to 1003917 bytes at the same 16332 lines and cascaded
+  // w620 grew app.js to 1003917 bytes at the same 16148 lines and cascaded
   // through the w417 test/evidence JSON and this test). Historical W601 after
   // values stay recorded; W617.before is unchanged and its after fields now
   // carry the SW-627 current pins.

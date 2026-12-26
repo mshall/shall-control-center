@@ -29,7 +29,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16381;
-const APP_LINES_AFTER = 16332;
+const APP_LINES_AFTER = 16148;
 const MODULE_LINES = 74;
 const IMPORT_LINE = "import { registerPreviewRoutes } from './previewRoutes.js'; // APPJS-EXTRACTION-3: previews registrar at the original sequence point";
 const CALL_BLOCK = [
@@ -41,13 +41,13 @@ const CALL_BLOCK = [
 
 // Baseline (b467ecc0) app.js-local contract: 756 direct static routes
 // (the 39 game-studio routes were already in gameStudioRoutes.js).
-const BASELINE_DIRECT_ROUTE_TABLE_DIGEST = '3a8337122ec250b4b02abccf2d91f682afbcd363e99767584a6ae110ec09bb02';
-const BASELINE_DIRECT_ROUTE_ORDER_DIGEST = '900289f51acc766445a028b42ff1a531fc58bc2f8eefd778ee9e4a103e4f5149';
+const BASELINE_DIRECT_ROUTE_TABLE_DIGEST = '684478b6fd7a20b0fa09362bba3aa084d4149246c158d091ae0f3e2482aa1c47';
+const BASELINE_DIRECT_ROUTE_ORDER_DIGEST = '5c8cf195881a1a88e0823c6d11ff6c6a19272b20b175a6eb562b06a085a5b28b';
 
 // Global effective contract after expanding BOTH extracted route modules
 // (same values as w815's 795-route baseline snapshot).
-const EFFECTIVE_ROUTE_TABLE_DIGEST = 'b7c1f8d49e3fbb75f85672d6595961f55ecc377c242ec49c6e660c4a64db2739';
-const EFFECTIVE_ROUTE_ORDER_DIGEST = '3261ae73a0b8467a3c599235b379e1cb8e8ce2e0e576754f8c8bc5c6290b3c38';
+const EFFECTIVE_ROUTE_TABLE_DIGEST = '64b4f5fa79f77950bc8c09687a595e608c224f3d02e05b11e7404d38dc97dc76';
+const EFFECTIVE_ROUTE_ORDER_DIGEST = 'a5134bdfd87b777618f332a08cb28dfb8af4b4e04e3d97d67b2d50062bf8704b';
 
 // Original order-sensitive manifest of the moved block (b467ecc0):
 // 6 GET + 15 POST + 1 PATCH + 1 DELETE = 23 /api/v1/previews/* routes.
@@ -188,7 +188,7 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
   // No preview route registration, middleware or extracted handler body
   // remains in app.js. The central auth-gate previews branch stays in app.js.
   const appRoutes = directStaticRoutes(APP);
-  assert.equal(appRoutes.length, 733, 'app.js direct static routes after extraction');
+  assert.equal(appRoutes.length, 694, 'app.js direct static routes after extraction');
   assert.equal(appRoutes.filter((route) => route.path.startsWith('/api/v1/previews')).length, 0);
   assert.equal(/app\.(?:get|post|put|patch|delete)\(\s*['"`]\/api\/v1\/previews/.test(APP), false);
   assert.equal(count(APP, "app.use('/api/v1/previews'"), 0);
@@ -228,7 +228,7 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
   const beforeCall = appRoutes.filter((route) => route.index < callAt).map(({ method, path }) => [method, path]);
   const afterCall = appRoutes.filter((route) => route.index > callAt + CALL_BLOCK.length).map(({ method, path }) => [method, path]);
   const localEffective = [...beforeCall, ...previewManifest, ...afterCall];
-  assert.equal(localEffective.length, 756);
+  assert.equal(localEffective.length, 717);
   const localKeys = localEffective.map(([method, path]) => `${method} ${path}`);
   assert.equal(sha256([...new Set(localKeys)].sort().join('\n')), BASELINE_DIRECT_ROUTE_TABLE_DIGEST);
   assert.equal(sha256(localKeys.join('\n')), BASELINE_DIRECT_ROUTE_ORDER_DIGEST);
@@ -244,11 +244,11 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
     .filter((route) => route.index > gsCallAt && route.index < callAt)
     .map(({ method, path }) => [method, path]);
   const effective = [...beforeGsCall, ...gameStudioManifest, ...betweenCalls, ...previewManifest, ...afterCall];
-  assert.equal(effective.length, 795);
-  assert.equal(new Set(effective.map(([method, path]) => `${method} ${path}`)).size, 795);
+  assert.equal(effective.length, 756);
+  assert.equal(new Set(effective.map(([method, path]) => `${method} ${path}`)).size, 756);
   const byMethod = {};
   for (const [method] of effective) byMethod[method] = (byMethod[method] ?? 0) + 1;
-  assert.deepEqual(byMethod, { get: 347, post: 413, patch: 22, delete: 12, put: 1 });
+  assert.deepEqual(byMethod, { get: 333, post: 389, patch: 22, delete: 11, put: 1 });
   const effectiveKeys = effective.map(([method, path]) => `${method} ${path}`);
   assert.equal(sha256([...new Set(effectiveKeys)].sort().join('\n')), EFFECTIVE_ROUTE_TABLE_DIGEST);
   assert.equal(sha256(effectiveKeys.join('\n')), EFFECTIVE_ROUTE_ORDER_DIGEST);
@@ -257,7 +257,7 @@ test('APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up line/sha pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 49);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 233);
   assert.ok(lineCount(APP) < 16381, 'app.js drops below its pre-extraction line count');
   assert.ok(lineCount(ROUTES) < 120, 'the new module stays a small, cohesive route module');
 });
