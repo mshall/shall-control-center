@@ -1,0 +1,60 @@
+{
+  "schema": "w819.distributed-ci.source-sync.v1",
+  "commitSha": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "treeHash": "4fddf5ba3615887526c20c24a9093817c01a3a2d",
+  "worktreePath": "/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "snapshotRef": "refs/vanthor-ci/e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "bareRepo": "/Users/shall/vanthor/repos/vanthor.git",
+  "created": true,
+  "reused": false,
+  "bundle": {
+    "kind": "incremental",
+    "prerequisiteSha": "1db46c9113133fe33e8fa5cf1c3b6bea33a0a235",
+    "prerequisiteDistance": 13,
+    "path": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-828-device-b-ci-final/reports/evidence/device-b-distributed-ci-r237/source/e3d06c629471-incremental.bundle",
+    "ok": true,
+    "bytes": 574407,
+    "sha256": "7bda77663dd935979934fa4bbc185bc49855fb6a8342a8c6cf3b2e8616bd2f9b",
+    "error": null,
+    "upload": {
+      "uploaded": true,
+      "sha256": "7bda77663dd935979934fa4bbc185bc49855fb6a8342a8c6cf3b2e8616bd2f9b",
+      "bytes": 574407,
+      "remotePath": "/Users/shall/vanthor/repos/w819-e3d06c629471.bundle"
+    }
+  },
+  "fetch": {
+    "ok": true,
+    "status": 0,
+    "stderr": "From /Users/shall/vanthor/repos/w819-e3d06c629471.bundle\n * [new ref]             HEAD       -> refs/vanthor-ci/e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+    "fallbackFull": false
+  },
+  "createdAt": "2026-12-26T02:06:01.841Z",
+  "verify": {
+    "worktreePath": "/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+    "head": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+    "tree": "4fddf5ba3615887526c20c24a9093817c01a3a2d",
+    "sourceCommit": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+    "worktreeStatus": [
+      "?? SOURCE_COMMIT"
+    ],
+    "lsTree": "100644 blob cfc0d5f156e96fe6ea8770c4e44141eff40fdf85\tpackages/shall-product/test/changeImpactPlanner.test.js\n100644 blob 0f923565a180a9fd19c0dc24abda6d09e407b6d3\tpackages/shall-product/test/ciCachePolicy.test.js\n100644 blob 8cdbd7d41584c0f66c1c929a4bd0a242db0e1c15\tpackages/shall-product/test/ciWorkloadPlacement.test.js\n100644 blob 1cee90d37a0549c2b9630b5d6838718b325d34a7\tpackages/shall-product/test/contextCompressionPlanner.test.js\n100644 blob d8485f91117c228e3d2d883498645b5e340067f2\tpackages/shall-product/test/mergeTrainMissionView.test.js\n100644 blob 2054b73865309589a56309f7e8e14bf8d64082f7\tpackages/shall-product/test/worktreeOwnershipPlanner.test.js",
+    "filesSha256": {
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js": "e2665daa10c19d470c2e408bb2384f25934a6555b0067e0d44518711d92eb8a4",
+      "packages/shall-product/test/mergeTrainMissionView.test.js": "a92f63b50614ffcc70ad45bedd6a05842dfa019149645558617c46925211e489",
+      "packages/shall-product/test/contextCompressionPlanner.test.js": "ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855",
+      "packages/shall-product/test/ciCachePolicy.test.js": "25358ce02d685b1023b5ea80fd9096dc60a7ad30ffd19d76b8742bf5d4d62a87",
+      "packages/shall-product/test/changeImpactPlanner.test.js": "cbfe3650092e1d64adef54a8be032a39064ee185d55c2c7ac42f918b7da4bfd1",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js": "a81ba83886b6e21bc6b01b4b9985179f6a67c5dcf12f4e7f07bb4f97aec50f37"
+    },
+    "matches": {
+      "head": true,
+      "tree": true,
+      "sourceCommit": true,
+      "worktreeOnlySourceCommit": true,
+      "lsTree": true,
+      "files": true
+    },
+    "ok": true
+  }
+}
