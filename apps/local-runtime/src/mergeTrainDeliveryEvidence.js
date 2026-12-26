@@ -26,6 +26,7 @@ import { localCISha256 } from '../../../packages/shall-product/src/localCIEviden
 
 export const V7_MERGE_TRAIN_DELIVERY_EVIDENCE_SCHEMA = 'shall.v7Lifecycle.mergeTrain.deliveryEvidence.v1';
 export const V7_MERGE_TRAIN_DELIVERY_SEAL_SCHEMA = 'shall.v7Lifecycle.mergeTrain.deliverySeal.v1';
+export const V7_MERGE_TRAIN_DELIVERY_PENDING_SEAL_SCHEMA = 'shall.v7Lifecycle.mergeTrain.deliveryPendingSeal.v1';
 export const V7_MERGE_TRAIN_DELIVERY_EVIDENCE_DEFAULT_TTL_MS = 30 * 60 * 1000;
 export const V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_TTL_MS = 24 * 60 * 60 * 1000;
 export const V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_MAPPINGS = 128;
@@ -196,6 +197,17 @@ export function normalizeDeliveryEvidenceSubmission({ body, commands, entries, r
     if (!command) fail('merge_train/delivery_evidence_unknown_command', 'a negativeControls entry names a command that is not in the trusted merge-train CI config', 400);
     if (command.expectExitCode === 0) {
       fail('merge_train/delivery_evidence_negative_control_expects_success', 'a registered negative-control CI command must expect a non-zero (failing) exit code', 400);
+    }
+    // W821 / W820-F2: a trusted command mapped as a criterion command can never
+    // also serve as a mandatory negative control (in particular, the criterion's
+    // own command). The same measured exit code must not be evidence for both a
+    // passing criterion and the failing control that is supposed to validate it.
+    if (criteria.some((item) => item.commandId === raw.commandId)) {
+      fail(
+        'merge_train/delivery_evidence_negative_control_reuses_criterion_command',
+        'a negative-control command must be distinct from every criterion command mapped in this submission',
+        400,
+      );
     }
     negativeControls.push({ runId: raw.runId, taskId: raw.taskId, criterionId: raw.criterionId, commandId: raw.commandId });
   }

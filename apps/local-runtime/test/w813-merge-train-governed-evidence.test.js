@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
-import { normalizeMergeTrainCiConfig } from '../src/mergeTrainProviderRuntime.js';
+import { normalizeMergeTrainCiConfig, createMergeTrainProviderRuntime } from '../src/mergeTrainProviderRuntime.js';
 import { getIntegrationCandidate } from '../../../packages/shall-product/src/integrationQueue.js';
 import { deliveryEvidenceAuthorizationBlockers } from '../src/mergeTrainDeliveryEvidence.js';
 
@@ -915,4 +915,253 @@ test('W813 governed merge train: a negative control that unexpectedly PASSES (ex
     try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
     try { rmSync(repos.root, { recursive: true, force: true }); } catch { /* ignore */ }
   }
+});
+
+// ---------------------------------------------------------------------------
+// W821 (W820 audit F1/F3) — crash reconciliation from a gate-time pending
+// snapshot. Local-only, real temp git + real node --test CI + loopback IdP.
+// ---------------------------------------------------------------------------
+
+function w821LazyProvider(real, extra = {}) {
+  return {
+    admission: (args) => real.admission(args),
+    ciRunner: (ctx) => real.ciRunner(ctx),
+    gateInputFor: (ctx) => real.gateInputFor(ctx),
+    policy: (args) => real.policy(args),
+    preflight: (args) => real.preflight(args),
+    describe: () => real.describe(),
+    deliveryEvidenceConfig: () => real.deliveryEvidenceConfig(),
+    ...extra,
+  };
+}
+
+async function withW821CrashApp(decorate, fn) {
+  const idp = await startIdp();
+  const variants = [VARIANTS[0]];
+  const repos = createRepos(variants);
+  const dir = mkdtempSync(join(tmpdir(), 'shall-w821-crash-'));
+  let runtime = null;
+  let now = CLOCK_START;
+  const clock = { read: () => { now += 1000; return now; }, advance: (ms) => { now += ms; } };
+  const state = { runtime: null };
+  try {
+    await withAuthEnv({
+      SHALL_GOOGLE_CLIENT_ID: CLIENT_ID, SHALL_GOOGLE_CLIENT_SECRET: CLIENT_SECRET,
+      SHALL_GOOGLE_REDIRECT_URI: REDIRECT_URI, SHALL_AUTH_TEST_IDP: '1', SHALL_AUTH_TEST_DATA: '1',
+    }, async () => {
+      const cfg = ciConfig();
+      const real = createMergeTrainProviderRuntime({
+        getIntegrationDoc: () => state.runtime.v7Integration._loadDoc(),
+        lifecycle: { getRun: (...args) => state.runtime.v7Lifecycle.getRun(...args) },
+        evidenceStore: { getPolicy: () => state.runtime.v7LocalCIEvidenceStore.getPolicy() },
+        ciConfig: cfg, now: () => clock.read(),
+      });
+      const extra = decorate ? decorate(real, { clock, repos, dir, state }) : {};
+      runtime = createApp({
+        dbPath: join(dir, 'w821-crash.db'), dataDir: dir, autoStartScheduler: false,
+        v7Now: () => clock.read(), v7HostResourceFacts: () => ({}), authTestIdp: idp,
+        v7MergeTrainCiConfig: cfg, v7MergeTrainProvider: w821LazyProvider(real, extra),
+      });
+      state.runtime = runtime;
+      await fn({ runtime, repos, dir, clock, cfg });
+    });
+  } finally {
+    try { await idp?.close?.(); } catch { /* already closed */ }
+    try { await runtime?.scheduler?.stop?.({ timeoutMs: 500 }); } catch { /* already stopped */ }
+    try { runtime?.db?.close(); } catch { /* closed */ }
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+    try { rmSync(repos.root, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
+}
+
+async function prepareW821SingleRun({ runtime, repos, clock }) {
+  const ownerId = runtime.bootstrap.owner.id;
+  const projectId = 'p_w821_crash';
+  runtime.db.prepare('INSERT INTO projects (id, workspace_id, name, kind, status) VALUES (?,?,?,?,?)')
+    .run(projectId, runtime.bootstrap.workspaceId, 'W821 crash project', 'greenfield', 'active');
+  runtime.db.prepare('INSERT INTO repositories (id, project_id, provider, owner, name, url, default_branch, local_path) VALUES (?,?,?,?,?,?,?,?)')
+    .run('r_w821_crash', projectId, 'local', null, 'w821-crash-repo', 'file://invalid/w821-crash', 'main', repos.workspaces.A);
+  const runId = await buildReadyRunViaApp(runtime, projectId, VARIANTS[0], () => clock.read());
+  await linkIdentity(runtime, { subject: OWNER_USER.sub, ownerUserId: ownerId, key: 'w821-crash-link' });
+  const ownerCookie = await signIn(runtime.app);
+  const enq = await request(runtime.app, 'POST', `/api/v1/v7/lifecycle/runs/${runId}/integration/enqueue`, {
+    cookie: ownerCookie,
+    // Keep the writer lease live across the synthetic post-gate TTL advance.
+    body: { repository: repos.target, targetBranch: 'main', writerId: WRITER_ID, leaseMs: 24 * 60 * 60 * 1000 },
+  });
+  assert.equal(enq.status, 200, enq.raw);
+  const validTrainBody = { repository: repos.target, targetBranch: 'main', writerId: WRITER_ID, token: enq.body.ownershipToken };
+  const putPolicy = await request(runtime.app, 'PUT', '/api/v1/v7/local-ci/policy', { cookie: ownerCookie, body: policyInput(ownerId, 1) });
+  assert.equal(putPolicy.status, 200, putPolicy.raw);
+  const statusRes = await request(runtime.app, 'GET', '/api/v1/v7/local-ci/merge-train/status', { cookie: ownerCookie });
+  assert.equal(statusRes.status, 200, statusRes.raw);
+  const queueDigest = statusRes.body.queueDigest;
+  const reviewed = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/review', {
+    cookie: ownerCookie,
+    body: { ...validTrainBody, confirm: true, expectedQueueDigest: queueDigest, ttlMs: 2 * 60 * 60 * 1000 },
+  });
+  assert.equal(reviewed.status, 200, reviewed.raw);
+  const reviewId = reviewed.body.authorizationId;
+  const evidence = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/delivery-evidence', {
+    cookie: ownerCookie,
+    body: deliveryEvidenceBody(validTrainBody, queueDigest, reviewId, { A: runId }, { ttlMs: 10 * 60 * 1000 }),
+  });
+  assert.equal(evidence.status, 200, evidence.raw);
+  const candidateId = runtime.v7Integration.snapshot().bindings[runId].candidateId;
+  return { ownerId, ownerCookie, runId, candidateId, validTrainBody, queueDigest, reviewId, authorization: evidence.body.deliveryEvidence };
+}
+
+test('W821 F1/F3 crash reconciliation from a gate-time pending snapshot: the lost post-train seal state is rebuilt after the real ref moved; a tampered pending tree is refused; the exact snapshot delivers with zero extra CI', async () => {
+  let capturedPendingDoc = null;
+  let captureArmed = true;
+  await withW821CrashApp((_real, { state }) => ({
+    beforeRefUpdate: () => {
+      if (!captureArmed) return;
+      captureArmed = false;
+      capturedPendingDoc = JSON.parse(JSON.stringify(state.runtime.v7Integration._loadDoc()));
+    },
+  }), async ({ runtime, repos, clock }) => {
+    assert.equal(process.env.SHALL_V7_LIFECYCLE_EVIDENCE_GATE_MODE, undefined);
+    const prep = await prepareW821SingleRun({ runtime, repos, clock });
+    const targetBefore = git(repos.target, ['rev-parse', 'refs/heads/main']);
+    const preTrainDoc = JSON.parse(JSON.stringify(runtime.v7Integration._loadDoc()));
+    assert.equal(preTrainDoc.mergeTrainDeliveryPendingSeals, undefined);
+
+    const originalDeliver = runtime.v7Lifecycle.recordIntegrationDelivered;
+    let crashOnce = true;
+    runtime.v7Lifecycle.recordIntegrationDelivered = (...args) => {
+      if (crashOnce) {
+        crashOnce = false;
+        const error = new Error('w821 simulated crash after ref move before the post-train pending->seal write');
+        error.code = 'w821/simulated_crash';
+        throw error;
+      }
+      return originalDeliver(...args);
+    };
+    const crashed = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: prep.ownerCookie, body: prep.validTrainBody });
+    assert.equal(crashed.status, 200, crashed.raw);
+    assert.deepEqual(crashed.body.mergedCandidates, [prep.candidateId]);
+    assert.equal(crashed.body.delivered.length, 0);
+    const tipAfterMerge = git(repos.target, ['rev-parse', 'refs/heads/main']);
+    assert.notEqual(tipAfterMerge, targetBefore);
+    assert.equal(runtime.v7Lifecycle.getRun(prep.runId).status, 'ready_for_integration');
+    assert.ok(capturedPendingDoc, 'beforeRefUpdate captured the gate-time pending snapshot doc');
+    const capturedPending = capturedPendingDoc.mergeTrainDeliveryPendingSeals;
+    assert.equal(capturedPending.length, 1);
+    assert.equal(capturedPending[0].schema, 'shall.v7Lifecycle.mergeTrain.deliveryPendingSeal.v1');
+    assert.equal(capturedPending[0].appliedCommitSha, tipAfterMerge);
+    assert.equal(capturedPending[0].appliedTreeHash, git(repos.target, ['rev-parse', `${tipAfterMerge}^{tree}`]));
+    assert.equal(capturedPending[0].parentSha, git(repos.target, ['rev-parse', `${tipAfterMerge}^`]));
+    assert.equal(typeof capturedPending[0].options.declaredChangedFiles?.[0], 'string');
+    assert.ok(capturedPending[0].checks.some((check) => check.name === `criterion:${prep.runId}:task-impl:crit-tests` && check.passed === true));
+
+    // Simulate the crash AFTER the ref move but BEFORE the post-train seal was
+    // written: restore the pre-train queue/bindings, keep the gate-time pending
+    // snapshot, and leave the real target ref at the moved composed commit.
+    const crashDoc = JSON.parse(JSON.stringify(preTrainDoc));
+    crashDoc.mergeTrainDeliveryPendingSeals = JSON.parse(JSON.stringify(capturedPending));
+    const writeDoc = (doc) => runtime.db.prepare('UPDATE workforce_settings SET value_json = ? WHERE key = ?')
+      .run(JSON.stringify(doc), runtime.v7Integration.settingsKey);
+    writeDoc(crashDoc);
+
+    // Expire the authorization TTL: reconciliation must still work from the
+    // gate-time snapshot (validity was captured while it was live).
+    clock.advance(60 * 60 * 1000);
+    assert.ok(clock.read() > Date.parse(prep.authorization.expiresAt));
+
+    // Tampered pending tree: refused by the real git tree check.
+    const tamperedDoc = JSON.parse(JSON.stringify(crashDoc));
+    tamperedDoc.mergeTrainDeliveryPendingSeals[0].appliedTreeHash = 'f'.repeat(40);
+    writeDoc(tamperedDoc);
+    const tampered = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: prep.ownerCookie, body: prep.validTrainBody });
+    assert.equal(tampered.status, 409, tampered.raw);
+    assert.ok(
+      ['merge_train/composed_review_required', 'merge_train/lifecycle_delivery_evidence_required'].includes(tampered.body.code),
+      `tampered pending must fail closed before delivery: ${tampered.raw}`,
+    );
+    assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tipAfterMerge);
+    assert.equal(runtime.v7Lifecycle.getRun(prep.runId).status, 'ready_for_integration');
+    assert.equal(runtime.v7Lifecycle.getRun(prep.runId).delivery, null);
+    assert.equal((runtime.v7Integration._loadDoc().mergeTrainDeliverySeals ?? []).length, 0,
+      'a tampered pending snapshot never becomes a seal');
+
+    // Exact snapshot: reconciliation rebuilds the lost queue state + seal from
+    // the persisted gate-time snapshot without running CI again.
+    writeDoc(crashDoc);
+    const reconciled = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: prep.ownerCookie, body: prep.validTrainBody });
+    assert.equal(reconciled.status, 200, reconciled.raw);
+    assert.deepEqual(reconciled.body.mergedCandidates, []);
+    assert.equal(reconciled.body.train.ciRuns, 0, 'reconciliation runs no extra CI');
+    assert.deepEqual(reconciled.body.delivered.map((d) => d.runId), [prep.runId]);
+    assert.deepEqual(reconciled.body.deliveryPending, [], JSON.stringify(reconciled.body.deliveryPending));
+    const run = runtime.v7Lifecycle.getRun(prep.runId);
+    assert.equal(run.status, 'delivered');
+    assert.equal(run.delivery.integratedSha, tipAfterMerge);
+    assert.equal(run.evidenceGate.verdict, 'pass', JSON.stringify(run.evidenceGate));
+    const finalDoc = runtime.v7Integration._loadDoc();
+    assert.equal((finalDoc.mergeTrainDeliveryPendingSeals ?? []).length, 0, 'the pending snapshot is consumed exactly once');
+    assert.equal(finalDoc.mergeTrainDeliverySeals.length, 1);
+    const seal = finalDoc.mergeTrainDeliverySeals[0];
+    assert.equal(seal.appliedCommitSha, tipAfterMerge);
+    assert.equal(seal.appliedTreeHash, git(repos.target, ['rev-parse', `${tipAfterMerge}^{tree}`]));
+    assert.equal(seal.parentSha, git(repos.target, ['rev-parse', `${tipAfterMerge}^`]));
+    const queueKey = Object.keys(finalDoc.queue.queues).find((key) => key.includes('target'));
+    const rebuiltCandidate = finalDoc.queue.queues[queueKey].candidates[prep.candidateId];
+    assert.equal(rebuiltCandidate.status, 'integrated');
+    assert.equal(rebuiltCandidate.integrated.integratedSha, tipAfterMerge);
+    assert.ok(rebuiltCandidate.integrated.checks.some((check) => check.name === `criterion:${prep.runId}:task-impl:crit-tests` && check.passed === true));
+    assert.equal(finalDoc.queue.queues[queueKey].baseSha, tipAfterMerge);
+    assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tipAfterMerge);
+
+    const replay = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: prep.ownerCookie, body: prep.validTrainBody });
+    assert.equal(replay.status, 200, replay.raw);
+    assert.equal(replay.body.idempotent, true);
+    assert.equal(replay.body.train.ciRuns, 0);
+    assert.deepEqual(replay.body.delivered, []);
+  });
+});
+
+test('W821 F1 ref check: a gate-time pending snapshot never delivers when the target ref does not contain the applied composed commit (crash before the ref move)', async () => {
+  let capturedDoc = null;
+  let armed = true;
+  await withW821CrashApp((_real, { state }) => ({
+    beforeRefUpdate: () => {
+      if (!armed) return;
+      armed = false;
+      capturedDoc = JSON.parse(JSON.stringify(state.runtime.v7Integration._loadDoc()));
+      const error = new Error('w821 simulated crash before the ref move');
+      error.code = 'w821/simulated_pre_ref_crash';
+      throw error;
+    },
+  }), async ({ runtime, repos, clock }) => {
+    const prep = await prepareW821SingleRun({ runtime, repos, clock });
+    const targetBefore = git(repos.target, ['rev-parse', 'refs/heads/main']);
+    const out = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: prep.ownerCookie, body: prep.validTrainBody });
+    assert.equal(out.status, 200, out.raw);
+    assert.deepEqual(out.body.mergedCandidates, []);
+    assert.deepEqual(out.body.delivered, []);
+    assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), targetBefore, 'the hook aborted before the ref move');
+    const runAfter = runtime.v7Lifecycle.getRun(prep.runId);
+    assert.notEqual(runAfter.status, 'delivered');
+    assert.equal(runAfter.delivery, null);
+    assert.equal((runtime.v7Integration._loadDoc().mergeTrainDeliverySeals ?? []).length, 0);
+    assert.ok(capturedDoc, 'the pending snapshot existed before the aborted ref move');
+    assert.equal(capturedDoc.mergeTrainDeliveryPendingSeals.length, 1);
+    assert.notEqual(capturedDoc.mergeTrainDeliveryPendingSeals[0].appliedCommitSha, targetBefore);
+
+    // Put the pending snapshot back with the pre-train queue, ref still at the
+    // base (no applied commit in the target history) and TTL expired.
+    runtime.db.prepare('UPDATE workforce_settings SET value_json = ? WHERE key = ?')
+      .run(JSON.stringify(capturedDoc), runtime.v7Integration.settingsKey);
+    clock.advance(60 * 60 * 1000);
+    const replay = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: prep.ownerCookie, body: prep.validTrainBody });
+    assert.equal(replay.status, 409, replay.raw);
+    assert.equal(replay.body.code, 'merge_train/lifecycle_delivery_evidence_required');
+    assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), targetBefore, 'the real ref does not contain appliedCommitSha');
+    assert.equal(runtime.v7Lifecycle.getRun(prep.runId).status, 'ready_for_integration');
+    assert.equal(runtime.v7Lifecycle.getRun(prep.runId).delivery, null);
+    const doc = runtime.v7Integration._loadDoc();
+    assert.equal((doc.mergeTrainDeliverySeals ?? []).length, 0, 'no seal is created from a pending snapshot whose ref never moved');
+    assert.equal((doc.mergeTrainDeliveryPendingSeals ?? []).length, 1, 'the unusable snapshot is not consumed/delivered');
+  });
 });

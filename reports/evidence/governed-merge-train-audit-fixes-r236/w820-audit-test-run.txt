@@ -1,0 +1,16 @@
+✔ W820-A1 pure adversarial surface: mapping allowlist/coverage, command contract, measured derivation, authorization binding blockers (9.15475ms)
+✔ W820-A2 governed (default) e2e: owner review + evidence mapping -> real CI marker -> composed tree/ref -> delivered with evidenceGate pass; bypass attempts fail closed before ref movement (5869.125208ms)
+✔ W820-A3 AUDIT FINDING F1 FIXED (W821): post-gate TTL expiry does NOT wedge delivery — the gate-time pending snapshot finalizes the seal for the same composed ref/tree (3238.034958ms)
+✔ W820-A4 AUDIT FINDING F2 FIXED (W821): a criterion cannot reuse its own trusted command as the mandatory negative control — rejected before ref move/CI; a distinct command still delivers (3293.606ms)
+✔ W820-A5 crash-window reconciliation: tampered seal.checks, tampered appliedTreeHash and tampered parentSha are all refused fail-closed; the exact seal still delivers (4691.570042ms)
+✔ W820-A6 adversarial persisted lifecycle review: reviewer identity collides with the implementer -> governed gate isolates at gate_input, no ref move, no delivery (2466.188833ms)
+✔ W820-A7 governed e2e: real composed criterion test failure -> candidate isolated at stage ci, no ref movement, no delivery (2121.991084ms)
+✔ W820-A8 governed e2e: negative-control command unexpectedly exits 0 -> real CI fails, candidate isolated at ci, no ref move, no delivery (2297.841458ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24351.671

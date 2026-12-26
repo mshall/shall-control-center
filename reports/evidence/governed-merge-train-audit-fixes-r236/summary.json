@@ -1,0 +1,32 @@
+{
+  "schema": "shall.w821.governedMergeTrainAuditFixes.v1",
+  "date": "2026-12-26",
+  "baseHead": "a2df927619b21c6af692715fd227aad89e61842a",
+  "branch": "swarm/governed-merge-train-audit-fixes",
+  "task": "GOVERNED-MERGE-TRAIN-AUDIT-FIXES",
+  "tree": "tree-5b69afa374319480",
+  "findings": {
+    "F1": "fixed: gate-time pending seal snapshot; W820-A3 delivered=1, pending=[]",
+    "F2": "fixed: distinct criterion/negative-control command; W820-A4 400 negative_control_reuses_criterion_command before CI/ref",
+    "F3": "fixed: real git tree/parent/ancestor revalidation; W820-A5 tamper refused governed_delivery_seal_git_mismatch"
+  },
+  "tests": {
+    "w820Audit": 8,
+    "w820AuditPass": 8,
+    "w813Pure": 4,
+    "w813Governed": 5,
+    "totalPrimary": 71,
+    "mergeGate": 86,
+    "targetedLifecycleSecurity": 51
+  },
+  "evidenceFiles": [
+    "w820-audit-test-run.txt",
+    "w820-failing-criterion-ci.json",
+    "w820-finding-F1-ttl-wedge.json",
+    "w820-finding-F2-self-negative-control.json",
+    "w820-finding-F3-seal-tree-tamper.json",
+    "w820-happy-governed.json",
+    "w820-negative-control-exit-zero.json",
+    "w820-reviewer-not-independent.json"
+  ]
+}

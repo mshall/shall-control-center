@@ -392,3 +392,23 @@ injected provider without a trusted CI config, so the old broad
 The default governed composed-delivery path is now **operational in the tested
 single-owner local runtime** (real temp git, real CI, real loopback IdP, real lifecycle and
 queue). It requires the owner's explicit trusted-command mapping above.
+
+---
+
+## 5. W821 hardening addendum (2026-12-26)
+
+The W820 independent audit (F1/F2/F3) findings were fixed on branch
+`swarm/governed-merge-train-audit-fixes` (base `a2df9276`); see
+`docs/implementation/workstreams/w821-governed-merge-train-audit-fixes.md`.
+
+* F1: a gate-time pending seal snapshot (`mergeTrainDeliveryPendingSeals[]`, schema
+  `shall.v7Lifecycle.mergeTrain.deliveryPendingSeal.v1`) is persisted AFTER the prospective
+  IMM-02 gate passes while the authorization is live and BEFORE the w781 gate / ref update.
+  The post-train seal is finalized from that snapshot without re-reading the TTL; crash
+  reconciliation uses the pending/seal + real git verification. Delivery evidence of §1.4 is
+  unchanged otherwise; seals additionally carry `gateCapturedAt` / `authorizationExpiresAt`.
+* F2: a criterion `commandId` may not also appear as a negative-control `commandId` in the
+  submission (`merge_train/delivery_evidence_negative_control_reuses_criterion_command`, 400).
+* F3: before seal/pending use, the real git tree and first parent of `appliedCommitSha` are
+  re-read and must equal `appliedTreeHash` / `parentSha` and the commit must be an ancestor of
+  the live target tip; mismatch → `governed_delivery_seal_git_mismatch`, no delivery.

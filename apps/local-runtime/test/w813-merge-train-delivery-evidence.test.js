@@ -190,3 +190,50 @@ test('W813 actual measured CI derivation: criterion check passed only from the m
   assert.equal(noMapping.perCandidate['cand-a'].criterionChecks[0].passed, false);
   assert.ok(noMapping.perCandidate['cand-a'].errors.includes('delivery_evidence_criterion_unmapped:task-impl:crit-tests'));
 });
+
+test('W821 F2 distinct-command rule: a criterion command can never also be a negative control (own criterion or cross-criterion); a distinct registered command is still accepted', () => {
+  const commandsF = [
+    ...commands,
+    { id: 'fails', category: 'test', argv: ['node', '--test', 'c.test.mjs'], timeoutMs: 1000, expectExitCode: 1 },
+    { id: 'fails-other', category: 'test', argv: ['node', '--test', 'd.test.mjs'], timeoutMs: 1000, expectExitCode: 1 },
+  ];
+  const runF = {
+    runId: 'lr_f',
+    tasks: [{
+      id: 'task-impl', identity: 'engineer-1', attempt: 1,
+      acceptanceCriteria: [
+        { id: 'crit-fail', verification: { type: 'test', name: 't', command: 'node --test c.test.mjs', expectExitCode: 1 } },
+        { id: 'crit-fail-other', verification: { type: 'test', name: 't2', command: 'node --test d.test.mjs', expectExitCode: 1 } },
+        { id: 'crit-art', verification: { type: 'artifact_sha256', name: 'a.txt', sha256: 'a'.repeat(64) } },
+      ],
+    }],
+    integration: { changedFiles: ['a.txt'] },
+  };
+  const entriesF = [{ candidateId: 'cand-f', candidateSha: SHA('5'), treeHash: TREE('6'), runId: 'lr_f' }];
+  const runsF = new Map([['lr_f', runF]]);
+  const critRow = { runId: 'lr_f', taskId: 'task-impl', criterionId: 'crit-fail', commandId: 'fails' };
+  const otherRow = { runId: 'lr_f', taskId: 'task-impl', criterionId: 'crit-fail-other', commandId: 'fails-other' };
+  const artRow = { runId: 'lr_f', taskId: 'task-impl', criterionId: 'crit-art', commandId: 'neg-a' };
+  const normalizeF = (criteria, negativeControls) => normalizeDeliveryEvidenceSubmission({
+    body: { criteria, negativeControls }, commands: commandsF, entries: entriesF, runsByRunId: runsF,
+  });
+
+  // Own criterion command reused as its own mandatory negative control -> rejected.
+  assert.equal(codeOf(() => normalizeF([critRow, otherRow], [artRow, { ...critRow, commandId: 'fails' }, { ...otherRow, commandId: 'neg-a' }])),
+    'merge_train/delivery_evidence_negative_control_reuses_criterion_command');
+  // A criterion command mapped for a DIFFERENT criterion is also rejected as
+  // a negative control (conflicting reuse anywhere in the submission).
+  assert.equal(codeOf(() => normalizeF([critRow, otherRow], [artRow, { ...critRow, commandId: 'fails-other' }, { ...otherRow, commandId: 'neg-a' }])),
+    'merge_train/delivery_evidence_negative_control_reuses_criterion_command');
+
+  // A genuinely distinct non-zero expected-exit command stays accepted.
+  const valid = normalizeF([critRow, otherRow], [artRow, { ...critRow, commandId: 'neg-a' }, { ...otherRow, commandId: 'neg-a' }]);
+  assert.equal(valid.criteria.length, 2);
+  assert.equal(valid.negativeControls.length, 3);
+  assert.equal(valid.criteria.find((row) => row.criterionId === 'crit-fail').commandId, 'fails');
+  assert.equal(valid.negativeControls.find((row) => row.criterionId === 'crit-fail').commandId, 'neg-a');
+  assert.notEqual(
+    valid.criteria.find((row) => row.criterionId === 'crit-fail').commandId,
+    valid.negativeControls.find((row) => row.criterionId === 'crit-fail').commandId,
+  );
+});

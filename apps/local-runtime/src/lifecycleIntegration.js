@@ -73,6 +73,7 @@ import {
   V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_TTL_MS,
   V7_MERGE_TRAIN_DELIVERY_EVIDENCE_MAX_MAPPINGS,
   V7_MERGE_TRAIN_DELIVERY_SEAL_SCHEMA,
+  V7_MERGE_TRAIN_DELIVERY_PENDING_SEAL_SCHEMA,
   MergeTrainDeliveryEvidenceError,
   normalizeDeliveryEvidenceSubmission,
   deliveryEvidenceAuthorizationBlockers,
@@ -2015,6 +2016,233 @@ export function createV7LifecycleIntegration({
     return { authorization: null, blockerCodes: lastBlockers };
   };
 
+  // ---- W821 governed delivery: gate-time snapshot + git-verified seal ------
+  //
+  // W820-F1: the delivery-evidence authorization TTL is a LIVE gate-time
+  // decision, evaluated by findActiveDeliveryEvidenceAuthorization above BEFORE
+  // the w781 gate may move the target ref. Once that gate has passed, the exact
+  // derived options/checks must be persisted as a pending seal bound to the
+  // composed commit so the post-train seal (and crash reconciliation) never
+  // re-reads the wall clock for the TTL. The pending snapshot is usable only
+  // for that exact trainId/round/applied commit/tree/parent/queue state.
+  const governedDeliveryGitVerified = (record, repoRoot, tipSha) => {
+    if (!isRecord(record) || typeof record.appliedCommitSha !== 'string' || !SHA_RE.test(record.appliedCommitSha)) return false;
+    if (!record.appliedTreeHash || !record.parentSha) return false;
+    if (!commitExists(repoRoot, record.appliedCommitSha)) return false;
+    let tree = null;
+    let parent = null;
+    try {
+      tree = gitOut(repoRoot, ['rev-parse', `${record.appliedCommitSha}^{tree}`]).toLowerCase();
+      parent = gitOut(repoRoot, ['rev-parse', `${record.appliedCommitSha}^`]).toLowerCase();
+    } catch { return false; }
+    if (tree !== record.appliedTreeHash || parent !== record.parentSha) return false;
+    if (!tipSha || !isAncestor(repoRoot, record.appliedCommitSha, tipSha)) return false;
+    return true;
+  };
+
+  const governedGateCaptureBlockers = (record) => {
+    const blockers = [];
+    const captured = Date.parse(record?.gateCapturedAt ?? '');
+    const expires = Date.parse(record?.authorizationExpiresAt ?? '');
+    const approved = Date.parse(record?.authorizationApprovedAt ?? '');
+    if (!Number.isFinite(captured) || !Number.isFinite(expires) || !(captured < expires)) {
+      blockers.push('delivery_evidence_gate_capture_expired');
+    }
+    if (!Number.isFinite(approved) || approved > captured + 60_000) {
+      blockers.push('delivery_evidence_gate_capture_future');
+    }
+    return blockers;
+  };
+
+  const governedDeliveryChecksMatch = (record, stateCandidate) => {
+    const actualChecks = Array.isArray(stateCandidate?.integrated?.checks) ? stateCandidate.integrated.checks : [];
+    const savedChecks = Array.isArray(record?.checks) ? record.checks : [];
+    if (savedChecks.length === 0 || savedChecks.length !== actualChecks.length) return false;
+    const actual = new Map(actualChecks.map((check) => [check?.name, check?.passed]));
+    return savedChecks.every((check) => actual.get(check?.name) === check?.passed);
+  };
+
+  // The pending/seal snapshot is bound to the composed-candidate review
+  // authorization that was live at gate time. Re-match that persisted review
+  // record (identity/repo/policy/queue digest and the source candidate entry)
+  // instead of trusting the id string alone.
+  const governedPendingReviewMatches = (doc, pending) => {
+    const list = Array.isArray(doc.mergeTrainReviewAuthorizations) ? doc.mergeTrainReviewAuthorizations : [];
+    const review = list.find((item) => isRecord(item) && item.authorizationId === pending.reviewAuthorizationId) ?? null;
+    if (!review) return false;
+    if (review.actorUserId !== pending.actorUserId) return false;
+    if (review.repository !== pending.repository || review.targetBranch !== pending.targetBranch) return false;
+    if (review.policyDigest !== pending.policyDigest) return false;
+    if (review.queueDigest !== pending.queueDigestBefore) return false;
+    const entry = (Array.isArray(review.entries) ? review.entries : [])
+      .find((item) => isRecord(item) && item.candidateId === pending.candidateId) ?? null;
+    if (!entry) return false;
+    if (entry.candidateSha !== pending.sourceCommitSha || entry.treeHash !== pending.sourceTreeHash) return false;
+    return true;
+  };
+
+  const governedPendingSeal = (pending, sealedAt, queueDigestAfter) => ({
+    schema: V7_MERGE_TRAIN_DELIVERY_SEAL_SCHEMA,
+    sealId: `mtseal_${randomBytes(9).toString('hex')}`,
+    authorizationId: pending.authorizationId,
+    reviewAuthorizationId: pending.reviewAuthorizationId,
+    actorUserId: pending.actorUserId,
+    trainId: pending.trainId,
+    round: pending.round,
+    candidateId: pending.candidateId,
+    runId: pending.runId,
+    appliedCommitSha: pending.appliedCommitSha,
+    appliedTreeHash: pending.appliedTreeHash,
+    parentSha: pending.parentSha,
+    sourceCommitSha: pending.sourceCommitSha,
+    sourceTreeHash: pending.sourceTreeHash,
+    queueDigestBefore: pending.queueDigestBefore,
+    queueDigestAfter,
+    gateBindingDigest: pending.gateBindingDigest ?? null,
+    checks: pending.checks,
+    options: pending.options,
+    ciLogDigest: pending.ciLogDigest ?? null,
+    gateCapturedAt: pending.gateCapturedAt ?? null,
+    authorizationExpiresAt: pending.authorizationExpiresAt ?? null,
+    sealedAt,
+  });
+
+  /**
+   * W821: reconcile a gate-time pending snapshot whose exact composed commit is
+   * now in the real target ref (crash AFTER the ref move but BEFORE the post-
+   * train seal write), or a pending snapshot whose queue candidate is already
+   * integrated. The snapshot is authoritative ONLY for that exact commit;
+   * every use re-verifies the real git tree/parent/ancestry and the bound
+   * policy/config/actor/queue state. A ref that does NOT contain the commit
+   * (crash before the ref move) never delivers.
+   *
+   * Returns the number of snapshots converted to seals (caller saves the doc).
+   */
+  const reconcilePendingGovernedDelivery = ({ doc, repoRoot, targetBranch, target, actor, policy, config }) => {
+    if (!mergeTrainDeliveryEvidenceGoverned() || !config) return 0;
+    const pendingAll = Array.isArray(doc.mergeTrainDeliveryPendingSeals)
+      ? doc.mergeTrainDeliveryPendingSeals.filter(isRecord) : [];
+    if (pendingAll.length === 0) return 0;
+    const liveTip = readTargetRef(repoRoot, targetBranch);
+    if (!liveTip) return 0;
+    const queueKey = integrationTargetKey(target);
+    if (!isRecord(doc.queue?.queues?.[queueKey]) || !isRecord(doc.bindings)) return 0;
+    const policyDigest = localCISha256(policy);
+    const originalDigest = integrationQueueDigest(doc.queue);
+    let queue = doc.queue.queues[queueKey];
+    const seals = Array.isArray(doc.mergeTrainDeliverySeals) ? [...doc.mergeTrainDeliverySeals] : [];
+    const remaining = [];
+    const rebuilt = [];
+    for (const pending of pendingAll) {
+      const usable = pending.schema === V7_MERGE_TRAIN_DELIVERY_PENDING_SEAL_SCHEMA
+        && pending.repository === target.repository
+        && pending.targetBranch === targetBranch
+        && pending.actorUserId === actor.userId
+        && pending.policyDigest === policyDigest
+        && pending.configDigest === config.configDigest
+        && pending.suiteId === config.suiteId
+        && pending.queueDigestBefore === originalDigest
+        && typeof pending.runId === 'string'
+        && governedPendingReviewMatches(doc, pending)
+        && governedGateCaptureBlockers(pending).length === 0
+        && governedDeliveryGitVerified(pending, repoRoot, liveTip);
+      if (!usable) { remaining.push(pending); continue; }
+      const candidate = queue.candidates?.[pending.candidateId];
+      if (!isRecord(candidate)) { remaining.push(pending); continue; }
+      if (candidate.status === 'integrated') {
+        // Queue state already records this exact integration; only the seal
+        // write was lost. Never re-wire a different sha/check set.
+        if (candidate.integrated?.integratedSha !== pending.appliedCommitSha
+          || !governedDeliveryChecksMatch(pending, candidate)) {
+          remaining.push(pending); continue;
+        }
+      } else if (candidate.status === 'queued') {
+        // Fast-forward reconstruction is allowed only from the exact queue the
+        // gate saw: chain parent == current queue base and candidate == source.
+        if (queue.baseSha !== pending.parentSha
+          || candidate.candidateSha !== pending.sourceCommitSha) {
+          remaining.push(pending); continue;
+        }
+        const prospective = typeof pending.prospectiveCandidateSha === 'string'
+          ? pending.prospectiveCandidateSha : pending.appliedCommitSha;
+        const nextCandidate = {
+          ...candidate,
+          status: 'integrated',
+          candidateSha: prospective,
+          baseSha: pending.parentSha,
+          integrated: {
+            candidateSha: prospective,
+            baseSha: pending.parentSha,
+            integratedSha: pending.appliedCommitSha,
+            checks: pending.checks,
+            verifiedAt: pending.gateCapturedAt ?? null,
+          },
+          validation: {
+            status: 'passed', at: pending.gateCapturedAt ?? null,
+            candidateSha: prospective, baseSha: pending.parentSha,
+            integratedSha: pending.appliedCommitSha, checks: pending.checks,
+          },
+          conflict: null,
+          needsRebase: false,
+          updatedAt: pending.gateCapturedAt ?? null,
+        };
+        queue = {
+          ...queue,
+          candidates: { ...queue.candidates, [pending.candidateId]: nextCandidate },
+          baseSha: pending.appliedCommitSha,
+        };
+      } else {
+        remaining.push(pending); continue;
+      }
+      const binding = isRecord(doc.bindings[pending.runId]) ? doc.bindings[pending.runId] : {};
+      doc.bindings[pending.runId] = {
+        ...binding,
+        candidateId: pending.candidateId,
+        repository: target.repository,
+        targetBranch,
+        candidateSha: pending.prospectiveCandidateSha ?? pending.appliedCommitSha,
+        baseSha: pending.parentSha,
+        integratedSha: pending.appliedCommitSha,
+        verifiedRefSha: pending.appliedCommitSha,
+        integratedAt: pending.gateCapturedAt ?? null,
+        mergeTrain: {
+          schema: MERGE_TRAIN_BINDING_SCHEMA,
+          trainId: pending.trainId,
+          round: pending.round,
+          appliedCommitSha: pending.appliedCommitSha,
+          mergedSha: null,
+          gateBindingDigest: pending.gateBindingDigest ?? null,
+          trainTipShaAfter: liveTip,
+          observedTargetTipSha: liveTip,
+          queueDigestAfter: null,
+        },
+      };
+      rebuilt.push(pending);
+    }
+    if (rebuilt.length === 0) return 0;
+    queue = { ...queue, baseSha: liveTip };
+    doc.queue = { ...doc.queue, queues: { ...doc.queue.queues, [queueKey]: queue } };
+    const digestAfter = integrationQueueDigest(doc.queue);
+    const sealedAt = nowIso();
+    for (const pending of rebuilt) {
+      seals.push(governedPendingSeal(pending, sealedAt, digestAfter));
+      const binding = doc.bindings[pending.runId];
+      if (isRecord(binding) && isRecord(binding.mergeTrain)) binding.mergeTrain.queueDigestAfter = digestAfter;
+    }
+    doc.mergeTrainDeliverySeals = seals.slice(-50);
+    doc.mergeTrainDeliveryPendingSeals = remaining.slice(-50);
+    appendIntegrationAudit(doc, {
+      type: 'merge_train_delivery_seal_reconciled',
+      actorUserId: actor.userId,
+      candidateIds: rebuilt.map((pending) => pending.candidateId),
+      runIds: rebuilt.map((pending) => pending.runId),
+      appliedCommitShas: rebuilt.map((pending) => pending.appliedCommitSha),
+      queueDigestAfter: digestAfter,
+      targetTipSha: liveTip,
+    });
+    return rebuilt.length;
+  };
+
   const submitDeliveryEvidence = (body, { actor } = {}) => {
     requireOwner(actor);
     if (!isRecord(body)) fail('merge_train/invalid_body', 'a JSON object body is required', 400);
@@ -2433,7 +2661,7 @@ export function createV7LifecycleIntegration({
     }
 
     const doc = loadDoc();
-    const queueBefore = getIntegrationQueue(doc.queue, target);
+    let queueBefore = getIntegrationQueue(doc.queue, target);
     if (!queueBefore) fail('merge_train/queue_missing', 'no integration queue exists for this repository and targetBranch', 409);
     const at = clockMs();
     try { assertQueueWriterAuthority(queueBefore, { writerId, token, now: at }); }
@@ -2459,6 +2687,24 @@ export function createV7LifecycleIntegration({
       fail('merge_train/policy_missing', 'an owner-configured Local CI merge policy is required for the merge train', 409, {
         missingProducers: ['owner_policy'],
       });
+    }
+
+    // W821 — recover the crash window AFTER the ref move but BEFORE the
+    // post-train seal write: a gate-time pending snapshot whose exact composed
+    // commit is now really in the target ref (git tree/parent/ancestry
+    // verified) is converted to a seal. A pending snapshot whose ref has NOT
+    // moved is never delivered (ref check).
+    if (mergeTrainDeliveryEvidenceGoverned()) {
+      const reconcileConfig = deliveryEvidenceConfigFor(provider);
+      if (reconcileConfig) {
+        const reconciledCount = reconcilePendingGovernedDelivery({
+          doc, repoRoot, targetBranch, target, actor, policy, config: reconcileConfig,
+        });
+        if (reconciledCount > 0) {
+          saveDoc(doc);
+          queueBefore = getIntegrationQueue(doc.queue, target);
+        }
+      }
     }
 
     const bindingByCandidate = new Map();
@@ -2580,13 +2826,15 @@ export function createV7LifecycleIntegration({
         entries: Array.isArray(ctx.entries) ? ctx.entries : null,
       });
       if (!review) throw new Error('merge_train/governed_delivery_gate_blocked:composed_review_missing');
+      const authorizationNowMs = clockMs();
+      const policyDigestAtGate = localCISha256(ctx.policy ?? policy);
       const found = findActiveDeliveryEvidenceAuthorization(currentDoc, {
         repository: canonicalRepository, targetBranch,
         queueDigest: governedQueueDigest, baseSha: ctx.baseSha,
-        policyDigest: localCISha256(ctx.policy ?? policy),
+        policyDigest: policyDigestAtGate,
         reviewAuthorizationId: review.authorizationId,
         configDigest: config.configDigest, suiteId: config.suiteId,
-        entries: [], nowMs: clockMs(), actorUserId: review.actorUserId,
+        entries: [], nowMs: authorizationNowMs, actorUserId: review.actorUserId,
       }, { checkEntries: false });
       const blockers = [...found.blockerCodes];
       if (!found.authorization) {
@@ -2611,13 +2859,14 @@ export function createV7LifecycleIntegration({
       }
       const derived = buildAttemptDeliveryEvidence({
         authorization, ciResult: ctx.ciResult, commands: config.commands,
-        configDigest: config.configDigest, policyDigest: localCISha256(ctx.policy ?? policy),
+        configDigest: config.configDigest, policyDigest: policyDigestAtGate,
         entries: attemptEntries, runsByRunId,
       });
       const queueNow = getIntegrationQueue(currentDoc.queue, target);
       const queueKey = integrationTargetKey(target);
       const queueState = currentDoc.queue.queues[queueKey];
       if (!queueNow || !queueState) throw new Error('merge_train/governed_delivery_gate_blocked:queue_state_missing');
+      const gateValidated = [];
       for (const entry of attemptEntries) {
         const per = derived.perCandidate[entry.candidateId];
         if (!per || per.errors.length > 0 || !per.options) {
@@ -2680,10 +2929,87 @@ export function createV7LifecycleIntegration({
         }
         if (!gate || gate.allowed !== true) {
           blockers.push(...(Array.isArray(gate?.blockerCodes) && gate.blockerCodes.length > 0 ? gate.blockerCodes : ['evidence_gate_blocked']));
+          continue;
         }
+        gateValidated.push({ entry, per, prospectiveCandidateSha });
       }
       if (blockers.length > 0) {
         throw new Error(`merge_train/governed_delivery_gate_blocked:${[...new Set(blockers)].slice(0, 20).join(',')}`);
+      }
+      // W821 / W820-F1: the governed gate just passed while the authorization
+      // was LIVE (authorizationNowMs). Persist the exact gate-time result as a
+      // pending seal BEFORE returning to the w781 gate / ref move. It is bound
+      // to the exact trainId/round/applied commit/tree/parent/base/queue digest/
+      // policy/review/actor/checks/options. Re-load + digest re-check make the
+      // write concurrency-safe against any other persisted queue mutation.
+      if (gateValidated.length > 0) {
+        const capturedAtIso = new Date(authorizationNowMs).toISOString();
+        const capturedExpiryMs = Date.parse(authorization.expiresAt);
+        if (!Number.isFinite(capturedExpiryMs) || !(authorizationNowMs < capturedExpiryMs)) {
+          throw new Error('merge_train/governed_delivery_gate_blocked:delivery_evidence_expired');
+        }
+        const pendingRecords = gateValidated.map(({ entry, per, prospectiveCandidateSha }) => ({
+          schema: V7_MERGE_TRAIN_DELIVERY_PENDING_SEAL_SCHEMA,
+          pendingId: `mtpend_${randomBytes(9).toString('hex')}`,
+          status: 'pending',
+          repository: canonicalRepository,
+          targetBranch,
+          authorizationId: authorization.authorizationId,
+          reviewAuthorizationId: authorization.reviewAuthorizationId,
+          actorUserId: authorization.actorUserId,
+          policyId: authorization.policyId ?? null,
+          policyVersion: authorization.policyVersion ?? null,
+          policyDigest: policyDigestAtGate,
+          configDigest: config.configDigest,
+          suiteId: config.suiteId,
+          queueDigestBefore: governedQueueDigest,
+          baseSha: ctx.baseSha,
+          targetTipSha: ctx.targetTipSha ?? ctx.baseSha,
+          trainId: ctx.trainId,
+          round: ctx.attempt,
+          candidateId: entry.candidateId,
+          runId: entry.runId,
+          appliedOrder: Number.isInteger(entry.order) ? entry.order : null,
+          appliedCommitSha: entry.appliedCommitSha,
+          appliedTreeHash: entry.appliedTreeHash,
+          parentSha: entry.parentSha,
+          sourceCommitSha: entry.sourceCommitSha,
+          sourceTreeHash: entry.sourceTreeHash,
+          prospectiveCandidateSha,
+          criterionChecks: per.criterionChecks,
+          checks: per.deliveryChecks.map(({ name, passed }) => ({ name, passed })),
+          options: per.options,
+          ciLogDigest: ctx.ciResult?.logDigest ?? null,
+          gateCapturedAt: capturedAtIso,
+          authorizationApprovedAt: authorization.approvedAt,
+          authorizationExpiresAt: authorization.expiresAt,
+        }));
+        const persistDoc = loadDoc();
+        if (integrationQueueDigest(persistDoc.queue) !== governedQueueDigest) {
+          throw new Error('merge_train/governed_delivery_gate_blocked:queue_changed_at_gate_capture');
+        }
+        const existingPending = Array.isArray(persistDoc.mergeTrainDeliveryPendingSeals)
+          ? persistDoc.mergeTrainDeliveryPendingSeals.filter(isRecord) : [];
+        const pendingKeys = new Set(pendingRecords.map((record) => `${record.trainId}|${record.round}|${record.candidateId}|${record.appliedCommitSha}`));
+        const keptPending = existingPending.filter((record) => !pendingKeys.has(
+          `${record.trainId}|${record.round}|${record.candidateId}|${record.appliedCommitSha}`,
+        ));
+        persistDoc.mergeTrainDeliveryPendingSeals = [...keptPending, ...pendingRecords].slice(-50);
+        appendIntegrationAudit(persistDoc, {
+          type: 'merge_train_delivery_seal_pending',
+          actorUserId: authorization.actorUserId,
+          authorizationId: authorization.authorizationId,
+          reviewAuthorizationId: authorization.reviewAuthorizationId,
+          trainId: ctx.trainId,
+          round: ctx.attempt,
+          candidateIds: pendingRecords.map((record) => record.candidateId),
+          pendingIds: pendingRecords.map((record) => record.pendingId),
+          appliedCommitShas: pendingRecords.map((record) => record.appliedCommitSha),
+          queueDigestBefore: governedQueueDigest,
+          gateCapturedAt: capturedAtIso,
+          authorizationExpiresAt: authorization.expiresAt,
+        });
+        saveDoc(persistDoc);
       }
       return gateInput;
     };
@@ -2800,16 +3126,19 @@ export function createV7LifecycleIntegration({
       }
       nextDoc.targetChecks[targetKey] = targetChecks;
 
-      // ---- W813 governed delivery seal + criterion checks ----------------
-      // For every merged candidate derive, from the ACTUAL measured CI result
-      // of its attempt, the criterion check results / negative-control outcomes
-      // / test versions and the exact evidence-gate options; seal them bound to
-      // the actual trainId + applied commit/tree/parent/queue digest. The
-      // persisted integrated queue candidate's checks are then augmented with
-      // the same measured criterion checks so the evidence adapter's queue
-      // cross-check sees the identical exact check set at delivery.
+      // ---- W821 governed delivery seal + criterion checks ----------------
+      // W820-F1: the seal is FINALIZED from the gate-time pending snapshot
+      // persisted BEFORE the ref update (the governed IMM-02 gate had passed
+      // while the authorization was still live). No wall-clock TTL is re-read
+      // here. The snapshot must match the actual train outcome commit/tree/
+      // parent and the real git object; the persisted integrated queue
+      // candidate's checks are augmented with the same measured criterion
+      // checks so the evidence adapter's queue cross-check sees one exact set.
       const governedDelivery = mergeTrainDeliveryEvidenceGoverned();
       const governedDrafts = new Map();
+      const consumedPendingIds = new Set();
+      let governedPendingAfter = Array.isArray(nextDoc.mergeTrainDeliveryPendingSeals)
+        ? nextDoc.mergeTrainDeliveryPendingSeals.filter(isRecord) : [];
       if (governedDelivery && outcome.mergedCandidates.length > 0) {
         const attemptsByRound = new Map((Array.isArray(outcome.train.attempts) ? outcome.train.attempts : [])
           .map((attempt) => [attempt.round, attempt]));
@@ -2817,59 +3146,52 @@ export function createV7LifecycleIntegration({
         if (!evidenceConfig) {
           fail('merge_train/projection_inconsistent', 'trusted merge-train CI command config is missing after the train', 409);
         }
-        const governedReview = findMergeTrainReviewAuthorization(nextDoc, {
-          repository: canonicalRepository, targetBranch, baseSha: outcome.queueBaseShaBefore,
-          policy, nowMs: clockMs(),
-        });
+        const policyDigestNow = localCISha256(policy);
         for (const c of outcome.candidates) {
           if (c.disposition !== 'merged') continue;
           const runId = runIdForCandidate.get(c.candidateId);
           const attempt = attemptsByRound.get(c.round);
           const appliedEntries = Array.isArray(attempt?.appliedEntries) ? attempt.appliedEntries : [];
-          if (!runId || !attempt || !attempt.ciResult) continue;
-          const attemptEntries = [];
-          const runsByRunId = new Map();
-          let entriesComplete = true;
-          for (const applied of appliedEntries) {
-            const rid = runIdForCandidate.get(applied.candidateId) ?? null;
-            if (!rid) { entriesComplete = false; break; }
-            attemptEntries.push({ ...applied, runId: rid });
-            runsByRunId.set(rid, lifecycle.getRun(rid));
-          }
-          if (!entriesComplete || !attemptEntries.some((entry) => entry.candidateId === c.candidateId)) continue;
-          const foundEvidence = governedReview
-            ? findActiveDeliveryEvidenceAuthorization(nextDoc, {
-              repository: canonicalRepository, targetBranch,
-              queueDigest: outcome.queueDigestBefore, baseSha: outcome.queueBaseShaBefore,
-              policyDigest: localCISha256(policy),
-              reviewAuthorizationId: governedReview.authorizationId,
-              configDigest: evidenceConfig.configDigest, suiteId: evidenceConfig.suiteId,
-              entries: [], nowMs: clockMs(), actorUserId: actor.userId,
-            }, { checkEntries: false })
-            : { authorization: null, blockerCodes: ['delivery_evidence_authorization_missing'] };
-          const authorization = foundEvidence.authorization;
-          if (!authorization) continue;
-          const derived = buildAttemptDeliveryEvidence({
-            authorization, ciResult: attempt.ciResult, commands: evidenceConfig.commands,
-            configDigest: evidenceConfig.configDigest, policyDigest: localCISha256(policy),
-            entries: attemptEntries, runsByRunId,
-          });
-          const per = derived.perCandidate[c.candidateId];
-          if (!per || per.errors.length > 0 || !per.options) continue;
-          const applied = attemptEntries.find((entry) => entry.candidateId === c.candidateId);
+          const applied = appliedEntries.find((entry) => entry.candidateId === c.candidateId) ?? null;
+          if (!runId || !attempt || !applied) continue;
+          const pending = governedPendingAfter.find((item) => isRecord(item)
+            && item.schema === V7_MERGE_TRAIN_DELIVERY_PENDING_SEAL_SCHEMA
+            && item.candidateId === c.candidateId && item.runId === runId
+            && item.trainId === c.trainId && item.round === c.round
+            && item.appliedCommitSha === c.appliedCommitSha
+            && item.appliedTreeHash === c.appliedTreeHash
+            && item.parentSha === applied.parentSha
+            && item.sourceCommitSha === c.sourceCommitSha
+            && item.sourceTreeHash === c.sourceTreeHash);
+          if (!pending) continue;
+          if (pending.repository !== canonicalRepository || pending.targetBranch !== targetBranch) continue;
+          if (pending.actorUserId !== actor.userId) continue;
+          if (pending.policyDigest !== policyDigestNow
+            || pending.configDigest !== evidenceConfig.configDigest
+            || pending.suiteId !== evidenceConfig.suiteId) continue;
+          if (pending.queueDigestBefore !== outcome.queueDigestBefore) continue;
+          if (pending.baseSha !== attempt.baseSha) continue;
+          if (!governedPendingReviewMatches(nextDoc, pending)) continue;
+          if (governedGateCaptureBlockers(pending).length > 0) continue;
+          if (pending.options?.bindingFacts?.dependencies?.['git:tree'] !== pending.appliedTreeHash) continue;
+          if (!governedDeliveryGitVerified(pending, repoRoot, actualTip)) continue;
           governedDrafts.set(c.candidateId, {
-            authorizationId: authorization.authorizationId,
-            reviewAuthorizationId: authorization.reviewAuthorizationId,
-            actorUserId: authorization.actorUserId,
+            pendingId: pending.pendingId,
+            authorizationId: pending.authorizationId,
+            reviewAuthorizationId: pending.reviewAuthorizationId,
+            actorUserId: pending.actorUserId,
             trainId: c.trainId, round: c.round, candidateId: c.candidateId, runId,
             appliedCommitSha: c.appliedCommitSha, appliedTreeHash: c.appliedTreeHash,
             parentSha: applied.parentSha, sourceCommitSha: c.sourceCommitSha, sourceTreeHash: c.sourceTreeHash,
-            gateBindingDigest: c.gateBindingDigest ?? null,
-            criterionChecks: per.criterionChecks,
-            deliveryChecks: per.deliveryChecks,
-            options: per.options,
-            ciLogDigest: attempt.ciResult.logDigest ?? null,
+            gateBindingDigest: c.gateBindingDigest ?? pending.gateBindingDigest ?? null,
+            criterionChecks: Array.isArray(pending.criterionChecks) ? pending.criterionChecks : [],
+            deliveryChecks: Array.isArray(pending.checks) ? pending.checks : [],
+            options: pending.options,
+            ciLogDigest: pending.ciLogDigest ?? attempt.ciResult?.logDigest ?? null,
+            gateCapturedAt: pending.gateCapturedAt ?? null,
+            authorizationExpiresAt: pending.authorizationExpiresAt ?? null,
           });
+          consumedPendingIds.add(pending.pendingId);
         }
         if (governedDrafts.size > 0) {
           const queueKeyValue = integrationTargetKey(target);
@@ -2915,6 +3237,8 @@ export function createV7LifecycleIntegration({
                   checks: draft.deliveryChecks.map(({ name, passed }) => ({ name, passed })),
                   options: draft.options,
                   ciLogDigest: draft.ciLogDigest,
+                  gateCapturedAt: draft.gateCapturedAt,
+                  authorizationExpiresAt: draft.authorizationExpiresAt,
                   sealedAt: atIso,
                 });
               }
@@ -2931,6 +3255,17 @@ export function createV7LifecycleIntegration({
             }
           }
         }
+      }
+      // Consumed snapshots become seals above; any remaining snapshot captured
+      // for THIS run's pre-train queue state that did not match a real merged
+      // (git-verified) candidate is discarded: it can never authorize a later
+      // train or a changed queue.
+      if (governedDelivery) {
+        if (consumedPendingIds.size > 0) {
+          governedPendingAfter = governedPendingAfter.filter((item) => !consumedPendingIds.has(item.pendingId));
+        }
+        governedPendingAfter = governedPendingAfter.filter((item) => item.queueDigestBefore !== outcome.queueDigestBefore);
+        nextDoc.mergeTrainDeliveryPendingSeals = governedPendingAfter.slice(-50);
       }
 
       const summary = {
@@ -3040,6 +3375,20 @@ export function createV7LifecycleIntegration({
             && sealedChecks.every((check) => actualChecks.get(check.name) === check.passed);
           if (!checksMatch) {
             deliveryPending.push({ runId, candidateId: stateCandidate.id, reason: 'governed_delivery_seal_mismatch' });
+            continue;
+          }
+          // W821 / W820-F3: the persisted seal tree/parent are not trusted on
+          // their own. Before delivery (or reconciliation) re-read the REAL git
+          // object for seal.appliedCommitSha and require the exact tree, exact
+          // parent, and that the commit is really contained by the live target
+          // ref tip. Any mismatch fails closed with one fixed code and the run
+          // stays ready_for_integration.
+          const liveDeliveryTip = readTargetRef(repoRoot, targetBranch);
+          if (!liveDeliveryTip
+            || !governedDeliveryGitVerified(governedSeal, repoRoot, liveDeliveryTip)
+            || governedSeal.parentSha !== baseSha
+            || governedSeal.options?.bindingFacts?.dependencies?.['git:tree'] !== governedSeal.appliedTreeHash) {
+            deliveryPending.push({ runId, candidateId: stateCandidate.id, reason: 'governed_delivery_seal_git_mismatch' });
             continue;
           }
         }
