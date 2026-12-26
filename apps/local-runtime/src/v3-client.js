@@ -683,6 +683,10 @@ let modalReturnFocus = null;
 // queue-row delete button node, so a bare node reference would be detached.
 let modalReturnFocusKey = null;
 let paletteReturnFocus = null;
+// W877 — Operations Center (Wave 1) read-only overlay state. Module-local and
+// cleared at every auth/workspace reset; never persisted and never shared
+// across accounts. The data itself lives in results once a load settles.
+const opsCenterUi = { open: false, loading: false, loaded: false, loadedAt: null, startedAt: null, results: {}, blocked: null, requestSeq: 0 };
 
 function toast(message) {
   const el = $('#v3-toast'); if (!el) return;
@@ -1132,8 +1136,11 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
   translateStaticShell();
   if (rerender) {
     renderHeader(); renderNav(); renderConversationList();
-    if (state.view === 'settings') renderSettings();
-    localizeRenderedView();
+    if (opsCenterUi.open) { opsCenterApplyChrome(); paintOpsOverview(); }
+    else {
+      if (state.view === 'settings') renderSettings();
+      localizeRenderedView();
+    }
   }
   syncQuickControls();
   if (typeof refreshHelpOpenerLabels === 'function') refreshHelpOpenerLabels();
@@ -2809,6 +2816,7 @@ function sidebarAccountInput() {
 
 const SIDEBAR_ICONS = {
   'mode:chat': '◌', 'mode:code': '⌘', 'mode:game': '✦',
+  'ops:overview': '⊞',
   'quick:new': '＋', 'quick:search': '⌕',
   'quick:register': '＋', 'quick:favorites': '★', 'quick:providers': '▦',
   'work:goals': '◎', 'work:queue': '↥', 'work:backlog': '☰', 'work:progress': '◔', 'work:needsAction': '◉',
@@ -2825,6 +2833,7 @@ function sidebarIconFor(entry) {
   if (entry.kind === 'tool') return '⬡';
   if (entry.kind === 'work') return '•';
   if (entry.kind === 'quickAction') return '·';
+  if (entry.kind === 'opsCenter') return '⊞';
   if (entry.kind === 'account') return '◍';
   return '•';
 }
@@ -3051,7 +3060,7 @@ function renderSidebarModel(focusOverride = null) {
     focusId: sidebarFocusId || null,
     offsets: sidebarOffsets,
   });
-  const viewModel = workspaceTreeAdaptSidebarModel(model);
+  const viewModel = opsCenterAdaptSidebarModel(workspaceTreeAdaptSidebarModel(model));
   sidebarModel = viewModel;
   if (sidebarFocusId && !viewModel.focusOrder.includes(sidebarFocusId)) sidebarFocusId = viewModel.rovingId;
   host.innerHTML = renderSidebarGroupsHtml(viewModel);
@@ -3203,10 +3212,12 @@ async function activateSidebarEntry(id) {
   if (id === 'account') { toggleAccountMenu(); return null; }
   const entry = sidebarEntryById(id);
   if (!entry) return null;
+  if (entry.kind === 'opsCenter') { await openOperationsCenter(); return { changed: false }; }
   if (entry.kind === 'quickAction') { await runSidebarQuickAction(entry); return null; }
   if (entry.kind === 'mode') {
     const result = await navigateAction(entry.action);
     if (!result) return result;
+    if (result.opsClosed) return result;
     // w68: a shared panel keeps the experience current. Clicking that same
     // mode must still return to its home view (switchExperience alone no-ops).
     if (!result.changed && state.primaryTab === entry.experience && !EXPERIENCE_IDS.includes(state.view)) {
@@ -3477,6 +3488,7 @@ function renderHeader() {
   if (sidebar && nav && !sidebarModelAvailable()) sidebar.setAttribute('aria-label', selectAccessibleLabels(nav, navContext).sidebarLandmark);
   renderWorkspacePicker();
   renderHeaderExperienceTabs();
+  if (opsCenterUi.open) opsCenterApplyChrome();
 }
 function renderPrimaryTabs() {
   if (!authContentAllowed()) return;
@@ -3513,6 +3525,7 @@ async function switchPrimaryTab(id) {
 // switchPrimaryTab alone no-ops when state.primaryTab already equals the id.
 async function activatePrimaryTab(id) {
   if (!EXPERIENCE_IDS.includes(id) || !nav) return;
+  if (opsCenterUi.open && state.primaryTab === id) { await opsCenterRestoreUnderlying(); return; }
   if (state.primaryTab === id && !EXPERIENCE_IDS.includes(state.view)) {
     await navigateAction({ type: 'navigate', experience: id, view: id, source: 'experience-tab' });
     return;
@@ -3576,7 +3589,7 @@ async function setView(view, { keepSidebar = false } = {}) {
   }
   if (!nav) return;
   const result = await navigateAction({ type: 'navigate', view, source: keepSidebar ? 'sidebar' : 'view' });
-  if (result && !result.changed) await loadCurrentView();
+  if (result && !result.changed && !result.opsClosed) await loadCurrentView();
   if (!keepSidebar) closeSidebar('navigate');
 }
 
@@ -3612,6 +3625,7 @@ function updateRouteStatus() {
 
 // Apply an accepted route to the rendered shell and load its view.
 async function applyRouteChange(previous, next) {
+  opsCenterCloseState();
   state.auth.settingsOpen = false;
   // A Settings filter is scoped to the Settings visit; leaving (or entering
   // anew) restores the full, unfiltered section list.
@@ -3653,7 +3667,19 @@ async function navigateAction(action) {
   const before = nav;
   const next = navigationReducer(before, action, navContext);
   if (next.lastError) { showNavigationError(next.lastError); return null; }
-  if (routesEqual(before.route, next.route)) { nav = next; hideNavigationAlert(); renderHeader(); renderNav(); return { changed: false }; }
+  if (routesEqual(before.route, next.route)) {
+    nav = next; hideNavigationAlert();
+    if (opsCenterUi.open) {
+      // Leaving the Operations Center for the destination already underneath
+      // (for example clicking Chat while the overlay was opened from Chat):
+      // close the overlay and re-read the underlying view.
+      opsCenterCloseState();
+      renderHeader(); renderNav();
+      await loadCurrentView();
+      return { changed: false, opsClosed: true };
+    }
+    renderHeader(); renderNav(); return { changed: false };
+  }
   // Save the active composer text under the OLD route before the getters move.
   if (before.route.experience !== next.route.experience || before.route.projectId !== next.route.projectId || before.route.conversationId !== next.route.conversationId) {
     clearTimeout(state.draftTimer);
@@ -33873,6 +33899,7 @@ function applyAccountScope(user) {
 }
 function resetWorkspaceMemory() {
   state.auth.epoch += 1;
+  opsCenterReset();
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
   state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
   stopApprovalsPolling();
@@ -35424,6 +35451,7 @@ function focusAccountTerminalLanding(viewEl) {
   } catch { return false; }
 }
 function renderAuthScreen() {
+  opsCenterCloseState();
   const a = state.auth;
   applyAuthChrome();
   if (!a.blocked) {
@@ -35467,6 +35495,7 @@ function focusAccountSettingsSection() {
 }
 async function openAccountSettings() {
   if (state.auth.locked) return;
+  opsCenterCloseState();
   closeAccountMenu({ restoreFocus: false });
   // Account & Login is the landing target of the profile menu, the gear and
   // Cmd+, — never let an old Settings filter hide it on arrival.
@@ -35500,6 +35529,7 @@ function syncAccountUi() {
   if (a.menuOpen) renderAccountMenu();
   if (a.locked) { renderLockScreen(); return; }
   if (a.blocked) { renderAuthScreen(); return; }
+  if (opsCenterUi.open) return;
   if (state.view === 'settings' || a.settingsOpen) {
     if (nav) renderSettings(); else renderAuthScreen();
   }
@@ -36134,6 +36164,7 @@ function openConversationMenu(id) {
 function buildPaletteItems() {
   const items = [];
   for (const n of NAV) items.push({ label: `Go to ${n.label}`, kind: 'view', run: () => setView(n.id) });
+  items.push({ label: 'Open Executive Overview — Operations Center (read-only)', kind: 'navigate', run: () => openOperationsCenter() });
   for (const id of EXPERIENCE_IDS) items.push({ label: `Switch experience — ${PRIMARY_TABS.find((t) => t.id === id)?.label || id}`, kind: 'experience', run: () => activatePrimaryTab(id) });
   for (const w of state.workspaces) items.push({ label: `Switch workspace — ${w.name || w.id}`, kind: 'workspace', run: () => chooseWorkspaceExplicitly(w.id) });
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
@@ -36186,10 +36217,964 @@ async function runPaletteIndex(index) {
 }
 
 // ---------------------------------------------------------------------------
+// W877 — Operations Center (Wave 1): global, read-only Executive Overview.
+//
+// A destination in the grouped sidebar, reachable from every workspace,
+// project and conversation. It is NOT a fourth primary mode and does not
+// change the route model: opening it paints a read-only overlay in the view
+// host while nav.route stays on the underlying Chat / Code / Game Studio /
+// Marketplace destination, which is restored on Back or any navigation.
+//
+// Data contract for this slice:
+//   * owner-only — the same gate as the existing owner-only Settings cards
+//     (authContentAllowed + ownerOnlyUiAllowed + not pending/locked). Signed
+//     out, pending, locked or signed-in non-owner sessions render a blocked
+//     note and send ZERO requests.
+//   * six same-origin GET reads, in parallel, on open and on explicit Refresh
+//     only; cache: 'no-store'; no polling, no mutations:
+//       GET /api/v1/health
+//       GET /api/v1/compute/nodes
+//       GET /api/v1/v7/storage/admission
+//       GET /api/v1/models
+//       GET /api/v1/v7/mission-control
+//       GET /api/v1/v7/governance/diagnostics
+//   * each card is independent: 403 / 404 / 503 / timeout / network / invalid
+//     shape degrades only that card to Unavailable — never a fake zero/healthy.
+//   * unknown values read "Not reported". Token/cost is project-scoped and is
+//     not aggregated here: an explicit Not reported card, with zero requests.
+// ---------------------------------------------------------------------------
+const OPS_CENTER_SIDEBAR_GROUP_ID = 'opsCenter';
+const OPS_CENTER_SIDEBAR_ENTRY_ID = 'ops:overview';
+const OPS_CENTER_FETCH_TIMEOUT_MS = 15000;
+const OPS_CENTER_SOURCE_KEYS = Object.freeze(['health', 'compute', 'storage', 'models', 'mission', 'governance']);
+const OPS_CENTER_DRILL_VIEWS = Object.freeze(['compute', 'outcomes', 'agents', 'approvals']);
+const OPS_CENTER_SETTINGS_DRILLS = Object.freeze({
+  'settings:v7-controls': 'v7-controls',
+  'settings:v7-mission': 'v7-mission',
+  'settings:local-models': 'local-models',
+  'settings:diagnostics': 'diagnostics',
+});
+
+// Arabic display strings for the Operations Center (English stays the inline
+// fallback at every call site). Keys and routes are never rewritten.
+const OPS_TEXT_AR = Object.freeze({
+  centerTitle: 'مركز العمليات',
+  centerSubtitle: 'النظرة التنفيذية — للقراءة فقط',
+  openedAnnounce: 'فُتح مركز العمليات — النظرة التنفيذية، للقراءة فقط.',
+  kicker: 'مركز العمليات · الموجة الأولى',
+  title: 'النظرة التنفيذية',
+  intro: 'لقطة موحّدة للقراءة فقط عبر مساحات العمل لحالة مستوى التحكم التشغيلي. كل قيمة تذكر مصدرها ونطاقها وحداثتها؛ البيانات المفقودة تظهر «غير متاحة» أو «غير مُبلّغة» — ولا تظهر أبداً كصفر.',
+  readOnlyBadge: 'للقراءة فقط · بلا إجراءات',
+  refresh: 'تحديث',
+  refreshing: 'جارٍ التحديث…',
+  refreshAria: 'تحديث جميع مصادر النظرة التنفيذية',
+  backTo: 'رجوع إلى',
+  statusLoading: 'جارٍ قراءة الحالة الحية من ستة مصادر موثوقة…',
+  statusReading: 'جارٍ قراءة الحالة الحية — {done} من {total} مصادر أجابت…',
+  statusReady: 'اكتملت القراءة الحية {time} · {ok} من {total} مصادر متاحة',
+  statusPartial: 'قراءة جزئية {time} · {ok} من {total} مصادر متاحة · {failed} غير متاحة',
+  statusNone: 'لا يوجد مصدر متاح {time} · لا يُعرض أي شيء كصفر أو حالة سليمة',
+  statusNoPolling: 'تُقرأ عند الفتح وعند «تحديث» فقط — بلا استطلاع دوري',
+  ownerOnlyBadge: 'للمالك فقط',
+  blockedZeroFetch: 'لم يُرسل أي طلب. لا تُعرض أي بيانات تشغيل.',
+  blockedNonOwnerTitle: 'هذا الحساب ليس مالك النسخة',
+  blockedNonOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. يقرأ مركز العمليات تشخيصات تشغيل خاصة بالمالك، لذلك لم يُرسل أي طلب.',
+  blockedCheckingTitle: 'جارٍ التحقق من صلاحية الحساب…',
+  blockedChecking: 'لا يزال التحقق من الحساب وحالة المالك جارياً. لم يُطلب أي بيانات؛ لن تُحمَّل النظرة التنفيذية قبل تأكيد جلسة مالك النسخة.',
+  blockedSignedOutTitle: 'يلزم تسجيل الدخول',
+  blockedSignedOut: 'يقرأ مركز العمليات حالة تشغيل خاصة بالمالك. لست مسجّلاً للدخول كمالك النسخة، لذلك لم يُرسل أي طلب ولم يُعرض شيء.',
+  blockedLockedTitle: 'الجلسة مقفلة',
+  blockedLocked: 'افتح القفل وأعد المصادقة كمالك النسخة لقراءة مركز العمليات. لم يُرسل أي طلب.',
+  sectionSystem: 'التشغيل والأجهزة والتخزين',
+  sectionWork: 'المهام والحوكمة',
+  sectionBoundaries: 'الحدود والبيانات المرتبطة بالمشروع',
+  cardRuntime: 'سلامة التشغيل',
+  runtimeDef: 'الحالة العامة لسلامة التشغيل كما يعيدها مسار فحص الصحة. بلا درجة مشتقة.',
+  runtimeScope: 'نسخة التشغيل المحلية هذه (حلقة راجعة).',
+  runtimeValue: 'الحالة: {status}',
+  runtimeDetail: 'فانثور {version} · ملف البيانات {profile}',
+  serverTime: 'وقت الخادم {time}',
+  readAt: 'قُرئ {time}',
+  lastAttempt: 'آخر محاولة {time}',
+  cardCompute: 'عقد الحوسبة العاملة',
+  computeDef: 'عقد العمل المسجّلة المملوكة لمالك النسخة. النشطة = الحالة «enrolled»؛ أعداد الصحة تستخدم networkHealth التي يسقطها التشغيل حسب نبضة الحياة (النابضة القديمة تصبح دون اتصال). العقد الموقوفة والملغاة تُعرض منفصلة ولا تُحسب متصلة.',
+  computeScope: 'عقد الحوسبة لدى مالك النسخة عبر جميع المشاريع.',
+  online: 'متصلة',
+  degraded: 'متدهورة',
+  offline: 'دون اتصال',
+  unknown: 'غير معروفة',
+  activeNodesValue: '{n} نشطة من {total} مسجّلة',
+  noNodes: 'لا توجد عقد حوسبة مسجّلة.',
+  nodeCounts: 'نشطة: {enrolled} · موقوفة: {paused} · ملغاة: {revoked}',
+  lastHeartbeat: 'آخر نبضة حياة {time}',
+  noHeartbeat: 'لم تُبلَّغ أي نبضة حياة',
+  staleCount: 'نابض قديم: {n}',
+  cardStorage: 'تخزين الجهاز',
+  storageDef: 'لقطة حجم آنية وضغط قبول التخزين من ماسح التخزين الخاص بالمالك للقراءة فقط. البايتات الحرة ليست وعداً بالتنظيف؛ ولا يُعرض أي إجراء تنظيف.',
+  storageScope: 'وحدة تخزين هذا الجهاز (وحدة بيانات التشغيل)، خاصة بالمالك. ليست مرتبطة بمشروع.',
+  storageValue: '{free} حر من {total}',
+  freePct: 'الحرة {pct}٪',
+  pressureLabel: 'الضغط: {level} ({label})',
+  reasonsLabel: 'الأسباب: {reasons}',
+  level_ok: 'سليم',
+  level_warn: 'تحذير',
+  level_critical: 'حرج',
+  level_emergency: 'طارئ',
+  capturedAt: 'التقطت اللقطة {time}',
+  generatedAt: 'أُنشئ {time}',
+  cardModels: 'النماذج',
+  modelsDef: 'مدخلات الفهرس ذات المصدر «ollama» ودورة الحياة «active» أو «qualified» — وهو نفس الشرط الذي يستخدمه منتقي نماذج المحادثة. لا تُحسب مدخلات أخرى ولا نماذج محلية معطّلة كمتاحة. هذا قبول في الفهرس وليس نداء نموذجاً حياً أو اختبار تحميل.',
+  modelsScope: 'فهرس نماذج النسخة (جميع المشاريع).',
+  modelsValue: '{n} مُعتمدة للتوجيه المحلي',
+  modelsDetail: 'من أصل {total} مدخلاً في الفهرس · محلية غير مُعتمدة: {localOther} · مصادر أخرى: {other}',
+  catalogReadAt: 'قُرئ {time} · استجابة الفهرس بلا طابع وقت مُولَّد.',
+  cardMissions: 'المهام والعمل',
+  missionsDef: 'صفوف الأهداف في إسقاط «مركز المهام» لمالك النسخة عبر جميع مساحات العمل المصرّح بها (بلا مرشحات). الحالات والأعداد كما أعادها المصدر؛ «طلبات التشغيل الجارية» من مصادر وقت التشغيل في الاستجابة نفسها. هذا ليس إجمالي مهام مشروع.',
+  missionsScope: 'مالك النسخة — جميع مساحات العمل والمشاريع.',
+  missionsValue: '{n} صف هدف',
+  noGoalRows: 'لا توجد صفوف أهداف في إسقاط مركز المهام.',
+  runningRuns: 'طلبات التشغيل الجارية: {n}',
+  runningRunsNA: 'طلبات التشغيل الجارية: غير مُبلّغة',
+  rowsNeedingAction: 'صفوف تحتاج إجراءً: {n}',
+  completedGoals: 'أهداف مكتملة: {n}',
+  generatedProjection: 'أُنشئ الإسقاط {time}',
+  cardGovernance: 'تشخيصات الحوكمة',
+  governanceDef: 'إسقاط حوكمة موحّد للقراءة فقط: نتائج استشارية عبر الميزانية ووقف التحكم وحالات الطوارئ والموافقات ووردية الليل، مع عدد الموافقات المعلّقة الفعّالة الظاهر للمالك. automaticAction دائماً "none"؛ لا شيء هنا يوافق أو يوقف أو يستأنف.',
+  governanceScope: 'تشخيصات على مستوى النسخة (للمالك فقط)؛ أعداد الموافقات على مستوى النسخة وقد تختلف عن صندوق الموافقات لكل مسؤول.',
+  governanceValue: 'الحالة: {status}',
+  govStatus_nominal: 'طبيعية',
+  govStatus_attention: 'تحتاج انتباه',
+  govStatus_degraded: 'متدهورة',
+  findingsLine: 'النتائج: {n} (حرجة {c} · تحذير {w} · معلوماتية {i})',
+  pendingApprovals: 'الموافقات المعلّقة الفعّالة: {n}',
+  approvalsNotReported: 'الموافقات المعلّقة الفعّالة: غير مُبلّغة',
+  activeEmergencyStops: 'حالات الطوارئ النشطة: {n}',
+  emergencyNotReported: 'حالات الطوارئ النشطة: غير مُبلّغة',
+  stopControl: 'وقف التحكم: {display}',
+  stopControlNotReported: 'وقف التحكم: غير مُبلّغ',
+  unavailableSections: 'أقسام غير متاحة: {n}',
+  topFindings: 'أبرز النتائج',
+  dataProfile: 'ملف البيانات',
+  rowsNeedingActionNA: 'صفوف تحتاج إجراءً: غير مُبلّغة',
+  generatedAtNA: 'وقت الإسقاط غير مُبلّغ',
+  asOf: 'حتى {time}',
+  cardCost: 'الرموز والتكلفة',
+  costDef: 'محاسبة الرموز وتوقّع الميزانية مرتبطان بالمشروع ويتطلبان معرّف مشروع. لا تجمع هذه الشريحة الأولى الأرقام عبر المشاريع ولا تقدّم أي ادعاء تكلفة. لم يُستدعَ أي مسار لهذه البطاقة.',
+  costScope: 'مرتبط بالمشروع فقط — بلا إجمالي عام.',
+  costSource: 'الأسطح القائمة المرتبطة بالمشروع: GET /api/v1/outcome-economics/token-accounting و GET /api/v1/v7/budget/forecast (لا تُستدعى هنا).',
+  costValue: 'غير مُبلّغة في هذا العرض العام',
+  costDetail: 'تُجمع الرموز والتكلفة على مستوى المشروع فقط. اختر مشروعاً وافتح اقتصاد النتائج أو توقّع الميزانية من هناك.',
+  costFreshness: 'لم يُطلب شيء؛ مرتبط بالمشروع.',
+  costSelectProject: 'اختر مشروعاً أولاً لفتح اقتصاد النتائج.',
+  notReported: 'غير مُبلّغة',
+  stateLive: 'حية',
+  stateReading: 'جارٍ القراءة…',
+  stateUnavailable: 'غير متاحة',
+  stateNotReported: 'غير مُبلّغة',
+  metaDefinition: 'التعريف',
+  metaSource: 'المصدر',
+  metaScope: 'النطاق',
+  metaFreshness: 'الحداثة',
+  drillCompute: 'فتح شبكة الحوسبة',
+  drillRuntime: 'فتح الإعدادات ← تشخيصات التشغيل',
+  drillStorage: 'فتح الإعدادات ← عناصر تحكم V7 ← قبول التخزين',
+  drillModels: 'فتح الإعدادات ← النماذج',
+  drillMission: 'فتح الإعدادات ← مركز مهام V7',
+  drillGovernance: 'فتح صندوق الموافقات',
+  drillOutcomes: 'فتح اقتصاد النتائج (مرتبط بالمشروع)',
+  runtimeDrill: 'فتح الإعدادات ← تشخيصات التشغيل',
+  limitationsTitle: 'حدود هذه الشريحة',
+  limReadOnly: 'للقراءة فقط: لا توجد إجراءات أو طلبات تغيير. لا تُعرض أزرار موافقة أو إعادة محاولة أو إيقاف أو تنظيف.',
+  limFilters: 'المرشحات غير متاحة في الموجة الأولى: لا يوجد نطاق زمني ولا أولوية ولا بحث؛ كل بطاقة تعرض أحدث لقطة يعيدها مصدرها.',
+  limScope: 'بلا تجميع صامت: لا تُجمع التكلفة أو الرموز أو المهام عبر المشاريع، ولا تُستدعى المسارات المرتبطة بالمشروع من هنا.',
+  limAddress: 'مركز العمليات عرض داخل التطبيق وليس مساراً قابلاً للحفظ في الموجة الأولى؛ يبقى المسار الأصلي كما هو عند الرجوع أو التنقل من الشريط الجانبي.',
+  footerNote: 'للقراءة فقط · تُقرأ المصادر عند الفتح وعند «تحديث» فقط · بلا استطلاع دوري · الحالات نصية وليست لونية فقط.',
+  errorLabel: 'هذا المصدر غير متاح',
+  errForbidden: 'يتطلب وصول المالك — رفض وقت التشغيل هذه القراءة (HTTP 403). لا تُعرض أي حالة.',
+  errMissing: 'غير متاح في نسخة التشغيل هذه (HTTP 404). لا تُعرض أي حالة.',
+  errUnavailable: 'يبلّغ وقت التشغيل أن هذا المصدر غير متاح (HTTP 503). لا تُعرض أي حالة.',
+  errSession: 'انتهت الجلسة أو أُقفلت — سجّل الدخول مجدداً؛ لا تُعرض أي حالة.',
+  errServer: 'خطأ في وقت التشغيل (HTTP {status}) — لا تُعرض أي حالة.',
+  errHttp: 'رُفض الطلب (HTTP {status}) — لا تُعرض أي حالة.',
+  errTimeout: 'لم يأتِ رد خلال {seconds} ثانية — تُعامل كغير متاحة.',
+  errNetwork: 'لم يجب وقت التشغيل — تُعامل كغير متاحة.',
+  errShape: 'أجاب وقت التشغيل، لكن الاستجابة لا تطابق العقد المتوقع — تُعامل كغير متاحة؛ لا تُعرض أي حقول.',
+  errGeneric: 'تعذّرت قراءة هذا المصدر — لا تُعرض أي حالة.',
+});
+
+const OPS_STATE_LABELS_AR = Object.freeze({
+  draft: 'مسودة', active: 'نشط', pausing: 'قيد الإيقاف', paused: 'متوقف مؤقتاً', waiting: 'منتظر',
+  blocked: 'محظور', needs_action: 'يتطلب إجراءً', verifying: 'قيد التحقق', completed: 'مكتمل',
+  cancelled: 'ملغى', archived: 'مؤرشف', failed: 'فشل',
+});
+
+function opsTx(key, en) { return currentLocale() === 'ar' ? (OPS_TEXT_AR[key] ?? en) : en; }
+function opsIsRecord(value) { return Boolean(value) && typeof value === 'object' && !Array.isArray(value); }
+function opsNonNegInt(value) { return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : null; }
+function opsValidIso(value) { return typeof value === 'string' && value.length > 0 && Number.isFinite(Date.parse(value)); }
+function opsWhen(value) { return opsValidIso(value) ? fmtTime(value) : ''; }
+function opsTpl(template, vars = {}) {
+  let text = String(template);
+  for (const [key, value] of Object.entries(vars)) text = text.split(`{${key}}`).join(String(value));
+  return text;
+}
+function opsFmtBytes(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return opsTx('notReported', 'Not reported');
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  let n = value; let unit = 0;
+  while (n >= 1024 && unit < units.length - 1) { n /= 1024; unit += 1; }
+  return `${n.toFixed(unit === 0 ? 0 : (n >= 100 ? 1 : 2))} ${units[unit]}`;
+}
+function opsStateLabel(key) { return currentLocale() === 'ar' ? (OPS_STATE_LABELS_AR[key] || key) : key; }
+function opsGovStatusLabel(status) {
+  const fallback = status.charAt(0).toUpperCase() + status.slice(1);
+  return opsTx(`govStatus_${status}`, fallback);
+}
+
+// Same access contract as the existing owner-only Settings cards
+// (storageAdmissionAccess / ownerSessionUiAllowed): blocked states never fetch.
+function opsCenterAccess() {
+  let a = {};
+  try { a = (state && state.auth) || {}; } catch { a = {}; }
+  if (a.locked) return { allowed: false, reason: 'locked' };
+  if (typeof authContentAllowed === 'function' && !authContentAllowed()) {
+    return { allowed: false, reason: a.phase === 'pending' ? 'checking' : 'signed_out' };
+  }
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) return { allowed: false, reason: 'non_owner' };
+  if (a.phase === 'pending') return { allowed: false, reason: 'checking' };
+  return { allowed: true, reason: 'owner' };
+}
+
+function opsCenterOverlayActive() {
+  return Boolean(opsCenterUi.open && nav && !state.auth.blocked && !state.auth.locked);
+}
+
+// --- authoritative read-only source mapping --------------------------------
+function opsMapHealth(raw) {
+  if (!opsIsRecord(raw) || typeof raw.status !== 'string' || !raw.status.trim()) return { ok: false };
+  return {
+    ok: true,
+    value: {
+      status: raw.status.trim(),
+      app: typeof raw.app === 'string' && raw.app.trim() ? raw.app.trim() : null,
+      version: typeof raw.version === 'string' && raw.version.trim() ? raw.version.trim() : null,
+      time: opsValidIso(raw.time) ? raw.time : null,
+      profileId: opsIsRecord(raw.dataProfile) && typeof raw.dataProfile.id === 'string' && raw.dataProfile.id ? raw.dataProfile.id : null,
+    },
+  };
+}
+
+function opsMapCompute(raw) {
+  if (!opsIsRecord(raw) || !Array.isArray(raw.nodes)) return { ok: false };
+  const value = { total: raw.nodes.length, enrolled: 0, online: 0, degraded: 0, offline: 0, unknown: 0, paused: 0, revoked: 0, stale: 0, lastHeartbeatAt: null };
+  for (const node of raw.nodes) {
+    if (!opsIsRecord(node) || typeof node.networkHealth !== 'string' || typeof node.status !== 'string') return { ok: false };
+    if (!['enrolled', 'paused', 'revoked'].includes(node.status)) return { ok: false };
+    if (node.status === 'enrolled') {
+      value.enrolled += 1;
+      if (node.networkHealth === 'online') value.online += 1;
+      else if (node.networkHealth === 'degraded') value.degraded += 1;
+      else if (node.networkHealth === 'offline') value.offline += 1;
+      else if (node.networkHealth === 'unknown') value.unknown += 1;
+      else return { ok: false };
+      if (node.heartbeatStale === true) value.stale += 1;
+    } else if (node.status === 'paused') value.paused += 1;
+    else value.revoked += 1;
+    if (opsValidIso(node.lastHeartbeatAt)) {
+      if (value.lastHeartbeatAt === null || Date.parse(node.lastHeartbeatAt) > Date.parse(value.lastHeartbeatAt)) value.lastHeartbeatAt = node.lastHeartbeatAt;
+    }
+  }
+  return { ok: true, value };
+}
+
+function opsMapStorage(raw) {
+  const view = typeof storageAdmissionEnvelopeView === 'function' ? storageAdmissionEnvelopeView(raw) : null;
+  if (!view) return { ok: false };
+  const s = view.snapshot; const p = view.pressure;
+  return {
+    ok: true,
+    value: {
+      freeBytes: s.freeBytes, totalBytes: s.totalBytes, usedBytes: s.usedBytes,
+      usedRatio: typeof s.usedRatio === 'number' && Number.isFinite(s.usedRatio) ? s.usedRatio : null,
+      pressureLevel: p.level,
+      pressureReasons: Array.isArray(p.reasons) ? p.reasons.filter((reason) => typeof reason === 'string').slice(0, 4) : [],
+      generatedAt: view.generatedAt, capturedAt: s.capturedAt,
+    },
+  };
+}
+
+function opsMapModels(raw) {
+  if (!opsIsRecord(raw) || !Array.isArray(raw.models)) return { ok: false };
+  const value = { total: raw.models.length, localAdmitted: 0, localOther: 0, otherSource: 0 };
+  for (const model of raw.models) {
+    if (!opsIsRecord(model) || typeof model.source !== 'string' || typeof model.lifecycle !== 'string') return { ok: false };
+    if (model.source === 'ollama') {
+      if (model.lifecycle === 'active' || model.lifecycle === 'qualified') value.localAdmitted += 1;
+      else value.localOther += 1;
+    } else value.otherSource += 1;
+  }
+  return { ok: true, value };
+}
+
+function opsMapMission(raw) {
+  if (!opsIsRecord(raw) || raw.schema !== 'shall.missionControl.v1' || !Array.isArray(raw.rows) || !opsIsRecord(raw.summary)) return { ok: false };
+  const summary = raw.summary;
+  const rowCount = opsNonNegInt(summary.rowCount);
+  if (rowCount === null || !opsIsRecord(summary.byState)) return { ok: false };
+  const byState = [];
+  for (const [state, count] of Object.entries(summary.byState)) {
+    const n = opsNonNegInt(count);
+    if (n !== null) byState.push([state, n]);
+  }
+  const runtime = opsIsRecord(raw.runtime) ? raw.runtime : null;
+  const sources = runtime && opsIsRecord(runtime.sources) ? runtime.sources : null;
+  return {
+    ok: true,
+    value: {
+      rowCount, byState,
+      runningPromptRuns: sources ? opsNonNegInt(sources.runningPromptRuns) : null,
+      rowsNeedingAction: opsNonNegInt(summary.rowsNeedingAction),
+      pendingOwnerDecisions: opsNonNegInt(summary.pendingOwnerDecisions),
+      completedGoals: opsNonNegInt(summary.completedGoals),
+      generatedAt: opsValidIso(raw.generatedAt) ? raw.generatedAt : null,
+    },
+  };
+}
+
+function opsMapGovernance(raw) {
+  if (!opsIsRecord(raw) || raw.schema !== 'shall.governance.diagnostics.v1' || raw.version !== 1) return { ok: false };
+  if (raw.readOnly !== true || raw.advisoryOnly !== true || raw.actionsAvailable !== false) return { ok: false };
+  const summary = raw.summary;
+  if (!opsIsRecord(summary) || typeof summary.status !== 'string' || !opsIsRecord(summary.bySeverity)) return { ok: false };
+  const findingCount = opsNonNegInt(summary.findingCount);
+  const critical = opsNonNegInt(summary.bySeverity.critical);
+  const warning = opsNonNegInt(summary.bySeverity.warning);
+  const info = opsNonNegInt(summary.bySeverity.info);
+  if (findingCount === null || critical === null || warning === null || info === null) return { ok: false };
+  const nullableCount = (obj, key) => (Object.prototype.hasOwnProperty.call(obj, key) ? opsNonNegInt(obj[key]) : null);
+  const findings = Array.isArray(raw.findings)
+    ? raw.findings.filter((finding) => opsIsRecord(finding) && typeof finding.code === 'string')
+      .slice(0, 3).map((finding) => ({ severity: typeof finding.severity === 'string' ? finding.severity : 'info', code: finding.code }))
+    : [];
+  return {
+    ok: true,
+    value: {
+      status: summary.status,
+      findingCount, critical, warning, info,
+      pendingApprovals: nullableCount(summary, 'pendingEffectiveApprovalCount'),
+      activeEmergencyStops: nullableCount(summary, 'activeEmergencyStopCount'),
+      stopControlDisplay: typeof summary.stopControlDisplay === 'string' ? summary.stopControlDisplay : null,
+      stopped: typeof summary.stopped === 'boolean' ? summary.stopped : null,
+      nightShiftStatus: typeof summary.nightShiftStatus === 'string' ? summary.nightShiftStatus : null,
+      unavailableSections: Array.isArray(summary.unavailableSections) ? summary.unavailableSections.filter((section) => typeof section === 'string').slice(0, 6) : [],
+      findings,
+      asOf: opsValidIso(raw.asOf) ? raw.asOf : null,
+    },
+  };
+}
+
+const OPS_CENTER_SOURCES = Object.freeze([
+  Object.freeze({ key: 'health', path: '/api/v1/health', map: opsMapHealth }),
+  Object.freeze({ key: 'compute', path: '/api/v1/compute/nodes', map: opsMapCompute }),
+  Object.freeze({ key: 'storage', path: '/api/v1/v7/storage/admission', map: opsMapStorage }),
+  Object.freeze({ key: 'models', path: '/api/v1/models', map: opsMapModels }),
+  Object.freeze({ key: 'mission', path: '/api/v1/v7/mission-control', map: opsMapMission }),
+  Object.freeze({ key: 'governance', path: '/api/v1/v7/governance/diagnostics', map: opsMapGovernance }),
+]);
+
+function opsStoreResult(key, result) {
+  opsCenterUi.results[key] = Object.freeze({ ...result, at: new Date().toISOString() });
+}
+
+async function loadOpsSource(source, seq) {
+  let controller = null; let timer = null;
+  try {
+    if (typeof AbortController === 'function') {
+      controller = new AbortController();
+      timer = setTimeout(() => { try { controller.abort(); } catch { /* already settled */ } }, OPS_CENTER_FETCH_TIMEOUT_MS);
+    }
+    let raw;
+    try {
+      const options = { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } };
+      if (controller) options.signal = controller.signal;
+      raw = await api(source.path, options);
+    } finally {
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+    if (seq !== opsCenterUi.requestSeq || !opsCenterUi.open) return;
+    const mapped = source.map(raw);
+    if (!mapped || mapped.ok !== true) opsStoreResult(source.key, { ok: false, error: { kind: 'shape', status: 200, code: 'ui/unexpected-shape' } });
+    else opsStoreResult(source.key, { ok: true, value: mapped.value });
+  } catch (error) {
+    if (timer) clearTimeout(timer);
+    if (seq !== opsCenterUi.requestSeq || !opsCenterUi.open) return;
+    const status = Number(error && error.status) || 0;
+    const code = (error && typeof error.code === 'string' && error.code) || (error && error.data && typeof error.data.code === 'string' ? error.data.code : '');
+    const name = error && error.name ? String(error.name) : '';
+    let kind = 'network';
+    if (name === 'AbortError' || code === 'ABORT_ERR') kind = 'timeout';
+    else if (status === 403) kind = 'forbidden';
+    else if (status === 404) kind = 'missing';
+    else if (status === 503) kind = 'unavailable';
+    else if (status === 401 || status === 423) kind = 'session';
+    else if (status >= 500) kind = 'server';
+    else if (status > 0) kind = 'http';
+    opsStoreResult(source.key, { ok: false, error: { kind, status, code } });
+  }
+  if (seq === opsCenterUi.requestSeq && opsCenterUi.open) paintOpsOverview();
+}
+
+// One load = one GET per source, in parallel. Re-entrant calls while a load is
+// already in flight are ignored (the Refresh control is disabled too).
+async function loadOpsOverview(options = {}) {
+  void options;
+  if (!opsCenterUi.open) return false;
+  const access = opsCenterAccess();
+  if (!access.allowed) {
+    opsCenterUi.requestSeq += 1;
+    opsCenterUi.loading = false; opsCenterUi.loaded = true; opsCenterUi.loadedAt = null;
+    opsCenterUi.results = {}; opsCenterUi.startedAt = null; opsCenterUi.blocked = access.reason;
+    paintOpsOverview();
+    return false;
+  }
+  if (opsCenterUi.loading) return false;
+  const seq = ++opsCenterUi.requestSeq;
+  opsCenterUi.loading = true; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null; opsCenterUi.blocked = null;
+  opsCenterUi.results = {}; opsCenterUi.startedAt = new Date().toISOString();
+  paintOpsOverview();
+  await Promise.all(OPS_CENTER_SOURCES.map((source) => loadOpsSource(source, seq)));
+  if (seq !== opsCenterUi.requestSeq || !opsCenterUi.open) return false;
+  opsCenterUi.loading = false; opsCenterUi.loaded = true; opsCenterUi.loadedAt = new Date().toISOString();
+  paintOpsOverview();
+  return true;
+}
+
+function opsCenterCloseState() {
+  if (!opsCenterUi.open) return false;
+  opsCenterUi.open = false;
+  opsCenterUi.requestSeq += 1;
+  opsCenterUi.loading = false; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null;
+  opsCenterUi.results = {}; opsCenterUi.startedAt = null; opsCenterUi.blocked = null;
+  return true;
+}
+function opsCenterReset() { opsCenterUi.requestSeq += 1; opsCenterUi.open = false; opsCenterUi.loading = false; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null; opsCenterUi.results = {}; opsCenterUi.startedAt = null; opsCenterUi.blocked = null; }
+
+function opsCenterApplyChrome() {
+  if (!opsCenterUi.open) return;
+  if (typeof setHeaderText === 'function') setHeaderText(opsTx('centerTitle', 'Operations Center'), opsTx('centerSubtitle', 'Executive Overview — read-only'));
+  const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
+  const viewEl = $('#v3-view'); if (viewEl) viewEl.className = 'view ops-center-view';
+}
+
+async function openOperationsCenter() {
+  if (opsCenterUi.open) {
+    const title = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('ops-center-title') : null;
+    if (title && typeof title.focus === 'function') { try { title.focus({ preventScroll: true }); } catch { /* best effort */ } }
+    return true;
+  }
+  const access = opsCenterAccess();
+  if (access.reason === 'locked') return false;
+  const navReady = Boolean(nav && navContext);
+  if (!authContentAllowed() || !navReady) {
+    // Explicit blocked note only; never a fetch. A locked screen owns the UI.
+    if (state.auth.locked) return false;
+    opsCenterUi.open = true; opsCenterUi.blocked = access.allowed ? 'checking' : access.reason; opsCenterUi.loading = false;
+    opsCenterUi.loaded = true; opsCenterUi.loadedAt = null; opsCenterUi.results = {}; opsCenterUi.startedAt = null;
+    opsCenterUi.requestSeq += 1;
+    renderNav();
+    paintOpsOverview();
+    return false;
+  }
+  opsCenterUi.open = true;
+  opsCenterUi.blocked = access.allowed ? null : access.reason;
+  opsCenterUi.loading = false; opsCenterUi.loaded = false; opsCenterUi.loadedAt = null;
+  opsCenterUi.results = {}; opsCenterUi.startedAt = null;
+  opsCenterUi.requestSeq += 1;
+  state.auth.settingsOpen = false;
+  // Stop the underlying view's passive polls while this destination is open.
+  clearTimeout(state.queueTimer); state.queueTimer = null;
+  clearTimeout(state.chatTimer); state.chatTimer = null;
+  clearTimeout(state.progressTimer); state.progressTimer = null;
+  try { stopApprovalsPolling(); } catch { /* best effort */ }
+  try { stopSettingsV7Polling(); } catch { /* best effort */ }
+  closeSidebar('navigate');
+  renderHeader();
+  renderNav();
+  opsCenterApplyChrome();
+  const routeStatus = $('#v3-route-status');
+  if (routeStatus) routeStatus.textContent = opsTx('openedAnnounce', 'Operations Center opened — Executive Overview, read-only.');
+  await loadOpsOverview({ reason: 'open' });
+  return access.allowed;
+}
+
+async function opsCenterRestoreUnderlying() {
+  if (!opsCenterCloseState()) return false;
+  renderHeader(); renderNav();
+  await loadCurrentView();
+  return true;
+}
+
+async function opsCenterDrill(target) {
+  const t = typeof target === 'string' ? target : '';
+  if (!t) return false;
+  const settingsNav = OPS_CENTER_SETTINGS_DRILLS[t];
+  if (settingsNav) {
+    settingsActiveSectionId = settingsNav;
+    // Highlight/scroll the target as soon as Settings has painted its card; do
+    // not make it depend on slower settings loaders that continue in the
+    // background. Bounded, no fetch, no mutation.
+    let tries = 0;
+    const highlightTarget = () => {
+      try { if (typeof selectSettingsNav === 'function' && selectSettingsNav(settingsNav)) return; } catch { /* retry until the bounded budget is spent */ }
+      tries += 1;
+      if (tries < 80) setTimeout(highlightTarget, 100);
+    };
+    setTimeout(highlightTarget, 0);
+    const result = await navigateAction({ type: 'navigate', view: 'settings', source: 'ops-overview' });
+    if (!result) return false;
+    if (!result.changed && !result.opsClosed) await loadCurrentView();
+    try { if (typeof selectSettingsNav === 'function') selectSettingsNav(settingsNav); } catch { /* scroll is best effort */ }
+    return true;
+  }
+  if (OPS_CENTER_DRILL_VIEWS.includes(t)) {
+    const result = await navigateAction({ type: 'navigate', view: t, source: 'ops-overview' });
+    if (!result) return false;
+    if (!result.changed && !result.opsClosed) await loadCurrentView();
+    return true;
+  }
+  return false;
+}
+
+// --- sidebar: one additive group built from the existing model --------------
+// createSidebarModel stays untouched (its exact IA is pinned); this adapts the
+// rendered view model with the global Operations Center destination, rebuilds
+// entries/focusOrder/roving so keyboard navigation and active state keep one
+// source of truth.
+function opsCenterAdaptSidebarModel(model) {
+  if (!model || !Array.isArray(model.groups)) return model;
+  const ar = model.locale === 'ar';
+  const active = opsCenterOverlayActive();
+  const groups = model.groups.map((group) => {
+    const items = (group.items || []).map((item) => (active && item.active ? { ...item, active: false, ariaCurrent: null } : item));
+    return group.items && items.some((item, index) => item !== group.items[index]) ? { ...group, items } : group;
+  });
+  const entry = {
+    id: OPS_CENTER_SIDEBAR_ENTRY_ID, groupId: OPS_CENTER_SIDEBAR_GROUP_ID, kind: 'opsCenter',
+    label: ar ? 'النظرة التنفيذية' : 'Executive Overview',
+    accessibleLabel: ar ? 'مركز العمليات: النظرة التنفيذية' : 'Operations Center: Executive Overview',
+    description: ar ? 'نظرة عامة تنفيذية عالمية للقراءة فقط' : 'Global read-only executive overview',
+    active, ariaCurrent: active ? 'page' : null, focusable: true, tabIndex: -1,
+    showLabel: model.rail ? model.rail.showLabels !== false : true,
+    action: { type: 'openOperationsCenter', source: 'sidebar' },
+  };
+  const group = {
+    id: OPS_CENTER_SIDEBAR_GROUP_ID,
+    label: ar ? 'مركز العمليات' : 'Operations Center',
+    ariaLabel: ar ? 'مركز العمليات' : 'Operations Center',
+    kind: 'opsCenter', role: 'navigation', collapsible: false, collapsed: false, expanded: true,
+    hidden: false, empty: false, emptyMessage: null, total: 1, hasMore: false, list: null, toggle: null,
+    headingId: 'sidebar-heading-opsCenter', items: [entry],
+  };
+  const out = [];
+  let inserted = false;
+  for (const candidate of groups) {
+    out.push(candidate);
+    if (candidate.id === 'modes') { out.push(group); inserted = true; }
+  }
+  if (!inserted) {
+    const at = out.findIndex((candidate) => candidate.id === 'work');
+    out.splice(at >= 0 ? at : out.length, 0, group);
+  }
+  const focusOrder = [];
+  for (const candidate of out) {
+    if (candidate.hidden) continue;
+    if (candidate.toggle) focusOrder.push(candidate.toggle.id);
+    for (const item of candidate.items || []) if (item.focusable) focusOrder.push(item.id);
+  }
+  const activeIds = active ? [entry.id] : (model.activeIds || []).filter((id) => focusOrder.includes(id));
+  let rovingId = active ? entry.id : model.rovingId;
+  if (!rovingId || !focusOrder.includes(rovingId)) rovingId = activeIds.find((id) => focusOrder.includes(id)) || focusOrder[0] || null;
+  const finalGroups = out.map((candidate) => ({
+    ...candidate,
+    items: (candidate.items || []).map((item) => (item.focusable ? { ...item, tabIndex: item.id === rovingId ? 0 : -1 } : item)),
+    toggle: candidate.toggle ? { ...candidate.toggle, tabIndex: candidate.toggle.id === rovingId ? 0 : -1 } : null,
+  }));
+  const entries = []; const toggles = [];
+  for (const candidate of finalGroups) {
+    for (const item of candidate.items || []) entries.push(item);
+    if (candidate.toggle) toggles.push(candidate.toggle);
+  }
+  return {
+    ...model, groups: finalGroups, entries, toggles, focusOrder, rovingId,
+    activeId: activeIds.length === 1 ? activeIds[0] : null, activeIds, activeCount: activeIds.length,
+  };
+}
+
+// --- rendering ---------------------------------------------------------------
+function opsErrorText(error) {
+  const e = error || {};
+  const status = Number(e.status) || 0;
+  const map = {
+    forbidden: opsTx('errForbidden', 'Owner access required — the runtime refused this read (HTTP 403). No state is shown.'),
+    missing: opsTx('errMissing', 'Not exposed by this runtime (HTTP 404). No state is shown.'),
+    unavailable: opsTx('errUnavailable', 'The runtime reports this source unavailable (HTTP 503). No state is shown.'),
+    session: opsTx('errSession', 'The session ended or is locked — sign in again. No state is shown.'),
+    server: opsTpl(opsTx('errServer', 'Runtime error (HTTP {status}) — no state is shown.'), { status }),
+    http: opsTpl(opsTx('errHttp', 'The request was refused (HTTP {status}) — no state is shown.'), { status }),
+    timeout: opsTpl(opsTx('errTimeout', 'No answer within {seconds} seconds — treated as Unavailable.'), { seconds: Math.round(OPS_CENTER_FETCH_TIMEOUT_MS / 1000) }),
+    network: opsTx('errNetwork', 'The runtime did not answer — treated as Unavailable.'),
+    shape: opsTx('errShape', 'The runtime answered, but the response did not match the expected contract — treated as Unavailable; no fields are shown.'),
+  };
+  return map[e.kind] || opsTx('errGeneric', 'This source could not be read — no state is shown.');
+}
+function opsErrorHtml(error) {
+  const e = error || {};
+  return `<div class="ops-error" role="note" data-ops-error="${esc(String(e.kind || 'error'))}"${e.status ? ` data-ops-status="${esc(String(e.status))}"` : ''}><strong>${esc(opsTx('errorLabel', 'This source is unavailable'))}</strong> <span>${esc(opsErrorText(e))}</span>${e.code ? ` <code dir="ltr">${esc(String(e.code))}</code>` : ''}</div>`;
+}
+
+function opsChip(label, tone = '') {
+  return `<span class="ops-chip${tone ? ` ops-chip--${tone}` : ''}">${esc(label)}</span>`;
+}
+
+function opsCardHtml(o) {
+  const state = o.state || 'loading';
+  const badge = state === 'ok'
+    ? `<span class="badge green" data-ops-state-badge="ok"><span aria-hidden="true">✓</span> ${esc(opsTx('stateLive', 'Live'))}</span>`
+    : state === 'not_reported'
+      ? `<span class="badge neutral" data-ops-state-badge="not_reported"><span aria-hidden="true">—</span> ${esc(opsTx('stateNotReported', 'Not reported'))}</span>`
+      : state === 'loading'
+        ? `<span class="badge neutral" data-ops-state-badge="loading"><span aria-hidden="true">…</span> ${esc(opsTx('stateReading', 'Reading…'))}</span>`
+        : `<span class="badge red" data-ops-state-badge="unavailable"><span aria-hidden="true">✕</span> ${esc(opsTx('stateUnavailable', 'Unavailable'))}</span>`;
+  const meta = [];
+  if (o.def) meta.push(`<dt>${esc(opsTx('metaDefinition', 'Definition'))}</dt><dd>${esc(o.def)}</dd>`);
+  if (o.source) meta.push(`<dt>${esc(opsTx('metaSource', 'Source'))}</dt><dd><code dir="ltr">${esc(o.source)}</code></dd>`);
+  if (o.scope) meta.push(`<dt>${esc(opsTx('metaScope', 'Scope'))}</dt><dd>${esc(o.scope)}</dd>`);
+  if (o.freshness) meta.push(`<dt>${esc(opsTx('metaFreshness', 'Freshness'))}</dt><dd>${esc(o.freshness)}</dd>`);
+  return `<article class="card ops-card" data-ops-card="${esc(o.key)}" data-ops-state="${esc(state)}">
+    <div class="ops-card-head"><span class="ops-card-icon" aria-hidden="true">${esc(o.icon || '•')}</span><h4 class="ops-card-title">${esc(o.title)}</h4>${badge}</div>
+    <div class="ops-card-value">${o.valueHtml || '—'}</div>
+    ${o.detailHtml ? `<div class="ops-card-detail">${o.detailHtml}</div>` : ''}
+    ${o.errorHtml || ''}
+    <dl class="ops-meta">${meta.join('')}</dl>
+    ${o.actionsHtml ? `<div class="ops-card-actions">${o.actionsHtml}</div>` : ''}
+  </article>`;
+}
+
+function opsDrillButton(target, label, id) {
+  return `<button type="button" class="btn small ghost" id="${esc(id)}" data-ops-drill="${esc(target)}">${esc(label)}</button>`;
+}
+
+function opsSourceUnavailableCard(sourceKey, icon, title, def, source, scope, result) {
+  const at = result && result.at ? opsWhen(result.at) : '';
+  return opsCardHtml({
+    key: sourceKey, icon, title, state: 'unavailable', def, source, scope,
+    valueHtml: esc(opsTx('stateUnavailable', 'Unavailable')),
+    errorHtml: opsErrorHtml(result && result.error),
+    freshness: at ? opsTpl(opsTx('lastAttempt', 'Last attempt {time}'), { time: at }) : '',
+  });
+}
+
+function opsSourceLoadingCard(sourceKey, icon, title, def, source, scope) {
+  return opsCardHtml({
+    key: sourceKey, icon, title, state: 'loading', def, source, scope,
+    valueHtml: esc(opsTx('stateReading', 'Reading…')),
+  });
+}
+
+function opsHealthCardHtml(results, loading) {
+  const def = opsTx('runtimeDef', 'Overall runtime health as reported by the health endpoint. No derived score.');
+  const scope = opsTx('runtimeScope', 'This local runtime instance (loopback).');
+  const source = 'GET /api/v1/health';
+  const title = opsTx('cardRuntime', 'Runtime health');
+  const r = results.health;
+  if (!r) return loading ? opsSourceLoadingCard('health', '✚', title, def, source, scope) : opsSourceUnavailableCard('health', '✚', title, def, source, scope, null);
+  if (!r.ok) return opsSourceUnavailableCard('health', '✚', title, def, source, scope, r);
+  const v = r.value;
+  const detail = [v.app, v.version ? `v${v.version}` : null, v.profileId ? `${opsTx('dataProfile', 'data profile')} ${v.profileId}` : null].filter(Boolean).join(' · ');
+  const freshness = `${opsTpl(opsTx('serverTime', 'Server time {time}'), { time: opsWhen(v.time) || opsTx('notReported', 'Not reported') })} · ${opsTpl(opsTx('readAt', 'Read {time}'), { time: opsWhen(r.at) })}`;
+  return opsCardHtml({
+    key: 'health', icon: '✚', title, state: 'ok', def, source, scope,
+    valueHtml: esc(opsTpl(opsTx('runtimeValue', 'Status: {status}'), { status: v.status })),
+    detailHtml: detail ? `<span class="muted small">${esc(detail)}</span>` : '',
+    freshness,
+    actionsHtml: opsDrillButton('settings:diagnostics', opsTx('drillRuntime', 'Open Settings → Runtime diagnostics'), 'ops-drill-runtime'),
+  });
+}
+
+function opsComputeCardHtml(results, loading) {
+  const def = opsTx('computeDef', 'Registered worker nodes owned by this instance owner. Active = status "enrolled"; health counts use the runtime heartbeat-projected networkHealth (stale heartbeats become offline). Paused and revoked nodes are listed separately and never counted as online.');
+  const scope = opsTx('computeScope', "The instance owner's compute nodes across all projects.");
+  const source = 'GET /api/v1/compute/nodes';
+  const title = opsTx('cardCompute', 'Compute worker nodes');
+  const r = results.compute;
+  if (!r) return loading ? opsSourceLoadingCard('compute', '▦', title, def, source, scope) : opsSourceUnavailableCard('compute', '▦', title, def, source, scope, null);
+  if (!r.ok) return opsSourceUnavailableCard('compute', '▦', title, def, source, scope, r);
+  const v = r.value;
+  const chips = [
+    opsChip(`${opsTx('online', 'Online')} ${v.online}`, 'ok'),
+    opsChip(`${opsTx('degraded', 'Degraded')} ${v.degraded}`, v.degraded > 0 ? 'warn' : ''),
+    opsChip(`${opsTx('offline', 'Offline')} ${v.offline}`, v.offline > 0 ? 'bad' : ''),
+  ];
+  if (v.unknown > 0) chips.push(opsChip(`${opsTx('unknown', 'Unknown')} ${v.unknown}`, 'warn'));
+  const detail = [
+    chips.join(''),
+    `<div class="muted small">${esc(opsTpl(opsTx('nodeCounts', 'Active {enrolled} · paused {paused} · revoked {revoked}'), { enrolled: v.enrolled, paused: v.paused, revoked: v.revoked }))}</div>`,
+    v.total === 0 ? `<div class="muted small">${esc(opsTx('noNodes', 'No compute nodes are registered.'))}</div>` : '',
+  ].join('');
+  const freshness = `${v.lastHeartbeatAt ? opsTpl(opsTx('lastHeartbeat', 'Last heartbeat {time}'), { time: opsWhen(v.lastHeartbeatAt) }) : opsTx('noHeartbeat', 'No heartbeat reported')} · ${opsTpl(opsTx('staleCount', 'Stale heartbeats: {n}'), { n: v.stale })} · ${opsTpl(opsTx('readAt', 'Read {time}'), { time: opsWhen(r.at) })}`;
+  return opsCardHtml({
+    key: 'compute', icon: '▦', title, state: 'ok', def, source, scope,
+    valueHtml: esc(opsTpl(opsTx('activeNodesValue', '{n} active of {total} registered'), { n: v.enrolled, total: v.total })),
+    detailHtml: detail, freshness,
+    actionsHtml: opsDrillButton('compute', opsTx('drillCompute', 'Open Compute Network'), 'ops-drill-compute'),
+  });
+}
+
+function opsStorageCardHtml(results, loading) {
+  const def = opsTx('storageDef', 'Point-in-time volume snapshot and storage-admission pressure from the owner-only, read-only storage scanner. Free bytes are not a cleanup promise; no cleanup is offered.');
+  const scope = opsTx('storageScope', 'This device volume (runtime data volume), owner-scoped. Not project-scoped.');
+  const source = 'GET /api/v1/v7/storage/admission';
+  const title = opsTx('cardStorage', 'Device storage');
+  const r = results.storage;
+  if (!r) return loading ? opsSourceLoadingCard('storage', '▤', title, def, source, scope) : opsSourceUnavailableCard('storage', '▤', title, def, source, scope, null);
+  if (!r.ok) return opsSourceUnavailableCard('storage', '▤', title, def, source, scope, r);
+  const v = r.value;
+  const freeRatio = v.totalBytes > 0 ? v.freeBytes / v.totalBytes : null;
+  const levelLabel = opsTx(`level_${v.pressureLevel}`, ({ ok: 'OK', warn: 'Warning', critical: 'Critical', emergency: 'Emergency' }[v.pressureLevel] || v.pressureLevel));
+  const tone = v.pressureLevel === 'ok' ? 'ok' : (v.pressureLevel === 'warn' ? 'warn' : 'bad');
+  const chips = [
+    opsChip(opsTpl(opsTx('pressureLabel', 'Pressure: {level} ({label})'), { level: v.pressureLevel, label: levelLabel }), tone),
+    freeRatio === null ? '' : opsChip(opsTpl(opsTx('freePct', 'Free {pct}%'), { pct: (freeRatio * 100).toFixed(1) })),
+    v.pressureReasons.length ? opsChip(opsTpl(opsTx('reasonsLabel', 'Reasons: {reasons}'), { reasons: v.pressureReasons.join(', ') }), 'warn') : '',
+  ].filter(Boolean).join('');
+  const freshness = [
+    opsTpl(opsTx('capturedAt', 'Snapshot captured {time}'), { time: opsWhen(v.capturedAt) || opsTx('notReported', 'Not reported') }),
+    opsTpl(opsTx('generatedAt', 'Generated {time}'), { time: opsWhen(v.generatedAt) || opsTx('notReported', 'Not reported') }),
+    opsTpl(opsTx('readAt', 'Read {time}'), { time: opsWhen(r.at) }),
+  ].join(' · ');
+  return opsCardHtml({
+    key: 'storage', icon: '▤', title, state: 'ok', def, source, scope,
+    valueHtml: esc(opsTpl(opsTx('storageValue', '{free} free of {total}'), { free: opsFmtBytes(v.freeBytes), total: opsFmtBytes(v.totalBytes) })),
+    detailHtml: chips, freshness,
+    actionsHtml: opsDrillButton('settings:v7-controls', opsTx('drillStorage', 'Open Settings → V7 Controls → Storage admission'), 'ops-drill-storage'),
+  });
+}
+
+function opsModelsCardHtml(results, loading) {
+  const def = opsTx('modelsDef', 'Catalog entries with source "ollama" and lifecycle "active" or "qualified" — the same condition the chat model selector uses. Other catalog entries and disabled local models are not counted as available. This is catalog admission, not a live model call or load test.');
+  const scope = opsTx('modelsScope', 'Instance model catalog (all projects).');
+  const source = 'GET /api/v1/models';
+  const title = opsTx('cardModels', 'Models');
+  const r = results.models;
+  if (!r) return loading ? opsSourceLoadingCard('models', '◇', title, def, source, scope) : opsSourceUnavailableCard('models', '◇', title, def, source, scope, null);
+  if (!r.ok) return opsSourceUnavailableCard('models', '◇', title, def, source, scope, r);
+  const v = r.value;
+  const detail = [
+    opsChip(opsTpl(opsTx('modelsDetail', '{total} catalog entries · local not admitted {localOther} · other sources {other}'), { total: v.total, localOther: v.localOther, other: v.otherSource })),
+  ].join('');
+  const freshness = opsTpl(opsTx('catalogReadAt', 'Read {time} · the catalog response has no generated timestamp.'), { time: opsWhen(r.at) });
+  return opsCardHtml({
+    key: 'models', icon: '◇', title, state: 'ok', def, source, scope,
+    valueHtml: esc(opsTpl(opsTx('modelsValue', '{n} admitted for local routing'), { n: v.localAdmitted })),
+    detailHtml: detail, freshness,
+    actionsHtml: opsDrillButton('settings:local-models', opsTx('drillModels', 'Open Settings → Models'), 'ops-drill-models'),
+  });
+}
+
+function opsMissionCardHtml(results, loading) {
+  const def = opsTx('missionsDef', 'Goal rows in the runtime Mission Control projection for the instance owner across all authorized workspaces (no filters). States and counts are reported as returned; “Running prompt runs” comes from the same response’s runtime sources. This is not a project task total.');
+  const scope = opsTx('missionsScope', 'Instance owner — all workspaces and projects.');
+  const source = 'GET /api/v1/v7/mission-control';
+  const title = opsTx('cardMissions', 'Missions & work');
+  const r = results.mission;
+  if (!r) return loading ? opsSourceLoadingCard('mission', '◎', title, def, source, scope) : opsSourceUnavailableCard('mission', '◎', title, def, source, scope, null);
+  if (!r.ok) return opsSourceUnavailableCard('mission', '◎', title, def, source, scope, r);
+  const v = r.value;
+  const positive = v.byState.filter(([, count]) => count > 0);
+  const stateChips = positive.map(([state, count]) => `<span class="ops-chip" data-ops-mission-state="${esc(state)}">${esc(opsStateLabel(state))} <span class="ops-num">${esc(String(count))}</span></span>`).join('');
+  const detail = [
+    stateChips,
+    positive.length === 0 ? `<div class="muted small">${esc(opsTx('noGoalRows', 'No Mission Control goal rows were returned.'))}</div>` : '',
+    `<div class="muted small">${esc(v.runningPromptRuns === null ? opsTx('runningRunsNA', 'Running prompt runs: Not reported') : opsTpl(opsTx('runningRuns', 'Running prompt runs: {n}'), { n: v.runningPromptRuns }))} · ${esc(v.rowsNeedingAction === null ? opsTx('rowsNeedingActionNA', 'Rows needing action: Not reported') : opsTpl(opsTx('rowsNeedingAction', 'Rows needing action: {n}'), { n: v.rowsNeedingAction }))}${v.completedGoals === null ? '' : ` · ${esc(opsTpl(opsTx('completedGoals', 'Completed goals: {n}'), { n: v.completedGoals }))}`}</div>`,
+  ].join('');
+  const freshness = `${v.generatedAt ? opsTpl(opsTx('generatedProjection', 'Projection generated {time}'), { time: opsWhen(v.generatedAt) }) : opsTx('generatedAtNA', 'Projection time not reported')} · ${opsTpl(opsTx('readAt', 'Read {time}'), { time: opsWhen(r.at) })}`;
+  return opsCardHtml({
+    key: 'mission', icon: '◎', title, state: 'ok', def, source, scope,
+    valueHtml: esc(opsTpl(opsTx('missionsValue', '{n} goal row(s)'), { n: v.rowCount })),
+    detailHtml: detail, freshness,
+    actionsHtml: opsDrillButton('settings:v7-mission', opsTx('drillMission', 'Open Settings → V7 Mission Control'), 'ops-drill-mission'),
+  });
+}
+
+function opsGovernanceCardHtml(results, loading) {
+  const def = opsTx('governanceDef', 'Read-only consolidated governance projection: advisory findings across budget, stop control, emergency stops, approvals and Night Shift, with the owner-visible pending effective approval count. automaticAction is always "none"; nothing here approves, stops or resumes.');
+  const scope = opsTx('governanceScope', 'Instance-wide diagnostics (owner-only); approval counts are instance-wide and may differ from the per-principal Approvals inbox.');
+  const source = 'GET /api/v1/v7/governance/diagnostics';
+  const title = opsTx('cardGovernance', 'Governance diagnostics');
+  const r = results.governance;
+  if (!r) return loading ? opsSourceLoadingCard('governance', '§', title, def, source, scope) : opsSourceUnavailableCard('governance', '§', title, def, source, scope, null);
+  if (!r.ok) return opsSourceUnavailableCard('governance', '§', title, def, source, scope, r);
+  const v = r.value;
+  const chips = [
+    opsChip(opsTpl(opsTx('findingsLine', 'Findings: {n} (critical {c} · warning {w} · info {i})'), { n: v.findingCount, c: v.critical, w: v.warning, i: v.info }), v.status === 'nominal' ? 'ok' : 'warn'),
+    v.pendingApprovals === null ? opsChip(opsTx('approvalsNotReported', 'Pending effective approvals: Not reported')) : opsChip(opsTpl(opsTx('pendingApprovals', 'Pending effective approvals: {n}'), { n: v.pendingApprovals }), v.pendingApprovals > 0 ? 'warn' : 'ok'),
+    v.activeEmergencyStops === null ? opsChip(opsTx('emergencyNotReported', 'Active emergency stops: Not reported')) : opsChip(opsTpl(opsTx('activeEmergencyStops', 'Active emergency stops: {n}'), { n: v.activeEmergencyStops }), v.activeEmergencyStops > 0 ? 'bad' : 'ok'),
+    v.stopControlDisplay === null ? opsChip(opsTx('stopControlNotReported', 'Stop control: Not reported')) : opsChip(opsTpl(opsTx('stopControl', 'Stop control: {display}'), { display: v.stopControlDisplay }), v.stopControlDisplay === 'active' ? '' : 'warn'),
+  ];
+  if (v.unavailableSections.length) chips.push(opsChip(opsTpl(opsTx('unavailableSections', 'Unavailable sections: {n}'), { n: v.unavailableSections.join(', ') }), 'warn'));
+  const findingsHtml = v.findings.length
+    ? `<div class="muted small">${esc(opsTx('topFindings', 'Top findings'))}: ${v.findings.map((finding) => `<code dir="ltr">${esc(finding.severity)}</code> <code dir="ltr">${esc(finding.code)}</code>`).join(' · ')}</div>`
+    : '';
+  const govLabel = opsGovStatusLabel(v.status);
+  // Arabic shows the localized label plus the raw runtime code; English shows
+  // the one capitalized label (never "Nominal (nominal)").
+  const govStatusText = currentLocale() === 'ar' && govLabel.toLowerCase() !== v.status.toLowerCase() ? `${govLabel} (${v.status})` : govLabel;
+  const freshness = `${opsTpl(opsTx('asOf', 'As of {time}'), { time: opsWhen(v.asOf) || opsTx('notReported', 'Not reported') })} · ${opsTpl(opsTx('readAt', 'Read {time}'), { time: opsWhen(r.at) })}`;
+  return opsCardHtml({
+    key: 'governance', icon: '§', title, state: 'ok', def, source, scope,
+    valueHtml: esc(opsTpl(opsTx('governanceValue', 'Status: {status}'), { status: govStatusText })),
+    detailHtml: chips.join('') + findingsHtml, freshness,
+    actionsHtml: opsDrillButton('approvals', opsTx('drillGovernance', 'Open Approvals inbox'), 'ops-drill-approvals'),
+  });
+}
+
+function opsCostCardHtml() {
+  const def = opsTx('costDef', 'Token accounting and the budget forecast are project-scoped and require a project id. This first slice does not sum them across projects and makes no cost claim. No endpoint was called for this card.');
+  const scope = opsTx('costScope', 'Project-scoped only — no global aggregate.');
+  const source = 'GET /api/v1/outcome-economics/token-accounting · GET /api/v1/v7/budget/forecast (not called by the Operations Center)';
+  const hasProject = Boolean(state.projectId);
+  const actions = hasProject
+    ? opsDrillButton('outcomes', opsTx('drillOutcomes', 'Open Outcome Economics (project-scoped)'), 'ops-drill-outcomes')
+    : `<span class="muted small">${esc(opsTx('costSelectProject', 'Select a project first to open Outcome Economics.'))}</span>`;
+  return opsCardHtml({
+    key: 'cost', icon: '∑', title: opsTx('cardCost', 'Tokens & cost'), state: 'not_reported', def, source, scope,
+    valueHtml: esc(opsTx('costValue', 'Not reported in this global view')),
+    detailHtml: `<span class="muted small">${esc(opsTx('costDetail', 'Tokens and cost are accounted per project only. Select a project and open Outcome Economics or the budget forecast there.'))}</span>`,
+    freshness: opsTx('costFreshness', 'Nothing requested; project-scoped.'),
+    actionsHtml: actions,
+  });
+}
+
+function opsBlockedCopy(access) {
+  const reason = (access && access.reason) || opsCenterUi.blocked || 'signed_out';
+  if (reason === 'non_owner') return { reason, title: opsTx('blockedNonOwnerTitle', 'This account is not the instance owner'), body: opsTx('blockedNonOwner', 'This account is signed in but is not the instance owner. The Operations Center reads owner-only runtime diagnostics, so no request was sent.'), role: 'alert' };
+  if (reason === 'checking') return { reason, title: opsTx('blockedCheckingTitle', 'Checking account access…'), body: opsTx('blockedChecking', 'Account and owner status is still being verified. No data was requested; the read-only overview will not load until an instance owner session is confirmed.'), role: 'status' };
+  if (reason === 'locked') return { reason, title: opsTx('blockedLockedTitle', 'Session locked'), body: opsTx('blockedLocked', 'Unlock and re-authenticate as the instance owner to read the Operations Center. No request was sent.'), role: 'alert' };
+  return { reason: 'signed_out', title: opsTx('blockedSignedOutTitle', 'Sign in required'), body: opsTx('blockedSignedOut', 'The Operations Center reads owner-only runtime state. You are not signed in as the instance owner, so no request was sent and nothing is shown.'), role: 'alert' };
+}
+
+function opsBlockedHtml(access) {
+  const copy = opsBlockedCopy(access);
+  return `<div class="ops-blocked" role="${copy.role}" data-ops-blocked="${esc(copy.reason)}">
+    <div class="ops-blocked-head"><span class="badge orange"><span aria-hidden="true">◍</span> ${esc(opsTx('ownerOnlyBadge', 'Owner-only'))}</span></div>
+    <h3>${esc(copy.title)}</h3>
+    <p>${esc(copy.body)}</p>
+    <p class="muted small" data-ops-zero-fetch="1">${esc(opsTx('blockedZeroFetch', 'Zero requests were sent. No runtime data is shown.'))}</p>
+  </div>`;
+}
+
+function opsStatusStripHtml() {
+  const total = OPS_CENTER_SOURCES.length;
+  const results = opsCenterUi.results || {};
+  const settled = OPS_CENTER_SOURCE_KEYS.filter((key) => Object.prototype.hasOwnProperty.call(results, key)).length;
+  const ok = OPS_CENTER_SOURCE_KEYS.filter((key) => results[key] && results[key].ok === true).length;
+  let tone = ''; let symbol = '◷'; let text = ''; let state = 'loading';
+  if (opsCenterUi.loading) {
+    symbol = '…';
+    text = settled > 0
+      ? opsTpl(opsTx('statusReading', 'Reading live state — {done} of {total} sources answered…'), { done: settled, total })
+      : opsTx('statusLoading', 'Reading live state from six authoritative sources…');
+  } else if (ok === total) {
+    state = 'ready'; tone = 'ok'; symbol = '✓';
+    text = opsTpl(opsTx('statusReady', 'Live read completed {time} · {ok} of {total} sources available'), { time: opsWhen(opsCenterUi.loadedAt), ok, total });
+  } else if (ok === 0) {
+    state = 'failed'; tone = 'bad'; symbol = '✕';
+    text = opsTpl(opsTx('statusNone', 'No source is available at {time} · nothing is shown as zero or healthy'), { time: opsWhen(opsCenterUi.loadedAt) });
+  } else {
+    state = 'partial'; tone = 'warn'; symbol = '!';
+    text = opsTpl(opsTx('statusPartial', 'Partial read at {time} · {ok} of {total} sources available · {failed} unavailable'), { time: opsWhen(opsCenterUi.loadedAt), ok, total, failed: total - ok });
+  }
+  return `<div class="ops-status-strip" role="status" aria-live="polite" data-ops-status="${state}"${tone ? ` data-ops-tone="${tone}"` : ''}><span class="ops-status-symbol" aria-hidden="true">${symbol}</span><span data-ops-status-text="1">${esc(text)}</span><span class="ops-status-note">${esc(opsTx('statusNoPolling', 'Read on open and explicit Refresh only — no polling'))}</span></div>`;
+}
+
+function opsCenterOverviewHtml() {
+  const ar = currentLocale() === 'ar';
+  const dirAttr = ar ? ' lang="ar" dir="rtl"' : '';
+  const access = opsCenterAccess();
+  const blocked = !access.allowed || Boolean(opsCenterUi.blocked);
+  const loading = Boolean(opsCenterUi.loading);
+  const results = opsCenterUi.results || {};
+  const parts = [];
+  parts.push(`<div class="view-inner wide ops-center" id="ops-center" data-ops-center="overview"${dirAttr} aria-labelledby="ops-center-title">`);
+  const canGoBack = !blocked && Boolean(nav);
+  const backLabel = canGoBack ? `${opsTx('backTo', 'Back to')} ${viewMetaFor(state.view)[0]}` : '';
+  const refreshDisabled = loading || blocked;
+  parts.push(`<div class="ops-hero">
+    <div class="ops-hero-main">
+      <div class="ops-kicker">${esc(opsTx('kicker', 'OPERATIONS CENTER · WAVE 1'))}</div>
+      <h2 id="ops-center-title" tabindex="-1">${esc(opsTx('title', 'Executive Overview'))}</h2>
+      <p class="ops-intro">${esc(opsTx('intro', 'A read-only, cross-workspace snapshot of the running control plane. Every value names its source, scope and freshness; missing data reads Unavailable or Not reported — never zero.'))}</p>
+    </div>
+    <div class="ops-hero-actions">
+      <span class="badge neutral" data-ops-readonly="1"><span aria-hidden="true">◌</span> ${esc(opsTx('readOnlyBadge', 'Read-only · no actions'))}</span>
+      <button type="button" class="btn small primary" id="ops-refresh" data-ops-refresh="1" aria-label="${esc(opsTx('refreshAria', 'Refresh all Executive Overview sources'))}"${refreshDisabled ? ' disabled aria-disabled="true"' : ''}>${esc(opsTx(loading ? 'refreshing' : 'refresh', loading ? 'Refreshing…' : 'Refresh'))}</button>
+      ${canGoBack ? `<button type="button" class="btn small ghost" id="ops-close" data-ops-close="1">${esc(backLabel)}</button>` : ''}
+    </div>
+  </div>`);
+  if (blocked) {
+    parts.push(opsBlockedHtml(access));
+    parts.push('</div>');
+    return parts.join('');
+  }
+  parts.push(opsStatusStripHtml());
+  parts.push(`<h3 class="ops-section-title">${esc(opsTx('sectionSystem', 'Runtime, devices & storage'))}</h3>`);
+  parts.push(`<div class="ops-metrics-grid" data-ops-metrics="1" aria-busy="${loading ? 'true' : 'false'}">${[
+    opsHealthCardHtml(results, loading), opsComputeCardHtml(results, loading), opsStorageCardHtml(results, loading), opsModelsCardHtml(results, loading),
+  ].join('')}</div>`);
+  parts.push(`<h3 class="ops-section-title">${esc(opsTx('sectionWork', 'Missions & governance'))}</h3>`);
+  parts.push(`<div class="ops-metrics-grid" data-ops-metrics="2">${[
+    opsMissionCardHtml(results, loading), opsGovernanceCardHtml(results, loading),
+  ].join('')}</div>`);
+  parts.push(`<h3 class="ops-section-title">${esc(opsTx('sectionBoundaries', 'Boundaries & project-scoped data'))}</h3>`);
+  parts.push(`<div class="ops-notes">${opsCostCardHtml()}<section class="card ops-note-card" data-ops-limitations="1" aria-labelledby="ops-limits-title">
+    <h4 class="ops-card-title" id="ops-limits-title">${esc(opsTx('limitationsTitle', 'Boundaries of this first slice'))}</h4>
+    <ul class="ops-note-list">
+      <li>${esc(opsTx('limReadOnly', 'Read-only: no actions or mutations. No approval, retry, stop or cleanup controls are offered here.'))}</li>
+      <li>${esc(opsTx('limFilters', 'Filters are not available in Wave 1: no time range, priority or free-text filter; each card shows the latest snapshot its source returns.'))}</li>
+      <li>${esc(opsTx('limScope', 'No silent aggregation: cost, tokens and tasks are not summed across projects, and project-scoped endpoints are not called from here.'))}</li>
+      <li>${esc(opsTx('limAddress', 'The Operations Center is an in-app view, not a bookmarkable route in Wave 1; the underlying route stays unchanged and returns on Back or sidebar navigation.'))}</li>
+    </ul>
+  </section></div>`);
+  parts.push(`<p class="ops-footnote">${esc(opsTx('footerNote', 'Read-only · sources are read on open and explicit Refresh only · no polling · status is carried by text, not colour alone.'))}</p>`);
+  parts.push('</div>');
+  return parts.join('');
+}
+
+function paintOpsOverview() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  if (!opsCenterUi.open) return;
+  const host = $('#v3-view');
+  if (!host) return;
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? String(active.id) : null;
+  opsCenterApplyChrome();
+  host.innerHTML = opsCenterOverviewHtml();
+  if (activeId) {
+    try {
+      const target = document.getElementById ? document.getElementById(activeId) : null;
+      if (target && typeof target.focus === 'function' && !target.disabled) target.focus({ preventScroll: true });
+    } catch { /* focus restoration is best effort */ }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Delegated events
 // ---------------------------------------------------------------------------
 function handleViewClick(e) {
   const t = e.target.closest('button, [data-suggestion]'); if (!t) return;
+  if (t.dataset.opsRefresh !== undefined) { loadOpsOverview({ reason: 'manual-refresh' }).catch(() => {}); return; }
+  if (t.dataset.opsClose !== undefined) { opsCenterRestoreUnderlying().catch(() => {}); return; }
+  if (t.dataset.opsDrill) { opsCenterDrill(t.dataset.opsDrill).catch(() => {}); return; }
   if (t.dataset.authAction) {
     if (t.dataset.authAction === 'migration-rollback' && t.dataset.migrationClaim) { openAccountMigrationRollbackModal(t.dataset.migrationClaim); return; }
     dispatchAuthAction(t.dataset.authAction); return;
