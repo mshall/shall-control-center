@@ -3,20 +3,20 @@
   "kind": "v10-r01-real-source-manifest",
   "title": "V10 R01 real checkout source-to-build manifest evidence",
   "task": "SW-404/R01",
-  "generatedAt": "2026-12-26T13:30:00.000Z",
+  "generatedAt": "2026-12-26T14:01:00.000Z",
   "evidenceLabel": "BUILT · REAL_CHECKOUT_HASHED · BLOCKED — not release-ready",
   "manifest": {
     "schema": "shall.sourceToBuildManifest.v1",
     "version": 1,
     "candidate": {
-      "id": "v10-r01-source-checkout-2c9ac2a4f1d7",
+      "id": "v10-r01-source-checkout-10f85dff4d4c",
       "version": "0.1.0",
-      "build": "2c9ac2a4f1d7"
+      "build": "10f85dff4d4c"
     },
     "repo": {
-      "commit": "2c9ac2a4f1d798775d209921ca92effd42361547",
-      "tree": "195fd70614b10e5ad64dcf52b95af68b9587fc26",
-      "branch": "swarm/current-validation-pins-ux-r251b",
+      "commit": "10f85dff4d4cfc3c6409ee8fda2e81b5c94cf3e8",
+      "tree": "4d280f405ba2e2d3bd6eedb06770e7dd8ff5c1f8",
+      "branch": "swarm/current-validation-pins-ux-r251c",
       "channel": "stable"
     },
     "channelPlacement": null,
@@ -24,7 +24,7 @@
       "instructions": [
         {
           "step": "checkout",
-          "command": "git checkout 2c9ac2a4f1d798775d209921ca92effd42361547"
+          "command": "git checkout 10f85dff4d4cfc3c6409ee8fda2e81b5c94cf3e8"
         },
         {
           "step": "install",
@@ -572,8 +572,8 @@
       "SHALL_V7_WATCHDOG_ADMISSION_BLOCK": false
     },
     "source": {
-      "fileCount": 2621,
-      "totalBytes": 85305139,
+      "fileCount": 2622,
+      "totalBytes": 85358463,
       "files": [
         {
           "path": ".github/ci-budget.json",
@@ -2697,8 +2697,8 @@
         },
         {
           "path": "apps/local-runtime/test/v63-installer.test.js",
-          "size": 30931,
-          "sha256": "9914565d824d9251443b34f21c01a666b527340ec08701b558dd42f73d966134"
+          "size": 38658,
+          "sha256": "c3d3581d0505ac2f23a2141378c30395ae38cb72201805d021a5e6eab0190045"
         },
         {
           "path": "apps/local-runtime/test/v63-native-host-static.test.js",
@@ -4182,8 +4182,8 @@
         },
         {
           "path": "apps/local-runtime/test/vanthor-about-deploy.test.js",
-          "size": 63078,
-          "sha256": "1e1768a37ee70bf4525feac056ed20facd9fee5a27b1b20791141438448bd73a"
+          "size": 71812,
+          "sha256": "4076c4775c7ca740e6ac68fe9b6c77adb8cb8c5d74461eecccfb1fdaa09c0f79"
         },
         {
           "path": "apps/local-runtime/test/vanthor-brand-assets.test.js",
@@ -4234,6 +4234,11 @@
           "path": "apps/local-runtime/test/vanthor-rebrand-security-independent-audit.test.js",
           "size": 62625,
           "sha256": "838516decc625353da38a5259ca67776d2d475f1766ab75faaf57c2da8e4361e"
+        },
+        {
+          "path": "apps/local-runtime/test/vanthor-run-pid-migration.test.js",
+          "size": 12931,
+          "sha256": "fc1b63ccc9f501f18fd31f92d30602188e38064ce703475a0d155d23ddaf10e8"
         },
         {
           "path": "apps/local-runtime/test/vanthor-runtime-identity.test.js",
@@ -6572,8 +6577,8 @@
         },
         {
           "path": "docs/implementation/workstreams/v10-current-pins-ux.md",
-          "size": 209479,
-          "sha256": "37369785561c19c24da468021eec9a5051cdf30b25d5da217a41d3ddf950a763"
+          "size": 211134,
+          "sha256": "3867e44bd342caff0aa01766d886099bb72da11b1e7fe408062cc3efdd00b201"
         },
         {
           "path": "docs/implementation/workstreams/v10-e4-owner-readiness-diagnostics.md",
@@ -13122,8 +13127,8 @@
         },
         {
           "path": "scripts/deploy-macos-dev.sh",
-          "size": 36895,
-          "sha256": "8701b4a629f3087bd1c43bdde138c575e40cbb26c6033ba05b31d33df84e9586"
+          "size": 43171,
+          "sha256": "91d6bfc8fe5b77e34d77518e4799c9a393f87c11ea90beef8738db1f64b9fad6"
         },
         {
           "path": "scripts/doctor.sh",
@@ -13152,8 +13157,8 @@
         },
         {
           "path": "scripts/install-macos-app.sh",
-          "size": 11466,
-          "sha256": "377adef14783bf0700920df4091c1f76f8603be65256e434228608188ee2814e"
+          "size": 15074,
+          "sha256": "e8ee257628bcbcc331cc563db3867ac5f8f95938a441618c6382e3f471b367db"
         },
         {
           "path": "scripts/local/README.md",
@@ -13172,8 +13177,8 @@
         },
         {
           "path": "scripts/local/deploy-macos-dev-helpers.mjs",
-          "size": 36576,
-          "sha256": "e7ea648a33d8bd5f281e76d0af3d5cadbd49f8d269cbd135147ebf1876da7908"
+          "size": 48969,
+          "sha256": "50a89d36ca51df5477c91386443c162e5ed6e4f4489b553a736a23b1e6b76ac9"
         },
         {
           "path": "scripts/local/device-connectivity-monitor.mjs",
@@ -13734,7 +13739,7 @@
         "evidence": null
       }
     ],
-    "assembledAt": "2026-12-26T13:30:00.000Z",
+    "assembledAt": "2026-12-26T14:01:00.000Z",
     "releaseGate": {
       "status": "blocked",
       "blocks": [
@@ -13796,14 +13801,14 @@
         }
       ]
     },
-    "digest": "sha256:35edd32da021abbd35aa9043a152d718f009a799d799962b83f81b389d7081d7"
+    "digest": "sha256:85beaec4101f5dd9a1832ec3a13e852dfb4d1853e8cac0e007840c968a468215"
   },
   "validation": {
     "schema": "shall.sourceToBuildManifest.validation.v1",
     "version": 1,
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:35edd32da021abbd35aa9043a152d718f009a799d799962b83f81b389d7081d7",
-    "recomputedDigest": "sha256:35edd32da021abbd35aa9043a152d718f009a799d799962b83f81b389d7081d7",
+    "manifestDigest": "sha256:85beaec4101f5dd9a1832ec3a13e852dfb4d1853e8cac0e007840c968a468215",
+    "recomputedDigest": "sha256:85beaec4101f5dd9a1832ec3a13e852dfb4d1853e8cac0e007840c968a468215",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -13933,8 +13938,8 @@
   },
   "summary": {
     "manifestSchema": "shall.sourceToBuildManifest.v1",
-    "manifestDigest": "sha256:35edd32da021abbd35aa9043a152d718f009a799d799962b83f81b389d7081d7",
-    "recomputedDigest": "sha256:35edd32da021abbd35aa9043a152d718f009a799d799962b83f81b389d7081d7",
+    "manifestDigest": "sha256:85beaec4101f5dd9a1832ec3a13e852dfb4d1853e8cac0e007840c968a468215",
+    "recomputedDigest": "sha256:85beaec4101f5dd9a1832ec3a13e852dfb4d1853e8cac0e007840c968a468215",
     "digestValid": true,
     "valid": false,
     "gateStatus": "blocked",
@@ -13967,14 +13972,14 @@
       "node_modules/",
       "reports/"
     ],
-    "trackedPathCount": 5696,
+    "trackedPathCount": 5697,
     "excludedTrackedFileCounts": {
       "reports": 3074,
       "node_modules": 0,
       "dotGit": 0
     },
-    "includedFileCount": 2621,
-    "includedTotalBytes": 85305139,
+    "includedFileCount": 2622,
+    "includedTotalBytes": 85358463,
     "skippedNonRegular": [
       {
         "path": "vendor/cezar",
