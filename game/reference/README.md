@@ -1,4 +1,4 @@
-# Lantern Meadows — Shall playable web reference slice
+# Lantern Meadows — Vanthor playable web reference slice
 
 Original, local-first game authored in this repository. **No external assets,
 network calls, paid APIs, ads, analytics or engine dependency.** It is the

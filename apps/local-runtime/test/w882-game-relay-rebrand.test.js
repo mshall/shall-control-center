@@ -172,6 +172,37 @@ test('Android/iOS wrapper copies use approved Vanthor artwork and build scripts 
   assert.ok(existsSync(resolve(ROOT, 'brand/vanthor/app-icons/ios/AppIcon.appiconset/AppIcon-1024.png')));
 });
 
-// w876 owns apps/local-runtime/src/app.js: its gameIconRoutes still source
-// legacy 53B assets. Tracked here so the remaining follow-up is not lost.
-test.todo('w876 follow-up: /game/icon.svg, /game/icon-192.png and /game/icon-512.png serve approved Vanthor artwork instead of legacy 53B assets');
+test('game icon routes serve approved Vanthor artwork instead of legacy 53B assets', async () => {
+  const expected = [
+    ['/game/icon.svg', 'brand/vanthor/app-icons/svg/vanthor-app-icon-light.svg', 'image/svg+xml; charset=utf-8'],
+    ['/game/icon-192.png', 'brand/vanthor/app-icons/pwa/icon-192.png', 'image/png'],
+    ['/game/icon-512.png', 'brand/vanthor/app-icons/pwa/icon-512.png', 'image/png'],
+  ];
+  const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false });
+  try {
+    for (const [route, source, contentType] of expected) {
+      const response = await runtime.app.request(route);
+      assert.equal(response.status, 200, `${route} returns 200`);
+      assert.equal(response.headers.get('content-type'), contentType, `${route} content type`);
+      assert.equal(response.headers.get('cache-control'), 'no-cache', `${route} keeps no-cache`);
+      const served = Buffer.from(await response.arrayBuffer());
+      assert.ok(served.equals(readFileSync(resolve(ROOT, source))), `${route} serves approved ${source}`);
+    }
+  } finally {
+    runtime.db.close();
+  }
+
+  // Handler mapping itself: the three game icon routes are wired only to
+  // approved Vanthor artwork sources, not legacy 53B / branding.assets bytes.
+  const appSource = read('apps/local-runtime/src/app.js');
+  const start = appSource.indexOf('const gameIconRoutes = {');
+  assert.ok(start > 0, 'app.js defines the gameIconRoutes handler table');
+  const end = appSource.indexOf('\n  };', start);
+  assert.ok(end > start, 'gameIconRoutes handler table closes');
+  const block = appSource.slice(start, end);
+  for (const [route, source] of expected) {
+    assert.ok(block.includes(`'${route}'`), `gameIconRoutes keeps ${route}`);
+    assert.ok(block.includes(`'${source}'`), `gameIconRoutes sources approved ${source}`);
+  }
+  assert.doesNotMatch(block, /branding\.assets|shall-53B|renderShallLogo|shallLogoCss|mascot/i);
+});
