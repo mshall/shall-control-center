@@ -442,11 +442,25 @@ test('the round 246 historical-evidence block is BG-623..BG-628 inside the mixed
 
 
 test('the round 246 audit-fix historical-evidence block is BG-629..BG-630', () => {
-  const round246AuditFix = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 629);
+  const round246AuditFix = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 629 && n <= 630;
+  });
   assert.equal(round246AuditFix.length, 2);
   assert.deepEqual(round246AuditFix.map((entry) => entry.id), round246AuditFix.map((_, index) => `BG-${String(629 + index)}`));
   for (const entry of round246AuditFix) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
     assert.ok(/w857-repro-after-fix\.txt$/.test(entry.path), entry.id);
+  }
+});
+
+
+test('the round 247 historical-evidence block is BG-631..BG-633 dated audit-fix verification logs', () => {
+  const round247 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 631);
+  assert.equal(round247.length, 3);
+  assert.deepEqual(round247.map((entry) => entry.id), round247.map((_, index) => `BG-${String(631 + index)}`));
+  for (const entry of round247) {
+    assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.ok(entry.path.startsWith('reports/evidence/'), entry.id);
   }
 });

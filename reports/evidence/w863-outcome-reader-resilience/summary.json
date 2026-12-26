@@ -1,0 +1,69 @@
+{
+  "workstream": "w863-outcome-reader-resilience",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/fix-outcome-reader-audit-residuals",
+  "baseHead": "d06b73234180954db71bfbc21b938ca357c3fda1",
+  "worktree": ".worktrees/worker-863-outcome-reader-resilience",
+  "asOf": "2026-12-26",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "status": "fixed locally (fixture tested)",
+  "residualFinding": "W860 F2 residual - raw listUsage readers (/usage, /analytics, /joins) failed on an already-poisoned legacy resource_usage row",
+  "endpointProbe": {
+    "fixture": "direct-SQL INSERT resource_usage tokens_input = 2^53 in synthetic in-memory SQLite",
+    "before": { "usage": 400, "analytics": 400, "joins": 400, "body": "error echoed the raw unsafe value 9007199254740992" },
+    "after": { "usage": 200, "analytics": 200, "joins": 200, "usageCoverage": { "totalRows": 1, "usableRows": 0, "invalidRows": 1, "truncated": false, "partial": true, "warnings": 1 } }
+  },
+  "tests": {
+    "w863NewSuite": { "tests": 6, "pass": 6, "fail": 0, "skipped": 0 },
+    "relatedCore": {
+      "tests": 141, "pass": 141, "fail": 0, "skipped": 0,
+      "files": [
+        "packages/shall-product/test/outcomeEconomics.test.js",
+        "packages/shall-product/test/tokenAccounting.test.js",
+        "packages/shall-product/test/budgetForecast.test.js",
+        "apps/local-runtime/test/v5-outcome-economics-api.test.js",
+        "apps/local-runtime/test/w833-token-accounting-api.test.js",
+        "apps/local-runtime/test/w842-budget-forecast-api.test.js",
+        "apps/local-runtime/test/w857-new-surfaces-adversarial-audit.test.js",
+        "apps/local-runtime/test/w860-budget-token-audit-fixes.test.js"
+      ]
+    },
+    "consumers": {
+      "tests": 56, "pass": 56, "fail": 0, "skipped": 0,
+      "files": [
+        "apps/local-runtime/test/v5-swarm-wiring-api.test.js",
+        "apps/local-runtime/test/v5-swarm-wiring-ui.test.js",
+        "apps/local-runtime/test/v64-actor-template.test.js",
+        "apps/local-runtime/test/v64-isolation-families.test.js",
+        "apps/local-runtime/test/v64-isolation-remain.test.js",
+        "apps/local-runtime/test/w834-token-accounting-ui.test.js"
+      ]
+    },
+    "beforeFixW8632": { "tests": 1, "pass": 0, "fail": 1 }
+  },
+  "contract": {
+    "usageCoverage": ["table", "totalRows", "usableRows", "invalidRows", "includedRows", "maxRows", "truncated", "partial", "warnings", "note"],
+    "where": ["GET /api/v1/outcome-economics/usage (top level)", "GET /api/v1/outcome-economics/analytics (top level)", "GET /api/v1/outcome-economics/joins (top level)"],
+    "analyticsDataLimitationsAdditions": ["invalidUsageRows", "usageRowsTruncated", "note warning sentences when partial"],
+    "listUsageServiceReturns": "array (unchanged); listUsageWithCoverage returns { projectId, usage, usageCoverage }",
+    "partial": "invalidRows > 0 || truncated",
+    "cap": 1000,
+    "capAppliesTo": "usable rows only"
+  },
+  "filesChanged": [
+    "packages/shall-product/src/outcomeEconomics.js",
+    "apps/local-runtime/src/app.js",
+    "apps/local-runtime/test/w863-outcome-reader-resilience.test.js",
+    "docs/implementation/workstreams/w863-outcome-reader-resilience.md",
+    "reports/evidence/w863-outcome-reader-resilience/README.md",
+    "reports/evidence/w863-outcome-reader-resilience/*"
+  ],
+  "limits": [
+    "invalid legacy rows remain stored; excluded and counted, never repaired/deleted or echoed",
+    "exact invalid count reads all matching rows before the 1000 cap (O(matched rows))",
+    "StatementSync.setReadBigInts required for tolerant read (Node v24.15.0 has it); older drivers fall back to historical read",
+    "recorded_at SQL string window semantics unchanged; malformed evidence JSON already tolerated",
+    "aggregating several valid MAX_SAFE_INTEGER token rows can exceed JS safe-integer precision (existing behaviour)"
+  ]
+}

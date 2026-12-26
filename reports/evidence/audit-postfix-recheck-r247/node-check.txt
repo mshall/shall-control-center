@@ -1,0 +1,2 @@
+node --check scripts/audit/w864-postfix-verification.mjs
+EXIT=0

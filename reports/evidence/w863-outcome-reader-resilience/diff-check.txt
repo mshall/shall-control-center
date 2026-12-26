@@ -1,0 +1,19 @@
+git diff --cached --check: clean (exit 0, no output)
+
+branch: swarm/fix-outcome-reader-audit-residuals
+baseHead: d06b73234180954db71bfbc21b938ca357c3fda1
+
+git diff --cached --stat (captured before adding this evidence file):
+ apps/local-runtime/src/app.js                      |   2 +-
+ .../test/w863-outcome-reader-resilience.test.js    | 554 +++++++++++++++++++++
+ .../workstreams/w863-outcome-reader-resilience.md  | 220 ++++++++
+ packages/shall-product/src/outcomeEconomics.js     | 119 ++++-
+ .../w863-outcome-reader-resilience/README.md       |  80 +++
+ .../before-after-endpoints.txt                     |   8 +
+ .../before-fix-w863-2-failure.txt                  |  28 ++
+ .../consumer-tests.txt                             |  64 +++
+ .../related-tests.txt                              | 149 ++++++
+ .../w863-outcome-reader-resilience/secret-scan.txt |   1 +
+ .../w863-outcome-reader-resilience/summary.json    |  69 +++
+ .../w863-regression-suite.txt                      |  14 +
+ 12 files changed, 1298 insertions(+), 10 deletions(-)

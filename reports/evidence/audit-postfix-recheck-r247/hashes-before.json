@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-26T09:27:07.572Z",
+  "files": {
+    "docs/help/shall-help.v1.json": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "docs/help/review/help-review-state.v1.json": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+    "docs/help/review/help-review-prep.v1.json": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8",
+    "apps/local-runtime/src/budgetForecastApi.js": "ba3a8395dee319d396a0178f7b67cc21fb90465805a648a00208b735e1405cc4",
+    "apps/local-runtime/src/tokenAccountingApi.js": "377b81a6990f733bf992bfdb6b74e83c3a5c00f592a4a67a106d472c6976d247",
+    "apps/local-runtime/src/storageInventoryScanner.js": "13386d1378da3025daddfd950a9cb17f19a6812b2dc7a4860cdbbb884c624ba1",
+    "apps/local-runtime/src/storageAdmissionApi.js": "08c5ce12f41f2e350b850cceb89cf954b1f088655b54884bacea87a6d6543335",
+    "apps/local-runtime/src/helpReviewApi.js": "cdfba41c6e3e0fd0130e2e6e06342a71eb5e0a76cdb79574ffcfc7f69daef704",
+    "apps/local-runtime/src/app.js": "866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2",
+    "apps/local-runtime/src/v3-client.js": "b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe",
+    "scripts/help-review.mjs": "e31f688a9220052deadb4ecff84335cd055a7aeb3cf65f4ed836c644db3265e4",
+    "scripts/help-review-promote.mjs": "e5f37409a4929416e40b9d76f11a6cdd57b0e9878645d9c493bc581cef69574f",
+    "packages/shall-product/src/outcomeEconomics.js": "0ceb079f704fac680c6cb2d6e46f83042dc317c683eaabccd4da6a393a005af9",
+    "packages/shall-product/src/storageBudget.js": "f822eed0a82f1bdfccc58280a4da2415c5c2a5586150114eac84fa2b5b06b985",
+    "packages/shall-product/src/budgetForecast.js": "6e75b64490e9fc0d5fe6d4d92173bc7bc4f2bce20cf90fe5413d3e5738562aca",
+    "packages/shall-product/src/tokenAccounting.js": "8cb7abaec0e287b78706d67223daadf36e1b1516adc341c141a4d4e25d962920",
+    "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json": "41cdd98c4533e490689d49241c774cc8c6ad12ce84899954b6b6a32882b05ee6"
+  }
+}

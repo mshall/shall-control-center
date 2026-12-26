@@ -1,0 +1,1430 @@
+{
+  "task": "AUDIT-POSTFIX-INDEPENDENT-RECHECK",
+  "tree": "tree-5b69afa374319480",
+  "generatedAt": "2026-12-26T09:27:15.225Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "gitHead": "d06b73234180954db71bfbc21b938ca357c3fda1",
+  "gitBranch": "swarm/audit-postfix-recheck",
+  "verdict": "ALL_FIXED_WITH_DOCUMENTED_RESIDUALS",
+  "findings": [
+    {
+      "id": "F1",
+      "title": "budget forecast 20k usage rows x 100 budgets: bounded, exact, honest truncation",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "budget query parses",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "100 applicable budgets -> 200 forecasts",
+          "ok": true,
+          "detail": {
+            "forecasts": 200,
+            "applicableBudgets": 100
+          }
+        },
+        {
+          "label": "source.truncated === false for base case",
+          "ok": true,
+          "detail": {
+            "truncated": false,
+            "truncatedReasons": []
+          }
+        },
+        {
+          "label": "usage evaluations bounded (2 x 20k rows, not budgets x rows)",
+          "ok": true,
+          "detail": {
+            "forecastUsageEvaluations": 40000,
+            "max": 200000
+          }
+        },
+        {
+          "label": "median elapsed < 2000 ms and every run < 3000 ms",
+          "ok": true,
+          "detail": {
+            "elapsedRuns": [
+              276,
+              238,
+              231
+            ],
+            "medianMs": 238
+          }
+        },
+        {
+          "label": "every forecast has exact totals for the full 20k-row window",
+          "ok": true,
+          "detail": {
+            "sample": 20000,
+            "forecasts": 200
+          }
+        },
+        {
+          "label": "distinct per-budget limits are applied to their own forecasts",
+          "ok": true,
+          "detail": {
+            "first": 1000000,
+            "last": 5990000
+          }
+        },
+        {
+          "label": "sampled forecasts deep-equal the direct pure forecastBudget report (no partial/fake forecast)",
+          "ok": true,
+          "detail": {
+            "sampled": [
+              0,
+              1,
+              99,
+              100,
+              198,
+              199
+            ],
+            "mismatchedIndexes": []
+          }
+        },
+        {
+          "label": "30 distinct daily period timezones available for the pathological basis",
+          "ok": true,
+          "detail": {
+            "zones": 30
+          }
+        },
+        {
+          "label": "pathological distinct basis: truncated=true with usage_evaluation_limit reason",
+          "ok": true,
+          "detail": {
+            "truncatedReasons": [
+              "usage_evaluation_limit"
+            ],
+            "availabilityReasons": [
+              "usage_evaluation_limit_reached"
+            ]
+          }
+        },
+        {
+          "label": "pathological cap exactly 200000 evaluations, some forecasts kept, not all 60",
+          "ok": true,
+          "detail": {
+            "evaluations": 200000,
+            "forecasts": 40
+          }
+        },
+        {
+          "label": "pathological cap elapsed < 5000 ms",
+          "ok": true,
+          "detail": {
+            "capElapsedMs": 1106
+          }
+        },
+        {
+          "label": "every returned capped forecast covers its complete window (no partial spend total)",
+          "ok": true,
+          "detail": {
+            "returned": 40
+          }
+        },
+        {
+          "label": "capped forecasts equal direct pure forecastBudget (complete window, not partial)",
+          "ok": true,
+          "detail": {
+            "sampled": [
+              0,
+              39
+            ],
+            "mismatch": []
+          }
+        }
+      ],
+      "observations": {
+        "baseElapsedMsRuns": [
+          276,
+          238,
+          231
+        ],
+        "baseMedianMs": 238,
+        "w857BeforeElapsedMsDocumented": "21846 / 22210 (W857 report)",
+        "capElapsedMs": 1106,
+        "capForecastsReturned": 40,
+        "capForecastUsageEvaluations": 200000
+      },
+      "residuals": []
+    },
+    {
+      "id": "F2",
+      "title": "unsafe 2^53 token write is rejected without commit; legacy 2^53 row counted; lateral readers probed",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "POST tokensInput=2^53 -> 400",
+          "ok": true,
+          "detail": {
+            "status": 400
+          }
+        },
+        {
+          "label": "rejected POST leaves row count unchanged",
+          "ok": true,
+          "detail": {
+            "rowsBefore": 0,
+            "rowsAfter": 0
+          }
+        },
+        {
+          "label": "rejected POST leaves total_changes() unchanged",
+          "ok": true,
+          "detail": {
+            "changesBefore": 236,
+            "changesAfter": 236
+          }
+        },
+        {
+          "label": "400 response does not echo the unsafe integer",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "POST tokensInput=MAX_SAFE -> 201 accepted",
+          "ok": true,
+          "detail": {
+            "status": 201,
+            "body": "{\"id\":\"ru_538891a5-69e\",\"projectId\":\"p_w864_f2\",\"promptId\":null,\"agent\":null,\"provider\":null,\"model\":null,\"role\":null,\"taskType\":null,\"costClass\":\"actual_billed\",\"amountUsd\":0,\"allocationMethod\":null,"
+          }
+        },
+        {
+          "label": "token-accounting GET 200 with exact MAX_SAFE aggregate and no invalid rows",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "totals": {
+              "records": 1,
+              "byProvenance": {
+                "measured": 1,
+                "estimated": 0,
+                "unavailable": 0
+              },
+              "measured": {
+                "records": 1,
+                "inputTokens": 9007199254740991,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 9007199254740991,
+                "expandedTotalTokens": 9007199254740991,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 1,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  }
+                }
+              },
+              "estimated": {
+                "records": 0,
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 0,
+                "expandedTotalTokens": 0,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 0,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  }
+                }
+              },
+              "unavailable": {
+                "records": 0,
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 0,
+                "expandedTotalTokens": 0,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 0,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 0,
+                    "available": false
+                  }
+                }
+              },
+              "combined": {
+                "records": 1,
+                "inputTokens": 9007199254740991,
+                "outputTokens": 0,
+                "cachedInputTokens": null,
+                "cacheWriteInputTokens": null,
+                "reasoningTokens": null,
+                "totalTokens": 9007199254740991,
+                "expandedTotalTokens": 9007199254740991,
+                "recordsWithoutTokenCounts": 0,
+                "recordsWithExpandedTotal": 1,
+                "fieldCoverage": {
+                  "inputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "outputTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "cachedInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "cacheWriteInputTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "reasoningTokens": {
+                    "recordsWithValue": 0,
+                    "recordsWithoutValue": 1,
+                    "available": false
+                  },
+                  "totalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  },
+                  "expandedTotalTokens": {
+                    "recordsWithValue": 1,
+                    "recordsWithoutValue": 0,
+                    "available": true
+                  }
+                }
+              },
+              "overlapRiskRecords": 0,
+              "warnings": {},
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              },
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null
+            },
+            "source": {
+              "table": "resource_usage",
+              "totalRows": 1,
+              "usableRows": 1,
+              "invalidRows": 0,
+              "totalRowsInWindow": 1,
+              "includedRows": 1,
+              "truncated": false,
+              "rowsOutsideWindow": 0,
+              "excluded": {
+                "beforeFrom": 0,
+                "afterTo": 0,
+                "afterCutoff": 0,
+                "undated": 0
+              }
+            }
+          }
+        },
+        {
+          "label": "legacy 2^53 row: token-accounting GET 200",
+          "ok": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "label": "legacy 2^53 row counted in source.invalidRows and excluded from usable rows",
+          "ok": true,
+          "detail": {
+            "source": {
+              "table": "resource_usage",
+              "totalRows": 2,
+              "usableRows": 1,
+              "invalidRows": 1,
+              "totalRowsInWindow": 1,
+              "includedRows": 1,
+              "truncated": false,
+              "rowsOutsideWindow": 0,
+              "excluded": {
+                "beforeFrom": 0,
+                "afterTo": 0,
+                "afterCutoff": 0,
+                "undated": 0
+              }
+            },
+            "totalsRecords": 1
+          }
+        },
+        {
+          "label": "legacy 2^53 row excluded from exact totals; valid MAX_SAFE row remains exact",
+          "ok": true,
+          "detail": {
+            "combined": {
+              "records": 1,
+              "inputTokens": 9007199254740991,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 9007199254740991,
+              "expandedTotalTokens": 9007199254740991,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "label": "token GET body never echoes the legacy unsafe integer",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "repeat token-accounting GET still 200 invalidRows=1 (no permanent 500)",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "invalidRows": 1
+          }
+        }
+      ],
+      "observations": {
+        "unsafePost": {
+          "status": 400,
+          "body": "{\"error\":\"tokensInput must be a non-negative integer\"}"
+        },
+        "maxSafePostStatus": 201,
+        "tokenAfterLegacy": {
+          "status": 200,
+          "source": {
+            "table": "resource_usage",
+            "totalRows": 2,
+            "usableRows": 1,
+            "invalidRows": 1,
+            "totalRowsInWindow": 1,
+            "includedRows": 1,
+            "truncated": false,
+            "rowsOutsideWindow": 0,
+            "excluded": {
+              "beforeFrom": 0,
+              "afterTo": 0,
+              "afterCutoff": 0,
+              "undated": 0
+            }
+          },
+          "totals": {
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 9007199254740991,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 9007199254740991,
+              "expandedTotalTokens": 9007199254740991,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 9007199254740991,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 9007199254740991,
+              "expandedTotalTokens": 9007199254740991,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          },
+          "notes": [
+            "totalTokens = inputTokens + outputTokens (reported_input_plus_output); cached, cache-write and reasoning counts are never added to it.",
+            "fieldCoverage.recordsWithValue counts included records with a non-null value for that field; recordsWithValue 0 means the field is not recorded (render \"not recorded\", not 0).",
+            "provenance buckets are separate: measured = counted resource_usage row, estimated = cost_class local_estimated, unavailable = cost_class unavailable or no token counts; combined mixes them for display only.",
+            "1 of 1 included records carry recorded token counts; 0 record(s) have no token counts (unavailable).",
+            "1 resource_usage row(s) for this project could not be normalized and are excluded from totals (source.invalidRows); raw values are not echoed."
+          ]
+        },
+        "lateralReadersAfterLegacyRow": {
+          "usage": {
+            "status": 400,
+            "body": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}"
+          },
+          "analytics": {
+            "status": 400,
+            "body": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}"
+          },
+          "joins": {
+            "status": 400,
+            "body": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}"
+          }
+        }
+      },
+      "residuals": [
+        "Legacy 2^53 row still breaks the lateral outcome-economics SELECT * readers on current head: usage=400, analytics=400, joins=400. productError maps the node:sqlite conversion failure to 400 (not 500) and the fixed error message echoes the unsafe integer on: usage, analytics, joins. These readers were out of the W860 fix scope; w863 fixes outcome readers separately."
+      ]
+    },
+    {
+      "id": "F3",
+      "title": "scanner maxDurationMs enforced with numeric now and no clock; backwards clock stops fail-closed",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "numeric now / no clock: measured=false",
+          "ok": true,
+          "detail": {
+            "bytes": 0,
+            "measured": false,
+            "truncated": true,
+            "reasons": [
+              "limit:max-duration"
+            ],
+            "entries": 0,
+            "files": 0,
+            "directories": 0,
+            "symlinksSkipped": 0,
+            "specialEntriesSkipped": 0,
+            "errors": 0,
+            "errorCodes": [],
+            "rootsTotal": 1,
+            "rootsVisited": 1
+          }
+        },
+        {
+          "label": "numeric now / no clock: reasons include limit:max-duration",
+          "ok": true,
+          "detail": [
+            "limit:max-duration"
+          ]
+        },
+        {
+          "label": "numeric now / no clock: entries < 20000 (budget actually stopped the walk)",
+          "ok": true,
+          "detail": {
+            "entries": 0
+          }
+        },
+        {
+          "label": "numeric now + 4ms slow fs: measured=false, entries=0, limit:max-duration",
+          "ok": true,
+          "detail": {
+            "measured": false,
+            "entries": 0,
+            "reasons": [
+              "limit:max-duration"
+            ]
+          }
+        },
+        {
+          "label": "backwards clock: measured=false and clock-non-monotonic + limit:max-duration reasons",
+          "ok": true,
+          "detail": {
+            "measured": false,
+            "reasons": [
+              "limit:max-duration",
+              "clock-non-monotonic"
+            ]
+          }
+        },
+        {
+          "label": "backwards clock: entries=0 and durationMs is non-negative (never reset below zero)",
+          "ok": true,
+          "detail": {
+            "entries": 0,
+            "durationMs": 0
+          }
+        },
+        {
+          "label": "mid-scan rollback: measured=false with clock-non-monotonic; elapsed preserved (25ms), entries 2 before stop",
+          "ok": true,
+          "detail": {
+            "measured": false,
+            "reasons": [
+              "limit:max-duration",
+              "clock-non-monotonic"
+            ],
+            "durationMs": 25,
+            "entries": 2
+          }
+        }
+      ],
+      "observations": {
+        "numericNow20kTree": {
+          "measured": false,
+          "entries": 0,
+          "reasons": [
+            "limit:max-duration"
+          ],
+          "durationMs": 11
+        },
+        "numericNowSlowFs": {
+          "measured": false,
+          "entries": 0,
+          "reasons": [
+            "limit:max-duration"
+          ],
+          "durationMs": 5
+        },
+        "backwardsClock20kTree": {
+          "measured": false,
+          "entries": 0,
+          "reasons": [
+            "limit:max-duration",
+            "clock-non-monotonic"
+          ],
+          "durationMs": 0
+        },
+        "midScanRollback": {
+          "measured": false,
+          "entries": 2,
+          "bytes": 10,
+          "reasons": [
+            "limit:max-duration",
+            "clock-non-monotonic"
+          ],
+          "durationMs": 25
+        }
+      },
+      "residuals": []
+    },
+    {
+      "id": "F4",
+      "title": "Help promotion validator rejects tampered note/sourceVersion, seq order and non-ISO timestamps",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "positive control: valid 2-event decided store passes promotion validation",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "decision.note tampered vs latest event: rejected (STORE_EVIDENCE_INCONSISTENT)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_EVIDENCE_INCONSISTENT",
+            "message": "review store: article \"emergency-stop\" decision note does not match its latest decision_recorded event"
+          }
+        },
+        {
+          "label": "decision.sourceVersion tampered vs latest event: rejected (STORE_EVIDENCE_INCONSISTENT)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_EVIDENCE_INCONSISTENT",
+            "message": "review store: article \"emergency-stop\" decision sourceVersion does not match its latest decision_recorded event"
+          }
+        },
+        {
+          "label": "two decision events with swapped seq (array-last matches current decision): rejected (STORE_EVIDENCE_INCONSISTENT)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_EVIDENCE_INCONSISTENT",
+            "message": "review store: article \"emergency-stop\" decision decision does not match its latest decision_recorded event"
+          }
+        },
+        {
+          "label": "event array order reversed (seq truthfully descends by array position): rejected (STORE_EVENT_INVALID|STORE_EVIDENCE_INCONSISTENT)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_EVENT_INVALID",
+            "message": "review store: events[0].seq 2 is not in contiguous ascending order starting at 1 (events must be stored in seq order)"
+          }
+        },
+        {
+          "label": "non-ISO human timestamp on decision + event (original repro): rejected (STORE_DECISION_INVALID|STORE_EVENT_INVALID|STORE_EVIDENCE_INCONSISTENT)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_DECISION_INVALID",
+            "message": "review store: articles[\"emergency-stop\"].decision.decidedAt must be a strict ISO 8601 UTC timestamp"
+          }
+        },
+        {
+          "label": "non-ISO timestamp on decision only: rejected (STORE_DECISION_INVALID)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_DECISION_INVALID",
+            "message": "review store: articles[\"emergency-stop\"].decision.decidedAt must be a strict ISO 8601 UTC timestamp"
+          }
+        },
+        {
+          "label": "non-ISO timestamp on event only: rejected (STORE_EVENT_INVALID)",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_EVENT_INVALID",
+            "message": "review store: events[0].at must be a strict ISO 8601 UTC timestamp"
+          }
+        }
+      ],
+      "observations": {},
+      "residuals": []
+    },
+    {
+      "id": "F5",
+      "title": "malformed Help store articles:[] -> loadReviewStore rejects; GET/POST 503 store-invalid; no write",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "loadReviewStore rejects articles:[] with STORE_INVALID",
+          "ok": true,
+          "detail": {
+            "rejected": true,
+            "code": "STORE_INVALID"
+          }
+        },
+        {
+          "label": "loadReviewStore leaves the malformed file byte-identical",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "GET answers 503 help-review/storage-unavailable reason store-invalid",
+          "ok": true,
+          "detail": {
+            "status": 503,
+            "body": "{\"schema\":\"shall.help.review.api.v1\",\"ok\":false,\"code\":\"help-review/storage-unavailable\",\"error\":\"the human review store is unavailable; nothing was written\",\"reason\":\"store-invalid\"}"
+          }
+        },
+        {
+          "label": "GET has no mutation and cache-control:no-store",
+          "ok": true,
+          "detail": {
+            "cacheControl": "no-store"
+          }
+        },
+        {
+          "label": "POST decisions answers 503 help-review/storage-unavailable reason store-invalid",
+          "ok": true,
+          "detail": {
+            "status": 503,
+            "body": "{\"schema\":\"shall.help.review.api.v1\",\"ok\":false,\"code\":\"help-review/storage-unavailable\",\"error\":\"the human review store is unavailable; nothing was written\",\"reason\":\"store-invalid\"}"
+          }
+        },
+        {
+          "label": "POST decisions has no mutation and cache-control:no-store",
+          "ok": true,
+          "detail": {
+            "cacheControl": "no-store"
+          }
+        },
+        {
+          "label": "store bytes unchanged after GET+POST",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "no temp/backup file created beside store",
+          "ok": true,
+          "detail": [
+            "help-review-state.v1.json",
+            "shall-help.v1.json"
+          ]
+        }
+      ],
+      "observations": {
+        "get": {
+          "status": 503,
+          "code": "help-review/storage-unavailable",
+          "reason": "store-invalid"
+        },
+        "post": {
+          "status": 503,
+          "code": "help-review/storage-unavailable",
+          "reason": "store-invalid"
+        }
+      },
+      "residuals": []
+    },
+    {
+      "id": "F6",
+      "title": "scanner directory swap detected fail-closed (ECHANGED), replacement entries never counted",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "plain-fs control scan measured 8 bytes",
+          "ok": true,
+          "detail": {
+            "measured": true,
+            "bytes": 8
+          }
+        },
+        {
+          "label": "plain fs: race really happened (sub -> outside symlink)",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "plain fs: measured=false, ECHANGED, reason error:directory-changed",
+          "ok": true,
+          "detail": {
+            "measured": false,
+            "reasons": [
+              "error:directory-changed"
+            ],
+            "errorCodes": [
+              "ECHANGED"
+            ]
+          }
+        },
+        {
+          "label": "plain fs: replacement entries never counted (bytes=4, files=1)",
+          "ok": true,
+          "detail": {
+            "bytes": 4,
+            "files": 1
+          }
+        },
+        {
+          "label": "plain fs: swapped dir never read and no lstat under outside",
+          "ok": true,
+          "detail": {
+            "readdirSub": false
+          }
+        },
+        {
+          "label": "plain fs: response never contains the outside path",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "anchored fs: measured=false, ECHANGED, bytes=4 (outside 1024 not counted)",
+          "ok": true,
+          "detail": {
+            "measured": false,
+            "bytes": 4,
+            "reasons": [
+              "error:directory-changed"
+            ]
+          }
+        },
+        {
+          "label": "anchored fs: all opened anchor fds closed (no fd leak)",
+          "ok": true,
+          "detail": {
+            "opens": 1,
+            "closes": 1
+          }
+        },
+        {
+          "label": "pre-created replacement has a distinct inode",
+          "ok": true,
+          "detail": {
+            "oldIno": 503753244,
+            "newIno": 503753249
+          }
+        },
+        {
+          "label": "same-type replacement: measured=false, ECHANGED, replacement 777 bytes never counted",
+          "ok": true,
+          "detail": {
+            "replaced": true,
+            "measured": false,
+            "bytes": 4,
+            "reasons": [
+              "error:directory-changed"
+            ]
+          }
+        }
+      ],
+      "observations": {
+        "plainFsRacedScan": {
+          "swapped": true,
+          "measured": false,
+          "bytes": 4,
+          "files": 1,
+          "directories": 1,
+          "entries": 2,
+          "symlinksSkipped": 0,
+          "reasons": [
+            "error:directory-changed"
+          ],
+          "errorCodes": [
+            "ECHANGED"
+          ],
+          "errors": 1
+        },
+        "anchoredFsRacedScan": {
+          "swapped": true,
+          "measured": false,
+          "bytes": 4,
+          "files": 1,
+          "entries": 2,
+          "reasons": [
+            "error:directory-changed"
+          ],
+          "errorCodes": [
+            "ECHANGED"
+          ],
+          "opens": 1,
+          "closes": 1
+        },
+        "sameTypeReplacementScan": {
+          "replaced": true,
+          "measured": false,
+          "bytes": 4,
+          "reasons": [
+            "error:directory-changed"
+          ],
+          "errorCodes": [
+            "ECHANGED"
+          ]
+        }
+      },
+      "residuals": [
+        "F6 ABA window: Node has no openat/fstatat/fd-relative readdir; the anchor fd carries dev+ino identity but readdir/lstat remain path-based and are bracketed by identity checks. An attacker able to complete a swap-and-restore (ABA) inside a syscall window can still evade detection. Not fully closed; do not scan roots an untrusted writer is actively racing, or move to a native fd-relative implementation."
+      ]
+    },
+    {
+      "id": "F7",
+      "title": "MAX_SAFE preview arithmetic: unsafe projections null + reason; boundary allowed; MAX_SAFE+1 rejected",
+      "status": "FIXED",
+      "checks": [
+        {
+          "label": "MAX_SAFE requestedBytes remains accepted",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "unsafe projectedDeviceUsedBytes -> null; projectedCategoryBytes -> null; device headroom -> null",
+          "ok": true,
+          "detail": {
+            "deviceUsed": null,
+            "category": null,
+            "headroom": null
+          }
+        },
+        {
+          "label": "projection-unsafe-integer reason present",
+          "ok": true,
+          "detail": {
+            "reason": "projection-unsafe-integer"
+          }
+        },
+        {
+          "label": "every non-null headroom value is a safe integer",
+          "ok": true,
+          "detail": {
+            "freeBytesAfterRequest": -9006699254740991,
+            "minFreeFloorBytes": 21474836480,
+            "freeBytesAboveMinFreeFloor": -9006720729577471,
+            "categoryCapHeadroomBytes": -9007199254740791,
+            "deviceBudgetHeadroomBytes": null
+          }
+        },
+        {
+          "label": "safe projections are exact BigInt-verified integers (not rounded)",
+          "ok": true,
+          "detail": {
+            "admission": {
+              "projectedFreeBytes": -9006699254740991,
+              "headroom": {
+                "freeBytesAfterRequest": -9006699254740991,
+                "minFreeFloorBytes": 21474836480,
+                "freeBytesAboveMinFreeFloor": -9006720729577471,
+                "categoryCapHeadroomBytes": -9007199254740791,
+                "deviceBudgetHeadroomBytes": null
+              }
+            },
+            "exactSafe": {
+              "projectedFreeBytes": -9006699254740991,
+              "freeBytesAboveMinFreeFloor": -9006720729577471,
+              "categoryCapHeadroomBytes": -9007199254740791
+            }
+          }
+        },
+        {
+          "label": "allowed/blocked semantics unchanged vs pure evaluateAdmission",
+          "ok": true,
+          "detail": {
+            "allowed": false,
+            "pureAllowed": false
+          }
+        },
+        {
+          "label": "parser rejects MAX_SAFE+1 as invalid_bytes",
+          "ok": true,
+          "detail": {
+            "ok": false,
+            "code": "storage_admission/invalid_bytes"
+          }
+        },
+        {
+          "label": "parser accepts MAX_SAFE",
+          "ok": true,
+          "detail": {
+            "ok": true,
+            "category": "caches",
+            "bytes": 9007199254740991
+          }
+        },
+        {
+          "label": "report builder rejects MAX_SAFE+1 with StoragePolicyError",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "label": "handler MAX_SAFE+1 -> 400 invalid_bytes",
+          "ok": true,
+          "detail": {
+            "status": 400,
+            "code": "storage_admission/invalid_bytes"
+          }
+        },
+        {
+          "label": "handler MAX_SAFE -> 200 with unsafe projections null + reason",
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "projected": null
+          }
+        },
+        {
+          "label": "allowed-overflow boundary: projectedCategoryBytes=null, unsafe reason, still allowed:true/blocked:false",
+          "ok": true,
+          "detail": {
+            "allowed": true,
+            "blocked": false,
+            "projected": null
+          }
+        },
+        {
+          "label": "allowed-overflow boundary: every headroom value null or safe integer",
+          "ok": true,
+          "detail": {
+            "freeBytesAfterRequest": 0,
+            "minFreeFloorBytes": 0,
+            "freeBytesAboveMinFreeFloor": 0,
+            "categoryCapHeadroomBytes": 992800745259009,
+            "deviceBudgetHeadroomBytes": 992800745259009
+          }
+        }
+      ],
+      "observations": {
+        "maxSafeAdmission": {
+          "requestedBytes": 9007199254740991,
+          "projectedDeviceUsedBytes": null,
+          "projectedCategoryBytes": null,
+          "projectedFreeBytes": -9006699254740991,
+          "deviceBudgetHeadroomBytes": null,
+          "reasons": [
+            "min-free-floor",
+            "pressure-critical",
+            "category-cap",
+            "projection-unsafe-integer"
+          ],
+          "allowed": false,
+          "blocked": true
+        },
+        "allowedOverflowBoundary": {
+          "projectedCategoryBytes": null,
+          "reasons": [
+            "projection-unsafe-integer"
+          ],
+          "allowed": true,
+          "blocked": false
+        }
+      },
+      "residuals": []
+    }
+  ]
+}

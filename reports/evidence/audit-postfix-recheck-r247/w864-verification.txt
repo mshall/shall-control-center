@@ -1,0 +1,108 @@
+
+=== F1 — budget forecast 20k usage rows x 100 budgets: bounded, exact, honest truncation ===
+  PASS — budget query parses
+  PASS — 100 applicable budgets -> 200 forecasts :: {"forecasts":200,"applicableBudgets":100}
+  PASS — source.truncated === false for base case :: {"truncated":false,"truncatedReasons":[]}
+  PASS — usage evaluations bounded (2 x 20k rows, not budgets x rows) :: {"forecastUsageEvaluations":40000,"max":200000}
+  PASS — median elapsed < 2000 ms and every run < 3000 ms :: {"elapsedRuns":[276,238,231],"medianMs":238}
+  PASS — every forecast has exact totals for the full 20k-row window :: {"sample":20000,"forecasts":200}
+  PASS — distinct per-budget limits are applied to their own forecasts :: {"first":1000000,"last":5990000}
+  PASS — sampled forecasts deep-equal the direct pure forecastBudget report (no partial/fake forecast) :: {"sampled":[0,1,99,100,198,199],"mismatchedIndexes":[]}
+  PASS — 30 distinct daily period timezones available for the pathological basis :: {"zones":30}
+  PASS — pathological distinct basis: truncated=true with usage_evaluation_limit reason :: {"truncatedReasons":["usage_evaluation_limit"],"availabilityReasons":["usage_evaluation_limit_reached"]}
+  PASS — pathological cap exactly 200000 evaluations, some forecasts kept, not all 60 :: {"evaluations":200000,"forecasts":40}
+  PASS — pathological cap elapsed < 5000 ms :: {"capElapsedMs":1106}
+  PASS — every returned capped forecast covers its complete window (no partial spend total) :: {"returned":40}
+  PASS — capped forecasts equal direct pure forecastBudget (complete window, not partial) :: {"sampled":[0,39],"mismatch":[]}
+  F1 STATUS: FIXED (14/14 checks)
+
+=== F2 — unsafe 2^53 token write is rejected without commit; legacy 2^53 row counted; lateral readers probed ===
+  PASS — POST tokensInput=2^53 -> 400 :: {"status":400}
+  PASS — rejected POST leaves row count unchanged :: {"rowsBefore":0,"rowsAfter":0}
+  PASS — rejected POST leaves total_changes() unchanged :: {"changesBefore":236,"changesAfter":236}
+  PASS — 400 response does not echo the unsafe integer
+  PASS — POST tokensInput=MAX_SAFE -> 201 accepted :: {"status":201,"body":"{\"id\":\"ru_538891a5-69e\",\"projectId\":\"p_w864_f2\",\"promptId\":null,\"agent\":null,\"provider\":null,\"model\":null,\"role\":null,\"taskType\":null,\"costClass\":\"actual_billed\",\"amountUsd\":0,\"allocationMethod\":null,"}
+  PASS — token-accounting GET 200 with exact MAX_SAFE aggregate and no invalid rows :: {"status":200,"totals":{"records":1,"byProvenance":{"measured":1,"estimated":0,"unavailable":0},"measured":{"records":1,"inputTokens":9007199254740991,"outputTokens":0,"cachedInputTokens":null,"cacheWriteInputTokens":null,"reasoningTokens":null,"totalTokens":9007199254740991,"expandedTotalTokens":9007199254740991,"recordsWithoutTokenCounts":0,"recordsWithExpandedTotal":1,"fieldCoverage":{"inputTokens":{"recordsWithValue":1,"recordsWithoutValue":0,"available":true},"outputTokens":{"recordsWithVal…
+  PASS — legacy 2^53 row: token-accounting GET 200 :: {"status":200}
+  PASS — legacy 2^53 row counted in source.invalidRows and excluded from usable rows :: {"source":{"table":"resource_usage","totalRows":2,"usableRows":1,"invalidRows":1,"totalRowsInWindow":1,"includedRows":1,"truncated":false,"rowsOutsideWindow":0,"excluded":{"beforeFrom":0,"afterTo":0,"afterCutoff":0,"undated":0}},"totalsRecords":1}
+  PASS — legacy 2^53 row excluded from exact totals; valid MAX_SAFE row remains exact :: {"combined":{"records":1,"inputTokens":9007199254740991,"outputTokens":0,"cachedInputTokens":null,"cacheWriteInputTokens":null,"reasoningTokens":null,"totalTokens":9007199254740991,"expandedTotalTokens":9007199254740991,"recordsWithoutTokenCounts":0,"recordsWithExpandedTotal":1,"fieldCoverage":{"inputTokens":{"recordsWithValue":1,"recordsWithoutValue":0,"available":true},"outputTokens":{"recordsWithValue":1,"recordsWithoutValue":0,"available":true},"cachedInputTokens":{"recordsWithValue":0,"reco…
+  PASS — token GET body never echoes the legacy unsafe integer
+  PASS — repeat token-accounting GET still 200 invalidRows=1 (no permanent 500) :: {"status":200,"invalidRows":1}
+  F2 STATUS: FIXED (11/11 checks) · 1 documented residual(s)
+
+=== F3 — scanner maxDurationMs enforced with numeric now and no clock; backwards clock stops fail-closed ===
+  PASS — numeric now / no clock: measured=false :: {"bytes":0,"measured":false,"truncated":true,"reasons":["limit:max-duration"],"entries":0,"files":0,"directories":0,"symlinksSkipped":0,"specialEntriesSkipped":0,"errors":0,"errorCodes":[],"rootsTotal":1,"rootsVisited":1}
+  PASS — numeric now / no clock: reasons include limit:max-duration :: ["limit:max-duration"]
+  PASS — numeric now / no clock: entries < 20000 (budget actually stopped the walk) :: {"entries":0}
+  PASS — numeric now + 4ms slow fs: measured=false, entries=0, limit:max-duration :: {"measured":false,"entries":0,"reasons":["limit:max-duration"]}
+  PASS — backwards clock: measured=false and clock-non-monotonic + limit:max-duration reasons :: {"measured":false,"reasons":["limit:max-duration","clock-non-monotonic"]}
+  PASS — backwards clock: entries=0 and durationMs is non-negative (never reset below zero) :: {"entries":0,"durationMs":0}
+  PASS — mid-scan rollback: measured=false with clock-non-monotonic; elapsed preserved (25ms), entries 2 before stop :: {"measured":false,"reasons":["limit:max-duration","clock-non-monotonic"],"durationMs":25,"entries":2}
+  F3 STATUS: FIXED (7/7 checks)
+
+=== F4 — Help promotion validator rejects tampered note/sourceVersion, seq order and non-ISO timestamps ===
+  PASS — positive control: valid 2-event decided store passes promotion validation
+  PASS — decision.note tampered vs latest event: rejected (STORE_EVIDENCE_INCONSISTENT) :: {"rejected":true,"code":"STORE_EVIDENCE_INCONSISTENT","message":"review store: article \"emergency-stop\" decision note does not match its latest decision_recorded event"}
+  PASS — decision.sourceVersion tampered vs latest event: rejected (STORE_EVIDENCE_INCONSISTENT) :: {"rejected":true,"code":"STORE_EVIDENCE_INCONSISTENT","message":"review store: article \"emergency-stop\" decision sourceVersion does not match its latest decision_recorded event"}
+  PASS — two decision events with swapped seq (array-last matches current decision): rejected (STORE_EVIDENCE_INCONSISTENT) :: {"rejected":true,"code":"STORE_EVIDENCE_INCONSISTENT","message":"review store: article \"emergency-stop\" decision decision does not match its latest decision_recorded event"}
+  PASS — event array order reversed (seq truthfully descends by array position): rejected (STORE_EVENT_INVALID|STORE_EVIDENCE_INCONSISTENT) :: {"rejected":true,"code":"STORE_EVENT_INVALID","message":"review store: events[0].seq 2 is not in contiguous ascending order starting at 1 (events must be stored in seq order)"}
+  PASS — non-ISO human timestamp on decision + event (original repro): rejected (STORE_DECISION_INVALID|STORE_EVENT_INVALID|STORE_EVIDENCE_INCONSISTENT) :: {"rejected":true,"code":"STORE_DECISION_INVALID","message":"review store: articles[\"emergency-stop\"].decision.decidedAt must be a strict ISO 8601 UTC timestamp"}
+  PASS — non-ISO timestamp on decision only: rejected (STORE_DECISION_INVALID) :: {"rejected":true,"code":"STORE_DECISION_INVALID","message":"review store: articles[\"emergency-stop\"].decision.decidedAt must be a strict ISO 8601 UTC timestamp"}
+  PASS — non-ISO timestamp on event only: rejected (STORE_EVENT_INVALID) :: {"rejected":true,"code":"STORE_EVENT_INVALID","message":"review store: events[0].at must be a strict ISO 8601 UTC timestamp"}
+  F4 STATUS: FIXED (8/8 checks)
+
+=== F5 — malformed Help store articles:[] -> loadReviewStore rejects; GET/POST 503 store-invalid; no write ===
+  PASS — loadReviewStore rejects articles:[] with STORE_INVALID :: {"rejected":true,"code":"STORE_INVALID"}
+  PASS — loadReviewStore leaves the malformed file byte-identical
+  PASS — GET answers 503 help-review/storage-unavailable reason store-invalid :: {"status":503,"body":"{\"schema\":\"shall.help.review.api.v1\",\"ok\":false,\"code\":\"help-review/storage-unavailable\",\"error\":\"the human review store is unavailable; nothing was written\",\"reason\":\"store-invalid\"}"}
+  PASS — GET has no mutation and cache-control:no-store :: {"cacheControl":"no-store"}
+  PASS — POST decisions answers 503 help-review/storage-unavailable reason store-invalid :: {"status":503,"body":"{\"schema\":\"shall.help.review.api.v1\",\"ok\":false,\"code\":\"help-review/storage-unavailable\",\"error\":\"the human review store is unavailable; nothing was written\",\"reason\":\"store-invalid\"}"}
+  PASS — POST decisions has no mutation and cache-control:no-store :: {"cacheControl":"no-store"}
+  PASS — store bytes unchanged after GET+POST
+  PASS — no temp/backup file created beside store :: ["help-review-state.v1.json","shall-help.v1.json"]
+  F5 STATUS: FIXED (8/8 checks)
+
+=== F6 — scanner directory swap detected fail-closed (ECHANGED), replacement entries never counted ===
+  PASS — plain-fs control scan measured 8 bytes :: {"measured":true,"bytes":8}
+  PASS — plain fs: race really happened (sub -> outside symlink)
+  PASS — plain fs: measured=false, ECHANGED, reason error:directory-changed :: {"measured":false,"reasons":["error:directory-changed"],"errorCodes":["ECHANGED"]}
+  PASS — plain fs: replacement entries never counted (bytes=4, files=1) :: {"bytes":4,"files":1}
+  PASS — plain fs: swapped dir never read and no lstat under outside :: {"readdirSub":false}
+  PASS — plain fs: response never contains the outside path
+  PASS — anchored fs: measured=false, ECHANGED, bytes=4 (outside 1024 not counted) :: {"measured":false,"bytes":4,"reasons":["error:directory-changed"]}
+  PASS — anchored fs: all opened anchor fds closed (no fd leak) :: {"opens":1,"closes":1}
+  PASS — pre-created replacement has a distinct inode :: {"oldIno":503753244,"newIno":503753249}
+  PASS — same-type replacement: measured=false, ECHANGED, replacement 777 bytes never counted :: {"replaced":true,"measured":false,"bytes":4,"reasons":["error:directory-changed"]}
+  F6 STATUS: FIXED (10/10 checks) · 1 documented residual(s)
+
+=== F7 — MAX_SAFE preview arithmetic: unsafe projections null + reason; boundary allowed; MAX_SAFE+1 rejected ===
+  PASS — MAX_SAFE requestedBytes remains accepted
+  PASS — unsafe projectedDeviceUsedBytes -> null; projectedCategoryBytes -> null; device headroom -> null :: {"deviceUsed":null,"category":null,"headroom":null}
+  PASS — projection-unsafe-integer reason present :: {"reason":"projection-unsafe-integer"}
+  PASS — every non-null headroom value is a safe integer :: {"freeBytesAfterRequest":-9006699254740991,"minFreeFloorBytes":21474836480,"freeBytesAboveMinFreeFloor":-9006720729577471,"categoryCapHeadroomBytes":-9007199254740791,"deviceBudgetHeadroomBytes":null}
+  PASS — safe projections are exact BigInt-verified integers (not rounded) :: {"admission":{"projectedFreeBytes":-9006699254740991,"headroom":{"freeBytesAfterRequest":-9006699254740991,"minFreeFloorBytes":21474836480,"freeBytesAboveMinFreeFloor":-9006720729577471,"categoryCapHeadroomBytes":-9007199254740791,"deviceBudgetHeadroomBytes":null}},"exactSafe":{"projectedFreeBytes":-9006699254740991,"freeBytesAboveMinFreeFloor":-9006720729577471,"categoryCapHeadroomBytes":-9007199254740791}}
+  PASS — allowed/blocked semantics unchanged vs pure evaluateAdmission :: {"allowed":false,"pureAllowed":false}
+  PASS — parser rejects MAX_SAFE+1 as invalid_bytes :: {"ok":false,"code":"storage_admission/invalid_bytes"}
+  PASS — parser accepts MAX_SAFE :: {"ok":true,"category":"caches","bytes":9007199254740991}
+  PASS — report builder rejects MAX_SAFE+1 with StoragePolicyError
+  PASS — handler MAX_SAFE+1 -> 400 invalid_bytes :: {"status":400,"code":"storage_admission/invalid_bytes"}
+  PASS — handler MAX_SAFE -> 200 with unsafe projections null + reason :: {"status":200,"projected":null}
+  PASS — allowed-overflow boundary: projectedCategoryBytes=null, unsafe reason, still allowed:true/blocked:false :: {"allowed":true,"blocked":false,"projected":null}
+  PASS — allowed-overflow boundary: every headroom value null or safe integer :: {"freeBytesAfterRequest":0,"minFreeFloorBytes":0,"freeBytesAboveMinFreeFloor":0,"categoryCapHeadroomBytes":992800745259009,"deviceBudgetHeadroomBytes":992800745259009}
+  F7 STATUS: FIXED (13/13 checks)
+
+--- W864 independent post-fix re-verification summary ---
+F1  FIXED    14 pass / 0 fail
+F2  FIXED    11 pass / 0 fail  (residual: 1)
+    residual: Legacy 2^53 row still breaks the lateral outcome-economics SELECT * readers on current head: usage=400, analytics=400, joins=400. productError maps the node:sqlite conversion failure to 400 (not 500) and the fixed error message echoes the unsafe integer on: usage, analytics, joins. These readers were out of the W860 fix scope; w863 fixes outcome readers separately.
+F3  FIXED     7 pass / 0 fail
+F4  FIXED     8 pass / 0 fail
+F5  FIXED     8 pass / 0 fail
+F6  FIXED    10 pass / 0 fail  (residual: 1)
+    residual: F6 ABA window: Node has no openat/fstatat/fd-relative readdir; the anchor fd carries dev+ino identity but readdir/lstat remain path-based and are bracketed by identity checks. An attacker able to complete a swap-and-restore (ABA) inside a syscall window can still evade detection. Not fully closed; do not scan roots an untrusted writer is actively racing, or move to a native fd-relative implementation.
+F7  FIXED    13 pass / 0 fail
+VERDICT: ALL_FIXED_WITH_DOCUMENTED_RESIDUALS
+HEAD: d06b73234180954db71bfbc21b938ca357c3fda1 (swarm/audit-postfix-recheck)
+JSON summary: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-864-audit-postfix-recheck/reports/evidence/audit-postfix-recheck-r247/verification.json
+
+EXIT=0

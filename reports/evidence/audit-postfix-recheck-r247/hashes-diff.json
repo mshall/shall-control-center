@@ -1,0 +1,91 @@
+{
+  "comparedAt": "2026-12-26T09:28:25.139Z",
+  "allEqual": true,
+  "files": {
+    "docs/help/shall-help.v1.json": {
+      "before": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "after": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "equal": true
+    },
+    "docs/help/review/help-review-state.v1.json": {
+      "before": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+      "after": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+      "equal": true
+    },
+    "docs/help/review/help-review-prep.v1.json": {
+      "before": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8",
+      "after": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8",
+      "equal": true
+    },
+    "apps/local-runtime/src/budgetForecastApi.js": {
+      "before": "ba3a8395dee319d396a0178f7b67cc21fb90465805a648a00208b735e1405cc4",
+      "after": "ba3a8395dee319d396a0178f7b67cc21fb90465805a648a00208b735e1405cc4",
+      "equal": true
+    },
+    "apps/local-runtime/src/tokenAccountingApi.js": {
+      "before": "377b81a6990f733bf992bfdb6b74e83c3a5c00f592a4a67a106d472c6976d247",
+      "after": "377b81a6990f733bf992bfdb6b74e83c3a5c00f592a4a67a106d472c6976d247",
+      "equal": true
+    },
+    "apps/local-runtime/src/storageInventoryScanner.js": {
+      "before": "13386d1378da3025daddfd950a9cb17f19a6812b2dc7a4860cdbbb884c624ba1",
+      "after": "13386d1378da3025daddfd950a9cb17f19a6812b2dc7a4860cdbbb884c624ba1",
+      "equal": true
+    },
+    "apps/local-runtime/src/storageAdmissionApi.js": {
+      "before": "08c5ce12f41f2e350b850cceb89cf954b1f088655b54884bacea87a6d6543335",
+      "after": "08c5ce12f41f2e350b850cceb89cf954b1f088655b54884bacea87a6d6543335",
+      "equal": true
+    },
+    "apps/local-runtime/src/helpReviewApi.js": {
+      "before": "cdfba41c6e3e0fd0130e2e6e06342a71eb5e0a76cdb79574ffcfc7f69daef704",
+      "after": "cdfba41c6e3e0fd0130e2e6e06342a71eb5e0a76cdb79574ffcfc7f69daef704",
+      "equal": true
+    },
+    "apps/local-runtime/src/app.js": {
+      "before": "866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2",
+      "after": "866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2",
+      "equal": true
+    },
+    "apps/local-runtime/src/v3-client.js": {
+      "before": "b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe",
+      "after": "b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe",
+      "equal": true
+    },
+    "scripts/help-review.mjs": {
+      "before": "e31f688a9220052deadb4ecff84335cd055a7aeb3cf65f4ed836c644db3265e4",
+      "after": "e31f688a9220052deadb4ecff84335cd055a7aeb3cf65f4ed836c644db3265e4",
+      "equal": true
+    },
+    "scripts/help-review-promote.mjs": {
+      "before": "e5f37409a4929416e40b9d76f11a6cdd57b0e9878645d9c493bc581cef69574f",
+      "after": "e5f37409a4929416e40b9d76f11a6cdd57b0e9878645d9c493bc581cef69574f",
+      "equal": true
+    },
+    "packages/shall-product/src/outcomeEconomics.js": {
+      "before": "0ceb079f704fac680c6cb2d6e46f83042dc317c683eaabccd4da6a393a005af9",
+      "after": "0ceb079f704fac680c6cb2d6e46f83042dc317c683eaabccd4da6a393a005af9",
+      "equal": true
+    },
+    "packages/shall-product/src/storageBudget.js": {
+      "before": "f822eed0a82f1bdfccc58280a4da2415c5c2a5586150114eac84fa2b5b06b985",
+      "after": "f822eed0a82f1bdfccc58280a4da2415c5c2a5586150114eac84fa2b5b06b985",
+      "equal": true
+    },
+    "packages/shall-product/src/budgetForecast.js": {
+      "before": "6e75b64490e9fc0d5fe6d4d92173bc7bc4f2bce20cf90fe5413d3e5738562aca",
+      "after": "6e75b64490e9fc0d5fe6d4d92173bc7bc4f2bce20cf90fe5413d3e5738562aca",
+      "equal": true
+    },
+    "packages/shall-product/src/tokenAccounting.js": {
+      "before": "8cb7abaec0e287b78706d67223daadf36e1b1516adc341c141a4d4e25d962920",
+      "after": "8cb7abaec0e287b78706d67223daadf36e1b1516adc341c141a4d4e25d962920",
+      "equal": true
+    },
+    "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json": {
+      "before": "41cdd98c4533e490689d49241c774cc8c6ad12ce84899954b6b6a32882b05ee6",
+      "after": "41cdd98c4533e490689d49241c774cc8c6ad12ce84899954b6b6a32882b05ee6",
+      "equal": true
+    }
+  }
+}
