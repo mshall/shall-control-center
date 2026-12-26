@@ -2468,3 +2468,59 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,277 
 pass / 1 fail / 120 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 59. Round 242 head 74f9313e — w844 Budget forecast UI, w845 storage admission API
+
+Round 242 head 74f9313e = cfc989fa ancestry + w844 read-only Budget forecast card in V7
+Controls → Budget & hard limits (`#v3-budget-forecast`, v3-client/v3-style + live/evidence),
+w845 owner-only read-only storage admission API (`storageAdmissionApi.js`, 587 lines; app.js
+same-line route) and the related 16 tests. Actual pins:
+- **app.js -> 14,733 lines (unchanged) / 911,188 bytes / `10d593c914813223023b251adc7576b5378bc7912fb06d4586625548eaa9e480`**
+  (was 910353 / 36df9448…; lines unchanged)
+- **v3-client -> 38,588 lines / 3,190,513 bytes / `b9dfc532e6f7e5089e257a6378bf90929761a6662789d1ca08c7914cb6095904`**
+  (was 37728 / 3130037 / 5753e06f…)
+- **v3-style.css -> 2,684 lines / 219,195 bytes / `2ab9cd176d02099dc1fad6c4ead0547febec084fbe46aa746ad3b778ff6d1f01`**
+  (was 2630 / 215442 / 6ee5c03e…)
+- Help source 624,421 / 0258c2a9… and shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha across affected Help/QA/audit tests (lines unchanged, no gate shift).
+v3-client line/bytes/sha across six Help/QA tests; H08 `pinnedInputs.v3ClientSha256` →
+b9dfc532… and CURRENT_V3_CLIENT 38588/3190513; added `pinRefreshW678Round242` (W772/W237/W239/
+W241 blocks stay historical at their old sha/bytes/lines; live equality assertions rewired to the
+new block) in H08/triggers/QA-faultlab/QA-permission. H08 inventory snapshot/counts unchanged;
+Help suite passes. w845 storage-admission route goes through imported registrar on its same-line
+call (no new app.js direct literal); extraction/routing baseline group unchanged 32/32.
+
+w844 style additions: UX audit block now has 6 @media rules (updated three tests: UX responsive
+4→6, UX mobile polish 4→6, vanthor-visual-a11y 4→6); token audit RTL logical-margin/padding
+mentions 65→66. No other UX geometry/height change was needed. No product source edit.
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round242`;
+ledger `inputPinRefreshW678Round242`; build-observation appJsBytes 911188 / lines 14733 + test
+sha, graph digest, v146 domHooks.appJs refreshed.
+
+Allowlist: guard was already PASS at round 242 — 4,192 findings / 4,192 allowlisted / 0
+unallowed / 585 entries / 0 unused/errors/expired. No new allowlist entries or policy edits
+were needed.
+
+### Verification at 74f9313e + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-242 changed tests (3 files) | 42 tests · 41 pass · 0 fail · 1 skip |
+| all 18 modified/affected tests | 180 tests · 175 pass · 0 fail · 5 skip |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 46 tests · 46 pass |
+| legacy-brand guard | exit 0 · 4,192 findings all allowlisted · 585 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,319 tests / 4,197
+pass / 1 fail / 121 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.

@@ -113,7 +113,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-417/R05',
     planDigest: 'sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac',
     reportDigest: 'sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c',
-    fileSha256: '3edf98141ee6137164e16811932e81156a76130f4433214baa1e4e63ab4037c6',
+    fileSha256: '581d07b344b430f9eacddf852cad4d6f1e79a71ff288d6cf9001b46f14111103',
     counts: {
       scenariosPassed: 1, criteriaPassed: 8, criteriaMissing: 23,
       negativeControlsDetected: 8, negativeControlsMissing: 23,
@@ -124,7 +124,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-436/R05',
     planDigest: 'sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011',
     reportDigest: 'sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455',
-    fileSha256: '5656306c4abfb6dcb5d2a2797b6dc152496d57c9dca2d645dde895f69a99b40a',
+    fileSha256: '6b68ee8977edb9e2ce64b8e948917fa4521234319a3adf33a425b7fab7814e39',
     counts: {
       scenariosPassed: 3, criteriaPassed: 11, criteriaMissing: 20,
       negativeControlsDetected: 11, negativeControlsMissing: 20,
@@ -135,7 +135,7 @@ const HISTORICAL_PINS = Object.freeze([
     task: 'SW-560/R05/P0',
     planDigest: 'sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96',
     reportDigest: 'sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0',
-    fileSha256: '8466b2ebd534472d49b2903593b0d15060266ccd8d8a28e4a50227223f2555c5',
+    fileSha256: '0852f8e7272289622169b8bd6057ca31784fd9f5a66ee7325fedd51c80541605',
     counts: {
       scenariosPassed: 7, criteriaPassed: 23, criteriaMissing: 8,
       negativeControlsDetected: 23, negativeControlsMissing: 8,
@@ -157,7 +157,7 @@ const HISTORICAL_PINS = Object.freeze([
 const W434_PIN = Object.freeze({
   file: W434_EVIDENCE_FILE,
   task: 'SW-434/R05',
-  fileSha256: '9d654e1928c143e42b23ec4d61c841a2f9e0cb7f787a91c4816167cfdac01243',
+  fileSha256: '5f66250d3e8db2f5dd0d3e10ecba634eb845aaaa629405ed9241c190650bc2f0',
   newTestCount: 13,
 });
 
