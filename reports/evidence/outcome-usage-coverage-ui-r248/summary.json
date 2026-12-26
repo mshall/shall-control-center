@@ -1,0 +1,85 @@
+{
+  "schema": "w865.usage-coverage-ui.evidence.v1",
+  "task": "WIRE-OUTCOME-USAGE-COVERAGE-UI",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w865-usage-coverage-ui",
+  "branch": "swarm/wire-outcome-usage-coverage-ui",
+  "baseSha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+  "asOf": "2026-12-26T14:05:00+04:00",
+  "labels": ["BUILT", "FIXTURE_TESTED", "SYNTHETIC_LIVE_SMOKE", "LOCAL_ONLY"],
+  "changedProductFiles": [
+    "apps/local-runtime/src/v3-client.js",
+    "apps/local-runtime/src/v3-style.css"
+  ],
+  "newFiles": [
+    "apps/local-runtime/test/w865-usage-coverage-ui.test.js",
+    "apps/local-runtime/test/w865-usage-coverage-ui-live-e2e.test.js",
+    "docs/implementation/workstreams/w865-usage-coverage-ui.md",
+    "reports/evidence/outcome-usage-coverage-ui-r248/README.md",
+    "reports/evidence/outcome-usage-coverage-ui-r248/stats-hashes.txt",
+    "reports/evidence/outcome-usage-coverage-ui-r248/summary.json"
+  ],
+  "stats": {
+    "before": {
+      "v3-client.js": { "lines": 39602, "bytes": 3264255, "sha256": "b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe" },
+      "v3-style.css": { "lines": 2771, "bytes": 226928, "sha256": "0bfebe5eda38fdf20218fb20cb90ceeed17526cd8768f18d7a1720895211c2f2" }
+    },
+    "after": {
+      "v3-client.js": { "lines": 39782, "bytes": 3276905, "sha256": "197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310" },
+      "v3-style.css": { "lines": 2799, "bytes": 228853, "sha256": "106d491127962fa1e7d559eab5a6ea2968b9a9e117a9ba9816eac936f612db0d" }
+    },
+    "gitDiffNumstat": { "v3-client.js": { "insertions": 181, "deletions": 1 }, "v3-style.css": { "insertions": 28, "deletions": 0 } }
+  },
+  "tests": {
+    "w865PureAndVm": { "tests": 17, "pass": 17, "fail": 0, "file": "w865-pure-flow-tests.txt" },
+    "w865LiveChromiumSmoke": { "tests": 1, "pass": 1, "fail": 0, "file": "w865-live-e2e.txt", "screenshotCount": 5 },
+    "related": { "tests": 205, "pass": 205, "fail": 0, "file": "related-tests.txt" },
+    "pinProbe": { "files": 7, "tests": 63, "pass": 54, "fail": 6, "skipped": 3, "expected": true, "reason": "stale v3-client sha/bytes pins (w678 refresh; not edited)", "file": "w678-pin-probe.txt" }
+  },
+  "checks": {
+    "nodeCheck": "ok",
+    "secretScan": { "passed": true, "trackedTextFiles": 4087, "findings": 0 },
+    "diffCheck": "clean"
+  },
+  "liveSmoke": {
+    "file": "live-smoke.json",
+    "syntheticOnly": true,
+    "realBackend": true,
+    "inMemory": true,
+    "loopbackOnly": true,
+    "browser": "161.0.8219.4",
+    "screenshots": [
+      "desktop-1440-outcome-usage-coverage-partial-en.png",
+      "desktop-1440-outcome-usage-coverage-partial-ar.png",
+      "mobile-390-outcome-usage-coverage-partial-ar.png",
+      "desktop-1440-outcome-usage-coverage-clean-en.png",
+      "desktop-1440-outcome-usage-coverage-truncated-en.png"
+    ],
+    "partialApiCoverage": { "totalRows": 6, "usableRows": 2, "invalidRows": 4, "includedRows": 2, "maxRows": 1000, "truncated": false, "partial": true },
+    "truncatedApiCoverage": { "totalRows": 1001, "usableRows": 1001, "invalidRows": 0, "includedRows": 1000, "maxRows": 1000, "truncated": true, "partial": true },
+    "cleanApiCoverage": { "totalRows": 1, "usableRows": 1, "invalidRows": 0, "includedRows": 1, "maxRows": 1000, "truncated": false, "partial": false },
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "serverErrors": 0,
+    "noOverflowAt390": true,
+    "noExtraOutcomeRequestAfter900ms": true,
+    "noPollingObserved": true
+  },
+  "expectedPinRefresh": {
+    "edited": false,
+    "mustRefresh": ["v3ClientSha256", "v3ClientBytes", "v3ClientLines", "H08 inventory v3-client digest/line pin"],
+    "files": [
+      "apps/local-runtime/test/v10-h08-help-ui-inventory-validation.test.js",
+      "apps/local-runtime/test/v10-help-new-ui-triggers.test.js",
+      "apps/local-runtime/test/v10-help-pwr-v145-independent.test.js",
+      "apps/local-runtime/test/v10-qa01-faultlab-wiring-independent-audit.test.js",
+      "apps/local-runtime/test/v10-qa01-permission-rehearsal-wiring-independent-audit.test.js"
+    ]
+  },
+  "limits": [
+    "synthetic in-memory SQLite rows only; not a real ledger or provider invoice",
+    "bounded Chromium smoke, not a full L4 run",
+    "local only: not pushed, no PR, not merged",
+    "no pins/R01 edits; 6 stale-pin failures in 5 files left for w678"
+  ]
+}

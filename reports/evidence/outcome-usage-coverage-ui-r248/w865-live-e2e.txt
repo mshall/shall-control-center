@@ -1,0 +1,10 @@
+✔ W865 live smoke (opt-in): real w863 coverage responses render the warning in Outcome Economics (5473.809959ms)
+ℹ W865 live smoke ok: screenshots=5, outcomeRequests=16
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5627.421833

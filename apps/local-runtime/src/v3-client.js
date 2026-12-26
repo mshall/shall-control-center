@@ -14619,19 +14619,199 @@ function refreshOutcomeTokenAccounting() {
 }
 // W834-TOKEN-ACCOUNTING-UI-END
 
+// W865-USAGE-COVERAGE-UI-BEGIN
+// Transparent usageCoverage notice for the existing Outcome Economics view.
+// Pure renderer over the analytics/usage payloads the view already loaded: no
+// fetch, no polling, no writes. Counts are the server's fields, shown as
+// integers; a missing or malformed count stays "not reported" and is never
+// summed, estimated or repaired. Every dynamic string goes through esc() and
+// at most OE_UC_WARNING_LIMIT server warnings are shown (char-clipped).
+const OE_UC_WARNING_LIMIT = 4;
+const OE_UC_WARNING_MAX_CHARS = 600;
+
+const OE_UC_AR = Object.freeze({
+  heading: 'تغطية الاستخدام جزئية',
+  badge: 'تحذير · بيانات جزئية',
+  lead: 'تغطية الاستخدام لهذا العرض جزئية: الأرقام المشتقة من الاستخدام أدناه تغطي الصفوف الصالحة المُدرجة فقط؛ ولم تُستبدل الصفوف الناقصة بتقديرات.',
+  totalRows: 'إجمالي الصفوف',
+  usableRows: 'الصفوف الصالحة',
+  invalidRows: 'صفوف غير صالحة (مستبعدة)',
+  includedRows: 'الصفوف المُدرجة',
+  maxRows: 'الحد الأقصى للصفوف',
+  partial: 'جزئي',
+  truncated: 'مقتطع',
+  notReported: 'غير مُبلَّغ',
+  invalidNote: 'الصفوف غير الصالحة مستبعدة ولا تُحتسب ضمن إجماليات الاستخدام أو التحليلات أو الربط. تبقى الصفوف القديمة غير الصالحة مخزَّنة في قاعدة البيانات؛ هذا العرض لا يصلحها ولا يحذفها ولا يخمّنها.',
+  truncatedNote: 'تم اقتطاع الصفوف الصالحة: الإجماليات أدناه تغطي الصفوف المُدرجة فقط (maxRows في البطاقات أعلاه). الصفوف الصالحة الأقدم غير محتسبة، ولم تُقدَّر أي صفوف ناقصة.',
+  warnings: 'تحذيرات الخادم',
+  moreWarnings: '… و{n} تحذير(ات) إضافية من الخادم غير معروضة.',
+  noWarnings: 'لم يُرسل الخادم نصوص تحذير إضافية.',
+  limitationsInvalid: 'يُبلّغ dataLimitations.invalidUsageRows في التحليلات عن {n} صف(وف) استخدام غير صالح (مستبعدة).',
+  limitationsTruncated: 'يُبلّغ dataLimitations.usageRowsTruncated في التحليلات عن اقتطاع صفوف الاستخدام؛ الإجماليات تغطي الصفوف المُدرجة فقط.',
+});
+
+function oeUcText(locale, key, en) {
+  return locale === 'ar' && Object.prototype.hasOwnProperty.call(OE_UC_AR, key) ? OE_UC_AR[key] : en;
+}
+function oeUcRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null; }
+function oeUcCount(value) { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null; }
+function oeUcFormatCount(value) {
+  const n = oeUcCount(value);
+  if (n === null) return null;
+  try { return n.toLocaleString('en-US'); } catch { return String(n); }
+}
+function oeUcFill(text, n) { return String(text).split('{n}').join(String(n)); }
+function oeUcNumberedText(template, numberHtml) {
+  return String(template).split('{n}').map((part) => esc(part)).join(numberHtml);
+}
+
+// Returns null when there is nothing to warn about: missing coverage, or
+// partial false / invalidRows 0 / truncated false and clean analytics limits.
+// Otherwise it exposes only the fields the server sent (never derived totals).
+function outcomeUsageCoverageModel(analytics, usage) {
+  const a = oeUcRecord(analytics); const u = oeUcRecord(usage);
+  const aCov = oeUcRecord(a && a.usageCoverage); const uCov = oeUcRecord(u && u.usageCoverage);
+  const lim = oeUcRecord(a && a.dataLimitations);
+  const limInvalid = lim ? oeUcCount(lim.invalidUsageRows) : null;
+  const limTruncated = Boolean(lim) && lim.usageRowsTruncated === true;
+  const covTriggers = (cov) => Boolean(cov) && (cov.partial === true || (oeUcCount(cov.invalidRows) ?? 0) > 0 || cov.truncated === true);
+  const aTriggered = covTriggers(aCov); const uTriggered = covTriggers(uCov);
+  const limTriggered = (limInvalid !== null && limInvalid > 0) || limTruncated;
+  if (!aTriggered && !uTriggered && !limTriggered) return null;
+  // Show the coverage object that actually triggered the notice (analytics
+  // first, then usage); if only the analytics limits fired, use whichever
+  // coverage object exists for its fields.
+  const primary = aTriggered ? aCov : uTriggered ? uCov : (aCov || uCov || null);
+  const warnings = []; const seen = new Set();
+  const addWarning = (raw) => {
+    if (typeof raw !== 'string' || raw.trim() === '') return;
+    const text = raw.length > OE_UC_WARNING_MAX_CHARS
+      ? `${[...raw].slice(0, OE_UC_WARNING_MAX_CHARS).join('')}…`
+      : raw;
+    if (seen.has(text)) return;
+    seen.add(text); warnings.push(text);
+  };
+  for (const cov of [aCov, uCov]) {
+    if (!cov || !Array.isArray(cov.warnings)) continue;
+    for (const raw of cov.warnings) addWarning(raw);
+  }
+  // When only analytics.dataLimitations flags fired (no coverage object, or
+  // a coverage object without warnings), surface the server's partial-data
+  // limitation sentences as the warning text instead of dropping them.
+  if (warnings.length === 0 && lim && typeof lim.note === 'string') {
+    for (const raw of lim.note.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000')) {
+      const sentence = raw.trim();
+      if (sentence.includes('usageCoverage.invalidRows') || sentence.includes('usageCoverage.truncated')) addWarning(sentence);
+    }
+  }
+  const coveredInvalid = oeUcCount(primary && primary.invalidRows);
+  const coveredTruncated = Boolean(primary) && primary.truncated === true;
+  return {
+    values: {
+      totalRows: primary ? primary.totalRows : undefined,
+      usableRows: primary ? primary.usableRows : undefined,
+      invalidRows: primary ? primary.invalidRows : undefined,
+      includedRows: primary ? primary.includedRows : undefined,
+      maxRows: primary ? primary.maxRows : undefined,
+      partial: primary ? primary.partial : undefined,
+      truncated: primary ? primary.truncated : undefined,
+    },
+    invalidSignalled: (coveredInvalid !== null && coveredInvalid > 0) || (limInvalid !== null && limInvalid > 0),
+    truncatedSignalled: coveredTruncated || limTruncated,
+    warnings: warnings.slice(0, OE_UC_WARNING_LIMIT),
+    warningCount: warnings.length,
+    allWarnings: warnings,
+    limitationsInvalidExtra: limInvalid !== null && limInvalid > 0 && !(coveredInvalid !== null && coveredInvalid > 0) ? limInvalid : null,
+    limitationsTruncatedExtra: limTruncated && !coveredTruncated,
+  };
+}
+
+function outcomeUsageCoverageHtml(analytics, usage, options = {}) {
+  const model = outcomeUsageCoverageModel(analytics, usage);
+  if (!model) return '';
+  const locale = options.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => oeUcText(locale, key, en);
+  const countHtml = (value) => {
+    const formatted = oeUcFormatCount(value);
+    return formatted === null
+      ? `<span class="muted" data-oe-uc-value="unknown">${esc(L('notReported', 'not reported'))}</span>`
+      : `<span class="oe-uc-num" dir="ltr" data-oe-uc-value="${esc(String(oeUcCount(value)))}">${esc(formatted)}</span>`;
+  };
+  const flagHtml = (value) => (value === true
+    ? '<code dir="ltr" data-oe-uc-flag="true">true</code>'
+    : value === false
+      ? '<code dir="ltr" data-oe-uc-flag="false">false</code>'
+      : `<span class="muted" data-oe-uc-flag="unknown">${esc(L('notReported', 'not reported'))}</span>`);
+  const stat = (field, labelKey, en, valueHtml) => `<div class="oe-uc-stat" data-oe-uc-field="${field}"><dt>${esc(L(labelKey, en))}</dt><dd>${valueHtml}</dd></div>`;
+  const notes = [];
+  if (model.invalidSignalled) notes.push(`<p class="small oe-uc-note" data-oe-uc-invalid-note="1">${esc(L('invalidNote', 'Invalid rows are excluded and not counted in usage, analytics or joins totals. Stored legacy invalid rows remain in the database; this view does not repair, delete or guess them.'))}</p>`);
+  if (model.truncatedSignalled) notes.push(`<p class="small oe-uc-note" data-oe-uc-truncated-note="1">${esc(L('truncatedNote', 'Usable rows were truncated: totals below cover only the included rows (see maxRows above). Older usable rows are not included, and no missing rows were estimated.'))}</p>`);
+  if (model.limitationsInvalidExtra !== null) notes.push(`<p class="small oe-uc-note" data-oe-uc-limitations-note="invalid">${oeUcNumberedText(L('limitationsInvalid', 'Analytics dataLimitations.invalidUsageRows reports {n} invalid usage row(s) (excluded).'), countHtml(model.limitationsInvalidExtra))}</p>`);
+  if (model.limitationsTruncatedExtra) notes.push(`<p class="small oe-uc-note" data-oe-uc-limitations-note="truncated">${esc(L('limitationsTruncated', 'Analytics dataLimitations.usageRowsTruncated reports that usage rows were truncated; totals cover only the included rows.'))}</p>`);
+  const warnings = model.warnings.length
+    ? `<ul class="oe-uc-warning-list" dir="ltr">${model.warnings.map((w) => `<li data-oe-uc-warning="1">${esc(w)}</li>`).join('')}</ul>`
+    : `<div class="muted small" data-oe-uc-warnings-empty="1">${esc(L('noWarnings', 'The server sent no additional warning text.'))}</div>`;
+  const more = model.warningCount > model.warnings.length
+    ? `<div class="muted small" data-oe-uc-warnings-more="1">${esc(oeUcFill(L('moreWarnings', '… and {n} more server warning(s) not shown.'), model.warningCount - model.warnings.length))}</div>`
+    : '';
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  return `<div class="card oe-uc" id="oe-usage-coverage" data-oe-usage-coverage="partial" data-oe-uc-locale="${esc(locale)}" role="status" aria-live="polite" aria-labelledby="oe-usage-coverage-title"${rtl}>
+    <div class="oe-uc-head"><span class="badge orange" data-oe-uc-badge="1">${esc(L('badge', 'Warning · partial data'))}</span><h3 class="oe-uc-title" id="oe-usage-coverage-title">${esc(L('heading', 'Usage coverage is partial'))}</h3></div>
+    <p class="small oe-uc-lead" data-oe-uc-lead="1">${esc(L('lead', 'Usage coverage for this view is partial: usage-derived totals below cover only the included usable rows. Missing rows were not replaced with estimates.'))}</p>
+    <dl class="oe-uc-stats">
+      ${stat('totalRows', 'totalRows', 'Total rows', countHtml(model.values.totalRows))}
+      ${stat('usableRows', 'usableRows', 'Usable rows', countHtml(model.values.usableRows))}
+      ${stat('invalidRows', 'invalidRows', 'Invalid rows (excluded)', countHtml(model.values.invalidRows))}
+      ${stat('includedRows', 'includedRows', 'Included rows', countHtml(model.values.includedRows))}
+      ${stat('maxRows', 'maxRows', 'Max rows', countHtml(model.values.maxRows))}
+      ${stat('partial', 'partial', 'Partial', flagHtml(model.values.partial))}
+      ${stat('truncated', 'truncated', 'Truncated', flagHtml(model.values.truncated))}
+    </dl>
+    <div class="oe-uc-notes">${notes.join('')}</div>
+    <div class="oe-uc-warnings" data-oe-uc-warnings="1"><div class="small"><strong>${esc(L('warnings', 'Server warnings'))}</strong> <span class="muted" dir="ltr">(${esc(String(model.warningCount))})</span></div>${warnings}${more}</div>
+  </div>`;
+}
+
+// The server appends partial-data sentences to analytics.dataLimitations.note
+// that repeat the coverage notice. When the notice is shown, drop only those
+// duplicate sentences (usageCoverage.* markers or an exact warning repeat) so
+// the legacy note keeps its baseline text without double noise. Clean data
+// returns the note verbatim.
+function outcomeLimitationsNoteText(analytics, usage) {
+  const a = oeUcRecord(analytics);
+  const lim = oeUcRecord(a && a.dataLimitations);
+  const note = lim && typeof lim.note === 'string' ? lim.note : '';
+  if (!note) return '';
+  const model = outcomeUsageCoverageModel(analytics, usage);
+  if (!model) return note;
+  const warningSet = new Set(model.allWarnings);
+  const sentences = note.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000');
+  const kept = sentences.filter((raw) => {
+    const s = raw.trim();
+    if (!s) return false;
+    if (s.includes('usageCoverage.invalidRows') || s.includes('usageCoverage.truncated')) return false;
+    return !warningSet.has(s);
+  });
+  return kept.join(' ').trim();
+}
+// W865-USAGE-COVERAGE-UI-END
+
 async function loadOutcomes() {
   if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Outcome economics is computed per explicit project.</p></div></div>'; return; }
   const q = projectQuery();
   const [a, oData, uData] = await Promise.all([api('/api/v1/outcome-economics/analytics' + q), api('/api/v1/outcome-economics/outcomes' + q), api('/api/v1/outcome-economics/usage' + q)]);
+  const coverageNoticeHtml = outcomeUsageCoverageHtml(a, uData, { locale: currentLocale() });
+  const limitationsNote = outcomeLimitationsNoteText(a, uData);
   const costRows = Object.entries(a.usage.byCostClass).map(([cls, v]) => `<div class="row" style="margin-top:4px;"><span class="badge ${['actual_billed','incremental_spend'].includes(cls) ? 'green' : cls === 'unavailable' ? 'neutral' : 'blue'}">${esc(cls)}</span><span class="growth muted small">${v.count} record(s) · ${v.amountUsd == null ? 'amount unavailable' : '$' + v.amountUsd}</span></div>`).join('');
   const outcomeCards = (oData.outcomes || []).slice(0, 30).map((o) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge green">${esc(o.outcomeType)}</span><strong style="flex:1;">${esc(o.agent || 'unattributed')}</strong><span class="muted small">${esc(fmtTime(o.occurredAt))}</span></div><div class="muted small">verified by ${esc(o.verifiedBy)} · evidence: ${esc(o.evidence)}</div></div>`).join('') || '<div class="muted small">No verified outcomes recorded.</div>';
   const usageCards = (uData.usage || []).slice(0, 30).map((u) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge neutral">${esc(u.costClass)}</span>${outcomeProvenanceBadge(u)}<strong style="flex:1;">${esc(u.agent || 'unattributed')}${u.model ? ' · ' + esc(u.model) : ''}</strong><span class="muted small">${u.amountUsd == null ? 'unavailable' : '$' + esc(u.amountUsd)}</span></div><div class="muted small">tokens ${esc(u.tokensInput ?? '—')} in / ${esc(u.tokensOutput ?? '—')} out · duration ${esc(u.durationMs ?? '—')} ms · retries ${esc(u.retryCount)}${u.allocationMethod ? ' · method: ' + esc(u.allocationMethod) : ''} · evidence: ${esc(u.evidence)}</div>${outcomeProvenanceDetailsHtml(u)}</div>`).join('') || '<div class="muted small">No usage records yet.</div>';
   const provenanceSummary = outcomeProvenanceSummaryHtml(a);
   const joinsHtml = outcomeJoinsHtml(a);
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Outcome Economics</h2><p>Only verified outcomes count. Actual billed and incremental spend are divided by verified outcomes; subscription/local estimates remain separate. No fabricated costs.</p></div><div class="row"><button class="btn" data-outcome-capture-new>＋ Capture source</button><button class="btn" data-outcome-usage-new>＋ Record usage</button><button class="btn primary" data-outcome-new>＋ Record verified outcome</button></div></div>
+    ${coverageNoticeHtml}
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));"><div class="card"><div class="muted small">Verified outcomes</div><strong style="font-size:22px;">${a.outcomes.totalVerified}</strong></div><div class="card"><div class="muted small">Paid cost / verified outcome</div><strong style="font-size:22px;">${a.paidCostPerVerifiedOutcome == null ? '—' : '$' + a.paidCostPerVerifiedOutcome}</strong></div><div class="card"><div class="muted small">Usage records</div><strong style="font-size:22px;">${a.usage.records}</strong></div><div class="card"><div class="muted small">Total retries</div><strong style="font-size:22px;">${a.usage.totalRetries}</strong></div></div>
     <div class="card" style="margin-top:9px;"><strong>Cost basis:</strong> ${esc(a.paidCostBasis)}</div>
-    <div class="card" style="margin-top:8px;"><strong>Cost classes</strong>${costRows}<div class="muted small" style="margin-top:6px;">The mixed-provenance in/out token sums are superseded by the provenance-separated <a href="#oe-ta-section">Token accounting</a> section below. Records without token counts: ${esc(a.usage.recordsWithoutTokenCounts)}</div><div class="muted small">${esc(a.dataLimitations.note)}</div></div>
+    <div class="card" style="margin-top:8px;"><strong>Cost classes</strong>${costRows}<div class="muted small" style="margin-top:6px;">The mixed-provenance in/out token sums are superseded by the provenance-separated <a href="#oe-ta-section">Token accounting</a> section below. Records without token counts: ${esc(a.usage.recordsWithoutTokenCounts)}</div><div class="muted small" data-oe-limitations-note="1">${esc(limitationsNote)}</div></div>
     ${oeTokenAccountingSectionHtml()}
     ${provenanceSummary}${joinsHtml}
     <div class="setting-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Verified outcome events</div>${outcomeCards}</div><div><div class="section-heading muted small">Resource usage facts</div>${usageCards}</div></div></div>`;

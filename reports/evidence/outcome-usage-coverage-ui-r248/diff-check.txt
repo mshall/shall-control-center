@@ -1,0 +1,3 @@
+$ git diff --check
+$ git diff --cached --check
+clean

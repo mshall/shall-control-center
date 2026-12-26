@@ -2769,3 +2769,31 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .sa-kpis { grid-template-columns: minmax(0, 1fr); }
   .sa-flag-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   W865 — usageCoverage partial-data notice inside Outcome Economics.
+   Theme-variable surfaces only; logical properties for RTL; text-labelled
+   status (never colour-only); counts LTR; compact stats stack at narrow width.
+   ========================================================================== */
+.oe-uc { min-width: 0; overflow-wrap: anywhere; margin-top: 8px; border-color: color-mix(in srgb, var(--orange) 38%, var(--line)); background: color-mix(in srgb, var(--orange) 5%, var(--surface)); }
+.oe-uc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-width: 0; }
+.oe-uc-title { margin: 0; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.oe-uc-lead { margin: 5px 0 0; min-width: 0; }
+.oe-uc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; margin: 8px 0 0; padding: 0; min-width: 0; }
+.oe-uc-stat { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); min-width: 0; }
+.oe-uc-stat dt { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.oe-uc-stat dd { margin: 2px 0 0; font-size: 14px; font-weight: 650; min-width: 0; overflow-wrap: anywhere; }
+.oe-uc-num, .oe-uc code { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.oe-uc-notes { display: grid; gap: 4px; margin-top: 8px; min-width: 0; }
+.oe-uc-note { margin: 0; }
+.oe-uc-warnings { margin-top: 8px; min-width: 0; }
+.oe-uc-warning-list { margin: 4px 0 0; padding-inline-start: 18px; display: grid; gap: 3px; font-size: 12px; min-width: 0; }
+.oe-uc-warning-list li { overflow-wrap: anywhere; }
+
+@media (max-width: 620px) {
+  .oe-uc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oe-uc-stat dd { font-size: 13px; }
+}
+@media (max-width: 380px) {
+  .oe-uc-stats { grid-template-columns: minmax(0, 1fr); }
+}
