@@ -1,0 +1,391 @@
+{
+  "ok": true,
+  "schema": "shall.missionControl.mergeTrainView.v1",
+  "view": {
+    "schema": "shall.missionControl.mergeTrainView.v1",
+    "version": 1,
+    "sourceSchema": "shall.v7Lifecycle.mergeTrain.status.v1",
+    "readOnly": true,
+    "actionsAvailable": false,
+    "state": "ready",
+    "reasonCodes": [],
+    "now": "2026-12-26T02:54:00.735Z",
+    "mode": {
+      "providerConfigured": true,
+      "missingProducers": [],
+      "mergeTrainGate": "w781-governed-always",
+      "w781GovernedAlways": true,
+      "localCIGateMode": "governed",
+      "lifecycleEvidencePolicy": "governed",
+      "lifecycleEvidenceCompat": false,
+      "lifecycleEvidenceRequired": true
+    },
+    "queue": {
+      "digest": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "countsByStatus": {
+        "queued": 1,
+        "integrating": 0,
+        "integrated": 1,
+        "conflict": 1,
+        "rejected": 0,
+        "unknown": 0
+      },
+      "totalQueues": 1,
+      "returnedQueues": 1,
+      "queuesTruncated": false,
+      "totalCandidates": 3,
+      "returnedCandidates": 3,
+      "truncated": false,
+      "queues": [
+        {
+          "key": "/tmp/shall-w829-synthetic-repository#main",
+          "repository": "/tmp/shall-w829-synthetic-repository",
+          "targetBranch": "main",
+          "baseSha": "1111111111111111111111111111111111111111",
+          "baseShaShort": "111111111111",
+          "baseGeneration": 1,
+          "seq": 5,
+          "candidateCount": 3,
+          "returnedCandidates": 3,
+          "countsByStatus": {
+            "queued": 1,
+            "integrating": 0,
+            "integrated": 1,
+            "conflict": 1,
+            "rejected": 0,
+            "unknown": 0
+          },
+          "candidates": [
+            {
+              "queueKey": "/tmp/shall-w829-synthetic-repository#main",
+              "candidateId": "cand_w829_merged",
+              "branch": "feature/w829-merged",
+              "targetBranch": "main",
+              "commitShortSha": "222222222222",
+              "status": "integrated",
+              "reason": "merged",
+              "stage": null,
+              "findingCodes": [],
+              "disposition": "merged",
+              "runId": "lr_w829_merged",
+              "position": 0
+            },
+            {
+              "queueKey": "/tmp/shall-w829-synthetic-repository#main",
+              "candidateId": "cand_w829_iso",
+              "branch": "feature/w829-iso",
+              "targetBranch": "main",
+              "commitShortSha": "333333333333",
+              "status": "queued",
+              "reason": "checks_failed",
+              "stage": "combined_checks",
+              "findingCodes": [
+                "tests_failed"
+              ],
+              "disposition": "isolated",
+              "runId": "lr_w829_iso",
+              "position": 1
+            },
+            {
+              "queueKey": "/tmp/shall-w829-synthetic-repository#main",
+              "candidateId": "cand_w829_conflict",
+              "branch": null,
+              "targetBranch": "main",
+              "commitShortSha": "444444444444",
+              "status": "conflict",
+              "reason": "conflict",
+              "stage": null,
+              "findingCodes": [],
+              "disposition": null,
+              "runId": null,
+              "position": 2
+            }
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "queueKey": "/tmp/shall-w829-synthetic-repository#main",
+          "candidateId": "cand_w829_merged",
+          "branch": "feature/w829-merged",
+          "targetBranch": "main",
+          "commitShortSha": "222222222222",
+          "status": "integrated",
+          "reason": "merged",
+          "stage": null,
+          "findingCodes": [],
+          "disposition": "merged",
+          "runId": "lr_w829_merged",
+          "position": 0
+        },
+        {
+          "queueKey": "/tmp/shall-w829-synthetic-repository#main",
+          "candidateId": "cand_w829_iso",
+          "branch": "feature/w829-iso",
+          "targetBranch": "main",
+          "commitShortSha": "333333333333",
+          "status": "queued",
+          "reason": "checks_failed",
+          "stage": "combined_checks",
+          "findingCodes": [
+            "tests_failed"
+          ],
+          "disposition": "isolated",
+          "runId": "lr_w829_iso",
+          "position": 1
+        },
+        {
+          "queueKey": "/tmp/shall-w829-synthetic-repository#main",
+          "candidateId": "cand_w829_conflict",
+          "branch": null,
+          "targetBranch": "main",
+          "commitShortSha": "444444444444",
+          "status": "conflict",
+          "reason": "conflict",
+          "stage": null,
+          "findingCodes": [],
+          "disposition": null,
+          "runId": null,
+          "position": 2
+        }
+      ]
+    },
+    "composedReview": {
+      "required": true,
+      "exists": true,
+      "state": "valid",
+      "invalidReasons": [],
+      "latest": {
+        "authorizationId": "mtra_w829_synthetic",
+        "approvedAt": "2026-12-26T02:52:00.735Z",
+        "expiresAt": "2026-12-26T03:54:00.735Z",
+        "ttlRemainingMs": 3600000,
+        "candidateIds": [
+          "cand_w829_conflict",
+          "cand_w829_iso",
+          "cand_w829_merged"
+        ],
+        "candidateCount": 3,
+        "queueDigestMatches": true
+      }
+    },
+    "deliveryEvidence": {
+      "requiredForGovernedDelivery": true,
+      "state": "valid",
+      "invalidReasons": [],
+      "latest": {
+        "authorizationId": "mtdel_w829_synthetic",
+        "reviewAuthorizationId": "mtra_w829_synthetic",
+        "approvedAt": "2026-12-26T02:52:00.735Z",
+        "expiresAt": "2026-12-26T03:54:00.735Z",
+        "ttlRemainingMs": 3600000,
+        "state": "valid",
+        "queueDigestMatches": true,
+        "reviewAuthorizationMatches": true,
+        "candidateIds": [
+          "cand_w829_iso",
+          "cand_w829_merged"
+        ],
+        "candidateCount": 2,
+        "criterionMappingCount": 2,
+        "negativeControlCount": 3
+      }
+    },
+    "pendingSeals": {
+      "exposed": true,
+      "source": "caller_supplied",
+      "state": "invalid",
+      "count": 2,
+      "validCount": 1,
+      "invalidCount": 1,
+      "returned": 2,
+      "truncated": false,
+      "validationScope": "structural_only",
+      "seals": [
+        {
+          "pendingId": "mtpend_w829_invalid",
+          "candidateId": "cand_w829_iso",
+          "runId": "lr_w829_iso",
+          "trainId": "train_w829_1",
+          "round": 1,
+          "appliedCommitSha": "cccccccccccccccccccccccccccccccccccccccc",
+          "commitShortSha": "cccccccccccc",
+          "gateCapturedAt": "2026-12-26T02:53:30.735Z",
+          "authorizationExpiresAt": "2026-12-26T03:54:00.735Z",
+          "validation": "invalid",
+          "validationCodes": [
+            "pending_seal_missing_binding",
+            "pending_seal_schema_invalid"
+          ]
+        },
+        {
+          "pendingId": "mtpend_w829_valid",
+          "candidateId": "cand_w829_merged",
+          "runId": "lr_w829_merged",
+          "trainId": "train_w829_1",
+          "round": 1,
+          "appliedCommitSha": "cccccccccccccccccccccccccccccccccccccccc",
+          "commitShortSha": "cccccccccccc",
+          "gateCapturedAt": "2026-12-26T02:53:30.735Z",
+          "authorizationExpiresAt": "2026-12-26T03:54:00.735Z",
+          "validation": "structurally_valid",
+          "validationCodes": []
+        }
+      ],
+      "reasonCodes": []
+    },
+    "lastRun": {
+      "trainId": "train_w829_1",
+      "status": "blocked",
+      "stopReason": "round_limit",
+      "rounds": 1,
+      "ciRuns": 2,
+      "idempotent": false,
+      "at": "2026-12-26T02:49:00.735Z",
+      "mergedCandidates": [
+        "cand_w829_merged"
+      ],
+      "isolatedCandidates": [
+        "cand_w829_iso"
+      ],
+      "deferredCandidates": [],
+      "counts": {
+        "merged": 1,
+        "isolated": 1,
+        "deferred": 0,
+        "delivered": 1,
+        "deliveryPending": 0
+      },
+      "candidates": [
+        {
+          "candidateId": "cand_w829_iso",
+          "disposition": "isolated",
+          "reason": "checks_failed",
+          "stage": "combined_checks",
+          "findingCodes": [
+            "tests_failed"
+          ],
+          "runId": "lr_w829_iso"
+        },
+        {
+          "candidateId": "cand_w829_merged",
+          "disposition": "merged",
+          "reason": "merged",
+          "stage": null,
+          "findingCodes": [],
+          "runId": "lr_w829_merged"
+        }
+      ],
+      "candidatesTruncated": false,
+      "delivered": [
+        {
+          "runId": "lr_w829_merged",
+          "candidateId": "cand_w829_merged",
+          "commitShortSha": "cccccccccccc"
+        }
+      ],
+      "deliveryPending": [],
+      "deliveryPendingCount": 0,
+      "deliveryPendingReasons": [],
+      "deliveryPendingTruncated": false,
+      "blockedRunCount": 0,
+      "queueDigestBefore": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "queueDigestAfter": "sha256:fc59fa3ed764b7fcb95abaebab49574a112084bc7c85a7bf121a72857625e50f",
+      "evidenceGate": {
+        "state": "available",
+        "verdicts": {
+          "pass": 1,
+          "fail": 0,
+          "not_evaluated": 1,
+          "unknown": 0
+        },
+        "total": 2,
+        "reasonCodes": []
+      },
+      "timings": {
+        "at": "2026-12-26T02:49:00.735Z",
+        "durationMs": null
+      }
+    },
+    "alerts": [
+      {
+        "code": "pending_seals_invalid",
+        "severity": "critical"
+      },
+      {
+        "code": "isolated_candidates",
+        "severity": "warning"
+      },
+      {
+        "code": "last_run_blocked",
+        "severity": "warning"
+      },
+      {
+        "code": "pending_seals_present",
+        "severity": "warning"
+      },
+      {
+        "code": "queue_conflicts",
+        "severity": "warning"
+      }
+    ],
+    "blockers": [
+      {
+        "code": "pending_seals_invalid",
+        "severity": "critical",
+        "needed": "server_pending_seal_reconciliation",
+        "routeId": null
+      },
+      {
+        "code": "queue_candidates_conflict",
+        "severity": "warning",
+        "needed": "owner_conflict_resolution",
+        "routeId": null,
+        "count": 1
+      }
+    ],
+    "ownerRoutes": [
+      {
+        "id": "merge_train_status",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/merge-train/status",
+        "purpose": "read_merge_train_status"
+      },
+      {
+        "id": "merge_train_review",
+        "method": "POST",
+        "path": "/api/v1/v7/local-ci/merge-train/review",
+        "purpose": "record_owner_explicit_composed_review"
+      },
+      {
+        "id": "merge_train_delivery_evidence",
+        "method": "POST",
+        "path": "/api/v1/v7/local-ci/merge-train/delivery-evidence",
+        "purpose": "record_owner_delivery_evidence_mapping"
+      },
+      {
+        "id": "merge_train_run",
+        "method": "POST",
+        "path": "/api/v1/v7/local-ci/merge-train/run",
+        "purpose": "run_merge_train"
+      },
+      {
+        "id": "local_ci_policy_read",
+        "method": "GET",
+        "path": "/api/v1/v7/local-ci/policy",
+        "purpose": "read_owner_local_ci_policy"
+      },
+      {
+        "id": "local_ci_policy_write",
+        "method": "PUT",
+        "path": "/api/v1/v7/local-ci/policy",
+        "purpose": "set_owner_local_ci_policy"
+      }
+    ],
+    "diagnostics": {
+      "codes": [],
+      "redactions": 0,
+      "truncated": false
+    }
+  }
+}

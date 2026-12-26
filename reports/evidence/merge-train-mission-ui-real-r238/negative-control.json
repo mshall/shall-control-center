@@ -1,0 +1,62 @@
+{
+  "kind": "w829-merge-train-mission-ui-real-live-negative-control",
+  "startedAt": "2026-12-26T02:54:07.766Z",
+  "finishedAt": "2026-12-26T02:54:09.188Z",
+  "ok": true,
+  "branch": "swarm/mission-ui-live-real-backend",
+  "head": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+  "negativeControl": true,
+  "mode": "local-only; separate temp runtime; server-level 404 for GET mission-view (no Playwright route); main evidence unaffected",
+  "note": "Proves the main evidence run would genuinely fail if the real W826 route were absent/404: the UI shows the 404 unsupported notice, no view fields render, and the main \"state ready / data rendered\" assertions cannot hold.",
+  "route": "/api/v1/v7/local-ci/merge-train/mission-view",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/local-ci/merge-train/mission-view",
+      "sameOrigin": true,
+      "search": "",
+      "at": "2026-12-26T02:54:08.426Z",
+      "accept": "application/json"
+    }
+  ],
+  "responseDigest": {
+    "status": 404,
+    "bodySha256": null,
+    "note": "server-level 404 wrapper; no JSON view body"
+  },
+  "checks": {
+    "uiMissionViewRequests": 1,
+    "serverHits": 1,
+    "serverStatus": 404,
+    "viewPresent": false,
+    "renderPresent": false,
+    "sectionError": true,
+    "errorKind": "unsupported",
+    "errorStatus": "404",
+    "errorText": "Not supported by this runtime. Merge-train Mission view is not supported by this runtime (404). No state is shown for this section.",
+    "mainStateReadyAssertionHolds": false,
+    "mainReadyAssertionWouldFail": true,
+    "pageErrors": 0
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:56932/api/v1/updates/status",
+    "404 http://127.0.0.1:56932/api/v1/v7/local-ci/merge-train/mission-view"
+  ],
+  "runtime": {
+    "db": "temp file SQLite (w829-live.db)",
+    "dataDir": "fresh temp dir",
+    "port": 56932
+  },
+  "browser": "161.0.8219.4",
+  "screenshots": [
+    "desktop-1440-merge-train-negative-control-404.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-merge-train-negative-control-404.png": "50212695a042a96e8493d77e23a9181043156cf985549d7e80232dd945b623c6"
+  }
+}
