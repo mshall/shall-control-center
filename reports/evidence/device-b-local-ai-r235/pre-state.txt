@@ -1,0 +1,41 @@
+== captured_utc=2026-12-26T00:44:23Z
+== host=Mohameds-MBP model=MacBookPro16,1 cpu=Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz ncpu=12
+ProductName:		macOS
+ProductVersion:		26.5.2
+BuildVersion:		25F84
+Darwin Mohameds-MBP 25.5.0 Darwin Kernel Version 25.5.0: Tue Jun  9 22:26:23 PDT 2026; root:xnu-12377.121.10~1/RELEASE_X86_64 x86_64
+17179869184
+ 4:44  up 26 days,  1:59, 4 users, load averages: 2.44 2.12 2.24
+---SWAP---
+total = 2048.00M  used = 976.75M  free = 1071.25M  (encrypted)
+---VMSTAT---
+Mach Virtual Memory Statistics: (page size of 4096 bytes)
+Pages free:                                   118188.
+Pages active:                                1388065.
+Pages inactive:                              1467552.
+Pages speculative:                              7341.
+Pages throttled:                                   0.
+Pages wired down:                             849661.
+Pages purgeable:                              133253.
+"Translation faults":                     3773547292.
+Pages copy-on-write:                        46150259.
+Pages zero filled:                        3258316891.
+Pages reactivated:                           7161296.
+Pages purged:                                5968064.
+File-backed pages:                           1218300.
+Anonymous pages:                             1644658.
+Pages stored in compressor:                  1365950.
+Pages occupied by compressor:                 362738.
+Decompressions:                             98841855.
+Compressions:                              107527110.
+Pageins:                                   220349665.
+Pageouts:                                     545496.
+Swapins:                                    94317745.
+Swapouts:                                   95214495.
+---MEMPRESSURE---
+The system has 17179869184 (4194304 pages with a page size of 4096).
+System-wide memory free percentage: 71%
+---DF---
+/dev/disk1s1   466Gi   172Gi   276Gi    39%    2.5M  2.9G    0%   /System/Volumes/Data
+---PS-OLLAMA---
+---PORT---

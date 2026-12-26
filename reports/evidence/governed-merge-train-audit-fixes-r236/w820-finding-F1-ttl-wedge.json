@@ -1,0 +1,33 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "scenario": "finding-F1-post-gate-ttl-expiry-fixed-by-gate-time-pending-seal",
+  "evidenceTtlMs": 600000,
+  "reviewTtlMs": 7200000,
+  "advanceMs": 3600000,
+  "startedAt": "2026-12-26T01:04:21.717Z",
+  "verdict": "FIXED (W821): post-gate TTL no longer wedges delivery",
+  "targetBefore": "4cbeee15aa5c3f33508a48aba140b0adf23eb008",
+  "targetAfter": "b40228545c10f0c2a8c9e78c3ad8d378c699af6f",
+  "mergedCandidates": [
+    "cand_3c840a8d1ab1e410"
+  ],
+  "deliveredCount": 1,
+  "deliveryPending": [],
+  "runStatusAfter": "delivered",
+  "evidenceGateVerdict": "pass",
+  "sealCount": 1,
+  "sealAppliedTreeHash": "d2b4c01091456a2c9a058ec8393f7a0aba4ee817",
+  "realGitTree": "d2b4c01091456a2c9a058ec8393f7a0aba4ee817",
+  "gateCapturedAt": "2026-12-25T10:01:32.000Z",
+  "authorizationExpiresAt": "2026-12-25T10:11:12.000Z",
+  "clockPeekAfter": 1798196510000,
+  "replay": {
+    "status": 200,
+    "idempotent": true,
+    "ciRuns": 0,
+    "deliveryPending": []
+  },
+  "durationMs": 3237,
+  "finishedAt": "2026-12-26T01:04:24.954Z"
+}

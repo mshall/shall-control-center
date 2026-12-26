@@ -1,0 +1,23 @@
+✔ W808 app default provider: owner review → real node --test CI on composed worktree → w781 gate evidence → merged + delivered; fails closed without policy/review, refuses non-owner/body injection, replay is idempotent (2067.374292ms)
+✔ W808 app default provider: a real composed node --test failure isolates the failing candidate (no delivery), never moves the ref for it, and only the passing candidate merges+delivers (1998.630875ms)
+✔ W808 default provider is null without a trusted CI config (W805 fail-closed preserved); an invalid config from createApp fails safe and exposes only its error code (359.166833ms)
+✔ W808 CI config: strict allowlist rejects arbitrary programs, eval flags, absolute/traversal/URL args and unknown fields (1.264625ms)
+✔ W808 CI config file: reads a bounded trusted file, rejects invalid JSON (0.909958ms)
+✔ W808 real CI runner: runs node --test in the composed worktree only, records measured command facts, rejects a mismatched worktree, sanitises env (336.785083ms)
+✔ W808 real CI runner: a failing node --test command is a deterministic fail, a hung command times out, excessive output is bounded and fails closed (511.738625ms)
+✔ W808 provider runtime is local-only: no network client modules, no shell exec, no arbitrary program path (0.51175ms)
+✔ W808 composed-review coverage: an owner authorization only covers its exact base, policy digest, queue digest, candidate sha/tree and ordered entry list while live (0.357833ms)
+✔ W813 delivery-evidence mapping: strict allowlist, complete coverage, trusted command ids and negative-control expectations (5.425375ms)
+✔ W813 delivery-evidence authorization blockers: exact queue/base/policy/review/config/candidate-set/TTL binding (0.450333ms)
+✔ W813 actual measured CI derivation: criterion check passed only from the measured exit code; negative control outcome only from the measured (failing) exit (0.777375ms)
+✔ W813 governed (default) merge train: owner delivery-evidence mapping + prospective composed IMM-02 gate -> real CI -> merge + deliver; missing/stale inputs 409 before any ref move; replay idempotent (2363.202167ms)
+✔ W813 governed merge train: a real composed node --test failure (failed criterion check) isolates the failing candidate under governed IMM-02, never moves the ref for it, and only the passing candidate merges + delivers (2168.107333ms)
+✔ W813 governed merge train: a negative control that unexpectedly PASSES (exit 0 while the registered trusted command expects a failing exit) fails the real CI, never moves the ref and never delivers (2197.952542ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6906.168334

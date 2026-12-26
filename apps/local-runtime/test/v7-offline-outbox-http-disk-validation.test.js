@@ -785,11 +785,11 @@ test('W467 independent: there is no synced:true switch (rejected 400 outbox/inva
 // ===========================================================================
 // T5 — static wiring/line gate + pure terminal-mapping contract.
 // ===========================================================================
-test('W467 static/pure: app.js stays at its 16381-line base under the 16382 gate, the ONE POST /api/v1/outbox enqueue call awaits enqueueWithDiskPressureRetry and maps outbox/storage-full to 507 via the helper; there is no synced field in the allowed list; the pure mapper returns exactly the six safe retry facts and strips SQLite/stack/path from poisoned terminal errors', () => {
+test('W467 static/pure: app.js stays at its 16332-line base under the 16333 gate, the ONE POST /api/v1/outbox enqueue call awaits enqueueWithDiskPressureRetry and maps outbox/storage-full to 507 via the helper; there is no synced field in the allowed list; the pure mapper returns exactly the six safe retry facts and strips SQLite/stack/path from poisoned terminal errors', () => {
   const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const appLines = appSource.split('\n').length - 1;
-  assert.ok(appLines < 16382, `app.js line budget: ${appLines} < 16382`);
-  assert.equal(appLines, 16381, 'the validated app.js must still be at its 16381-line base count');
+  assert.ok(appLines < 16333, `app.js line budget: ${appLines} < 16333`);
+  assert.equal(appLines, 16332, 'the validated app.js must still be at its 16332-line base count');
 
   const routeStart = appSource.indexOf("app.post('/api/v1/outbox', outboxRoute(async (c) => {");
   assert.ok(routeStart > 0, 'POST /api/v1/outbox route must exist');

@@ -1,0 +1,96 @@
+[w818] local-model-workers: base=http://127.0.0.1:11500 model=qwen2.5:0.5b num_ctx=2048 levels=1,2,3,4 tasks=4
+[w818] warmup ok (1308 ms); ps shows 1 model(s)
+[w818] level 1 batch 1/4: T1_repo_summary_json
+[w818]   wall=3441ms sumReq=3440ms speedup=1 maxConcurrent=1 quality=0/1
+[w818] level 1 batch 2/4: T2_structured_extraction_pkg
+[w818]   wall=2097ms sumReq=2096ms speedup=1 maxConcurrent=1 quality=0/1
+[w818] level 1 batch 3/4: T3_review_prep_backup_script
+[w818]   wall=3122ms sumReq=3122ms speedup=1 maxConcurrent=1 quality=0/1
+[w818] level 1 batch 4/4: T4_codegen_normalize_language
+[w818]   wall=2597ms sumReq=2596ms speedup=1 maxConcurrent=1 quality=0/1
+[w818] level 2 batch 1/2: T1_repo_summary_json, T2_structured_extraction_pkg
+[w818]   wall=2870ms sumReq=5622ms speedup=1.96 maxConcurrent=2 quality=0/2
+[w818] level 2 batch 2/2: T3_review_prep_backup_script, T4_codegen_normalize_language
+[w818]   wall=2594ms sumReq=4396ms speedup=1.69 maxConcurrent=2 quality=0/2
+[w818] level 3 batch 1/2: T1_repo_summary_json, T2_structured_extraction_pkg, T3_review_prep_backup_script
+[w818]   wall=2946ms sumReq=8711ms speedup=2.96 maxConcurrent=3 quality=0/3
+[w818] level 3 batch 2/2: T4_codegen_normalize_language
+[w818]   wall=2089ms sumReq=2089ms speedup=1 maxConcurrent=1 quality=0/1
+[w818] level 4 batch 1/1: T1_repo_summary_json, T2_structured_extraction_pkg, T3_review_prep_backup_script, T4_codegen_normalize_language
+[w818]   wall=3604ms sumReq=11945ms speedup=3.31 maxConcurrent=4 quality=0/4
+[w818] done. stopReason=none
+{
+  "levelsTested": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "stopReason": null,
+  "maxLevelCompleted": 4,
+  "totalRequests": 16,
+  "totalOkRequests": 16,
+  "levels": [
+    {
+      "level": 1,
+      "wallMs": 11257,
+      "speedup": 1,
+      "maxConcurrent": 1,
+      "okRequests": 4,
+      "requests": 4,
+      "aggregateOutputTokensPerSec": 30.11,
+      "aggregateEvalTokensPerSec": 54.57,
+      "meanEvalTokensPerSec": 54.39,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    },
+    {
+      "level": 2,
+      "wallMs": 5464,
+      "speedup": 1.83,
+      "maxConcurrent": 2,
+      "okRequests": 4,
+      "requests": 4,
+      "aggregateOutputTokensPerSec": 61.86,
+      "aggregateEvalTokensPerSec": 34.43,
+      "meanEvalTokensPerSec": 35.34,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    },
+    {
+      "level": 3,
+      "wallMs": 5035,
+      "speedup": 2.14,
+      "maxConcurrent": 3,
+      "okRequests": 4,
+      "requests": 4,
+      "aggregateOutputTokensPerSec": 66.73,
+      "aggregateEvalTokensPerSec": 31.73,
+      "meanEvalTokensPerSec": 33.62,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    },
+    {
+      "level": 4,
+      "wallMs": 3604,
+      "speedup": 3.31,
+      "maxConcurrent": 4,
+      "okRequests": 4,
+      "requests": 4,
+      "aggregateOutputTokensPerSec": 94.06,
+      "aggregateEvalTokensPerSec": 28.96,
+      "meanEvalTokensPerSec": 28.68,
+      "qualityPass": 0,
+      "qualityPassFraction": 0
+    }
+  ],
+  "finalPsModels": [
+    {
+      "name": "qwen2.5:0.5b",
+      "size": 577304001,
+      "size_vram": 0,
+      "context_length": 2048,
+      "digest": "6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc"
+    }
+  ]
+}

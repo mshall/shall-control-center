@@ -1,0 +1,198 @@
+{
+  "schema": "w819.distributed-ci.placement-input.v1",
+  "now": "2026-12-26T00:49:18.850Z",
+  "workloads": [
+    {
+      "id": "distributed-ci:distributed-ci-pure-suite:b467ecc05a4f",
+      "taskId": "DISTRIBUTED-CI-RUNNER",
+      "kind": "unit",
+      "requiredArchitectures": [
+        "x86_64"
+      ],
+      "os": [
+        "macos"
+      ],
+      "runtimes": {
+        "node": ">=24"
+      },
+      "toolchains": {
+        "git": ">=2.40"
+      },
+      "estimatedCpuSec": 1,
+      "estimatedMemoryBytes": 141295616,
+      "estimatedDiskBytes": 268590460,
+      "estimateClass": "estimated",
+      "priority": 100,
+      "resumable": true,
+      "checkpointable": true,
+      "needsGpu": false,
+      "nativeFrameworks": [],
+      "projectId": "vanthor",
+      "createdAt": "2026-12-26T00:49:18.850Z",
+      "commit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+      "suite": "distributed-ci-pure-suite",
+      "configDigest": "sha256:90821139541168d313fcf29bcfc4e64d3ef739bb985f17d830850d72e5167972",
+      "fingerprint": "w819-ci:e492f87fcdf27a65c05970176fd272c8ad41de938e463aa4efc41db194c1e012",
+      "allowDuplicate": false
+    }
+  ],
+  "devices": [
+    {
+      "id": "device-a-m5",
+      "arch": "arm64",
+      "os": "macos",
+      "runtimes": {
+        "node": "v24.15.0"
+      },
+      "toolchains": {
+        "git": "2.54.0"
+      },
+      "cpuCores": 18,
+      "load": 5.58349609375,
+      "availableMemoryBytes": 25559695360,
+      "freeDiskBytes": 171893653504,
+      "thermal": null,
+      "power": {
+        "onAc": true,
+        "batteryPercent": 100
+      },
+      "memoryPressure": "nominal",
+      "ci": {
+        "running": null,
+        "pending": null
+      },
+      "kiorly": {
+        "active": true,
+        "foreground": true,
+        "priority": "normal",
+        "reservation": false
+      },
+      "network": {
+        "stability": "stable"
+      },
+      "telemetryObservedAt": "2026-12-26T00:49:18.462Z",
+      "kiorlyObserved": false
+    },
+    {
+      "id": "device-b-intel",
+      "arch": "x86_64",
+      "os": "macos",
+      "runtimes": {
+        "node": "v24.15.0"
+      },
+      "toolchains": {
+        "git": "2.50.1"
+      },
+      "cpuCores": 12,
+      "load": 1.86474609375,
+      "availableMemoryBytes": 6086291456,
+      "freeDiskBytes": 296404807680,
+      "thermal": "nominal",
+      "power": {
+        "onAc": true,
+        "batteryPercent": 100
+      },
+      "memoryPressure": "nominal",
+      "ci": {
+        "running": 0,
+        "pending": 0
+      },
+      "network": {
+        "stability": "stable"
+      },
+      "telemetryObservedAt": "2026-12-26T00:49:18.296Z"
+    }
+  ],
+  "state": {
+    "running": [],
+    "completed": []
+  },
+  "notes": [
+    "Device A Kiorly state is not observable by this runner: treated as active+foreground so the Kiorly-shared host defers new CI (policy kiorly.allowArchitecturePinnedWhileBusy=false).",
+    "Device A pmset -g therm reported no CPU_Speed_Limit: thermal stays null and the planner must fail closed (defer_unknown_telemetry).",
+    "Device A CI state is not probed by this runner: ci.running/pending stay null (unknown).",
+    "Device B telemetry is the actual SSH host probe (os, CPU load, vm_stat available memory, pmset therm/batt, memory_pressure, disk) + remote worker marker scan + controller state read; network.stability=stable because the BatchMode SSH probe succeeded."
+  ],
+  "derived": {
+    "a": {
+      "hostname": "Shalls-MBP",
+      "arch": "arm64",
+      "os": "macos",
+      "osVersion": "27.0.1",
+      "nodeVersion": "v24.15.0",
+      "gitVersion": "2.54.0",
+      "cpuCores": 18,
+      "load1": 5.58349609375,
+      "loadPerCore": 0.3101942274305556,
+      "totalMemoryBytes": 68719476736,
+      "freeMemoryBytes": 1159856128,
+      "availableMemoryBytes": 25559695360,
+      "freeDiskBytes": 171893653504,
+      "thermal": null,
+      "thermalDetail": {
+        "cpuSpeedLimit": null,
+        "cpuSchedulerLimit": null,
+        "cpuAvailableCpus": null,
+        "noWarningRecorded": true,
+        "state": null,
+        "basis": "CPU_Speed_Limit was not reported by pmset -g therm (unknown)"
+      },
+      "power": {
+        "onAc": true,
+        "batteryPercent": 100
+      },
+      "powerDetail": {
+        "source": "AC Power",
+        "onAc": true,
+        "batteryPercent": 100
+      },
+      "memoryPressure": "nominal",
+      "memoryPressureDetail": {
+        "freePercent": 74,
+        "state": "nominal"
+      },
+      "vmStatPageSize": 16384,
+      "observedAt": "2026-12-26T00:49:18.462Z"
+    },
+    "b": {
+      "hostname": "Mohameds-MBP",
+      "arch": "x86_64",
+      "os": "macos",
+      "osVersion": "26.5.2",
+      "nodeVersion": "v24.15.0",
+      "gitVersion": "2.50.1",
+      "cpuCores": 12,
+      "load1": 1.86474609375,
+      "loadPerCore": 0.1553955078125,
+      "totalMemoryBytes": 17179869184,
+      "freeMemoryBytes": 110268416,
+      "availableMemoryBytes": 6086291456,
+      "freeDiskBytes": 296404807680,
+      "thermal": "nominal",
+      "thermalDetail": {
+        "cpuSpeedLimit": 100,
+        "cpuSchedulerLimit": 100,
+        "cpuAvailableCpus": 12,
+        "noWarningRecorded": true,
+        "state": "nominal",
+        "basis": "derived from CPU_Speed_Limit 100 and CPU_Scheduler_Limit 100; noWarningRecorded=true"
+      },
+      "power": {
+        "onAc": true,
+        "batteryPercent": 100
+      },
+      "powerDetail": {
+        "source": "AC Power",
+        "onAc": true,
+        "batteryPercent": 100
+      },
+      "memoryPressure": "nominal",
+      "memoryPressureDetail": {
+        "freePercent": 70,
+        "state": "nominal"
+      },
+      "vmStatPageSize": 4096,
+      "observedAt": "2026-12-26T00:49:18.296Z"
+    }
+  }
+}

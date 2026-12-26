@@ -1,0 +1,223 @@
+{
+  "schema": "shall.device-b-local-ai-concurrency.tasks.v1",
+  "task": "DEVICE-B-LOCAL-AI-CONCURRENCY",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w818-device-b-local-ai",
+  "commit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+  "commitDate": "2026-12-26T01:41:02+01:00",
+  "generatedAt": "2026-12-26T00:50:01.334Z",
+  "note": "Prompts embed real repository files from this commit verbatim; no secrets. Deterministic oracles are graded by local-model-workers.mjs. T4 is a spec-only codegen task.",
+  "tasks": [
+    {
+      "id": "T1_repo_summary_json",
+      "title": "Repository summary JSON — packages/shall-render/src/escape.js",
+      "kind": "repo_summary_json",
+      "sources": [
+        {
+          "path": "packages/shall-render/src/escape.js",
+          "sha256": "fbb58ae72fc6ae9d8a92e0ff8c23ee683a98201da8a05f704259de15a113c7dd",
+          "bytes": 2245,
+          "loc": 59
+        }
+      ],
+      "maxTokens": 220,
+      "prompt": "You are a repository analyst. Read this real repository file, then return a JSON summary.\n\n<file path=\"packages/shall-render/src/escape.js\">\n// Low-level escaping and allow-list helpers shared by the parser and renderer.\n// This module deliberately has no dependencies and no DOM access.\n\nconst HTML_ESCAPES = {\n  '&': '&amp;',\n  '<': '&lt;',\n  '>': '&gt;',\n  '\"': '&quot;',\n  \"'\": '&#39;',\n};\n\n/** Escape a value for use in HTML text or a quoted HTML attribute. */\nexport function escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, (ch) => HTML_ESCAPES[ch]);\n}\n\n// A fenced-code language is used as a CSS class token; keep it to a small,\n// harmless alphabet so provider-supplied info strings cannot inject markup or\n// odd class names. Labels and `data-language` reuse this sanitized value.\nconst LANGUAGE_RE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/;\n\n/** Lower-case and restrict a code language token; returns '' when unsafe. */\nexport function normalizeLanguage(value) {\n  if (typeof value !== 'string') return '';\n  const language = value.trim().toLowerCase();\n  return LANGUAGE_RE.test(language) ? language : '';\n}\n\nconst ALLOWED_LINK_RE = /^(?:https?:\\/\\/|mailto:)/i;\n// Whitespace, control characters and backslashes are rejected in link targets.\n// (Browsers normalise backslashes in special URLs; refusing them keeps the\n// allow-listed scheme the only interpretation.)\nconst UNSAFE_URL_CHARS_RE = /[\\u0000-\\u0020\\u007f\\\\]/;\n\n/**\n * Validate a link target against the strict allow-list http(s) and mailto.\n * Returns the trimmed URL or null. Relative URLs, protocol-relative URLs,\n * javascript:, data:, vbscript: and every other scheme return null.\n */\nexport function sanitizeLinkUrl(value) {\n  if (typeof value !== 'string') return null;\n  const url = value.trim();\n  if (!url || url.length > 2048) return null;\n  if (UNSAFE_URL_CHARS_RE.test(url)) return null;\n  if (!ALLOWED_LINK_RE.test(url)) return null;\n  if (/^https?:\\/\\//i.test(url)) {\n    // Require a non-empty host after the scheme.\n    const rest = url.replace(/^https?:\\/\\//i, '');\n    if (!rest || rest.startsWith('/')) return null;\n  } else if (/^mailto:/i.test(url) && url.length === 'mailto:'.length) {\n    return null;\n  }\n  return url;\n}\n\n/** Boolean helper for callers that only need an allow/deny answer. */\nexport function isSafeLinkUrl(value) {\n  return sanitizeLinkUrl(value) !== null;\n}\n\n</file>\n\nReturn ONLY one JSON object (no markdown fences, no prose) with exactly these keys:\n{\n  \"path\": \"<the file path>\",\n  \"language\": \"javascript\",\n  \"loc\": <integer: number of lines in the file, the same as wc -l>,\n  \"exports\": [\"<exported function name>\", ...],\n  \"purpose\": \"<one sentence, at most 35 words, saying what the module does>\"\n}\n\nRules: \"exports\" lists only exported function names, in source order. Do not add other keys.",
+      "oracle": {
+        "kind": "summary_json",
+        "requiredKeys": [
+          "path",
+          "language",
+          "loc",
+          "exports",
+          "purpose"
+        ],
+        "expected": {
+          "path": "packages/shall-render/src/escape.js",
+          "language": "javascript",
+          "loc": 59,
+          "exports": [
+            "escapeHtml",
+            "normalizeLanguage",
+            "sanitizeLinkUrl",
+            "isSafeLinkUrl"
+          ]
+        },
+        "purposePatterns": [
+          "escap",
+          "html"
+        ]
+      }
+    },
+    {
+      "id": "T2_structured_extraction_pkg",
+      "title": "Structured extraction — packages/shall-render/package.json",
+      "kind": "structured_extraction",
+      "sources": [
+        {
+          "path": "packages/shall-render/package.json",
+          "sha256": "058097ab87605084c0b2e34b880805d71cb9fb93f8a51b29c4de957d0699dcb8",
+          "bytes": 491,
+          "loc": 20
+        }
+      ],
+      "maxTokens": 200,
+      "prompt": "Read this real package manifest and extract its facts.\n\n<file path=\"packages/shall-render/package.json\">\n{\n  \"name\": \"@shall/shall-render\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"description\": \"Safe, typed, versioned message-block schema, Markdown parser and HTML renderer core for rich responses (v1)\",\n  \"license\": \"UNLICENSED\",\n  \"main\": \"src/index.js\",\n  \"types\": \"src/index.d.ts\",\n  \"exports\": {\n    \".\": \"./src/index.js\",\n    \"./rich.css\": \"./src/rich.css\"\n  },\n  \"scripts\": {\n    \"test\": \"node --test test/*.test.js\"\n  },\n  \"engines\": {\n    \"node\": \">=22.5\"\n  }\n}\n\n</file>\n\nReturn ONLY one JSON object (no markdown fences, no prose) with exactly these keys:\n{\n  \"name\": \"<package name>\",\n  \"version\": \"<version>\",\n  \"type\": \"<module type>\",\n  \"main\": \"<main entry>\",\n  \"test_script\": \"<the value of scripts.test>\",\n  \"engines_node\": \"<the value of engines.node>\",\n  \"export_keys\": [\"<each key of the exports object, in file order>\"]\n}",
+      "oracle": {
+        "kind": "structured_extraction",
+        "requiredKeys": [
+          "name",
+          "version",
+          "type",
+          "main",
+          "test_script",
+          "engines_node",
+          "export_keys"
+        ],
+        "expected": {
+          "name": "@shall/shall-render",
+          "version": "0.1.0",
+          "type": "module",
+          "main": "src/index.js",
+          "test_script": "node --test test/*.test.js",
+          "engines_node": ">=22.5",
+          "export_keys": [
+            ".",
+            "./rich.css"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T3_review_prep_backup_script",
+      "title": "Documentation / review prep — scripts/backup.mjs",
+      "kind": "review_prep",
+      "sources": [
+        {
+          "path": "scripts/backup.mjs",
+          "sha256": "60196f13f4dae8a8869496d9b0f1409a74caf2f6e715ff9b07d9294ebdd4cb9e",
+          "bytes": 1618,
+          "loc": 28
+        }
+      ],
+      "maxTokens": 300,
+      "prompt": "You are preparing a short review brief for a code reviewer. Read this real repository script.\n\n<file path=\"scripts/backup.mjs\">\n#!/usr/bin/env node\n// backup.mjs — encrypted on-demand/milestone/pre-upgrade backup (spec §144).\n// The passphrase comes from SHALL_BACKUP_PASSPHRASE and is NEVER written to\n// disk. Keep it in your password manager: it is the only decryption key and\n// must not live on this machine (§144).\nimport { createBackup, listBackups } from '@shall/shall-backup';\nimport { join, dirname } from 'node:path';\nimport { fileURLToPath } from 'node:url';\n\nconst root = join(dirname(fileURLToPath(import.meta.url)), '..');\nconst passphrase = process.env.SHALL_BACKUP_PASSPHRASE;\nif (!passphrase) {\n  console.error('Set SHALL_BACKUP_PASSPHRASE (>=12 chars, stored in your password manager — never on this machine).');\n  process.exit(2);\n}\nconst outDir = process.env.SHALL_BACKUP_DIR ?? join(root, 'backups');\nconst b = createBackup({ dbPath: join(root, 'data', 'shall-control-center.db'), outDir, passphrase });\nconsole.log(`backup ${b.id} created (${b.bytes} bytes, sha256 ${b.dbSha256.slice(0, 16)}…)`);\nconst auxiliary = b.auxiliaryStores ?? [];\nconst presentAuxiliary = auxiliary.filter((store) => store.present);\nconst missingAuxiliary = auxiliary.filter((store) => !store.present);\nconsole.log(`auxiliary profile stores included: ${presentAuxiliary.length\n  ? presentAuxiliary.map((store) => `${store.name} (${store.bytes} bytes, sha256 ${store.sha256.slice(0, 16)}…)`).join(', ')\n  : 'none present'}`);\nif (missingAuxiliary.length) {\n  console.log(`auxiliary profile stores not present: ${missingAuxiliary.map((store) => store.name).join(', ')}`);\n}\nconsole.log(`archives retained: ${listBackups(outDir).length}`);\n\n</file>\n\nReturn ONLY one JSON object (no markdown fences, no prose) with exactly these keys:\n{\n  \"summary\": \"<one sentence, at most 35 words, saying what the script does>\",\n  \"env_vars\": [\"<environment variable names the script reads, in source order>\"],\n  \"imports\": [\"<module specifiers the script imports, in source order>\"],\n  \"missing_passphrase_exit_code\": <number: the exit code used when the passphrase is missing>,\n  \"review_risks\": [\"<one or two short risk notes for a reviewer>\"]\n}",
+      "oracle": {
+        "kind": "review_prep",
+        "requiredKeys": [
+          "summary",
+          "env_vars",
+          "imports",
+          "missing_passphrase_exit_code",
+          "review_risks"
+        ],
+        "expected": {
+          "env_vars": [
+            "SHALL_BACKUP_PASSPHRASE",
+            "SHALL_BACKUP_DIR"
+          ],
+          "imports": [
+            "@shall/shall-backup",
+            "node:path",
+            "node:url"
+          ],
+          "missing_passphrase_exit_code": 2
+        },
+        "summaryPatterns": [
+          "backup",
+          "passphrase|encrypt|secret"
+        ],
+        "riskPattern": "passphrase|secret|password|environment|env var|\\benv\\b"
+      }
+    },
+    {
+      "id": "T4_codegen_normalize_language",
+      "title": "Code generation — normalizeLanguage(value) from spec",
+      "kind": "codegen",
+      "sources": [
+        {
+          "path": "packages/shall-render/src/escape.js",
+          "sha256": "fbb58ae72fc6ae9d8a92e0ff8c23ee683a98201da8a05f704259de15a113c7dd",
+          "bytes": 2245,
+          "note": "spec derived from this function"
+        },
+        {
+          "path": "packages/shall-render/test/security.test.js",
+          "sha256": "852cdf87e0511dff959d4e6d7b5c42e243b0fb145f0725bdd7aa2922f4d34cc4",
+          "note": "golden cases for the spec"
+        }
+      ],
+      "maxTokens": 260,
+      "prompt": "Write a JavaScript helper for a Markdown renderer security layer.\n\nSpecification for normalizeLanguage(value):\n- If value is not a string, return ''.\n- Otherwise trim it and convert it to lower case.\n- Keep the trimmed lower-case result only when it matches this rule: the first character must be a lower-case ASCII letter (a-z) or digit (0-9), and zero to 31 more characters may follow, each from a-z, 0-9, underscore (_), plus (+), hash (#), dot (.) or hyphen (-). Total length is 1 to 32.\n- In every other case return ''.\n\nReturn ONLY one fenced JavaScript code block containing an exported function declaration named normalizeLanguage. No prose, no tests.\n\n```js\nexport function normalizeLanguage(value) { ... }\n```",
+      "oracle": {
+        "kind": "codegen_normalize_language",
+        "tests": [
+          {
+            "label": "trim_and_lower",
+            "input": "  JavaScript ",
+            "expected": "javascript"
+          },
+          {
+            "label": "c_plus_plus",
+            "input": "c++",
+            "expected": "c++"
+          },
+          {
+            "label": "reject_markup",
+            "input": "js\"><img src=x>",
+            "expected": ""
+          },
+          {
+            "label": "non_string_number",
+            "input": 42,
+            "expected": ""
+          },
+          {
+            "label": "non_string_null",
+            "input": null,
+            "expected": ""
+          },
+          {
+            "label": "max_len_32",
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "label": "too_long_33",
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "expected": ""
+          },
+          {
+            "label": "allowed_charset",
+            "input": " py-thon_3.1+2#x ",
+            "expected": "py-thon_3.1+2#x"
+          },
+          {
+            "label": "leading_punctuation",
+            "input": "...",
+            "expected": ""
+          },
+          {
+            "label": "upper_only",
+            "input": "JS",
+            "expected": "js"
+          },
+          {
+            "label": "empty",
+            "input": "",
+            "expected": ""
+          },
+          {
+            "label": "spaces_only",
+            "input": "   ",
+            "expected": ""
+          },
+          {
+            "label": "inner_space",
+            "input": "java script",
+            "expected": ""
+          }
+        ]
+      }
+    }
+  ]
+}

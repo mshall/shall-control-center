@@ -5370,6 +5370,86 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-538",
+      "path": "reports/evidence/device-b-local-ai-r235/tasks.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 local-AI r235 benchmark tasks quote a repository backup script whose stable dev database filename contains the legacy dev-profile name; typed prompt fixture evidence, not current product display copy.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-539",
+      "path": "reports/evidence/distributed-ci-real-r235/baseline/local-baseline.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 distributed CI baseline evidence records the host worktree cwd path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-540",
+      "path": "reports/evidence/distributed-ci-real-r235/run-summary.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 distributed CI run summary records the host worktree sourceRoot path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-541",
+      "path": "reports/evidence/distributed-ci-real-r235/source/runner-check.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 distributed CI source runner-check JSON records the host worktree localRunnerPath; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-542",
+      "path": "reports/evidence/distributed-ci-real-r235/source/source-sync.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 distributed CI source-sync evidence records a host worktree path for the transferred source bundle; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-543",
+      "path": "reports/evidence/distributed-ci-real-r235/telemetry/ci-state-b.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 distributed CI telemetry records the stable legacy dev Application Support remote-worker state path; historical machine-path evidence from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-544",
+      "path": "reports/evidence/distributed-ci-real-r235/telemetry/telemetry-a.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 distributed CI telemetry records the host worktree path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-545",
+      "path": "scripts/local/distributed-ci-runner.mjs",
+      "category": "migration",
+      "reason": "Distributed CI runner reads the controller remote-worker state from the stable per-user dev Application Support directory used by the existing w786 store; a technical data-directory compatibility identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: stable technical compatibility path; not product display copy.",
+      "migrationStrategy": "Preserve the stable dev Application Support path until the state-directory migration lands; update code, docs and tests together.",
+      "reviewCondition": "Re-review when the remote-worker state directory migrates or this script changes."
     }
   ]
 }

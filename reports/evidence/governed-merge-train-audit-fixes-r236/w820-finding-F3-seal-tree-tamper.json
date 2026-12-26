@@ -1,0 +1,65 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "scenario": "crash-window-and-tampered-persisted-seal-fixed",
+  "startedAt": "2026-12-26T01:04:28.249Z",
+  "verdict": "FIXED (W821): tampered seal checks/tree/parent all refused fail-closed; exact seal reconciles and delivers",
+  "crash": {
+    "afterRef": "8b35932332184158499d74217781fe372ed08507",
+    "delivered": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_457e2744-2af",
+        "candidateId": "cand_7d36ed818cff400c",
+        "reason": "w820/simulated_crash"
+      }
+    ],
+    "runStatus": "ready_for_integration"
+  },
+  "tamperedChecksDetected": {
+    "delivered": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_457e2744-2af",
+        "candidateId": "cand_7d36ed818cff400c",
+        "reason": "governed_delivery_seal_mismatch"
+      }
+    ],
+    "refUnchanged": true
+  },
+  "tamperedTreeDetected": {
+    "delivered": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_457e2744-2af",
+        "candidateId": "cand_7d36ed818cff400c",
+        "reason": "governed_delivery_seal_git_mismatch"
+      }
+    ],
+    "runStatus": "delivered",
+    "refUnchanged": true
+  },
+  "tamperedParentDetected": {
+    "delivered": 0,
+    "deliveryPending": [
+      {
+        "runId": "lr_457e2744-2af",
+        "candidateId": "cand_7d36ed818cff400c",
+        "reason": "governed_delivery_seal_git_mismatch"
+      }
+    ],
+    "refUnchanged": true
+  },
+  "legitimateReconciliation": {
+    "delivered": [
+      "lr_457e2744-2af"
+    ],
+    "ciRuns": 0,
+    "runStatus": "delivered",
+    "evidenceGateVerdict": "pass",
+    "sealTree": "f846ad242b8061e86d1347bb4998b0081b16ba17",
+    "sealParent": "4cbeee15aa5c3f33508a48aba140b0adf23eb008"
+  },
+  "durationMs": 4690,
+  "finishedAt": "2026-12-26T01:04:32.939Z"
+}

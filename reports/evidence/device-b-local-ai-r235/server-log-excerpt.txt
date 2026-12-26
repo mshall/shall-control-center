@@ -1,0 +1,68 @@
+# Curated excerpt from server-log-run2.log (line numbers are file line numbers)
+
+## server config / cloud
+1:time=2026-12-26T04:51:38.151+04:00 level=INFO source=routes.go:2533 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:0 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:DEBUG OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:11500 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_DIR: OLLAMA_KV_CACHE_DISK_SIZE: OLLAMA_KV_CACHE_DISK_TTL: OLLAMA_KV_CACHE_POLICY: OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:1 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shall/vanthor/ai/ollama-models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:true OLLAMA_NUM_PARALLEL:4 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+2:time=2026-12-26T04:51:38.151+04:00 level=INFO source=routes.go:2535 msg="Ollama cloud disabled: true"
+7:time=2026-12-26T04:51:38.153+04:00 level=INFO source=routes.go:2593 msg="Listening on 127.0.0.1:11500 (version 0.40.25)"
+
+## model load (once)
+30:time=2026-12-26T04:51:40.418+04:00 level=DEBUG source=sched.go:360 msg="loading first model" model=/Users/shall/vanthor/ai/ollama-models/blobs/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515
+253:time=2026-12-26T04:51:41.471+04:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 1.01 seconds"
+255:time=2026-12-26T04:51:41.472+04:00 level=INFO source=sched.go:803 msg="loaded runners" count=1
+257:time=2026-12-26T04:51:41.472+04:00 level=INFO source=llama_server.go:1557 msg="llama-server started in 1.01 seconds"
+258:time=2026-12-26T04:51:41.472+04:00 level=DEBUG source=sched.go:815 msg="finished setting up" runner.size="550.6 MiB" runner.vram="0 B" runner.parallel=4 runner.model=/Users/shall/vanthor/ai/ollama-models/blobs/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515
+259:time=2026-12-26T04:51:41.473+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=181
+298:time=2026-12-26T04:51:41.966+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=3062
+340:time=2026-12-26T04:51:45.699+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=1201
+386:time=2026-12-26T04:51:48.092+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=2474
+437:time=2026-12-26T04:51:51.516+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=954
+495:time=2026-12-26T04:51:54.561+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=1201
+496:time=2026-12-26T04:51:54.561+04:00 level=DEBUG source=llama_server.go:1808 msg="llama-server completion request" media=0 prompt_len=3062
+
+## four slots at level 4 (batch L4B1)
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+slot launch_slot_: id  0 | task 740 | processing task, is_child = 0
+slot launch_slot_: id  3 | task -1 | sampler chain: logits -> penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> greedy 
+slot launch_slot_: id  3 | task -1 | sampler params: 
+slot launch_slot_: id  3 | task 741 | processing task, is_child = 0
+slot launch_slot_: id  3 | task 741 | processing task, is_child = 0
+slot   operator(): id  0 | task 740 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 616
+slot   operator(): id  0 | task 740 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 616
+slot   operator(): id  1 | task 738 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 318
+slot   operator(): id  2 | task 739 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 207
+slot   operator(): id  3 | task 741 | new prompt, n_ctx_slot = 2048, n_keep = 4, task.n_tokens = 760
+
+## slot timing at level 4 (per-request)
+1058:slot print_timing: id  1 | task 738 | prompt eval time =      37.26 ms /     1 tokens (   37.26 ms per token,    26.84 tokens per second)
+1059:slot print_timing: id  1 | task 738 |        eval time =    2598.46 ms /    71 tokens (   37.12 ms per token,    26.94 tokens per second)
+1060:slot print_timing: id  1 | task 738 |       total time =    2635.72 ms /    72 tokens
+1067:slot print_timing: id  0 | task 740 | prompt eval time =      36.31 ms /     1 tokens (   36.31 ms per token,    27.54 tokens per second)
+1068:slot print_timing: id  0 | task 740 |        eval time =    2737.69 ms /    74 tokens (   37.50 ms per token,    26.66 tokens per second)
+1069:slot print_timing: id  0 | task 740 |       total time =    2774.01 ms /    75 tokens
+1076:slot print_timing: id  3 | task 741 | prompt eval time =      39.48 ms /     1 tokens (   39.48 ms per token,    25.33 tokens per second)
+1077:slot print_timing: id  3 | task 741 |        eval time =    2840.77 ms /    78 tokens (   36.89 ms per token,    27.11 tokens per second)
+1078:slot print_timing: id  3 | task 741 |       total time =    2880.25 ms /    79 tokens
+1086:slot print_timing: id  2 | task 739 | prompt eval time =      38.46 ms /     1 tokens (   38.46 ms per token,    26.00 tokens per second)
+1087:slot print_timing: id  2 | task 739 |        eval time =    3526.88 ms /   116 tokens (   30.67 ms per token,    32.61 tokens per second)
+1088:slot print_timing: id  2 | task 739 |       total time =    3565.34 ms /   117 tokens
+
+
+## HTTP status summary
+api/chat responses: 16
+  16 | 200 |
+
+## slot ids used by slot launch_slot_ lines
+   6 slot launch_slot_: id  0
+  24 slot launch_slot_: id  1
+  12 slot launch_slot_: id  2
+   9 slot launch_slot_: id  3
+
+## counts
+loading first model => 1
+loaded runners => 1
+llama-server started in => 2
+runner.parallel=4 => 50
+n_ctx_slot = 2048 => 18
+new prompt => 17
+POST +"/api/chat" => 16

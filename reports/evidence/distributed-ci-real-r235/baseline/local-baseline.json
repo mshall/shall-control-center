@@ -1,0 +1,40 @@
+{
+  "schema": "w819.distributed-ci.local-baseline.v1",
+  "note": "Local estimates baseline only — NOT the CI result. The CI result is the Device B run.",
+  "startedAt": "2026-12-26T00:49:18.336Z",
+  "endedAt": "2026-12-26T00:49:18.431Z",
+  "wallMs": 95,
+  "exitCode": 0,
+  "signal": null,
+  "spawnError": null,
+  "timedWrapperMissing": false,
+  "command": [
+    "/usr/bin/time",
+    "-l",
+    "/usr/local/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "packages/shall-product/test/ciCachePolicy.test.js",
+    "packages/shall-product/test/changeImpactPlanner.test.js",
+    "packages/shall-product/test/contextCompressionPlanner.test.js",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js"
+  ],
+  "cwd": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-819-distributed-ci-runner",
+  "summary": {
+    "tests": 269,
+    "suites": 0,
+    "pass": 269,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 66.910917,
+    "passed": true
+  },
+  "maxRssBytes": 70647808,
+  "realSec": 0.09,
+  "userSec": 0.29,
+  "sysSec": 0.04,
+  "stdoutSha256": "sha256:78e93ca1bf0ef7acdd8e0844775a69a50275e06291f738cde0e58ee574de4856",
+  "stderrSha256": "sha256:2874e78d9ad4a3ef323008d855892cf0304c00266444850d8a8ee3f470f3ed1f"
+}
