@@ -1,0 +1,4 @@
+1d02535260f547242ba86698f6e302e54cecdc77
+f76b181dff331e87fc2f35d38e293787ecf11770
+b73b56384cf3c8003d768f23c3655aaa376b384c
+feat(ai): deterministic shared local-model worker broker with leases and fencing

@@ -1,0 +1,204 @@
+{
+  "schema": "w839.device-b-local-model-worker-broker.evidence.v1",
+  "recordedAt": "2026-12-26T04:32:36Z",
+  "task": "DEVICE-B-LOCAL-MODEL-WORKER-BROKER",
+  "timelineTree": "tree-5b69afa374319480",
+  "worker": "w839-device-b-model-broker",
+  "delegatedBy": "lead",
+  "round": "r240",
+  "status": "device_b_built_tested_node_check_purity_scan_clean_bundle_verified_awaiting_lead_w840_gate",
+  "evidenceLabels": [
+    "BUILT_ON_DEVICE_B",
+    "TESTED_ON_DEVICE_B",
+    "NODE_CHECK_OK_ON_DEVICE_B",
+    "PURITY_STATIC_OK_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
+    "BUNDLE_LOCALLY_VERIFIED",
+    "NOT_INTEGRATED",
+    "AUTHORED_VIA_SSH",
+    "AWAITING_LEAD_W840_GATE"
+  ],
+  "resultSummary": "Pure new deterministic shared local-model worker broker added on Device B as two new files. planLocalModelWorkerBroker({now,slots,queue,jobs,leases,events,completed,state,policy}) returns a deeply frozen advisory plan: slotsAllowed/blocked from the existing concurrency planner are honoured as a ceiling (0 capacity/blocked means zero starts and zero renewals), per-device/shared-model slots, priority+aging scheduling with FIFO and optional least-active-owner fairness, quality/tier/task-class/model/device compatibility fail-closed, dependency readiness and cycle blocking, idempotency dedupe, bounded queue backpressure, lease TTL/renewal validation (expired at exact boundary), fencing-token monotonic increments, stale-worker completion rejection after reclaim, cancellation, retry with maxAttempts/deadletter, deduped completed list and round-trippable state. No spawning/HTTP/kill/I/O; spawnsWorkers false, performsActions false, measuredSpeedup null. Tests on Device B: 77 tests, 77 pass, 0 fail, duration_ms 146.631061, wall 266 ms; node --check OK on source and test; static purity OK; secret scan 0 findings. Device B candidate commit 1d02535260f547242ba86698f6e302e54cecdc77 (tree f76b181dff331e87fc2f35d38e293787ecf11770, parent/base b73b56384cf3c8003d768f23c3655aaa376b384c), branch swarm/device-b-local-model-worker-broker, worktree /Users/shall/vanthor/work/device-b-local-model-broker. Not integrated; Lead/w840 gate pending.",
+  "candidate": {
+    "commit": "1d02535260f547242ba86698f6e302e54cecdc77",
+    "tree": "f76b181dff331e87fc2f35d38e293787ecf11770",
+    "parent": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+    "baseCommit": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+    "message": "feat(ai): deterministic shared local-model worker broker with leases and fencing",
+    "branch": "swarm/device-b-local-model-worker-broker",
+    "commitsInRange": 1,
+    "committedAt": "2026-12-26T08:31:14+04:00",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "worktreeOnDeviceB": "/Users/shall/vanthor/work/device-b-local-model-broker",
+    "filesChanged": 2,
+    "insertions": 3210,
+    "deletions": 0,
+    "newFilesOnly": true
+  },
+  "files": [
+    {
+      "path": "packages/shall-product/src/localModelWorkerBroker.js",
+      "lines": 1916,
+      "bytes": 82369,
+      "sha256": "560c0c172bba1e76e725330c9f5ad078641fe24ca942de9e9e385a3b2424a9c1",
+      "status": "added"
+    },
+    {
+      "path": "packages/shall-product/test/localModelWorkerBroker.test.js",
+      "lines": 1294,
+      "bytes": 52453,
+      "sha256": "d08336d61ef02cb73093076f6b54950354d48285139f189b9f056953e8a7912b",
+      "status": "added"
+    }
+  ],
+  "tests": {
+    "runner": "/usr/local/bin/node --test packages/shall-product/test/localModelWorkerBroker.test.js",
+    "nodeVersion": "v24.15.0",
+    "tests": 77,
+    "pass": 77,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 146.631061,
+    "wallMs": 266,
+    "exitCode": 0,
+    "stderrBytes": 0
+  },
+  "nodeCheck": {
+    "sourceExit": 0,
+    "testExit": 0,
+    "sourceOutputBytes": 0,
+    "testOutputBytes": 0,
+    "artifacts": [
+      "node-check.txt"
+    ]
+  },
+  "purityStatic": {
+    "pass": true,
+    "bytes": 82369,
+    "lines": 1916,
+    "forbiddenHits": [],
+    "checks": [
+      "noImportStatements",
+      "noReexportsFrom",
+      "noRequire",
+      "noDynamicImport",
+      "noClockOrRandomness",
+      "noTimers",
+      "noNetwork",
+      "noFilesystem",
+      "noSubprocess",
+      "declaresSideEffectsFalse",
+      "declaresAdvisoryOnly",
+      "declaresSpawnsWorkersFalse",
+      "declaresPerformsActionsFalse",
+      "declaresMeasuredSpeedupNull",
+      "exportsPlan",
+      "exportsResolver",
+      "injectedNow"
+    ],
+    "artifact": "purity-check.txt",
+    "helper": "/Users/shall/vanthor/tmp/w839-purity-check.mjs"
+  },
+  "secretScan": {
+    "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+    "exitCode": 0,
+    "findings": 0,
+    "trackedTextFiles": 3551,
+    "output": "secret scan passed: 3551 tracked text files, 0 findings (current tree only)"
+  },
+  "transfer": {
+    "sshAlias": "vanthor-intel-worker",
+    "batchMode": true,
+    "localWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-839-device-b-model-broker",
+    "localBranch": "swarm/device-b-local-model-worker-broker",
+    "localBaseCommit": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+    "localBaseTree": "a3d8555731d58d40e5e8dea5b4f9c62d9cc37eeb",
+    "remoteBareRepo": "/Users/shall/vanthor/repos/vanthor.git",
+    "remoteWorktree": "/Users/shall/vanthor/work/device-b-local-model-broker",
+    "remoteBranch": "swarm/device-b-local-model-worker-broker",
+    "incomingBundle": {
+      "localPath": "/tmp/w839/w839-b73b5638-local.bundle",
+      "remotePath": "/Users/shall/vanthor/repos/w839-b73b5638-local.bundle",
+      "bytes": 1026200,
+      "sha256": "6a2b2a25bc9cfbac3ea5dd3661942e0acd11352dc54600aac02b076af7699b9c",
+      "headCommit": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+      "range": "14546409a..b73b5638",
+      "commits": 14,
+      "requires": [
+        "14546409a5c8b0e0985e32aa6b97701981d402e5",
+        "101038f285673de2d0bd5ae6b75b280d528c5b09"
+      ],
+      "bothPrerequisitesPresentOnB": true,
+      "verifiedOnB": true
+    },
+    "returnBundle": {
+      "remotePath": "/Users/shall/vanthor/repos/w839-device-b-local-model-worker-broker.bundle",
+      "localPath": "reports/evidence/device-b-dev-r240-model-broker/device-b-local-model-worker-broker.bundle",
+      "bytes": 27427,
+      "sha256": "d40140922e757884e7f678665bf45eddd63e3d5ea5107d784c36f2770db9db3c"
+    }
+  },
+  "bundle": {
+    "file": "device-b-local-model-worker-broker.bundle",
+    "bytes": 27427,
+    "sha256": "d40140922e757884e7f678665bf45eddd63e3d5ea5107d784c36f2770db9db3c",
+    "headRef": "refs/heads/swarm/device-b-local-model-worker-broker",
+    "headCommit": "1d02535260f547242ba86698f6e302e54cecdc77",
+    "requires": "b73b56384cf3c8003d768f23c3655aaa376b384c",
+    "verifiedLocally": true,
+    "localVerify": "isolated bare temp repo seeded 14546409a/101038f2/b73b5638 from local worktree, fetched bundle ref, confirmed commit 1d02535260f547242ba86698f6e302e54cecdc77, tree f76b181dff331e87fc2f35d38e293787ecf11770, parent b73b56384cf3c8003d768f23c3655aaa376b384c, 1 commit in parent..candidate, exactly the two added files, diff --check exit 0"
+  },
+  "diff": {
+    "file": "diff.patch",
+    "bytes": 138572,
+    "sha256": "d3c267b81131afb2afd20b82d8449dc92551df8ed9bb2be8393bb0796d861fb3",
+    "range": "b73b56384cf3c8003d768f23c3655aaa376b384c..1d02535260f547242ba86698f6e302e54cecdc77"
+  },
+  "constraints": {
+    "localProductEdits": false,
+    "localEvidenceOnly": true,
+    "integrated": false,
+    "push": false,
+    "pr": false,
+    "merge": false,
+    "fetchOrigin": false,
+    "gh": false,
+    "sshBatchMode": true,
+    "portForwarding": false,
+    "sudo": false,
+    "routerOrKiorlyChanged": false,
+    "downloadsInstallsNetwork": false,
+    "deviceBWritesOnlyUnder": "~/vanthor/",
+    "existingWorktreesUntouched": true,
+    "vanthorAiUntouched": true
+  },
+  "artifacts": [
+    "README.md",
+    "base-transfer.txt",
+    "bundle-heads.txt",
+    "bundle-sha256.txt",
+    "bundle-verify.txt",
+    "commit-head.txt",
+    "commit-show.txt",
+    "commit.txt",
+    "device-b-local-model-worker-broker.bundle",
+    "diff.patch",
+    "local-verify.txt",
+    "node-check.txt",
+    "purity-check-exit.txt",
+    "purity-check-stderr.txt",
+    "purity-check.txt",
+    "remote-state-after.txt",
+    "secret-scan-exit.txt",
+    "secret-scan-stderr.txt",
+    "secret-scan.txt",
+    "test-exit.txt",
+    "test-stderr.txt",
+    "test-stdout.txt",
+    "test-wall-ms.txt",
+    "evidence.json",
+    "manifest.json"
+  ]
+}

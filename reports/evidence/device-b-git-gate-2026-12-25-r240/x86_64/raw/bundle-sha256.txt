@@ -1,0 +1,1 @@
+d40140922e757884e7f678665bf45eddd63e3d5ea5107d784c36f2770db9db3c  reports/evidence/device-b-dev-r240-model-broker/device-b-local-model-worker-broker.bundle
