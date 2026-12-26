@@ -1,0 +1,13 @@
+w816 independent purity static check (comments stripped before matching)
+file: packages/shall-product/src/ciCachePolicy.js
+sha256: bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91
+forbidden patterns checked: static import statement, dynamic import call, require(), Math.random, Date.now, zero-arg new Date(), timer API, network API, process, node builtin import, node I/O builtin specifier
+hits: 0
+hit names: NONE
+sideEffects_false_literal: present
+planCICache_export: present
+deriveCICacheKey_export: present
+default_export: present
+result: PASS
+note: comments (including the module-header purity documentation) are excluded; deterministic conversions from the injected now (Date.parse(value), new Date(nowMs).toISOString()) are allowed, not clock reads.
+esm_import_statement_test_regex_match: false

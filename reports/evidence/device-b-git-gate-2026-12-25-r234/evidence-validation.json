@@ -1,0 +1,13 @@
+{
+  "schema": "w816.device-b-ci-cache-policy-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:38b2ae454e88b9f632a59500c4d4b04f2f387b63a84652ef7eeb4716fe909d71"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:4a74a4414e50902ed5207fd7867d5b2327afc0f152bf198f99d8d8ca537ab6eb"
+  }
+}

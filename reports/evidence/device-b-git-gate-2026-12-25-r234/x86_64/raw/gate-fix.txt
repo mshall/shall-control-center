@@ -1,0 +1,14 @@
+gate_fix=v1
+reportedBy=lead
+blockedCandidate=788633a252c7267647997dde94e6c408f84180e1
+finding=packages/shall-product/test/ciCachePolicy.test.js:723 possible private-key — a synthetic test fixture used an RSA private-key header literal
+fixCommit=b294191a4555944f57e6d35d3b4af67ae066b571
+fixParent=788633a252c7267647997dde94e6c408f84180e1
+fixTree=023d434538984d0fcecf00c1648586c6d509f1d0
+fixDiffstat=1 file changed, 1 insertion(+), 1 deletion(-)
+change=replaced the fixture literal with the scanner-allowlisted synthetic OPENSSH private-key fixture (literal backslash-n suffix), the same synthetic pattern used in packages/shall-product/test/remoteWorkerState.test.js
+assertionsPreserved=status rejected, reason secret_material, cacheKey null (test name and assertions unchanged)
+moduleDetectionChanged=none (packages/shall-product/src/ciCachePolicy.js untouched; sha256 bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91)
+scannerRulesChanged=none (scripts/secret-scan.mjs untouched)
+testsAfterFix=106 tests, 106 pass, 0 fail (Device B post-commit)
+secretScanAfterFix=0 findings, secret scan passed: 3081 tracked text files, current tree only (Device B post-commit)
