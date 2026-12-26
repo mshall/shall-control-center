@@ -2735,3 +2735,47 @@ Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,420 
 pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
 That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
 uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
+
+## 64. Round 246 audit-fix head 90de7b1e — w860/w861/w862 W857 finding fixes, no app/UI pin change
+
+Round 246 audit-fix head 90de7b1e = add66668 ancestry + w860 fixes (budgetForecastApi.js,
+tokenAccountingApi.js, outcomeEconomics.js), w861 fixes (storageInventoryScanner.js,
+storageAdmissionApi.js), w862 fixes (scripts/help-review.mjs, help-review-promote.mjs) with
+tests/docs/evidence. Pins **unchanged**:
+- app.js 14,737 lines / 911,805 bytes / `866de49e18500d2999b725f7761cadbd3258df6f681983268e52a2c460279ed2`
+- v3-client 39,602 / 3,264,255 / b620c627…; v3-style 2,771 / 226,928 / 0bfebe5e…;
+  Help source 624,421 / 0258c2a9…; shell 199,742 / c6846d53….
+
+Refresh: no app/v3/help pin or help-trigger count changed; R05/ledger/build-observation/graph/
+v146 needed no edit (validation passes). Extraction/routing baselines remain 32/32. New audit-fix
+suites + w857 adversarial audit total 38/38 pass.
+
+Allowlist: entry guard exit 1 with **4** unallowed host-path findings in two new evidence files:
+`reports/evidence/scanner-storage-audit-fixes-w861/w857-repro-after-fix.txt` (2) and
+`reports/evidence/w862-help-review-audit-fixes-r246/w857-repro-after-fix.txt` (2) — absolute
+host worktree paths in captured stack traces. Added exact-path **BG-629..BG-630**
+(historical-evidence). Guard now exit 0: 4,261 findings / 4,261 allowlisted / 0 unallowed / 630
+entries / 0 unused/errors/expired. Policy tests bounded BG-622..628 and added BG-629..630 block.
+
+### Verification at 90de7b1e (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 426 tests · 420 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| audit-fix changed tests (3 files) | 21 tests · 21 pass |
+| new audit-fix + w857 audit suites | 38 tests · 38 pass |
+| all 2 modified tests | 56 tests · 56 pass |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 56 tests · 56 pass |
+| legacy-brand guard | exit 0 · 4,261 findings all allowlisted · 630 entries |
+
+Full local-runtime `node --test test/*.test.js` before final R01 refresh: 4,443 tests / 4,315
+pass / 1 fail / 127 skip; the one failure was the expected stale R01 manifest, now regenerated.
+That run again rewrote unrelated v64-app-bundle-updater evidence timestamps; reverted
+uncommitted. No residual failures. R01 regenerated once from this candidate. No push.
