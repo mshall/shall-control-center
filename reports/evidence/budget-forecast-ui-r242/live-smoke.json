@@ -1,0 +1,118 @@
+{
+  "kind": "w844-budget-forecast-ui-live-smoke",
+  "startedAt": "2026-12-26T05:58:20.216Z",
+  "finishedAt": "2026-12-26T05:58:25.859Z",
+  "ok": true,
+  "branch": "swarm/wire-budget-forecast-ui",
+  "head": "9759b620be73af43089201d6e45ac8f40134a6b0",
+  "mode": "local-only; temp in-memory runtime; real w842 route for empty-project no_budget; SYNTHETIC w842-shaped view via Playwright route for OK/ar/mobile",
+  "route": "/api/v1/v7/budget/forecast",
+  "realBackendNoBudget": {
+    "routeServedBy": "real w842 route in the temp runtime",
+    "synthetic": false,
+    "directStatus": 200,
+    "cacheControl": "no-store",
+    "availability": "no_budget",
+    "schema": "shall.budgetForecast.api.v1"
+  },
+  "syntheticOk": {
+    "routeServedBy": "playwright route fulfil with a SYNTHETIC shall.budgetForecast.api.v1 view built by the real W842 builder",
+    "synthetic": true,
+    "forecastCount": 8,
+    "availability": "ok",
+    "triggeredAlerts": 19
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:61151/api/v1/v7/budget/forecast?projectId=p_72b28bac",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:61151/api/v1/v7/budget/forecast?projectId=p_72b28bac",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:61151/api/v1/v7/budget/forecast?projectId=p_72b28bac",
+      "sameOrigin": true,
+      "accept": "application/json",
+      "secFetchSite": ""
+    }
+  ],
+  "checks": {
+    "realNoBudget": {
+      "inV7Budget": true,
+      "inView": true,
+      "availability": "no_budget",
+      "cards": 0,
+      "kpis": 0
+    },
+    "realNoBudgetRefreshButton": "<button type=\"button\" class=\"btn small\" id=\"bf-refresh\" data-bf-refresh=\"1\" aria-label=\"Refresh budget forecast\">Refresh</button>",
+    "syntheticOk": {
+      "availability": "ok",
+      "cards": 8,
+      "mainCards": 6,
+      "more": true,
+      "advisory": true,
+      "sourceInsideBudget": true
+    },
+    "refresh": {
+      "focused": "bf-refresh",
+      "callsAfter": 2
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "lang": "ar",
+      "dir": "rtl",
+      "hasArabicTitle": true,
+      "hasArabicAdvisory": true,
+      "refreshText": "تحديث",
+      "timeDir": "ltr",
+      "overflow": {
+        "scroll": 0,
+        "left": 109,
+        "right": 803,
+        "width": 1440
+      }
+    },
+    "mobile": {
+      "width": 390,
+      "sectionScroll": 0,
+      "docScroll": 0,
+      "left": 29,
+      "right": 361,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "kpiColumns": 2
+    }
+  },
+  "screenshots": [
+    "desktop-1440-budget-forecast-real-no-budget-en.png",
+    "desktop-1440-budget-forecast-synthetic-ok-en.png",
+    "desktop-1440-budget-forecast-synthetic-ok-ar.png",
+    "mobile-390-budget-forecast-synthetic-ok-ar.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:61151/api/v1/updates/status",
+    "503 http://127.0.0.1:61151/api/v1/updates/status",
+    "503 http://127.0.0.1:61151/api/v1/updates/status"
+  ],
+  "budgetServerErrors": [],
+  "port": 61151,
+  "workspaceId": "w_36ff1e3fba0dc210",
+  "projectId": "p_72b28bac",
+  "browser": "161.0.8219.4",
+  "settingsUrl": "http://127.0.0.1:61151/v3?workspaceId=w_36ff1e3fba0dc210&experience=chat&view=settings&projectId=p_72b28bac"
+}
