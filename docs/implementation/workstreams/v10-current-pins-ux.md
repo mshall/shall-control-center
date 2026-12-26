@@ -3034,12 +3034,13 @@ moved template launcher path). Reconcile: **BG-431 repointed** to
 line 49 finding). **BG-661..BG-664** added: BG-661 w876 brand-followups test and BG-662 w877
 Ops Center UI test as `compatibility-fixture`; BG-663 w876 G1 injection workstream and BG-664
 w877 live-run evidence as `historical-evidence`. Pruned **BG-207, BG-282, BG-376, BG-440,
-BG-443, BG-457** (unused) plus **BG-150** (unused after updater evidence refresh). Policy tests
+BG-443, BG-457** (unused) plus **BG-150** (unused after updater evidence refresh) and
+**BG-141** (unused after the post-candidate R01 evidence refresh dropped 3 manifest hits). Policy tests
 updated: compatibility block 155→153 (minus BG-207/282), baseline 111→107 (minus BG-376/440/443/457),
-original historical block 198→197 (minus BG-150), bounded round-250 filters and new round-251
-block test. Final guard exit 0: **4,332 findings / 4,332 allowlisted / 0 unallowed / 657 entries /
-657 matched / 0 unused / 0 errors / 0 expired**; categories historical-evidence 399, migration
-95, compatibility-fixture 162, guard-self-test 1. Policy tests 66/66. W878 inventory test
+original historical block 198→196 (minus BG-150 and BG-141), bounded round-250 filters and new
+round-251 block test. Final guard exit 0 (after R01 refresh): **4,329 findings / 4,329
+allowlisted / 0 unallowed / 656 entries / 656 matched / 0 unused / 0 errors / 0 expired**;
+categories historical-evidence 398, migration 95, compatibility-fixture 162, guard-self-test 1. Policy tests 66/66. W878 inventory test
 validates the committed historical snapshot at 7e4c4a4e and still passes unchanged; no audit
 report was edited.
 
@@ -3064,7 +3065,7 @@ report was edited.
 | remote-relay suite | 29 tests · 29 pass |
 | shall-inference + shall-product package suites | 2,717 tests · 2,717 pass |
 | allowlist policy tests | 66 tests · 66 pass |
-| legacy-brand guard | exit 0 · 4,332 findings all allowlisted · 657 entries, 0 unused/errors |
+| legacy-brand guard | exit 0 · 4,329 findings all allowlisted · 656 entries, 0 unused/errors |
 
 Focused pin work is clean. The full local-runtime suite still has **pre-existing failures at the
 lead head** (reproduced on a clean temporary baseline worktree at 43b5aa44, not caused by pin

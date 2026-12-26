@@ -62,15 +62,15 @@ test('the two pre-existing self-artifact entries are preserved and historical en
   }
 });
 
-test('the original historical-evidence block is sorted by path with BG-150 pruned after the updater evidence refresh', () => {
+test('the original historical-evidence block is sorted by path with BG-141 and BG-150 pruned after evidence refreshes', () => {
   const original = historical.filter((entry) => Number(entry.id.split('-')[1]) <= 200);
-  assert.equal(original.length, 197);
+  assert.equal(original.length, 196);
   assert.deepEqual(
     original.map((entry) => entry.path),
     [...original.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   );
   const expectedIds = [];
-  for (let n = 3; n <= 200; n += 1) if (n !== 150) expectedIds.push(`BG-${String(n).padStart(3, '0')}`);
+  for (let n = 3; n <= 200; n += 1) if (n !== 150 && n !== 141) expectedIds.push(`BG-${String(n).padStart(3, '0')}`);
   assert.deepEqual(original.map((entry) => entry.id), expectedIds);
 });
 

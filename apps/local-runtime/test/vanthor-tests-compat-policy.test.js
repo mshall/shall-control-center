@@ -135,7 +135,7 @@ const round250FollowUp = allowlist.entries.filter((entry) => {
   return n >= 657 && n <= 660;
 });
 const round251FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 661);
-const PRUNED_UNUSED_IDS = new Set(['BG-207', 'BG-282', 'BG-376', 'BG-440', 'BG-443', 'BG-457', 'BG-150']);
+const PRUNED_UNUSED_IDS = new Set(['BG-207', 'BG-282', 'BG-376', 'BG-440', 'BG-443', 'BG-457', 'BG-150', 'BG-141']);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -908,11 +908,11 @@ test('round 251 reconcile: six unused entries are pruned, BG-431 is repointed, d
   for (const id of PRUNED_UNUSED_IDS) assert.equal(byId.has(id), false, `${id} must be pruned`);
   assert.equal(report.summary.allowlistUnusedEntries, 0);
   assert.equal(report.summary.allowlistErrors, 0);
-  assert.equal(report.summary.findings, 4332);
-  assert.equal(report.summary.allowlisted, 4332);
+  assert.equal(report.summary.findings, 4329);
+  assert.equal(report.summary.allowlisted, 4329);
   assert.equal(report.summary.unallowed, 0);
-  assert.equal(report.summary.allowlistEntries, 657);
-  assert.equal(report.summary.allowlistMatchedEntries, 657);
+  assert.equal(report.summary.allowlistEntries, 656);
+  assert.equal(report.summary.allowlistMatchedEntries, 656);
   const bg431 = byId.get('BG-431');
   assert.equal(bg431.path, 'packaging/macos/Vanthor.app/Contents/MacOS/Shall');
   assert.equal(bg431.category, 'migration');
