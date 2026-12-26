@@ -2,6 +2,7 @@
 // Ollama runs on localhost only — endpoints are never exposed publicly (spec §51).
 
 export * from './runtimeManagement.js';
+export * from './localUsage.js'; // W872 — provider-returned local Ollama token usage extraction + capture-aware adapters
 
 export class OllamaClient {
   constructor({ baseUrl = 'http://127.0.0.1:11434', fetchImpl = fetch } = {}) {

@@ -16,7 +16,7 @@ import {
 } from '@shall/shall-knowledge';
 import { WorkflowService, definitionOfDone } from '@shall/shall-flow';
 import {
-  ExecutionService, DurablePromptScheduler, LocalCodingAgent, ollamaCodingModel,
+  ExecutionService, DurablePromptScheduler, LocalCodingAgent,
   createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
   collectGitEvidence, defaultVerificationCommand, ExecutionContextError, buildExecutionEnvironment, ensureExecutionEnvironment,
   runAllowedCommand, captureWorkspaceSnapshot, validateAllowedArgv,
@@ -101,7 +101,7 @@ import { renderV3Shell } from './v3-shell.js';
 import QRCode from 'qrcode';
 import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integrations.js';
 import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
-import { assessHardwareFit, createOllamaRuntimeClient } from '@shall/shall-inference';
+import { assessHardwareFit, createOllamaRuntimeClient, createLocalUsageLedger, ollamaChatModelWithUsage, ollamaCodingModelWithUsage, LOCAL_USAGE_CHAT_AGENT, LOCAL_USAGE_CODING_AGENT } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
 import { routeForRole } from '@shall/shall-router/roleRouting';
@@ -1104,6 +1104,11 @@ export function createApp({
   const variants = new VariantService(db);
   const syntheticUsers = new SyntheticUserService(db);
   const outcomeEconomics = new OutcomeEconomicsService(db);
+  // W872 (G3) — local Ollama token/cost runtime capture. Real provider-returned
+  // integer counts are written as app-recorded measured `resource_usage` rows by
+  // the single outcome-economics service; a failed/missing capture never breaks
+  // the prompt and never fabricates zero-count rows.
+  const localUsageLedger = createLocalUsageLedger({ recordUsage: (input) => outcomeEconomics.recordUsage(input) });
   const productIntelligence = new ProductIntelligenceService(db);
   const designStudio = new DesignStudioService(db);
   const previews = new PreviewService(db, { dataDir: effectiveDataDir });
@@ -4551,18 +4556,12 @@ export function createApp({
     } catch { return false; }
   };
 
-  async function defaultChatModel({ model, messages, signal }) {
-    const run = async () => {
-      const timeout = AbortSignal.timeout(180_000);
-      const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
-      const res = await fetch('http://127.0.0.1:11434/api/chat', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, signal: combined,
-        body: JSON.stringify({ model, messages, stream: false, options: { num_ctx: 16_384, temperature: 0.2 } }),
-      });
-      if (!res.ok) throw new Error(`local chat HTTP ${res.status}`);
-      const body = await res.json();
-      return body.message?.content ?? body.response ?? '';
-    };
+  // W872 (G3) — capture-aware local Ollama chat adapter. It returns
+  // `{ content, usage }` so the real integer token counts (and Ollama timings)
+  // returned in the response body are preserved instead of discarded (same
+  // loopback POST shape and 180 s timeout as before).
+  async function defaultChatModel({ model, messages, signal, contextWindow = 16_384 }) {
+    const run = () => ollamaChatModelWithUsage({ model, messages, signal, contextWindow });
     // V6.4 §O02: opt-in ownership marker + busy tracking for Vanthor's own
     // Ollama requests. The adapter is null unless the release env flags are on.
     return modelRelease && typeof modelRelease.withModelUse === 'function'
@@ -4570,6 +4569,23 @@ export function createApp({
       : run();
   }
   const chatModelCall = codingModelCall ? async (args) => codingModelCall({ ...args, chat: true }) : defaultChatModel;
+
+  // W872 (G3) — record one completed local inference's provider-returned counts
+  // through OutcomeEconomicsService.recordUsage (resource_usage). `usage` is the
+  // object returned by the capture-aware Ollama adapters. Never throws, never
+  // fabricates counts, and a failed capture never breaks prompt completion.
+  const recordLocalModelUsage = ({ runId, projectId, attempt, branch, model, agent, role = null, taskType = null, callOrdinal, usage, extra = null }) => {
+    const result = localUsageLedger.capture({ runId, projectId, attempt, branch, model, agent, role, taskType, callOrdinal, usage, extra });
+    if (!result.recorded) {
+      const recordFailed = result.reason === 'record_failed';
+      try {
+        pushStep(runId, recordFailed ? 'Token usage capture failed' : 'Token usage unavailable', recordFailed
+          ? `local ${branch} usage was not recorded: ${String(result.error ?? 'unknown error')}`.slice(0, 1000)
+          : `local ${branch} response carried no integer token counts (${result.reason ?? 'unavailable'}); no measured row recorded`);
+      } catch { /* audit step must never break prompt completion */ }
+    }
+    return result;
+  };
 
   const rolePolicy = (projectId) => {
     const keys = [`project.default_role:${projectId}`, 'default_role', 'engineering.default_role'];
@@ -4827,18 +4843,32 @@ export function createApp({
         ];
         const v7ChatPolicyBlocked = v7PolicyFinalGate(run, { id: 'local:ollama', locality: 'local' });
         if (v7ChatPolicyBlocked) return v7ChatPolicyBlocked;
-        const started = Date.now(); let lastError = null;
+        const started = Date.now(); let lastError = null; let chatCallOrdinal = 0;
         for (let i = 0; i < candidates.length; i++) {
           const candidate = candidates[i]; if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
           if (i > 0) pushStep(run.id, 'Automatic routing fallback', `attempting "${candidate.identifier}" after "${candidates[i - 1].identifier}" failed; still local-only, no paid fallback`);
           pushStep(run.id, 'Dispatch', `local conversational model "${candidate.identifier}" via Ollama chat (read-only)`);
+          const callOrdinal = ++chatCallOrdinal;
           try {
             const out = await chatModelCall({ model: candidate.identifier, messages, signal: runSignal, contextWindow: 16_384 });
+            // W872 (G3): the capture-aware default adapter returns { content, usage };
+            // an injected codingModelCall seam may still return plain text.
+            const adapterUsage = out && typeof out === 'object' && out.usage && typeof out.usage === 'object' ? out.usage : null;
+            const answer = adapterUsage ? (typeof out.content === 'string' ? out.content : String(out.content ?? '')) : out;
+            if (adapterUsage) {
+              // Record the real usage of this completed local inference before any
+              // app-level output acceptance/fallback decision (one row per actual call).
+              recordLocalModelUsage({
+                runId: run.id, projectId: run.project_id, attempt: run.attempts, branch: 'chat',
+                model: candidate.identifier, agent: LOCAL_USAGE_CHAT_AGENT, role: run.requested_role ?? null, taskType: 'chat',
+                callOrdinal, usage: adapterUsage, extra: { candidateIndex: i },
+              });
+            }
             if (permissionRevoked()) return revokedResult();
             if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
-            if (out == null || String(out).trim() === '') throw new Error('model returned an empty response');
-            pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(out).length} chars · no work item created`);
-            return { status: 'completed', output: String(out).slice(0, 40_000), model: candidate.identifier };
+            if (answer == null || String(answer).trim() === '') throw new Error('model returned an empty response');
+            pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(answer).length} chars · no work item created`);
+            return { status: 'completed', output: String(answer).slice(0, 40_000), model: candidate.identifier };
           } catch (error) {
             if (permissionRevoked()) return revokedResult();
             if (signal.aborted) throw error; lastError = error;
@@ -5019,14 +5049,29 @@ export function createApp({
       const modelId = decision.capacity.identifier;
       pushStep(run.id, 'Dispatch', `controlled local coding agent · model "${modelId}" · on-device`);
       collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId, executionId: ctx.executionId, role: selected.role } });
+      let codingCallOrdinal = 0;
       const modelCall = codingModelCall
         ? async (args) => { assertPermissionStillValid(); return codingModelCall({ model: modelId, ...args }); }
         : async (args) => {
           assertPermissionStillValid();
-          const run = () => ollamaCodingModel({ model: modelId, ...args });
-          return modelRelease && typeof modelRelease.withModelUse === 'function'
-            ? modelRelease.withModelUse(modelId, run)
-            : run();
+          const callOrdinal = ++codingCallOrdinal;
+          // W872 (G3): capture-aware loopback adapter. Returns { content, usage };
+          // LocalCodingAgent reads raw.content and keeps its exact agent loop.
+          const invoke = () => ollamaCodingModelWithUsage({ model: modelId, ...args });
+          const out = modelRelease && typeof modelRelease.withModelUse === 'function'
+            ? await modelRelease.withModelUse(modelId, invoke)
+            : await invoke();
+          // One row per actual completed model turn (tool/protocol turns included
+          // exactly once). Missing counts record nothing; recording failure never
+          // breaks the agent turn or prompt completion.
+          if (out && typeof out === 'object' && out.usage && typeof out.usage === 'object') {
+            recordLocalModelUsage({
+              runId: run.id, projectId: run.project_id, attempt: run.attempts, branch: 'coding',
+              model: modelId, agent: LOCAL_USAGE_CODING_AGENT, role: selected.role ?? null, taskType: 'coding',
+              callOrdinal, usage: out.usage,
+            });
+          }
+          return out;
         };
       // V7.1 P0-01 / P0-08 — lifecycle attempts capture the real command
       // receipts of this run (run_command tool calls + harness verification)

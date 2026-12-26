@@ -1,0 +1,2970 @@
+{
+  "schema": "w872.localTokenCapture.evidence.v1",
+  "generatedAt": "2026-12-26T11:37:43.667Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "branch": "swarm/local-token-cost-runtime-wiring",
+    "headAtCapture": "0aa09e4dc9f872835b11cafb1d868e37d612d482",
+    "baseTip": "70d31fb43d8909693f831cd2e58f088146cbe538"
+  },
+  "scope": {
+    "syntheticTempDb": true,
+    "realModelCall": false,
+    "network": "none — globalThis.fetch replaced by in-process loopback fixture",
+    "fetchFixture": "http://127.0.0.1:11434/api/chat response JSON with prompt_eval_count=321 eval_count=87"
+  },
+  "before": {
+    "auditedCommit": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "runPromptRunUsageCapture": false,
+    "adapters": "defaultChatModel + ollamaCodingModel returned message content only; prompt_eval_count/eval_count discarded",
+    "resourceUsageWriters": "explicit Outcome Economics HTTP routes only (POST usage / POST usage/capture)",
+    "devDbResourceUsageRows": 0,
+    "fixtureRowsBeforeRun": 0
+  },
+  "after": {
+    "fixtureCalls": 1,
+    "promptRun": {
+      "id": "pr_229fe5c1",
+      "status": "completed",
+      "attempts": 1,
+      "model": "qwen2.5-local:evidence",
+      "outputChars": 63
+    },
+    "resourceUsageRowCount": 1,
+    "rows": [
+      {
+        "id": "ru_d6b2d703ac248e1ebd07671d",
+        "project_id": "p_07ec3382",
+        "prompt_id": "pr_229fe5c1",
+        "agent": "local-conversation",
+        "provider": "ollama",
+        "model": "qwen2.5-local:evidence",
+        "role": null,
+        "task_type": "chat",
+        "cost_class": "existing_subscription",
+        "amount_usd": 0,
+        "allocation_method": "local_ollama_unmetered",
+        "tokens_input": 321,
+        "tokens_output": 87,
+        "duration_ms": 1,
+        "retry_count": 0,
+        "evidence": {
+          "schema": "shall.localModelUsage.v1",
+          "source": "ollama_local_http_api:/api/chat",
+          "capture": "app_recorded_provider_returned_counts",
+          "branch": "chat",
+          "runId": "pr_229fe5c1",
+          "attempt": 1,
+          "model": "qwen2.5-local:evidence",
+          "callOrdinal": 1,
+          "providerFields": {
+            "prompt_eval_count": 321,
+            "eval_count": 87
+          },
+          "tokensInput": 321,
+          "tokensOutput": 87,
+          "durationMs": 1,
+          "ollamaTimingsMs": {
+            "total": 2000,
+            "load": 250,
+            "promptEval": 350,
+            "eval": 900
+          },
+          "extra": {
+            "candidateIndex": 0
+          },
+          "note": "Integer token counts returned in the local Ollama /api/chat response body and recorded by the app; not estimated, not a cloud or provider-verified billing record. durationMs is application wall-clock around the HTTP call. cost_class existing_subscription with amount_usd 0: local Ollama inference has no metered per-token price and is not billed; no invoice or currency conversion is claimed."
+        },
+        "recorded_at": "2026-12-26T11:37:43.658Z",
+        "created_by": "runtime:local-ollama",
+        "created_at": "2026-12-26T11:37:43.658Z"
+      }
+    ],
+    "outcomeUsageView": {
+      "status": 200,
+      "usage": [
+        {
+          "id": "ru_d6b2d703ac248e1ebd07671d",
+          "projectId": "p_07ec3382",
+          "promptId": "pr_229fe5c1",
+          "agent": "local-conversation",
+          "provider": "ollama",
+          "model": "qwen2.5-local:evidence",
+          "role": null,
+          "taskType": "chat",
+          "costClass": "existing_subscription",
+          "amountUsd": 0,
+          "allocationMethod": "local_ollama_unmetered",
+          "tokensInput": 321,
+          "tokensOutput": 87,
+          "durationMs": 1,
+          "retryCount": 0,
+          "evidence": "{\"schema\":\"shall.localModelUsage.v1\",\"source\":\"ollama_local_http_api:/api/chat\",\"capture\":\"app_recorded_provider_returned_counts\",\"branch\":\"chat\",\"runId\":\"pr_229fe5c1\",\"attempt\":1,\"model\":\"qwen2.5-local:evidence\",\"callOrdinal\":1,\"providerFields\":{\"prompt_eval_count\":321,\"eval_count\":87},\"tokensInput\":321,\"tokensOutput\":87,\"durationMs\":1,\"ollamaTimingsMs\":{\"total\":2000,\"load\":250,\"promptEval\":350,\"eval\":900},\"extra\":{\"candidateIndex\":0},\"note\":\"Integer token counts returned in the local Ollama /api/chat response body and recorded by the app; not estimated, not a cloud or provider-verified billing record. durationMs is application wall-clock around the HTTP call. cost_class existing_subscription with amount_usd 0: local Ollama inference has no metered per-token price and is not billed; no invoice or currency conversion is claimed.\"}",
+          "provenance": {
+            "mode": "manual",
+            "captured": false,
+            "sourceKind": null,
+            "sourceReference": null,
+            "sourceUrl": null,
+            "lineRef": null,
+            "currency": null,
+            "sourceAmount": null,
+            "amountUsd": null,
+            "converted": false,
+            "conversionEvidence": null,
+            "capturedAt": null
+          },
+          "recordedAt": "2026-12-26T11:37:43.658Z",
+          "createdBy": "runtime:local-ollama",
+          "createdAt": "2026-12-26T11:37:43.658Z"
+        }
+      ],
+      "usageCoverage": {
+        "table": "resource_usage",
+        "totalRows": 1,
+        "usableRows": 1,
+        "invalidRows": 0,
+        "includedRows": 1,
+        "maxRows": 1000,
+        "truncated": false,
+        "partial": false,
+        "warnings": [],
+        "note": "usageCoverage describes every resource_usage row matched by the request filters (project, createdBy, costClass, recorded_at from/to), read without the 1000-row cap. totalRows = usableRows + invalidRows. invalidRows are legacy rows whose numeric fields cannot be represented as exact non-negative safe integers (or whose cost class/amount cannot be aggregated safely); they are excluded from every usage, analytics and joins aggregate and their raw values are never echoed. includedRows = usage records returned in this response (most recent first, at most maxRows usable rows); truncated = usableRows > includedRows. When invalidRows > 0 or truncated is true the usage-derived figures are partial: they cover the included usable rows only."
+      }
+    },
+    "tokenAccountingView": {
+      "status": 200,
+      "ok": true,
+      "schema": "shall.tokenAccounting.api.v1",
+      "provenance": {
+        "measured": 1,
+        "estimated": 0,
+        "unavailable": 0
+      },
+      "provenanceSemantics": {
+        "providerReported": false,
+        "appRecorded": true,
+        "measured": "numeric token counts recorded on a resource_usage row; NOT provider-verified",
+        "estimated": "row cost_class is local_estimated",
+        "unavailable": "row cost_class is unavailable or no token counts were recorded",
+        "note": "No provider API, invoice or DSH session log was consulted."
+      },
+      "recordsWithCounts": 1,
+      "recordsWithoutTokenCounts": 0,
+      "totals": {
+        "records": 1,
+        "byProvenance": {
+          "measured": 1,
+          "estimated": 0,
+          "unavailable": 0
+        },
+        "measured": {
+          "records": 1,
+          "inputTokens": 321,
+          "outputTokens": 87,
+          "cachedInputTokens": null,
+          "cacheWriteInputTokens": null,
+          "reasoningTokens": null,
+          "totalTokens": 408,
+          "expandedTotalTokens": 408,
+          "recordsWithoutTokenCounts": 0,
+          "recordsWithExpandedTotal": 1,
+          "fieldCoverage": {
+            "inputTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            },
+            "outputTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            },
+            "cachedInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 1,
+              "available": false
+            },
+            "cacheWriteInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 1,
+              "available": false
+            },
+            "reasoningTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 1,
+              "available": false
+            },
+            "totalTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            },
+            "expandedTotalTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            }
+          }
+        },
+        "estimated": {
+          "records": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "cachedInputTokens": null,
+          "cacheWriteInputTokens": null,
+          "reasoningTokens": null,
+          "totalTokens": 0,
+          "expandedTotalTokens": 0,
+          "recordsWithoutTokenCounts": 0,
+          "recordsWithExpandedTotal": 0,
+          "fieldCoverage": {
+            "inputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "outputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "cachedInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "cacheWriteInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "reasoningTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "totalTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "expandedTotalTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            }
+          }
+        },
+        "unavailable": {
+          "records": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "cachedInputTokens": null,
+          "cacheWriteInputTokens": null,
+          "reasoningTokens": null,
+          "totalTokens": 0,
+          "expandedTotalTokens": 0,
+          "recordsWithoutTokenCounts": 0,
+          "recordsWithExpandedTotal": 0,
+          "fieldCoverage": {
+            "inputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "outputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "cachedInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "cacheWriteInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "reasoningTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "totalTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            },
+            "expandedTotalTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 0,
+              "available": false
+            }
+          }
+        },
+        "combined": {
+          "records": 1,
+          "inputTokens": 321,
+          "outputTokens": 87,
+          "cachedInputTokens": null,
+          "cacheWriteInputTokens": null,
+          "reasoningTokens": null,
+          "totalTokens": 408,
+          "expandedTotalTokens": 408,
+          "recordsWithoutTokenCounts": 0,
+          "recordsWithExpandedTotal": 1,
+          "fieldCoverage": {
+            "inputTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            },
+            "outputTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            },
+            "cachedInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 1,
+              "available": false
+            },
+            "cacheWriteInputTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 1,
+              "available": false
+            },
+            "reasoningTokens": {
+              "recordsWithValue": 0,
+              "recordsWithoutValue": 1,
+              "available": false
+            },
+            "totalTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            },
+            "expandedTotalTokens": {
+              "recordsWithValue": 1,
+              "recordsWithoutValue": 0,
+              "available": true
+            }
+          }
+        },
+        "overlapRiskRecords": 0,
+        "warnings": {},
+        "fieldCoverage": {
+          "inputTokens": {
+            "recordsWithValue": 1,
+            "recordsWithoutValue": 0,
+            "available": true
+          },
+          "outputTokens": {
+            "recordsWithValue": 1,
+            "recordsWithoutValue": 0,
+            "available": true
+          },
+          "cachedInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 1,
+            "available": false
+          },
+          "cacheWriteInputTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 1,
+            "available": false
+          },
+          "reasoningTokens": {
+            "recordsWithValue": 0,
+            "recordsWithoutValue": 1,
+            "available": false
+          },
+          "totalTokens": {
+            "recordsWithValue": 1,
+            "recordsWithoutValue": 0,
+            "available": true
+          },
+          "expandedTotalTokens": {
+            "recordsWithValue": 1,
+            "recordsWithoutValue": 0,
+            "available": true
+          }
+        },
+        "cachedInputTokens": null,
+        "cacheWriteInputTokens": null,
+        "reasoningTokens": null
+      },
+      "fieldCoverage": {
+        "inputTokens": {
+          "recordsWithValue": 1,
+          "recordsWithoutValue": 0,
+          "available": true
+        },
+        "outputTokens": {
+          "recordsWithValue": 1,
+          "recordsWithoutValue": 0,
+          "available": true
+        },
+        "cachedInputTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 1,
+          "available": false
+        },
+        "cacheWriteInputTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 1,
+          "available": false
+        },
+        "reasoningTokens": {
+          "recordsWithValue": 0,
+          "recordsWithoutValue": 1,
+          "available": false
+        },
+        "totalTokens": {
+          "recordsWithValue": 1,
+          "recordsWithoutValue": 0,
+          "available": true
+        },
+        "expandedTotalTokens": {
+          "recordsWithValue": 1,
+          "recordsWithoutValue": 0,
+          "available": true
+        }
+      },
+      "source": {
+        "table": "resource_usage",
+        "totalRows": 1,
+        "usableRows": 1,
+        "invalidRows": 0,
+        "totalRowsInWindow": 1,
+        "includedRows": 1,
+        "truncated": false,
+        "rowsOutsideWindow": 0,
+        "excluded": {
+          "beforeFrom": 0,
+          "afterTo": 0,
+          "afterCutoff": 0,
+          "undated": 0
+        }
+      },
+      "groups": {
+        "byTask": [
+          {
+            "key": "unattributed",
+            "taskId": null,
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byStatus": [
+          {
+            "key": "unknown",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byProvider": [
+          {
+            "key": "ollama",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byModel": [
+          {
+            "key": "ollama / qwen2.5-local:evidence",
+            "provider": "ollama",
+            "model": "qwen2.5-local:evidence",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byDevice": [
+          {
+            "key": "unknown",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byOverhead": [
+          {
+            "key": "unknown",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byTaskType": [
+          {
+            "key": "chat",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byStage": [
+          {
+            "key": "unknown",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byAgent": [
+          {
+            "key": "local-conversation",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ],
+        "byPeriod": [
+          {
+            "key": "2026-12-26",
+            "records": 1,
+            "byProvenance": {
+              "measured": 1,
+              "estimated": 0,
+              "unavailable": 0
+            },
+            "measured": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "estimated": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "unavailable": {
+              "records": 0,
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 0,
+              "expandedTotalTokens": 0,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 0,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "outputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 0,
+                  "available": false
+                }
+              }
+            },
+            "combined": {
+              "records": 1,
+              "inputTokens": 321,
+              "outputTokens": 87,
+              "cachedInputTokens": null,
+              "cacheWriteInputTokens": null,
+              "reasoningTokens": null,
+              "totalTokens": 408,
+              "expandedTotalTokens": 408,
+              "recordsWithoutTokenCounts": 0,
+              "recordsWithExpandedTotal": 1,
+              "fieldCoverage": {
+                "inputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "outputTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "cachedInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "cacheWriteInputTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "reasoningTokens": {
+                  "recordsWithValue": 0,
+                  "recordsWithoutValue": 1,
+                  "available": false
+                },
+                "totalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                },
+                "expandedTotalTokens": {
+                  "recordsWithValue": 1,
+                  "recordsWithoutValue": 0,
+                  "available": true
+                }
+              }
+            },
+            "overlapRiskRecords": 0,
+            "warnings": {},
+            "fieldCoverage": {
+              "inputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "outputTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "cachedInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "cacheWriteInputTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "reasoningTokens": {
+                "recordsWithValue": 0,
+                "recordsWithoutValue": 1,
+                "available": false
+              },
+              "totalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              },
+              "expandedTotalTokens": {
+                "recordsWithValue": 1,
+                "recordsWithoutValue": 0,
+                "available": true
+              }
+            },
+            "cachedInputTokens": null,
+            "cacheWriteInputTokens": null,
+            "reasoningTokens": null
+          }
+        ]
+      },
+      "limitations": [
+        "Read-only: reads local resource_usage rows for the explicit project and window only; no provider API, network, invoice, DSH session log, workspace sweep or write is performed.",
+        "resource_usage records only tokens_input and tokens_output. cachedInputTokens, cacheWriteInputTokens and reasoningTokens are not recorded: totals are null (never zero-filled or inferred) and fieldCoverage.recordsWithValue is 0.",
+        "device and overheadKind are not recorded columns: every record is reported as device \"unknown\" and overheadKind \"unknown\"; no inference from provider, retry_count or task_type is applied.",
+        "provider and model are the recorded resource_usage column values only; null becomes the group key \"unattributed\". They are not verified provider identities.",
+        "provenance \"measured\" is an app-ledger label for recorded numeric counts; it is not provider-reported or provider-verified usage (providerReported:false).",
+        "resource_usage has no success/status or task id column, so tokensPerSuccessfulTask is insufficient_data and must not be rendered as 0.",
+        "A single dedicated SELECT reads every resource_usage row for the project (no LIMIT 1000) and the pure applyMeasurementWindow runs on those rows. No row cap is applied, so source.truncated is false and includedRows === totalRowsInWindow.",
+        "The window is inclusive on normalized recordedAt. Rows whose recorded_at or token values cannot be normalized are excluded from totals and counted in source.invalidRows; rows without a usable timestamp are counted in source.excluded.undated.",
+        "SQLite integer columns are read as BigInt and range-checked per row before conversion. A legacy row holding an integer outside the JavaScript safe range is excluded and counted in source.invalidRows instead of failing the whole project view; valid rows keep exact numeric totals.",
+        "DSH session usage (for example the 75M turn badge) is not app resource_usage and is never read, imported or presented by this route.",
+        "tokenAccounting module: Provider token fields differ by vendor and API version; PROVIDER_TOKEN_SEMANTICS is an overridable default convention, not a verification of the live provider schema.",
+        "tokenAccounting module: totalTokens is reported input + reported output (or the provider-reported total when no split exists). cachedInputTokens / cacheWriteInputTokens / reasoningTokens are never added to totalTokens; expandedTotalTokens adds them only where tokenSemantics says they are separate.",
+        "tokenAccounting module: Measured, estimated and unavailable provenance are bucketed separately; `combined` mixes them for display only and must not be presented as measured.",
+        "tokenAccounting module: tokensPerSuccessfulTask uses a caller-supplied success status only. It is null with status \"insufficient_data\" when there is no successful task or no measured token count.",
+        "tokenAccounting module: Records without recordedAt are excluded from a windowed aggregation and counted under excluded.undated.",
+        "tokenAccounting module: No provider API was called and no network, clock, database or file I/O is used by this module."
+      ]
+    }
+  }
+}

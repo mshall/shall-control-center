@@ -1,0 +1,17 @@
+✔ W872-1 default conversational runPromptRun records real Ollama counts once; token-accounting GET reports measured local tokens (118.222833ms)
+✔ W872-2 responses without real integer counts record no row and never fabricate zero tokens (113.873417ms)
+✔ W872-3 local chat HTTP failure or abort/timeout rejection records no row (96.105333ms)
+✔ W872-4 automatic local fallback records only the actual successful inference (81.723917ms)
+✔ W872-5 captured local usage is attributed to the run project only (two-project isolation) (102.047209ms)
+✔ W872-6 usage-record write failure is surfaced as a bounded step and never fails the prompt (79.814708ms)
+✔ W872-7 a run retried after failure records each completed inference honestly (attempt-scoped keys, no double count) (138.095417ms)
+✔ W872-8 replaying the identical capture key returns the existing row; conflicting facts for the key are rejected (82.422792ms)
+✔ W872-9 default local coding branch captures real token usage for every actual model turn (466.19275ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1445.639125
