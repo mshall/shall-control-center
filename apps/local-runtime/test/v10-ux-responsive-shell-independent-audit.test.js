@@ -132,7 +132,7 @@ test('UX independent audit: V10 block adds no raw hex, custom-property definitio
   assert.match(uxLive, /padding-inline:/, 'logical inline padding is used');
   assert.match(uxLive, /inset-block-start:/, 'logical block inset is used');
   assert.equal((uxLive.match(/\{/g) || []).length, (uxLive.match(/\}/g) || []).length, 'V10 block braces balance');
-  assert.equal((uxLive.match(/@media/g) || []).length, 12, 'documented max-width media queries through round251 rebrand');
+  assert.equal((uxLive.match(/@media/g) || []).length, 14, 'documented max-width media queries through round251 rebrand + w891 approvals-center (two phone breakpoints)');
 });
 
 test('UX independent audit: raw-hex and custom-property census is unchanged by the slice', (t) => {

@@ -465,7 +465,9 @@ try {
   assert.equal(dom.inputCount, 0, 'no filter inputs / fake controls');
   assert.equal(dom.readonlyBadge, '◌ Read-only · no actions');
   assert.equal(dom.refresh.present, true); assert.equal(dom.refresh.disabled, false);
-  for (const control of dom.controls) assert.ok(/data-ops-(refresh|close|drill)/.test(control.attrs), `only Refresh/Back/drill controls: ${control.attrs}`);
+  // W891 added the overlay-internal section buttons (data-ops-section); they
+  // switch between Executive Overview and the read-only Approvals Center only.
+  for (const control of dom.controls) assert.ok(/data-ops-(refresh|close|drill|section)/.test(control.attrs), `only Refresh/Back/drill/section controls: ${control.attrs}`);
   assert.equal(dom.cards.cost.state, 'not_reported');
   assert.ok(dom.cards.cost.value.includes('Not reported in this global view'));
   assert.ok(!dom.cards.cost.actions.some((a) => a.drill === 'outcomes'), 'project-less route cannot open project-scoped Outcome Economics');
