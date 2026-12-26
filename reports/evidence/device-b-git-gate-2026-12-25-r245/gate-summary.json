@@ -1,0 +1,155 @@
+{
+  "schema": "w856.device-b-local-model-quality-ledger.gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-26T07:49:12.000Z",
+  "now": "2026-12-26T07:49:12.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-684b53b1-arm64-m5-controller",
+    "ev-684b53b1-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-quality-ledger-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "local-model-quality-ledger-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-local-model-quality-ledger",
+    "candidateId": "cand-device-b-local-model-quality-ledger-684b53b1",
+    "mergeTrainId": null,
+    "commitSha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "treeHash": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "baseSha": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "targetTipSha": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:1f38011a6913ccda23b2592d98c58bc492ff9302c9ac95e9f28edd52c17ef1aa",
+    "evidenceDigest": "sha256:2e856f75fd4ed8cf12a811ea0ff85d292f946660944fbc69d25aad1152024226",
+    "suites": [
+      "device-b-local-model-quality-ledger-arm64-w856",
+      "device-b-local-model-quality-ledger-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:1f38011a6913ccda23b2592d98c58bc492ff9302c9ac95e9f28edd52c17ef1aa",
+  "candidateDigest": "sha256:0713b2d3ecaa7f8ef3123cee8adf76c2f0f8d2c7626b53e674c0865852d225f9",
+  "evidenceDigest": "sha256:2e856f75fd4ed8cf12a811ea0ff85d292f946660944fbc69d25aad1152024226",
+  "bindingDigest": "sha256:634eec5f527ec242b9f3d61da4e91f6c1e62525c0ec346be4ce8b9526df4e59f",
+  "evidenceDigests": {
+    "x86_64": "sha256:42417dd358382d5217a7e3e45b836b4b50a44bfd9e54aae0a31906df016f8b17",
+    "arm64": "sha256:6a99b352958737e8259afdb3352920c8d19c3edbd19eeb4079e220f37b385259"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:57a689a59ee01bb5608eb5a4079a98034091d7bd29288a646d03af68c642735f",
+    "arm64": "sha256:3655fc2a92eb7216b0d5cabd210e5f92e68d5d8595fdf5250a9981e3b8b899bf"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+      "node": "v24.15.0",
+      "tests": 60,
+      "pass": 60,
+      "fail": 0,
+      "durationMs": 147.591429,
+      "combinedTests": 277,
+      "combinedPass": 277,
+      "combinedDurationMs": 191.083559,
+      "secretScannedFiles": 3851,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T07:44:56.000Z",
+      "endedAt": "2026-12-26T07:46:59Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 60,
+      "pass": 60,
+      "fail": 0,
+      "durationMs": 55.695625,
+      "combinedTests": 277,
+      "combinedPass": 277,
+      "combinedDurationMs": 83.0855,
+      "secretScannedFiles": 3851,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T07:48:15.468Z",
+      "endedAt": "2026-12-26T07:48:16.527Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-26T07:44:56.000Z",
+    "endedAt": "2026-12-26T07:46:59Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w855 commit.txt date 2026-12-26T11:44:56+04:00 = 2026-12-26T07:44:56Z; the unit/combined/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-26T07:46:57Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 147.591429 (unit) / 191.083559 (combined); the scan ran 07:46:57Z..07:46:59Z. w855 evidence recordedAt is 2026-12-26T07:46:29Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "local-model-quality-ledger-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-local-model-quality-ledger-arm64-w856",
+      "device-b-local-model-quality-ledger-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static",
+      "local-model-quality-ledger-combined-suite"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w855 ran only the new test file plus the four-suite sibling combination)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w855 Device B evidence covered local-model-quality-ledger-unit (60/60), the sibling combined suite (277/277), node --check both files, purity and secret scan; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-26T07:46:57Z..07:46:59Z (3851 files, 0 findings, sha256 9e238e00…).",
+    "w856 independent arm64 capture covered the same new suite 60/60 and combined 277/277, both node --check, actual secret-scan 3851 files / 0 findings, and purity 0 hits (21/21 checks true).",
+    "Reviews/authorization are explicit local synthetic records: reviewer w856-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w856; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature).",
+    "Candidate 684b53b1 is one commit above base; its cumulative base..candidate diff is two added files (850-line pure quality ledger module + 1028-line test). It has zero imports and depends on no sibling module at run time; the unchanged localModelConcurrencyPolicy only consumes qualifiedTaskClasses when a caller passes it explicitly."
+  ]
+}

@@ -1,0 +1,69 @@
+w855 — DEVICE-B-LOCAL-MODEL-QUALITY-LEDGER — local → Device B base transfer
+============================================================================
+
+Local coordination worktree:
+  /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-855-device-b-quality-ledger
+Branch:
+  swarm/device-b-local-model-quality-ledger
+Local HEAD / base for this task:
+  70d9f5915d8833230736845c516f2c4a5ade18ea
+Tree:
+  49b36781546322d132d7f235de779a0b681b9285
+Parent of local HEAD (merge base with main line):
+  aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5
+
+Nearest prerequisite present on Device B before this transfer
+------------------------------------------------------------
+  437ac70538c09d1d4de0fd290a07c91e93305117
+Why: it is the closest ancestor of our local HEAD present in the Device B
+bare repo (also checked out as a detached worktree and referenced by the
+existing CI evidence chain). Candidates checked before fetch: the 11 commits
+in 437ac705..70d9f591 (git rev-list 437ac705..HEAD) were all reported
+"missing" by `git cat-file --batch-check` against
+~/vanthor/repos/vanthor.git. `aab75abd` and the newer Device B sibling tips
+(99ae873f, 1d025352, 34c2503f) were older ancestors or other branches;
+437ac705 is newer.
+
+Incoming incremental bundle (built locally, never committed)
+------------------------------------------------------------
+  local staging path:  /tmp/w855/w855-437ac705-local.bundle
+  bytes:               4940481
+  sha256:              2881af9167107a1aeda3b8182c3bae241b8692255764aa05aac07c744b780b1f
+  range:               437ac70538c09d1d4de0fd290a07c91e93305117..70d9f5915d8833230736845c516f2c4a5ade18ea
+  commits:             11
+  head ref:            refs/heads/swarm/device-b-local-model-quality-ledger
+  head commit:         70d9f5915d8833230736845c516f2c4a5ade18ea
+  requires:            437ac70538c09d1d4de0fd290a07c91e93305117
+  local `git bundle verify`: is okay
+  local `git bundle list-heads`: 70d9f591… refs/heads/swarm/device-b-local-model-quality-ledger
+
+Transfer to Device B (SSH alias `vanthor-intel-worker`, BatchMode=yes,
+StrictHostKeyChecking=yes, ClearAllForwardings=yes, ForwardX11=no; no sudo,
+no router/Kiorly, no downloads/installs, no origin fetch; writes only under
+~/vanthor/; ~/vanthor/ai untouched)
+--------------------------------------------------------------------------------
+  scp (one attempt):
+    /tmp/w855/w855-437ac705-local.bundle
+      → /Users/shall/vanthor/repos/w855-437ac705-local.bundle
+  remote sha256 matched:
+    2881af9167107a1aeda3b8182c3bae241b8692255764aa05aac07c744b780b1f
+  remote `git bundle verify`: okay; requires 437ac705…; contains 70d9f591…
+
+Fetch + independent worktree
+----------------------------
+  cd ~/vanthor/repos/vanthor.git
+  git fetch ~/vanthor/repos/w855-437ac705-local.bundle \
+      refs/heads/swarm/device-b-local-model-quality-ledger:refs/heads/swarm/device-b-local-model-quality-ledger
+    → * [new branch] swarm/device-b-local-model-quality-ledger → 70d9f591
+  git worktree add ~/vanthor/work/device-b-local-model-quality-ledger swarm/device-b-local-model-quality-ledger
+    → new independent worktree at exact 70d9f5915d8833230736845c516f2c4a5ade18ea
+      tree 49b36781546322d132d7f235de779a0b681b9285; status clean
+
+Existing worktrees untouched: 14 pre-existing worktrees (10 named Device B
+worktrees + 4 detached vanthor-* worktrees) remain in the before/after
+`git worktree list`; exactly one new worktree was added. Before-state shows
+the target branch and target worktree path were absent (`target-branch-absent`,
+`worktree-path-absent`). No force push, no remote/origin fetch, no merge, no
+PR/gh action, no push.
+
+See remote-state-before.txt and remote-state-after.txt for raw state snapshots.
