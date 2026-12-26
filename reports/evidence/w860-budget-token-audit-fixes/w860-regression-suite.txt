@@ -1,0 +1,13 @@
+✔ W860-F1 budget forecast: 20,000 rows x 100 distinct-limit budgets is bounded, exact and untruncated (707.371958ms)
+✔ W860-F1 shared-basis rebase: distinct limits keep exact alerts, exhaustion and zero-burn fields (1.811791ms)
+✔ W860-F1 budget forecast: usage-evaluation bound truncates honestly and returned forecasts stay complete (1048.595042ms)
+✔ W860-F2 token usage POST: unsafe integers rejected before any write; MAX_SAFE works; legacy invalid row still GET 200 with counts (92.420584ms)
+✔ W860-F2 recordUsage: every integer field rejects unsafe value before insert; read-back failure rolls back atomically (77.551167ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2114.476584

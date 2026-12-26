@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-26T08:27:20.465Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "findings": [
+    {
+      "id": "F1",
+      "title": "budget forecast compute amplifies usage rows × applicable budgets (synchronous GET)",
+      "usageRows": 20000,
+      "applicableBudgets": 100,
+      "forecasts": 200,
+      "truncated": false,
+      "elapsedMs": 22210
+    },
+    {
+      "id": "F2",
+      "title": "unsafe-integer token POST reports 400 but commits an unreadable resource_usage row; token accounting then 500s",
+      "postStatus": 400,
+      "postBody": "{\"error\":\"Value is too large to be represented as a JavaScript number: 9007199254740992\"}",
+      "committedRows": 1,
+      "tokenAccountingStatus": 500,
+      "tokenBody": "{\"ok\":false,\"error\":\"token accounting unavailable\",\"code\":\"token_accounting/unavailable\"}"
+    },
+    {
+      "id": "F3",
+      "title": "scanner maxDurationMs is not enforced with numeric `now` (documented type) or a backwards clock",
+      "numericNow": {
+        "measured": true,
+        "entries": 20000,
+        "reasons": [],
+        "durationMs": 0
+      },
+      "clockDateNow": {
+        "measured": false,
+        "entries": 0,
+        "reasons": [
+          "limit:max-duration"
+        ],
+        "durationMs": 8
+      },
+      "backwardsClock": {
+        "measured": true,
+        "entries": 20000,
+        "reasons": [],
+        "durationMs": 0
+      }
+    },
+    {
+      "id": "F4",
+      "title": "promotion validator accepts event-log-inconsistent evidence (note, seq order, non-ISO timestamp)",
+      "tamperedNoteAccepted": true,
+      "noteError": "none",
+      "seqSwappedAccepted": true,
+      "seqError": "none",
+      "nonIsoTimestampAccepted": true,
+      "isoError": "none"
+    },
+    {
+      "id": "F5",
+      "title": "Help review API accepts malformed store articles:[]; POST says decision_recorded but reload loses it",
+      "postStatus": 200,
+      "mutation": {
+        "type": "decision_recorded",
+        "articleId": "launch-close-quit",
+        "eventSeq": 1
+      },
+      "savedArticlesIsArray": true,
+      "savedHasDecision": false,
+      "reloadStatus": "pending",
+      "savedEvents": 1
+    },
+    {
+      "id": "F6",
+      "title": "scanner directory symlink swap (TOCTOU) follows entries outside the policy root and reports measured:true",
+      "controlBytes": 8,
+      "controlMeasured": true,
+      "racedBytes": 1028,
+      "racedMeasured": true,
+      "racedSymlinksSkipped": 0,
+      "racedFiles": 2
+    },
+    {
+      "id": "F7",
+      "title": "storage admission MAX_SAFE_INTEGER preview arithmetic loses integer precision",
+      "acceptedBytes": 9007199254740991,
+      "projectedDeviceUsedBytes": 9007699254740992,
+      "exact": "9007699254740991",
+      "safeInteger": false,
+      "deviceBudgetHeadroomBytes": -9007591880558592
+    }
+  ]
+}

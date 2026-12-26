@@ -1,0 +1,65 @@
+
+[F1] budget forecast compute amplifies usage rows × applicable budgets (synchronous GET)
+  usageRows: 20000
+  applicableBudgets: 100
+  forecasts: 200
+  truncated: false
+  elapsedMs: 22068
+
+[F2] unsafe-integer token POST reports 400 but commits an unreadable resource_usage row; token accounting then 500s
+  postStatus: 400
+  postBody: {"error":"Value is too large to be represented as a JavaScript number: 9007199254740992"}
+  committedRows: 1
+  tokenAccountingStatus: 500
+  tokenBody: {"ok":false,"error":"token accounting unavailable","code":"token_accounting/unavailable"}
+
+[F3] scanner maxDurationMs is not enforced with numeric `now` (documented type) or a backwards clock
+  numericNow: {"measured":false,"entries":0,"reasons":["limit:max-duration"],"durationMs":9}
+  clockDateNow: {"measured":false,"entries":0,"reasons":["limit:max-duration"],"durationMs":8}
+  backwardsClock: {"measured":false,"entries":0,"reasons":["limit:max-duration","clock-non-monotonic"],"durationMs":0}
+  NOT REPRODUCED / CHANGED: numeric `now` is expected to scan past the 1ms budget and report measured:true
+  NOT REPRODUCED / CHANGED: a backwards clock should defeat the budget
+
+[F4] promotion validator accepts event-log-inconsistent evidence (note, seq order, non-ISO timestamp)
+  tamperedNoteAccepted: true
+  noteError: none
+  seqSwappedAccepted: true
+  seqError: none
+  nonIsoTimestampAccepted: true
+  isoError: none
+
+[F5] Help review API accepts malformed store articles:[]; POST says decision_recorded but reload loses it
+  postStatus: 200
+  mutation: {"type":"decision_recorded","articleId":"launch-close-quit","eventSeq":1}
+  savedArticlesIsArray: true
+  savedHasDecision: false
+  reloadStatus: pending
+  savedEvents: 1
+
+[F6] scanner directory symlink swap (TOCTOU) follows entries outside the policy root and reports measured:true
+  controlBytes: 8
+  controlMeasured: true
+  racedBytes: 4
+  racedMeasured: false
+  racedSymlinksSkipped: 0
+  racedFiles: 1
+  NOT REPRODUCED / CHANGED: expected control 8 bytes, raced 1028 bytes (4 inside + 1024 outside-secret.bin)
+  NOT REPRODUCED / CHANGED: expected the raced category to stay measured with no symlink skipped
+
+[F7] storage admission MAX_SAFE_INTEGER preview arithmetic loses integer precision
+  acceptedBytes: 9007199254740991
+  projectedDeviceUsedBytes: null
+  exact: 9007699254740991
+  safeInteger: false
+  deviceBudgetHeadroomBytes: null
+file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-861-scanner-storage-audit-fixes/scripts/audit/w857-new-surfaces-adversarial-repro.mjs:307
+  check(Number.isSafeInteger(observed) === false && BigInt(observed) !== exact, 'expected a non-exact projectedDeviceUsedBytes');
+                                                    ^
+
+TypeError: Cannot convert null to a BigInt
+    at BigInt (<anonymous>)
+    at file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-861-scanner-storage-audit-fixes/scripts/audit/w857-new-surfaces-adversarial-repro.mjs:307:53
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.15.0
+EXIT_CODE=1

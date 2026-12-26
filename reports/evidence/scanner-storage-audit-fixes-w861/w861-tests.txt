@@ -1,0 +1,17 @@
+✔ W861 F3: numeric and ISO-string `now` keep generatedAt and still enforce maxDurationMs with the default monotonic clock (14.927958ms)
+✔ W861 F3: supplied clock enforces maxDurationMs; a backwards clock is latched unmeasured and never resets elapsed (1.301167ms)
+✔ W861 F6: lstat/readdir-only fs — a directory swapped to an outside symlink is detected, unmeasured, and outside bytes are never counted (1.690583ms)
+✔ W861 F6: fd-anchored traversal detects a directory→symlink swap fail-closed, closes every anchor fd, and still measures the control tree (1.380042ms)
+✔ W861 F6: a same-type directory replacement (different dev/ino) is also detected fail-closed in anchored mode (1.057ms)
+✔ W861 F7: MAX_SAFE preview emits only exact safe integers or null with the explicit reason; blocked semantics are unchanged (0.573208ms)
+✔ W861 F7: a MAX_SAFE preview that stays allowed keeps allowed:true and adds the unsafe-projection reason without blocking (0.134125ms)
+✔ W861 F7: MAX_SAFE+1 is rejected by the parser, the report builder and the HTTP handler; MAX_SAFE remains accepted (0.583125ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.797833
+EXIT_CODE=0

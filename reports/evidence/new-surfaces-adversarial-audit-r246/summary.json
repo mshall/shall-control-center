@@ -1,0 +1,35 @@
+{
+  "task": "INDEPENDENT-ADVERSARIAL-AUDIT-NEW-SURFACES",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w857-new-surfaces-audit",
+  "branch": "swarm/new-surfaces-adversarial-audit",
+  "baseHead": "46de42677b59ab8e77d72ab3b9bf4009319731c5",
+  "worktree": ".worktrees/worker-857-new-surfaces-adversarial-audit",
+  "date": "2026-12-26 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "verdict": "PASS_WITH_FINDINGS",
+  "productSourceChanged": false,
+  "scope": "audit-only: new tests, repro script, evidence and workstream report",
+  "tests": {
+    "newAuditSuite": {"file": "apps/local-runtime/test/w857-new-surfaces-adversarial-audit.test.js", "tests": 17, "pass": 17, "fail": 0, "skipped": 0},
+    "relevantExistingBatch": {"tests": 212, "pass": 210, "fail": 0, "skipped": 2, "note": "2 skipped = opt-in W850 live real-default-route E2E"},
+    "authAppRegressionBatch": {"tests": 47, "pass": 47, "fail": 0, "skipped": 0},
+    "missionUiBatch": {"tests": 10, "pass": 9, "fail": 0, "skipped": 1, "note": "1 skipped = opt-in live E2E"}
+  },
+  "reproScript": {"file": "scripts/audit/w857-new-surfaces-adversarial-repro.mjs", "exit": 0, "findingsReproduced": 7},
+  "findings": [
+    {"id": "F1", "severity": "Medium", "title": "Budget forecast compute amplifies usage rows x applicable budgets; synchronous event-loop block", "repro": "repro-findings.json#F1"},
+    {"id": "F2", "severity": "Medium", "title": "Unsafe-integer token POST returns 400 after commit; token accounting then permanently 500s", "repro": "repro-findings.json#F2"},
+    {"id": "F3", "severity": "Medium-Low", "title": "Scanner time budget silently disabled with numeric now; backwards clock resets elapsed", "repro": "repro-findings.json#F3"},
+    {"id": "F4", "severity": "Low-Medium", "title": "Promotion validator accepts event-log-inconsistent evidence (note, seq order, non-ISO timestamps)", "repro": "repro-findings.json#F4"},
+    {"id": "F5", "severity": "Low", "title": "Help review API accepts malformed articles:[] store and reports success while losing the decision", "repro": "repro-findings.json#F5"},
+    {"id": "F6", "severity": "Low", "title": "Scanner directory symlink TOCTOU follows entries outside the policy root", "repro": "repro-findings.json#F6"},
+    {"id": "F7", "severity": "Low", "title": "MAX_SAFE preview arithmetic loses integer precision", "repro": "repro-findings.json#F7"}
+  ],
+  "realFilesUnchanged": {
+    "docs/help/shall-help.v1.json": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+    "docs/help/review/help-review-state.v1.json": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+    "docs/help/review/help-review-prep.v1.json": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8"
+  },
+  "evidence": ["w857-audit-suite.txt", "relevant-existing-tests.txt", "auth-app-regression-tests.txt", "repro-output.txt", "repro-findings.json", "method-surface-probe.json"]
+}

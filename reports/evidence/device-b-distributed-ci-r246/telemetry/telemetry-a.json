@@ -1,0 +1,66 @@
+{
+  "schema": "w819.distributed-ci.host-telemetry.v1",
+  "role": "controller",
+  "deviceId": "device-a-m5",
+  "collectedAt": "2026-12-26T08:15:18.847Z",
+  "hostname": "Shalls-MBP",
+  "arch": "arm64",
+  "platform": "darwin",
+  "release": "27.0.0",
+  "osVersion": "27.0.1",
+  "nodeVersion": "v24.15.0",
+  "nodeExecPath": "/usr/local/bin/node",
+  "gitVersion": "2.54.0",
+  "cpuCores": 18,
+  "loadAvg": [
+    11.52587890625,
+    9.494140625,
+    11.05517578125
+  ],
+  "totalMemoryBytes": 68719476736,
+  "freeMemoryBytes": 466124800,
+  "uptimeSec": 2378824,
+  "disk": {
+    "path": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-858-device-b-ci-734",
+    "bsize": 4096,
+    "blocks": 242824745,
+    "bfree": 39179163,
+    "bavail": 39179163
+  },
+  "tools": {
+    "pmsetTherm": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded\n",
+      "stderr": ""
+    },
+    "pmsetBatt": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=23199843)\t100%; charged; 0:00 remaining present: true\n",
+      "stderr": ""
+    },
+    "memoryPressure": {
+      "ok": true,
+      "status": 0,
+      "stdout": "The system has 68719476736 (4194304 pages with a page size of 16384).\nSystem-wide memory free percentage: 78%\n",
+      "stderr": ""
+    },
+    "vmStat": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    31180.\nPages active:                                1603425.\nPages inactive:                              1608239.\nPages speculative:                              1326.\nPages throttled:                                   0.\nPages wired down:                             372630.\nPages purgeable:                               10476.\n\"Translation faults\":                   145063925591.\nPages copy-on-write:                      3781444572.\nPages zero filled:                       41543968629.\nPages reactivated:                       26098250761.\nPages purged:                              836296076.\nFile-backed pages:                            991236.\nAnonymous pages:                             2221754.\nPages stored in compressor:                  1121891.\nPages occupied by compressor:                 519118.\nDecompressions:                          33073054606.\nCompressions:                            34016690676.\nPageins:                                  1773610165.\nPageouts:                                    1897239.\nSwapins:                                    41502981.\nSwapouts:                                   54430753.\nPages tagged:                                 258462.\nPages tagged resident:                        206689.\nPages tagged compressed:                       51773.\nPages tag-storage:                            131072.\nPages tag-storage holding tags:                20744.\nPages tag-storage free:                           51.\nPages tag-storage non-tag pageable:           110037.\nPages tag-storage non-tag wired:                 109.\nBytes of compressed tags:                    7427968.\nTagged compressions:                       138414130.\nTagged decompressions:                     136091381.\n",
+      "stderr": ""
+    },
+    "swVers": {
+      "ok": true,
+      "status": 0,
+      "stdout": "27.0.1\n",
+      "stderr": ""
+    }
+  },
+  "notes": [
+    "Kiorly activity is not observed by this runner (no probe); placement treats Device A as Kiorly-busy.",
+    "This controller has no CI queue/job marker store for Device A; ci.running/pending are unknown (null)."
+  ]
+}

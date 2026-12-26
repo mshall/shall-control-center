@@ -1,0 +1,30 @@
+{
+  "note": "Direct probe of createApp (legacy auth-unconfigured, synthetic temp Help copies, storageAdmissionScan:false + injected snapshot) via Hono app.request. HEAD is auto-served by Hono for GET routes; observed contract divergence recorded as observation G1.",
+  "paths": {
+    "/api/v1/outcome-economics/token-accounting?projectId=p1": {
+      "GET": {"status": 200}, "HEAD": {"status": 200, "bodyLength": 0},
+      "OPTIONS": {"status": 404}, "POST": {"status": 404}, "PUT": {"status": 404}, "PATCH": {"status": 404}, "DELETE": {"status": 404}
+    },
+    "/api/v1/v7/budget/forecast?projectId=p1": {
+      "GET": {"status": 200}, "HEAD": {"status": 200, "bodyLength": 0},
+      "OPTIONS": {"status": 404}, "POST": {"status": 404}, "PUT": {"status": 404}, "PATCH": {"status": 404}, "DELETE": {"status": 404}
+    },
+    "/api/v1/v7/storage/admission": {
+      "GET": {"status": 200}, "HEAD": {"status": 405, "allow": "GET"},
+      "OPTIONS": {"status": 404}, "POST": {"status": 404}, "PUT": {"status": 404}, "PATCH": {"status": 404}, "DELETE": {"status": 404}
+    },
+    "/api/v1/v7/help/review": {
+      "GET": {"status": 200}, "HEAD": {"status": 200, "bodyLength": 0},
+      "OPTIONS": {"status": 405, "allow": "GET", "code": "help-review/method-not-allowed"},
+      "POST": {"status": 405, "allow": "GET"}, "PUT": {"status": 405, "allow": "GET"},
+      "PATCH": {"status": 405, "allow": "GET"}, "DELETE": {"status": 405, "allow": "GET"}
+    }
+  },
+  "csrf_origin_probe": {
+    "POST decisions, Origin https://evil.invalid, Host localhost": {"status": 403, "error": "origin not allowed"},
+    "POST decisions, sec-fetch-site: cross-site, Host localhost": {"status": 403, "error": "cross-site request refused"},
+    "POST decisions, Host evil.invalid": {"status": 403, "error": "host not allowed"},
+    "POST decisions, Host localhost, Origin http://localhost, text/plain": {"status": 415, "code": "help-review/invalid-content-type"},
+    "POST decisions, Host localhost, Origin http://localhost, JSON {}": {"status": 400, "code": "help-review/invalid-field"}
+  }
+}

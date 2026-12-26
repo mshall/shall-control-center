@@ -1,0 +1,128 @@
+{
+  "workstream": "W861",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/fix-scanner-storage-audit-findings",
+  "baseHead": "add66668fd0b8e68147336520c506ef2d83f17fb",
+  "asOf": "2026-12-26T08:44:47.379Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "mode": "local-only; synthetic temp dirs; no push/PR/fetch; no network/credentials/spend; no pins/R01 edits",
+  "findings": {
+    "F3": {
+      "verdict": "fixed",
+      "evidence": {
+        "numericNow": {
+          "measured": false,
+          "entries": 0,
+          "reasons": [
+            "limit:max-duration"
+          ],
+          "durationMs": 9
+        },
+        "backwardsClock": {
+          "measured": false,
+          "entries": 0,
+          "reasons": [
+            "limit:max-duration",
+            "clock-non-monotonic"
+          ],
+          "durationMs": 0
+        },
+        "defaultClock": "performance.now monotonic, independent of now",
+        "rollbackReason": "clock-non-monotonic"
+      }
+    },
+    "F6": {
+      "verdict": "fixed-best-effort",
+      "evidence": {
+        "racedBytes": 4,
+        "racedMeasured": false,
+        "racedFiles": 1,
+        "racedReasons": [
+          "error:directory-changed"
+        ],
+        "errorCodes": [
+          "ECHANGED"
+        ]
+      },
+      "residual": "no openat/fstatat in Node; identity-anchor + verify; swap-and-restore ABA within one syscall window cannot be fully excluded"
+    },
+    "F7": {
+      "verdict": "fixed",
+      "evidence": {
+        "requestedBytes": 9007199254740991,
+        "projectedDeviceUsedBytes": null,
+        "projectedCategoryBytes": null,
+        "deviceBudgetHeadroomBytes": null,
+        "reason": "projection-unsafe-integer",
+        "allowedBlockedSemantics": "unchanged (evaluateAdmission verdict preserved)"
+      }
+    },
+    "otherFindings": {
+      "F1": "still open (w860)",
+      "F2": "still open (w860)",
+      "F4": "still open (w862)",
+      "F5": "still open (w862)"
+    }
+  },
+  "tests": {
+    "w861": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "exitCode": 0
+    },
+    "focused": {
+      "suites": [
+        "w861",
+        "w853-scanner",
+        "w853-api",
+        "w845",
+        "w847-ui"
+      ],
+      "tests": 59,
+      "pass": 59,
+      "fail": 0,
+      "exitCode": 0
+    },
+    "w857AuditSuite": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "exitCode": 0
+    },
+    "w850Default": {
+      "tests": 2,
+      "skipped": 2,
+      "exitCode": 0
+    },
+    "w857ReproAfterFix": {
+      "exitCode": 1,
+      "note": "unchanged repro asserting buggy behavior; F3/F6 assertions flip; F7 prints null projections then BigInt(null) at line 307; F1/F2/F4/F5 still reproduce"
+    }
+  },
+  "checks": {
+    "secretScan": "passed: 4021 tracked text files, 0 findings",
+    "gitDiffCheck": "clean exit 0",
+    "nodeCheck": "clean"
+  },
+  "files": {
+    "apps/local-runtime/src/storageInventoryScanner.js": {
+      "sha256": "13386d1378da3025daddfd950a9cb17f19a6812b2dc7a4860cdbbb884c624ba1",
+      "bytes": 25626
+    },
+    "apps/local-runtime/src/storageAdmissionApi.js": {
+      "sha256": "08c5ce12f41f2e350b850cceb89cf954b1f088655b54884bacea87a6d6543335",
+      "bytes": 35459
+    },
+    "apps/local-runtime/test/w861-scanner-storage-audit-fixes.test.js": {
+      "sha256": "cc1592b70f00155c53a695ce75d080696298e21410e457a93f1384eeb2eb83e1",
+      "bytes": 21581
+    },
+    "docs/implementation/workstreams/w861-scanner-storage-audit-fixes.md": {
+      "sha256": "89846d676218b0f78e0419dde831ac93bb6a400a6286b4405f423df7fe104fcd",
+      "bytes": 14016
+    }
+  }
+}

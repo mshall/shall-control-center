@@ -1,0 +1,112 @@
+{
+  "workstream": "w860-budget-token-audit-fixes",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/fix-budget-token-audit-findings",
+  "baseHead": "add66668fd0b8e68147336520c506ef2d83f17fb",
+  "worktree": ".worktrees/worker-860-budget-token-audit-fixes",
+  "asOf": "2026-12-26",
+  "node": "v24.15.0",
+  "platform": "darwin arm64",
+  "findingStatus": {
+    "F1": "resolved (audit repro check no longer reproduces; 20k x100 in 252.5 ms median vs ~21.8-22.2 s)",
+    "F2": "resolved (400 with 0 rows committed; legacy invalid row GET 200 invalidRows=1)",
+    "F3": "still reproduced - not W860 scope",
+    "F4": "still reproduced - not W860 scope",
+    "F5": "still reproduced - not W860 scope",
+    "F6": "still reproduced - not W860 scope",
+    "F7": "still reproduced - not W860 scope"
+  },
+  "tests": {
+    "w860NewSuite": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "relatedCore": {
+      "tests": 141,
+      "pass": 141,
+      "fail": 0,
+      "skipped": 0,
+      "files": [
+        "outcomeEconomics.test.js",
+        "tokenAccounting.test.js",
+        "budgetForecast.test.js",
+        "v5-outcome-economics-api.test.js",
+        "w833-token-accounting-api.test.js",
+        "w842-budget-forecast-api.test.js",
+        "w857-new-surfaces-adversarial-audit.test.js",
+        "w860-budget-token-audit-fixes.test.js"
+      ]
+    },
+    "relatedUi": {
+      "tests": 69,
+      "pass": 66,
+      "fail": 0,
+      "skipped": 3,
+      "files": [
+        "w834-token-accounting-ui.test.js",
+        "w844-budget-forecast-ui.test.js",
+        "w846-budget-forecast-ui-live-real-live-e2e.test.js (opt-in live skipped)",
+        "budgetLedger.test.js"
+      ]
+    },
+    "w857AuditSuite": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0
+    },
+    "w857Repro": {
+      "exitCode": 1,
+      "F1": "NOT REPRODUCED / CHANGED",
+      "F2": "NOT REPRODUCED / CHANGED",
+      "F3_to_F7": "still reproduced"
+    }
+  },
+  "performance": {
+    "file": "perf-measurement.json",
+    "f1AuditShapeMedianMs": 252.5,
+    "f1AuditShapeRunsMs": [
+      256.3,
+      236.6,
+      252.5
+    ],
+    "f1DistinctLimitMedianMs": 215.9,
+    "f1DistinctLimitRunsMs": [
+      235.8,
+      215.9,
+      215.9
+    ],
+    "f1BoundedWorstCaseMedianMs": 1017.8,
+    "f1BoundedWorstCaseTruncated": true,
+    "forecastUsageEvaluationsAuditShape": 40000,
+    "forecastUsageEvaluationLimit": 200000
+  },
+  "sourceFiles": [
+    "apps/local-runtime/src/budgetForecastApi.js",
+    "apps/local-runtime/src/tokenAccountingApi.js",
+    "packages/shall-product/src/outcomeEconomics.js"
+  ],
+  "newFiles": [
+    "apps/local-runtime/test/w860-budget-token-audit-fixes.test.js",
+    "docs/implementation/workstreams/w860-budget-token-audit-fixes.md",
+    "reports/evidence/w860-budget-token-audit-fixes/README.md",
+    "reports/evidence/w860-budget-token-audit-fixes/summary.json",
+    "reports/evidence/w860-budget-token-audit-fixes/related-tests.txt",
+    "reports/evidence/w860-budget-token-audit-fixes/w860-regression-suite.txt",
+    "reports/evidence/w860-budget-token-audit-fixes/related-ui-tests.txt",
+    "reports/evidence/w860-budget-token-audit-fixes/w857-audit-suite.txt",
+    "reports/evidence/w860-budget-token-audit-fixes/w857-repro-after.txt",
+    "reports/evidence/w860-budget-token-audit-fixes/perf-measurement.json",
+    "reports/evidence/w860-budget-token-audit-fixes/secret-scan.txt",
+    "reports/evidence/w860-budget-token-audit-fixes/diff-check.txt"
+  ],
+  "notModified": [
+    "scripts/audit/w857-new-surfaces-adversarial-repro.mjs",
+    "apps/local-runtime/test/w857-new-surfaces-adversarial-audit.test.js",
+    "apps/local-runtime/src/app.js",
+    "v3-client/app.js",
+    "pins / R01"
+  ]
+}

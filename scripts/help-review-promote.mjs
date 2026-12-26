@@ -37,23 +37,13 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import {
-  DEFAULT_SOURCE_PATH, DEFAULT_STORE_PATH, HelpReviewError, REPO_ROOT, REVIEW_DECISIONS,
-  REVIEW_STATE_SCHEMA, articleDigest, loadHelpSource,
+  DEFAULT_SOURCE_PATH, DEFAULT_STORE_PATH, HelpReviewError, REPO_ROOT,
+  REVIEW_STATE_SCHEMA, REVIEW_STATE_VERSION, loadHelpSource,
+  validateReviewStore as validateSharedReviewStore,
 } from './help-review.mjs';
 
 export const BACKUP_MODE = 0o600;
-export const STORE_VERSION = 1;
-const HEX64 = /^[0-9a-f]{64}$/;
-const COMMENT_ID = /^c[1-9][0-9]*$/;
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
-
-// Mirrors scripts/help-review.mjs requireReviewer(): a placeholder identity is
-// not a named human. This is a guard, not authentication: promotion copies
-// evidence that was already recorded; it cannot prove who typed it.
-const PLACEHOLDER_REVIEWER_NAMES = new Set([
-  'ai', 'bot', 'agent', 'assistant', 'automated', 'automation', 'system', 'test', 'testing',
-  'unknown', 'anonymous', 'none', 'null', 'n/a', 'na', 'placeholder', 'claude', 'codex', 'gpt', 'llm',
-]);
+export const STORE_VERSION = REVIEW_STATE_VERSION;
 
 export class HelpReviewPromoteError extends Error {
   constructor(code, message, exitCode = 1) {
@@ -69,9 +59,6 @@ function usageError(message) {
 }
 
 const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const isHex64 = (value) => typeof value === 'string' && HEX64.test(value);
-const isTimestamp = (value) => typeof value === 'string' && value.length <= 64 && Number.isFinite(Date.parse(value));
 const sha256Hex = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** Deterministic JSON-like text with sorted object keys, for equivalence checks. */
@@ -83,367 +70,26 @@ export function canonical(value) {
   return JSON.stringify(value) ?? 'null';
 }
 
-function unknownFields(object, allowed) {
-  return Object.keys(object).filter((key) => !allowed.has(key));
-}
-
-const TOP_LEVEL_KEYS = new Set([
-  'schema', 'version', 'createdAt', 'updatedAt', 'helpSource', 'policy',
-  'reviewerOrder', 'articles', 'events', 'counters',
-]);
-const REQUIRED_TOP_LEVEL = [...TOP_LEVEL_KEYS];
-const HELP_SOURCE_KEYS = new Set([
-  'path', 'schema', 'version', 'sha256', 'semanticHash', 'articleCount', 'criticalCount',
-]);
-const POLICY_KEYS = new Set([
-  'humanAttestationRequired', 'decisionRequiresHumanFlag', 'doesNotMutateHelpSource',
-  'staleDecisionRule', 'note',
-]);
-const ENTRY_KEYS = new Set(['criticalSafety', 'articleDigestAtInit', 'decision', 'comments']);
-const DECISION_KEYS = new Set([
-  'decision', 'reviewer', 'humanAttestation', 'decidedAt', 'note', 'articleDigest', 'sourceVersion',
-]);
-const COMMENT_KEYS = new Set(['id', 'reviewer', 'at', 'text', 'articleDigest']);
-const EVENT_KEYS = {
-  decision_recorded: new Set([
-    'seq', 'type', 'articleId', 'decision', 'reviewer', 'humanAttestation',
-    'at', 'note', 'articleDigest', 'sourceVersion',
-  ]),
-  comment_added: new Set([
-    'seq', 'type', 'articleId', 'commentId', 'reviewer', 'at', 'articleDigest',
-  ]),
-};
-
-/**
- * Does a store's helpSource.path identify the current Help source file?
- * The canonical stored form is DEFAULT_SOURCE_PATH (relative to the repo root).
- * An absolute path or './'-prefixed relative path to the same file is accepted.
- */
-function sourcePathMatches(declared, sourcePath) {
-  if (typeof declared !== 'string' || !declared.trim()) return false;
-  if (declared === DEFAULT_SOURCE_PATH) return true;
-  const candidate = isAbsolute(declared) ? resolve(declared) : resolve(REPO_ROOT, declared);
-  try {
-    return realpathSync(candidate) === realpathSync(sourcePath);
-  } catch {
-    return false;
-  }
-}
-
-function assertReviewer(value, fail, where) {
-  if (typeof value !== 'string') fail('STORE_REVIEWER_INVALID', `${where} reviewer must be a string`);
-  const name = value.trim().replace(/\s+/g, ' ');
-  if (name.length < 2 || name.length > 120) fail('STORE_REVIEWER_INVALID', `${where} reviewer must be 2–120 characters`);
-  if (CONTROL_CHARS.test(name)) fail('STORE_REVIEWER_INVALID', `${where} reviewer must not contain control characters`);
-  if (PLACEHOLDER_REVIEWER_NAMES.has(name.toLowerCase())) {
-    fail('STORE_REVIEWER_INVALID', `${where} reviewer is a placeholder name, not a named human`);
-  }
-  return name;
-}
-
 /**
  * Validate one parsed review store against the CURRENT read-only Help source.
  * Strict on purpose: only the exact v1 shape is accepted, all human-evidence
  * records must be self-consistent with the append-only event log, and unknown
  * top-level/nested fields are refused (a future schema bump must be refused,
- * never silently flattened into v1).
+ * never silently flattened into v1). The shared validator also enforces
+ * seq-ordered, event-backed decision fields, strict UTC ISO timestamps and
+ * comment/event id integrity.
  *
  * Throws HelpReviewPromoteError (exit class 1) with a clear code + message.
  */
 export function validateReviewStore(store, sourceInfo, label = 'review store') {
-  const fail = (code, message) => { throw new HelpReviewPromoteError(code, `${label}: ${message}`, 1); };
-
-  if (!isPlain(store)) fail('STORE_INVALID', 'a review store must be a JSON object');
-  if (store.schema !== REVIEW_STATE_SCHEMA) {
-    fail('STORE_SCHEMA_UNSUPPORTED',
-      `schema ${JSON.stringify(store.schema ?? null)} is not ${REVIEW_STATE_SCHEMA}; missing/unknown/future schemas are refused`);
-  }
-  if (store.version !== STORE_VERSION) {
-    fail('STORE_VERSION_UNSUPPORTED', `version ${JSON.stringify(store.version ?? null)} is not ${STORE_VERSION}`);
-  }
-  const extraTop = unknownFields(store, TOP_LEVEL_KEYS);
-  if (extraTop.length) fail('STORE_UNKNOWN_FIELD', `unknown top-level field ${JSON.stringify(extraTop[0])}`);
-  for (const key of REQUIRED_TOP_LEVEL) {
-    if (!hasOwn(store, key)) fail('STORE_MISSING_FIELD', `missing top-level field "${key}"`);
-  }
-  for (const field of ['createdAt', 'updatedAt']) {
-    if (!isTimestamp(store[field])) fail('STORE_INVALID', `${field} must be a parseable ISO timestamp`);
-  }
-  if (!sourceInfo || !sourceInfo.source || !Array.isArray(sourceInfo.source.articles)) {
-    fail('HELP_SOURCE_INVALID', 'a loaded, valid Help source is required to validate a review store');
-  }
-  const source = sourceInfo.source;
-
-  // ---- helpSource: must declare the CURRENT help source ------------------
-  const helpSource = store.helpSource;
-  if (!isPlain(helpSource)) fail('STORE_INVALID', 'helpSource must be an object');
-  for (const key of unknownFields(helpSource, HELP_SOURCE_KEYS)) {
-    fail('STORE_UNKNOWN_FIELD', `helpSource has unknown field ${JSON.stringify(key)}`);
-  }
-  for (const key of HELP_SOURCE_KEYS) {
-    if (!hasOwn(helpSource, key)) fail('STORE_MISSING_FIELD', `helpSource.${key} is missing`);
-  }
-  if (helpSource.schema !== source.schema) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.schema ${JSON.stringify(helpSource.schema)} is not the current Help source schema ${JSON.stringify(source.schema)}`);
-  }
-  if (helpSource.version !== source.version) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.version ${JSON.stringify(helpSource.version)} is not the current Help source version ${JSON.stringify(source.version)}`);
-  }
-  if (!isHex64(helpSource.sha256) || helpSource.sha256 !== sourceInfo.sha256) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.sha256 ${JSON.stringify(helpSource.sha256)} does not match the current Help source (${sourceInfo.sha256})`);
-  }
-  if (!isHex64(helpSource.semanticHash) || helpSource.semanticHash !== sourceInfo.semanticHash) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.semanticHash ${JSON.stringify(helpSource.semanticHash)} does not match the current Help source (${sourceInfo.semanticHash})`);
-  }
-  if (!sourcePathMatches(helpSource.path, sourceInfo.path)) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.path ${JSON.stringify(helpSource.path)} does not resolve to the current Help source ${DEFAULT_SOURCE_PATH}`);
-  }
-  const currentCritical = source.articles.filter((entry) => entry.criticalSafety === true).length;
-  if (helpSource.articleCount !== source.articles.length) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.articleCount ${JSON.stringify(helpSource.articleCount)} is not the current article count ${source.articles.length}`);
-  }
-  if (helpSource.criticalCount !== currentCritical) {
-    fail('STORE_SOURCE_MISMATCH', `helpSource.criticalCount ${JSON.stringify(helpSource.criticalCount)} is not the current critical count ${currentCritical}`);
-  }
-
-  // ---- policy: this is review evidence input, never a gate --------------
-  const policy = store.policy;
-  if (!isPlain(policy)) fail('STORE_INVALID', 'policy must be an object');
-  for (const key of unknownFields(policy, POLICY_KEYS)) {
-    fail('STORE_UNKNOWN_FIELD', `policy has unknown field ${JSON.stringify(key)}`);
-  }
-  for (const key of ['humanAttestationRequired', 'decisionRequiresHumanFlag', 'doesNotMutateHelpSource']) {
-    if (policy[key] !== true) fail('STORE_POLICY_INVALID', `policy.${key} must be true`);
-  }
-  for (const key of ['staleDecisionRule', 'note']) {
-    if (typeof policy[key] !== 'string') fail('STORE_POLICY_INVALID', `policy.${key} must be a string`);
-  }
-
-  // ---- articles: exactly the current Help article set -------------------
-  if (!isPlain(store.articles)) fail('STORE_INVALID', 'articles must be an object keyed by article id');
-  const sourceById = new Map(source.articles.map((article) => [article.id, article]));
-  const storeIds = Object.keys(store.articles);
-  const missing = [...sourceById.keys()].filter((id) => !hasOwn(store.articles, id));
-  const extra = storeIds.filter((id) => !sourceById.has(id));
-  if (missing.length || extra.length) {
-    fail('STORE_ARTICLES_MISMATCH',
-      `articles must cover exactly the ${sourceById.size} current Help articles (missing=${JSON.stringify(missing)}, extra=${JSON.stringify(extra)})`);
-  }
-
-  let decisionCount = 0;
-  let commentCount = 0;
-  const commentIds = new Set();
-  let maxCommentNumber = 0;
-  const decisionByArticle = new Map();
-  const commentsByArticle = new Map();
-
-  for (const id of storeIds.slice().sort()) {
-    const entry = store.articles[id];
-    const sourceArticle = sourceById.get(id);
-    if (!isPlain(entry)) fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}] must be an object`);
-    for (const key of unknownFields(entry, ENTRY_KEYS)) {
-      fail('STORE_UNKNOWN_FIELD', `articles[${JSON.stringify(id)}] has unknown field ${JSON.stringify(key)}`);
+  try {
+    return validateSharedReviewStore(store, sourceInfo, label);
+  } catch (error) {
+    if (error instanceof HelpReviewError) {
+      throw new HelpReviewPromoteError(error.code, error.message, 1);
     }
-    for (const key of ENTRY_KEYS) {
-      if (!hasOwn(entry, key)) fail('STORE_MISSING_FIELD', `articles[${JSON.stringify(id)}].${key} is missing`);
-    }
-    if (typeof entry.criticalSafety !== 'boolean') {
-      fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}].criticalSafety must be a boolean`);
-    }
-    if (entry.criticalSafety !== (sourceArticle.criticalSafety === true)) {
-      fail('STORE_ARTICLE_MISMATCH', `articles[${JSON.stringify(id)}].criticalSafety does not match the current Help source`);
-    }
-    if (entry.articleDigestAtInit !== articleDigest(sourceArticle)) {
-      fail('STORE_ARTICLE_MISMATCH', `articles[${JSON.stringify(id)}].articleDigestAtInit does not match the current article digest`);
-    }
-    if (!Array.isArray(entry.comments)) {
-      fail('STORE_ARTICLE_INVALID', `articles[${JSON.stringify(id)}].comments must be an array`);
-    }
-
-    if (entry.decision !== null) {
-      const decision = entry.decision;
-      const where = `articles[${JSON.stringify(id)}].decision`;
-      if (!isPlain(decision)) fail('STORE_DECISION_INVALID', `${where} must be null or an object`);
-      for (const key of unknownFields(decision, DECISION_KEYS)) {
-        fail('STORE_UNKNOWN_FIELD', `${where} has unknown field ${JSON.stringify(key)}`);
-      }
-      for (const key of ['decision', 'reviewer', 'humanAttestation', 'decidedAt', 'articleDigest']) {
-        if (!hasOwn(decision, key)) fail('STORE_DECISION_INVALID', `${where}.${key} is missing`);
-      }
-      if (!REVIEW_DECISIONS.includes(decision.decision)) {
-        fail('STORE_DECISION_INVALID', `${where}.decision ${JSON.stringify(decision.decision)} is not one of ${REVIEW_DECISIONS.join(', ')}`);
-      }
-      assertReviewer(decision.reviewer, fail, where);
-      if (decision.humanAttestation !== true) {
-        fail('STORE_ATTESTATION_REQUIRED', `${where}.humanAttestation must be the boolean true (a recorded human decision)`);
-      }
-      if (!isTimestamp(decision.decidedAt)) fail('STORE_DECISION_INVALID', `${where}.decidedAt must be a parseable ISO timestamp`);
-      if (!isHex64(decision.articleDigest)) fail('STORE_DECISION_INVALID', `${where}.articleDigest must be a sha256 hex digest`);
-      if (hasOwn(decision, 'note') && decision.note !== null && (typeof decision.note !== 'string' || decision.note.length > 4000)) {
-        fail('STORE_DECISION_INVALID', `${where}.note must be null or a string of at most 4000 characters`);
-      }
-      if (hasOwn(decision, 'sourceVersion') && decision.sourceVersion !== null && typeof decision.sourceVersion !== 'string') {
-        fail('STORE_DECISION_INVALID', `${where}.sourceVersion must be null or a string`);
-      }
-      decisionCount += 1;
-      decisionByArticle.set(id, decision);
-    }
-
-    const seenComments = [];
-    for (const comment of entry.comments) {
-      const where = `articles[${JSON.stringify(id)}].comments`;
-      if (!isPlain(comment)) fail('STORE_COMMENT_INVALID', `${where} entries must be objects`);
-      for (const key of unknownFields(comment, COMMENT_KEYS)) {
-        fail('STORE_UNKNOWN_FIELD', `${where} has unknown field ${JSON.stringify(key)}`);
-      }
-      for (const key of ['id', 'reviewer', 'at', 'text', 'articleDigest']) {
-        if (!hasOwn(comment, key)) fail('STORE_COMMENT_INVALID', `${where} entry is missing "${key}"`);
-      }
-      if (typeof comment.id !== 'string' || !COMMENT_ID.test(comment.id)) {
-        fail('STORE_COMMENT_INVALID', `${where} entry id ${JSON.stringify(comment.id)} must be c<positive integer>`);
-      }
-      if (commentIds.has(comment.id)) fail('STORE_COMMENT_INVALID', `${where} reuses comment id ${JSON.stringify(comment.id)}`);
-      commentIds.add(comment.id);
-      maxCommentNumber = Math.max(maxCommentNumber, Number(comment.id.slice(1)));
-      assertReviewer(comment.reviewer, fail, `${where} entry ${JSON.stringify(comment.id)}`);
-      if (!isTimestamp(comment.at)) fail('STORE_COMMENT_INVALID', `${where} entry ${JSON.stringify(comment.id)} at must be a parseable ISO timestamp`);
-      if (typeof comment.text !== 'string' || !comment.text.trim() || comment.text.length > 4000) {
-        fail('STORE_COMMENT_INVALID', `${where} entry ${JSON.stringify(comment.id)} text must be 1–4000 characters`);
-      }
-      if (!isHex64(comment.articleDigest)) {
-        fail('STORE_COMMENT_INVALID', `${where} entry ${JSON.stringify(comment.id)} articleDigest must be a sha256 hex digest`);
-      }
-      commentCount += 1;
-      seenComments.push(comment);
-    }
-    commentsByArticle.set(id, seenComments);
+    throw error;
   }
-
-  // ---- counters + append-only event log ---------------------------------
-  const counters = store.counters;
-  if (!isPlain(counters)) fail('STORE_INVALID', 'counters must be an object');
-  for (const key of unknownFields(counters, new Set(['nextCommentId', 'nextEventSeq']))) {
-    fail('STORE_UNKNOWN_FIELD', `counters has unknown field ${JSON.stringify(key)}`);
-  }
-  for (const key of ['nextCommentId', 'nextEventSeq']) {
-    if (!Number.isInteger(counters[key]) || counters[key] < 1) {
-      fail('STORE_COUNTERS_INVALID', `counters.${key} must be a positive integer`);
-    }
-  }
-  if (!Array.isArray(store.events)) fail('STORE_INVALID', 'events must be an array');
-
-  const seqs = new Set();
-  let maxSeq = 0;
-  let decisionEvents = 0;
-  let commentEvents = 0;
-  const latestDecisionEvent = new Map();
-  const commentEventById = new Map();
-
-  for (let index = 0; index < store.events.length; index += 1) {
-    const event = store.events[index];
-    const where = `events[${index}]`;
-    if (!isPlain(event)) fail('STORE_EVENT_INVALID', `${where} must be an object`);
-    if (!Number.isInteger(event.seq) || event.seq < 1) fail('STORE_EVENT_INVALID', `${where}.seq must be a positive integer`);
-    if (seqs.has(event.seq)) fail('STORE_EVENT_INVALID', `${where}.seq ${event.seq} is duplicated`);
-    seqs.add(event.seq);
-    maxSeq = Math.max(maxSeq, event.seq);
-    if (event.type !== 'decision_recorded' && event.type !== 'comment_added') {
-      fail('STORE_EVENT_INVALID', `${where}.type ${JSON.stringify(event.type)} is not decision_recorded or comment_added`);
-    }
-    const allowed = EVENT_KEYS[event.type];
-    for (const key of unknownFields(event, allowed)) {
-      fail('STORE_UNKNOWN_FIELD', `${where} has unknown field ${JSON.stringify(key)}`);
-    }
-    if (typeof event.articleId !== 'string' || !hasOwn(store.articles, event.articleId)) {
-      fail('STORE_EVENT_INVALID', `${where}.articleId is not a current Help article id`);
-    }
-    if (!isTimestamp(event.at)) fail('STORE_EVENT_INVALID', `${where}.at must be a parseable ISO timestamp`);
-    if (!isHex64(event.articleDigest)) fail('STORE_EVENT_INVALID', `${where}.articleDigest must be a sha256 hex digest`);
-    assertReviewer(event.reviewer, fail, where);
-    if (event.type === 'decision_recorded') {
-      for (const key of ['decision', 'humanAttestation']) {
-        if (!hasOwn(event, key)) fail('STORE_EVENT_INVALID', `${where}.${key} is missing`);
-      }
-      if (!REVIEW_DECISIONS.includes(event.decision)) {
-        fail('STORE_EVENT_INVALID', `${where}.decision ${JSON.stringify(event.decision)} is not one of ${REVIEW_DECISIONS.join(', ')}`);
-      }
-      if (event.humanAttestation !== true) {
-        fail('STORE_ATTESTATION_REQUIRED', `${where}.humanAttestation must be the boolean true`);
-      }
-      if (hasOwn(event, 'note') && event.note !== null && (typeof event.note !== 'string' || event.note.length > 4000)) {
-        fail('STORE_EVENT_INVALID', `${where}.note must be null or a string of at most 4000 characters`);
-      }
-      if (hasOwn(event, 'sourceVersion') && event.sourceVersion !== null && typeof event.sourceVersion !== 'string') {
-        fail('STORE_EVENT_INVALID', `${where}.sourceVersion must be null or a string`);
-      }
-      decisionEvents += 1;
-      latestDecisionEvent.set(event.articleId, event);
-    } else {
-      if (typeof event.commentId !== 'string' || !COMMENT_ID.test(event.commentId)) {
-        fail('STORE_EVENT_INVALID', `${where}.commentId must be c<positive integer>`);
-      }
-      const key = `${event.articleId}\u0000${event.commentId}`;
-      if (commentEventById.has(key)) fail('STORE_EVENT_INVALID', `${where} duplicates comment_added for ${event.commentId}`);
-      commentEventById.set(key, event);
-      commentEvents += 1;
-    }
-  }
-  if (counters.nextEventSeq <= maxSeq) {
-    fail('STORE_COUNTERS_INCONSISTENT', `counters.nextEventSeq ${counters.nextEventSeq} must be greater than the largest event seq ${maxSeq}`);
-  }
-  if (counters.nextCommentId <= maxCommentNumber) {
-    fail('STORE_COUNTERS_INCONSISTENT', `counters.nextCommentId ${counters.nextCommentId} must be greater than the largest comment number ${maxCommentNumber}`);
-  }
-
-  // ---- evidence must be backed by its append-only events -----------------
-  for (const id of Object.keys(store.articles)) {
-    const update = latestDecisionEvent.get(id) ?? null;
-    const decision = decisionByArticle.get(id) ?? null;
-    if (decision) {
-      if (!update) {
-        fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} has a decision but no decision_recorded event`);
-      }
-      for (const [decisionField, eventField] of [
-        ['decision', 'decision'], ['reviewer', 'reviewer'], ['humanAttestation', 'humanAttestation'],
-        ['decidedAt', 'at'], ['articleDigest', 'articleDigest'],
-      ]) {
-        if (decision[decisionField] !== update[eventField]) {
-          fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} decision ${decisionField} does not match its latest decision_recorded event`);
-        }
-      }
-    } else if (update) {
-      fail('STORE_EVIDENCE_INCONSISTENT', `article ${JSON.stringify(id)} has a decision_recorded event but no current decision`);
-    }
-
-    const seen = new Set();
-    for (const comment of commentsByArticle.get(id) ?? []) {
-      const event = commentEventById.get(`${id}\u0000${comment.id}`) ?? null;
-      if (!event) fail('STORE_EVIDENCE_INCONSISTENT', `comment ${JSON.stringify(comment.id)} on ${JSON.stringify(id)} has no comment_added event`);
-      if (event.reviewer !== comment.reviewer || event.at !== comment.at || event.articleDigest !== comment.articleDigest) {
-        fail('STORE_EVIDENCE_INCONSISTENT', `comment ${JSON.stringify(comment.id)} on ${JSON.stringify(id)} does not match its comment_added event`);
-      }
-      seen.add(comment.id);
-    }
-    for (const key of commentEventById.keys()) {
-      const [eventArticle, commentId] = key.split('\u0000');
-      if (eventArticle === id && !seen.has(commentId)) {
-        fail('STORE_EVIDENCE_INCONSISTENT', `comment_added event for ${JSON.stringify(commentId)} on ${JSON.stringify(id)} has no matching comment`);
-      }
-    }
-  }
-
-  // Reviewer order is advisory, but every entry must be a real article id and unique.
-  if (!Array.isArray(store.reviewerOrder)) fail('STORE_INVALID', 'reviewerOrder must be an array of article ids');
-  const orderSeen = new Set();
-  for (const id of store.reviewerOrder) {
-    if (typeof id !== 'string' || !hasOwn(store.articles, id)) {
-      fail('STORE_REVIEWER_ORDER_INVALID', `reviewerOrder entry ${JSON.stringify(id)} is not a current article id`);
-    }
-    if (orderSeen.has(id)) fail('STORE_REVIEWER_ORDER_INVALID', `reviewerOrder repeats ${JSON.stringify(id)}`);
-    orderSeen.add(id);
-  }
-
-  return { decisions: decisionCount, comments: commentCount, events: store.events.length, decisionEvents, commentEvents };
 }
 
 /** Counts used in the dry-run report and the plan. */

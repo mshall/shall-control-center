@@ -18530,6 +18530,18 @@ const HELP_REVIEW_UI_TEXT = Object.freeze({
     writable: 'yes — writable',
     readOnly: 'no — read-only',
     storeReadOnlyWarn: 'The review store is not writable. Decisions and comments are disabled; no write request will be sent.',
+    storeMode: 'Store mode',
+    storeModeRepository: 'repository — the repository review store',
+    storeModeConfigured: 'configured — an explicit store path',
+    storeModePackaged: 'packaged app — per-user app data',
+    storeNote: 'Store note',
+    storePackagedHeading: 'Per-user review store — not the repository review store',
+    storePackagedWarn: 'This is a per-user review store in the app data directory. It survives app updates. It is NOT the repository review store and does NOT feed the repository coverage gate.',
+    storePackagedPromote: 'Decisions recorded here are per-user review evidence only. To put them in the repo record, promote them manually with the documented CLI (run from the repo root). This page never runs the command.',
+    storePromoteDryRunLabel: 'Dry run (default; writes nothing):',
+    storePromoteConfirmLabel: 'After reading the dry-run report, write with:',
+    storePromoteHint: 'Replace <per-user store path> with the Review store path shown above. --from is required. Use --replace --confirm only if the dry run refuses because the repo store holds evidence the source does not preserve (a 0600 backup is written first).',
+    storeNeverExecutes: 'Read-only command text. Nothing is executed or copied automatically; the repo coverage gate stays unchanged.',
     eventsLabel: 'Recorded events',
     policyHeading: 'Policy',
     attestationRequired: 'Human attestation required',
@@ -18673,6 +18685,18 @@ const HELP_REVIEW_UI_TEXT = Object.freeze({
     writable: 'نعم — قابل للكتابة',
     readOnly: 'لا — للقراءة فقط',
     storeReadOnlyWarn: 'مخزن المراجعة غير قابل للكتابة. القرارات والتعليقات معطّلة؛ لن يُرسل أي طلب كتابة.',
+    storeMode: 'وضع المخزن',
+    storeModeRepository: 'repository — مخزن المراجعة في المستودع',
+    storeModeConfigured: 'configured — مسار مخزن صريح',
+    storeModePackaged: 'packaged-user-data — بيانات المستخدم في التطبيق',
+    storeNote: 'ملاحظة المخزن',
+    storePackagedHeading: 'مخزن مراجعة لكل مستخدم — ليس مخزن المستودع',
+    storePackagedWarn: 'هذا مخزن مراجعة لكل مستخدم في مجلد بيانات التطبيق، ويبقى بعد تحديثات التطبيق. وهو ليس مخزن المراجعة في المستودع، ولا يُحتسب في بوابة تغطية المساعدة في المستودع.',
+    storePackagedPromote: 'القرارات المسجّلة هنا أدلة مراجعة لهذا المستخدم فقط. لنقلها إلى سجل المستودع، رقّها يدوياً بأداة CLI الموثّقة (من جذر المستودع). هذه الصفحة لا تُشغّل الأمر أبداً.',
+    storePromoteDryRunLabel: 'تشغيل تجريبي (الافتراضي؛ لا يكتب شيئاً):',
+    storePromoteConfirmLabel: 'بعد قراءة تقرير التشغيل التجريبي، اكتب باستخدام:',
+    storePromoteHint: 'استبدل <per-user store path> بمسار مخزن المراجعة المعروض أعلاه. الخيار --from مطلوب. استخدم --replace --confirm فقط إذا رفض التشغيل التجريبي لأن مخزن المستودع يحوي أدلة لا يحفظها المصدر (تُنشأ نسخة احتياطية 0600 أولاً).',
+    storeNeverExecutes: 'نص أمر للقراءة فقط. لا يُشغَّل ولا يُنسخ شيء تلقائياً، وتبقى بوابة التغطية في المستودع دون تغيير.',
     eventsLabel: 'الأحداث المسجّلة',
     policyHeading: 'السياسة',
     attestationRequired: 'شهادة بشرية مطلوبة',
@@ -19199,6 +19223,26 @@ function helpReviewLastReadHtml(locale) {
   return `<div class="muted small hr-lastread" data-help-review-loaded-at="1">${esc(L('lastRead'))} ${stamp}${ui.loading && ui.loaded ? ` · ${esc(L('refreshing'))}` : ''} · ${esc(L('onDemand'))}</div>`;
 }
 
+// W859 — packaged per-user review store notice. The backend returns
+// store.mode ('repository' | 'configured' | 'packaged-user-data') and, for the
+// packaged store, store.note. This is read-only text: the documented promotion
+// CLI is displayed as code only and is never invoked or copied by the page.
+function hrPackagedStoreHtml(locale) {
+  const L = (key) => hrT(locale, key);
+  const cmd = (suffix) => `node scripts/help-review-promote.mjs --from "<per-user store path>"${suffix}`;
+  return `<div class="v7-alert hr-warn hr-packaged-store" role="note" data-help-review-store-packaged="1" aria-labelledby="hr-packaged-store-heading">
+      <strong id="hr-packaged-store-heading">${esc(L('storePackagedHeading'))}</strong>
+      <p>${esc(L('storePackagedWarn'))}</p>
+      <p>${esc(L('storePackagedPromote'))}</p>
+      <p class="muted small">${esc(L('storePromoteDryRunLabel'))}</p>
+      <pre class="hr-command" dir="ltr"><code data-help-review-promote-command="dry-run">${esc(cmd(''))}</code></pre>
+      <p class="muted small">${esc(L('storePromoteConfirmLabel'))}</p>
+      <pre class="hr-command" dir="ltr"><code data-help-review-promote-command="confirm">${esc(cmd(' --confirm'))}</code></pre>
+      <p class="muted small">${esc(L('storePromoteHint'))}</p>
+      <p class="muted small" data-help-review-store-promote-manual="1">${esc(L('storeNeverExecutes'))}</p>
+    </div>`;
+}
+
 function settingsHelpReviewBodyHtml(localeArg) {
   const locale = localeArg === 'ar' ? 'ar' : localeArg === 'en' ? 'en' : hrLocale();
   const L = (key) => hrT(locale, key);
@@ -19221,6 +19265,12 @@ function settingsHelpReviewBodyHtml(localeArg) {
   const sourceReviewed = src.reviewed === true;
   const gateReady = gate.ready === true;
   const writable = store.writable === true;
+  const storeMode = typeof store.mode === 'string' ? store.mode.trim() : '';
+  const storeNote = typeof store.note === 'string' && store.note.trim() ? store.note : '';
+  const packagedStore = storeMode === 'packaged-user-data';
+  const storeModeDesc = storeMode === 'repository' ? L('storeModeRepository')
+    : storeMode === 'configured' ? L('storeModeConfigured')
+      : storeMode === 'packaged-user-data' ? L('storeModePackaged') : '';
   const listForOrder = Array.isArray(view.reviewerOrder) ? view.reviewerOrder.filter((id) => typeof id === 'string' && id) : [];
   const nextId = typeof view.nextArticleId === 'string' ? view.nextArticleId : '';
   const events = view.events && typeof view.events === 'object' ? view.events : null;
@@ -19262,6 +19312,9 @@ function settingsHelpReviewBodyHtml(localeArg) {
       <h4 id="hr-store-heading">${esc(L('storeHeading'))}</h4>
       <p><span class="hr-verdict ${writable ? 'hr-verdict--good' : 'hr-verdict--bad'}" data-help-review-store-writable="${writable}">${esc(L('storeWritable'))}: <strong>${esc(writable ? L('writable') : L('readOnly'))}</strong></span></p>
       <p class="muted small">${esc(L('storePath'))}: <code dir="ltr">${esc(store.path || '—')}</code></p>
+      ${storeMode ? `<p class="hr-store-mode" data-help-review-store-mode="${esc(storeMode)}"><span>${esc(L('storeMode'))}:</span> <code dir="ltr">${esc(storeMode)}</code>${storeModeDesc ? ` <span class="muted small">— ${esc(storeModeDesc)}</span>` : ''}</p>` : ''}
+      ${storeNote ? `<p class="muted small hr-store-note" data-help-review-store-note="1"><strong>${esc(L('storeNote'))}:</strong> <span dir="auto">${esc(storeNote)}</span></p>` : ''}
+      ${packagedStore ? hrPackagedStoreHtml(locale) : ''}
       ${writable ? '' : `<div class="v7-alert hr-warn" role="alert" data-help-review-store-readonly="1">${esc(L('storeReadOnlyWarn'))}</div>`}
       ${events ? `<p class="muted small">${esc(L('eventsLabel'))}: <span data-help-review-events-count="${esc(hrCount(events.count))}">${esc(hrCount(events.count))}</span> · lastSeq <span data-help-review-events-last-seq="${esc(hrCount(events.lastSeq))}">${esc(hrCount(events.lastSeq))}</span></p>` : ''}
     </section>

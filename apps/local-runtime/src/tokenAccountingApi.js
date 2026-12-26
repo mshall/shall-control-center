@@ -37,6 +37,8 @@ export const TOKEN_ACCOUNTING_ERROR_CODES = Object.freeze({
 });
 
 const DAY_MS = 86_400_000;
+const SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+const MIN_SAFE_INTEGER_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
 const COVERAGE_FIELDS = Object.freeze([
   'inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteInputTokens',
   'reasoningTokens', 'totalTokens', 'expandedTotalTokens',
@@ -45,6 +47,9 @@ const COVERAGE_FIELDS = Object.freeze([
 // record carries a value we return null (never zero) even for an empty bucket.
 const OPTIONAL_COVERAGE_FIELDS = Object.freeze([
   'cachedInputTokens', 'cacheWriteInputTokens', 'reasoningTokens',
+]);
+const INTEGER_COLUMNS = Object.freeze([
+  'tokens_input', 'tokens_output', 'duration_ms', 'retry_count',
 ]);
 
 // Mirrors aggregateTokenUsage()'s grouping keys exactly so the per-bucket
@@ -71,6 +76,7 @@ export const TOKEN_ACCOUNTING_API_LIMITATIONS = Object.freeze([
   'resource_usage has no success/status or task id column, so tokensPerSuccessfulTask is insufficient_data and must not be rendered as 0.',
   'A single dedicated SELECT reads every resource_usage row for the project (no LIMIT 1000) and the pure applyMeasurementWindow runs on those rows. No row cap is applied, so source.truncated is false and includedRows === totalRowsInWindow.',
   'The window is inclusive on normalized recordedAt. Rows whose recorded_at or token values cannot be normalized are excluded from totals and counted in source.invalidRows; rows without a usable timestamp are counted in source.excluded.undated.',
+  'SQLite integer columns are read as BigInt and range-checked per row before conversion. A legacy row holding an integer outside the JavaScript safe range is excluded and counted in source.invalidRows instead of failing the whole project view; valid rows keep exact numeric totals.',
   'DSH session usage (for example the 75M turn badge) is not app resource_usage and is never read, imported or presented by this route.',
 ]);
 
@@ -275,6 +281,54 @@ function buildNotes({ includedRows, recordsWithCounts, recordsWithoutTokenCounts
 }
 
 /**
+ * Read resource_usage rows without letting one legacy unsafe integer brick the
+ * project. node:sqlite throws while materialising a row whose INTEGER column
+ * is outside the safe JS number range (e.g. tokens_input = 2^53 inserted before
+ * the write validator was fixed). Reading integers as BigInt lets us range
+ * check each value: representable rows become ordinary numbers, and rows with
+ * an out-of-range integer are handed back only as a count so the caller can
+ * report them through source.invalidRows. Nothing is clamped or fabricated.
+ */
+function readResourceUsageRowsTolerantly(db, projectId) {
+  const statement = db.prepare(
+    'SELECT * FROM resource_usage WHERE project_id = ? ORDER BY recorded_at DESC, rowid DESC',
+  );
+  if (typeof statement.setReadBigInts !== 'function') {
+    // Older drivers: keep the historical all-or-nothing read.
+    return { rows: statement.all(projectId), unrepresentableRows: 0 };
+  }
+  statement.setReadBigInts(true);
+  const rawRows = statement.all(projectId);
+  const rows = [];
+  let unrepresentableRows = 0;
+  for (const raw of rawRows) {
+    let representable = true;
+    const row = {};
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value !== 'bigint') { row[key] = value; continue; }
+      if (value > SAFE_INTEGER_BIGINT || value < MIN_SAFE_INTEGER_BIGINT) {
+        representable = false;
+        break;
+      }
+      row[key] = Number(value);
+    }
+    if (!representable) { unrepresentableRows += 1; continue; }
+    rows.push(row);
+  }
+  return { rows, unrepresentableRows };
+}
+
+function rowHasNonSafeIntegerColumn(row) {
+  // SQLite may hand a huge integral value back as a REAL (not BigInt); a
+  // non-safe number here is just as unreadable for exact aggregation.
+  for (const column of INTEGER_COLUMNS) {
+    const value = row[column];
+    if (typeof value === 'number' && !Number.isSafeInteger(value)) return true;
+  }
+  return false;
+}
+
+/**
  * Build the complete view for one existing project. Returns null when the
  * project id is unknown (the route maps that to a fixed 404).
  */
@@ -288,10 +342,14 @@ export function buildTokenAccountingView({ db, projectId, windowDays, untilMs = 
   // LIMIT 1000. The pure module's applyMeasurementWindow (Date.parse based)
   // decides window membership so non-millisecond ISO timestamps at a boundary
   // are not lost to lexicographic SQL comparison.
-  const rows = db.prepare('SELECT * FROM resource_usage WHERE project_id = ? ORDER BY recorded_at DESC, rowid DESC').all(projectId);
+  const { rows, unrepresentableRows } = readResourceUsageRowsTolerantly(db, projectId);
   const normalized = [];
-  let invalidRows = 0;
+  let invalidRows = unrepresentableRows;
   for (const row of rows) {
+    if (rowHasNonSafeIntegerColumn(row)) {
+      invalidRows += 1;
+      continue;
+    }
     try {
       // The current schema has no device/overhead columns. Override the pure
       // adapter's provider/retry inference with an explicit unknown, keeping
@@ -312,7 +370,7 @@ export function buildTokenAccountingView({ db, projectId, windowDays, untilMs = 
   const includedRows = included.length;
   const source = {
     table: 'resource_usage',
-    totalRows: rows.length,
+    totalRows: rows.length + unrepresentableRows,
     usableRows: normalized.length,
     invalidRows,
     totalRowsInWindow: includedRows,

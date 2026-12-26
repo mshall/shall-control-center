@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a",
+    "v3ClientSha256": "b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -3106,6 +3106,47 @@
       "beforeLines": 38588,
       "lines": 39549,
       "summary": "w847 storage admission UI changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round246": {
+    "by": "w678-current-pins-round-246",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "d883a948ee5d19f41f13384d9a15bfc1648efe38",
+    "asOf": "2026-12-26",
+    "reason": "Round 246 head d883a948 integrated w859 Help review store mode/note UI in v3-client/v3-style, w857 independent adversarial audit tests/scripts/evidence/docs (no product change) and w858 Device B CI r246 evidence. v3-client -> 39,602 lines / 3,264,255 bytes / b620c627… (was 39,549 / 3,258,693 / 02851506…); v3-style -> 2,771 lines / 226,928 bytes / 0bfebe5e…; app.js unchanged 14,737 / 911,805 / 866de49e…. Help source unchanged 624,421 / 0258c2a9….",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "028515063f54b9f67f0196d4ed7191010d2dd05faabf05b4f1a273107160321a",
+      "afterSha256": "b620c627b0ab63468e948050a3ffee816ab5f8a396bb03fdc80d9d14527b6efe",
+      "beforeBytes": 3258693,
+      "bytes": 3264255,
+      "beforeLines": 39549,
+      "lines": 39602,
+      "summary": "w859 Help review store mode/note UI changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
     },
     "unchangedInputs": [
       "helpSourceSha256",
