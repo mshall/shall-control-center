@@ -1,0 +1,154 @@
+{
+  "sampleId": "r252-a6-review_prep-independent-review-02",
+  "ordinal": 2,
+  "classSampleIndex": 2,
+  "attempt": 1,
+  "attemptTag": "a6",
+  "taskClass": "review_prep",
+  "riskTier": "standard",
+  "evidenceTier": "standard",
+  "taskId": "independent-review",
+  "taskType": "independent_review",
+  "extension": false,
+  "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+  "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+  "seed": 796,
+  "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+  "promptChars": 1490,
+  "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+  "maxPredictTokens": 500,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:42:33.261Z",
+  "timeoutMs": 225000,
+  "plannedTimeoutMs": 225000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 4515.7,
+      "ttftMs": 2697.7,
+      "firstThinkingMs": 1772.5,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 531,
+      "outputTokens": 175,
+      "tokensPerSecond": 62.67,
+      "apiTotalMs": 4515.2,
+      "loadDurationMs": 1323.2,
+      "promptEvalDurationMs": 389.9,
+      "evalDurationMs": 2792.4,
+      "chunks": 165,
+      "contentChars": 440,
+      "thinkingChars": 207,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 137
+  },
+  "metrics": {
+    "ttftMs": 2697.7,
+    "wallMs": 4515.7,
+    "promptTokens": 531,
+    "outputTokens": 175,
+    "tokensPerSecond": 62.67,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 4515.7,
+        "ttftMs": 2697.7,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 62.67,
+        "loadDurationMs": 1323.2,
+        "thinkingChars": 207,
+        "contentChars": 440,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 4515.7,
+  "toolCalls": [],
+  "responseChars": 440,
+  "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+  "thinkingChars": 207,
+  "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:42:37.980Z",
+  "recordedAt": "2026-12-26T14:42:37.980Z",
+  "resources": {
+    "rssSampleCount": 8,
+    "memorySampleCount": 3,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 94978048,
+    "peakOllamaRssBytes": 14251638784,
+    "deltaRssBytes": 14156660736,
+    "peakProcess": {
+      "pid": 46265,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14156627968
+    },
+    "harnessPeakRssBytes": 109953024,
+    "harnessDeltaRssBytes": 0,
+    "load1Min": 7.28,
+    "load1Max": 7.48,
+    "cpuSumPercentMax": 96,
+    "minAvailableMemoryGiB": 16.22,
+    "minPressureFreePercent": 50,
+    "peakCompressorGiB": 13.03,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:42:36.983455+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 4,
+    "total": 4,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "json_structure",
+      "passed": true
+    },
+    {
+      "name": "defect_page_boundary",
+      "passed": true
+    },
+    {
+      "name": "defect_falsy_override",
+      "passed": true
+    },
+    {
+      "name": "clean_no_false_positives",
+      "passed": true
+    }
+  ],
+  "checksPassed": 4,
+  "checksTotal": 4,
+  "durationMs": 4719,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-02.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-02.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/samples/r252-a6-review_prep-independent-review-02.json"
+}

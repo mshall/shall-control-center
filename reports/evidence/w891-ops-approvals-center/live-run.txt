@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "evidence": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-891-ops-approvals-center/reports/evidence/w891-ops-approvals-center/live-evidence.json",
+  "checks": [
+    "ownerSession",
+    "sidebar",
+    "openOverview",
+    "openApprovals",
+    "refreshApprovals",
+    "switchBackToOverview",
+    "cachedSectionSwitches",
+    "overflowApprovals",
+    "closedFromApprovals",
+    "reopenAfterClose",
+    "drillDown",
+    "arabicRtl",
+    "nonOwnerSession",
+    "nonOwner",
+    "abortedOnReload",
+    "unexpectedRequestFailures"
+  ],
+  "screenshots": [
+    "ops-overview-with-section-nav-1440.png",
+    "approvals-desktop-1440.png",
+    "approvals-tablet-720.png",
+    "approvals-mobile-390.png",
+    "approvals-drilldown-existing-inbox-1440.png",
+    "approvals-ar-rtl-1440.png",
+    "approvals-ar-rtl-390.png",
+    "approvals-nonowner-blocked-1440.png"
+  ],
+  "counts": {
+    "overviewOpen": 6,
+    "approvalsOpen": 1,
+    "approvalsRefresh": 1
+  }
+}

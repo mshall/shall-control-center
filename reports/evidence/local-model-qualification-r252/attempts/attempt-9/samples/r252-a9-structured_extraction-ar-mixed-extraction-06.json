@@ -1,0 +1,170 @@
+{
+  "sampleId": "r252-a9-structured_extraction-ar-mixed-extraction-06",
+  "ordinal": 6,
+  "classSampleIndex": 6,
+  "attempt": 1,
+  "attemptTag": "a9",
+  "taskClass": "structured_extraction",
+  "riskTier": "standard",
+  "evidenceTier": "standard",
+  "taskId": "ar-mixed-extraction",
+  "taskType": "arabic_mixed_extraction",
+  "extension": true,
+  "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+  "edgeCase": "Severity is stated only in Arabic (متوسطة الأهمية -> medium); requires_restart is negated in Arabic; summary must be short Arabic, not a verbatim copy.",
+  "seed": 800,
+  "promptText": "You are triaging a synthetic internal bug report for a desktop application. The message mixes Arabic and English. Extract only facts stated in the message and return ONLY a single JSON object (no Markdown fence, no prose) with exactly these keys:\n- \"severity\": one of \"high\", \"medium\", \"low\"\n- \"module\": the English module name exactly as written in the message\n- \"error_code\": the error code exactly as written in the message\n- \"requires_restart\": boolean\n- \"arabic_summary\": one short Arabic sentence of at most 20 words that says what fails and when it appears\n\nMessage:\n\"عند فتح شاشة التقارير تظهر رسالة الخطأ E_SYNC_409 بعد إعادة المحاولة. الوحدة reports-sync. المشكلة متوسطة الأهمية ولا نحتاج إلى إعادة تشغيل التطبيق. المستخدم يرى البيانات القديمة.\"",
+  "promptChars": 755,
+  "promptSha256": "7205588b6df358fd4fe8b0db97631a05b594f585108a5b24aa9960182afde7a0",
+  "maxPredictTokens": 350,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:47:54.013Z",
+  "timeoutMs": 135000,
+  "plannedTimeoutMs": 135000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 4695.6,
+      "ttftMs": 3892.1,
+      "firstThinkingMs": 1570.1,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 265,
+      "outputTokens": 195,
+      "tokensPerSecond": 61.44,
+      "apiTotalMs": 4695,
+      "loadDurationMs": 1318.1,
+      "promptEvalDurationMs": 195.7,
+      "evalDurationMs": 3173.7,
+      "chunks": 186,
+      "contentChars": 185,
+      "thinkingChars": 444,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 159
+  },
+  "metrics": {
+    "ttftMs": 3892.1,
+    "wallMs": 4695.6,
+    "promptTokens": 265,
+    "outputTokens": 195,
+    "tokensPerSecond": 61.44,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 4695.6,
+        "ttftMs": 3892.1,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 265,
+        "outputTokens": 195,
+        "tokensPerSecond": 61.44,
+        "loadDurationMs": 1318.1,
+        "thinkingChars": 444,
+        "contentChars": 185,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 4695.6,
+  "toolCalls": [],
+  "responseChars": 185,
+  "responseSha256": "f67840ff7cdd4044dd6dbee87803915ae5af2b404d907c0f61322e38e614d4e8",
+  "thinkingChars": 444,
+  "thinkingSha256": "64672dfba578a78fdf4e1bccf12bcc772e0c12bf05714726c0f36f2d97aad8c8",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:47:58.938Z",
+  "recordedAt": "2026-12-26T14:47:58.938Z",
+  "resources": {
+    "rssSampleCount": 8,
+    "memorySampleCount": 3,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95666176,
+    "peakOllamaRssBytes": 14245806080,
+    "deltaRssBytes": 14150139904,
+    "peakProcess": {
+      "pid": 93037,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14150139904
+    },
+    "harnessPeakRssBytes": 122765312,
+    "harnessDeltaRssBytes": 2195456,
+    "load1Min": 9.31,
+    "load1Max": 9.77,
+    "cpuSumPercentMax": 87.9,
+    "minAvailableMemoryGiB": 16.37,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.72,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:47:57.743808+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 8,
+    "total": 8,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "json_object",
+      "passed": true
+    },
+    {
+      "name": "keys_exact",
+      "passed": true
+    },
+    {
+      "name": "severity_exact",
+      "passed": true
+    },
+    {
+      "name": "module_exact",
+      "passed": true
+    },
+    {
+      "name": "error_code_exact",
+      "passed": true
+    },
+    {
+      "name": "requires_restart_false",
+      "passed": true
+    },
+    {
+      "name": "arabic_summary_is_short_arabic",
+      "passed": true
+    },
+    {
+      "name": "arabic_summary_mentions_reports_and_error",
+      "passed": true
+    }
+  ],
+  "checksPassed": 8,
+  "checksTotal": 8,
+  "durationMs": 4925,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-ar-mixed-extraction-06.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-ar-mixed-extraction-06.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/samples/r252-a9-structured_extraction-ar-mixed-extraction-06.json"
+}

@@ -6560,6 +6560,26 @@
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved.",
       "owner": "Lead"
+    },
+    {
+      "id": "BG-665",
+      "path": "apps/local-runtime/test/w891-ops-approvals-center.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Round 252 test-only fixture: the W891 Ops Approvals Center VM test slices the browser shell from the legacy source-anchor comment and provides stub globals for regression coverage; not shipped product copy.",
+      "owner": "Lead",
+      "risk": "low: test-only compatibility fixture/source anchor; not user-visible product copy or runtime identity.",
+      "migrationStrategy": "Preserve the reviewed test fixture and source anchor while the Ops Approvals Center regression suite references them; update only with the corresponding test migration.",
+      "reviewCondition": "Re-review when the W891 Ops Approvals Center tests or the covered source anchor change."
+    },
+    {
+      "id": "BG-666",
+      "path": "reports/evidence/w891-ops-approvals-center/live-run.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-26 Ops Approvals Center live-run evidence records a host worktree path in captured live-evidence location; historical machine-path metadata from the local-only run, not current guidance.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

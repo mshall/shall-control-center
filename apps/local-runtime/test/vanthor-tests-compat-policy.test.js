@@ -134,7 +134,11 @@ const round250FollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 657 && n <= 660;
 });
-const round251FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 661);
+const round251FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 661 && n <= 664;
+});
+const round252FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 665);
 const PRUNED_UNUSED_IDS = new Set(['BG-207', 'BG-282', 'BG-376', 'BG-440', 'BG-443', 'BG-457', 'BG-150', 'BG-141']);
 
 function lineAt(filePath, line) {
@@ -143,7 +147,7 @@ function lineAt(filePath, line) {
 
 test('compatibility-fixture entries are exact-path, reviewed and confined to test directories', () => {
   assert.equal(allowlist.schema, ALLOWLIST_SCHEMA);
-  assert.equal(compatibility.length, 162, 'reviewed test compatibility-fixture entries (155 reviewed + 4 final integration fixtures + 1 W761 source-parser anchor + 1 W852 packaged-layout fixture + 1 W859 packaged-store fixture)');
+  assert.equal(compatibility.length, 163, 'reviewed test compatibility-fixture entries (153 reviewed after prune + 2 round251 + BG-665 round252 + 4 final integration fixtures + 1 W761 source-parser anchor + 1 W852 packaged-layout fixture + 1 W859 packaged-store fixture)');
   assert.equal(new Set(compatibility.map((entry) => entry.id)).size, compatibility.length);
   for (const entry of compatibility) {
     assert.match(entry.path, TEST_PATH, entry.id);
@@ -908,11 +912,11 @@ test('round 251 reconcile: six unused entries are pruned, BG-431 is repointed, d
   for (const id of PRUNED_UNUSED_IDS) assert.equal(byId.has(id), false, `${id} must be pruned`);
   assert.equal(report.summary.allowlistUnusedEntries, 0);
   assert.equal(report.summary.allowlistErrors, 0);
-  assert.equal(report.summary.findings, 4329);
-  assert.equal(report.summary.allowlisted, 4329);
+  assert.equal(report.summary.findings, 4332);
+  assert.equal(report.summary.allowlisted, 4332);
   assert.equal(report.summary.unallowed, 0);
-  assert.equal(report.summary.allowlistEntries, 656);
-  assert.equal(report.summary.allowlistMatchedEntries, 656);
+  assert.equal(report.summary.allowlistEntries, 658);
+  assert.equal(report.summary.allowlistMatchedEntries, 658);
   const bg431 = byId.get('BG-431');
   assert.equal(bg431.path, 'packaging/macos/Vanthor.app/Contents/MacOS/Shall');
   assert.equal(bg431.category, 'migration');
@@ -934,4 +938,29 @@ test('round 251 reconcile: six unused entries are pruned, BG-431 is repointed, d
     assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
     assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
   }
+});
+
+
+test('the round 252 allowlist block is exact-path BG-665..BG-666: one Ops Approvals test fixture + one historical live-run record', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(round252FollowUp.length, 2);
+  assert.deepEqual(round252FollowUp.map((entry) => entry.id), ['BG-665', 'BG-666']);
+  assert.deepEqual(round252FollowUp.map((entry) => entry.path), [
+    'apps/local-runtime/test/w891-ops-approvals-center.test.js',
+    'reports/evidence/w891-ops-approvals-center/live-run.txt',
+  ]);
+  assert.deepEqual(round252FollowUp.map((entry) => entry.category), ['compatibility-fixture', 'historical-evidence']);
+  for (const entry of round252FollowUp) {
+    assert.equal(entry.owner, 'Lead', entry.id);
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
+  }
+  assert.equal(report.summary.findings, 4332);
+  assert.equal(report.summary.allowlisted, 4332);
+  assert.equal(report.summary.unallowed, 0);
+  assert.equal(report.summary.allowlistEntries, 658);
+  assert.equal(report.summary.allowlistMatchedEntries, 658);
+  assert.equal(report.summary.allowlistUnusedEntries, 0);
+  assert.equal(report.summary.allowlistErrors, 0);
 });

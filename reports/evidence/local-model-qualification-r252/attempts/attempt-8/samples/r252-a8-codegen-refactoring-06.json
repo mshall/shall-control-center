@@ -1,0 +1,162 @@
+{
+  "sampleId": "r252-a8-codegen-refactoring-06",
+  "ordinal": 6,
+  "classSampleIndex": 6,
+  "attempt": 1,
+  "attemptTag": "a8",
+  "taskClass": "codegen",
+  "riskTier": "high",
+  "evidenceTier": "high",
+  "taskId": "refactoring",
+  "taskType": "refactoring",
+  "extension": false,
+  "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
+  "edgeCase": "Unknown/non-string inputs keep fallback 0 / Unknown; mutating the table must change function output.",
+  "seed": 800,
+  "promptText": "Refactor the duplicated severity logic below so that all severity metadata lives in ONE lookup table named `SEVERITY_META` (a named export) and both exported functions read from that table. The table must have the shape:\n  { critical: { rank: 4, label: 'Critical - fix now' }, high: ..., medium: ..., low: ... }\nPreserve the exact exported names (`severityRank`, `severityLabel`), exact return values and fallback behaviour for every input, including unknown or non-string values. Changing a table entry at runtime must change what the two functions return. No new dependencies and no imports. Return ONLY one ```js code block.\n\n```js\n// Accepted current behaviour: severity knowledge is duplicated in two functions.\nexport function severityRank(sev) {\n  if (sev === 'critical') return 4;\n  if (sev === 'high') return 3;\n  if (sev === 'medium') return 2;\n  if (sev === 'low') return 1;\n  return 0;\n}\n\nexport function severityLabel(sev) {\n  if (sev === 'critical') return 'Critical - fix now';\n  if (sev === 'high') return 'High - fix soon';\n  if (sev === 'medium') return 'Medium - scheduled';\n  if (sev === 'low') return 'Low - backlog';\n  return 'Unknown';\n}\n```",
+  "promptChars": 1164,
+  "promptSha256": "c57e50cddd93cbed03167b4f389547fe558def8003f8c37a550ed955475c0edb",
+  "maxPredictTokens": 500,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:45:06.308Z",
+  "timeoutMs": 180000,
+  "plannedTimeoutMs": 180000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 6692.8,
+      "ttftMs": 2663.3,
+      "firstThinkingMs": 1618.2,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 382,
+      "outputTokens": 312,
+      "tokensPerSecond": 60.9,
+      "apiTotalMs": 6692.4,
+      "loadDurationMs": 1317.6,
+      "promptEvalDurationMs": 242.3,
+      "evalDurationMs": 5123.5,
+      "chunks": 303,
+      "contentChars": 909,
+      "thinkingChars": 277,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 146
+  },
+  "metrics": {
+    "ttftMs": 2663.3,
+    "wallMs": 6692.8,
+    "promptTokens": 382,
+    "outputTokens": 312,
+    "tokensPerSecond": 60.9,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 6692.8,
+        "ttftMs": 2663.3,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 382,
+        "outputTokens": 312,
+        "tokensPerSecond": 60.9,
+        "loadDurationMs": 1317.6,
+        "thinkingChars": 277,
+        "contentChars": 909,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 6692.8,
+  "toolCalls": [],
+  "responseChars": 909,
+  "responseSha256": "ad90523c37c47ff2b08c9ca956458ce09572287e1773f0dddc34b7e228119cea",
+  "thinkingChars": 277,
+  "thinkingSha256": "69ca2b032b6605803838f233a3198a1206d3c2c1b00eb9ee2b3a67f93428c4a7",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:45:13.212Z",
+  "recordedAt": "2026-12-26T14:45:13.212Z",
+  "resources": {
+    "rssSampleCount": 12,
+    "memorySampleCount": 4,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95076352,
+    "peakOllamaRssBytes": 14247067648,
+    "deltaRssBytes": 14151991296,
+    "peakProcess": {
+      "pid": 69734,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14151991296
+    },
+    "harnessPeakRssBytes": 103579648,
+    "harnessDeltaRssBytes": 1114112,
+    "load1Min": 3.01,
+    "load1Max": 7.25,
+    "cpuSumPercentMax": 83,
+    "minAvailableMemoryGiB": 16.64,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.39,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:45:12.432274+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 4,
+    "total": 4,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "exports_present",
+      "passed": true
+    },
+    {
+      "name": "behavior_preserved",
+      "passed": true
+    },
+    {
+      "name": "table_shape_exact",
+      "passed": true
+    },
+    {
+      "name": "functions_read_table",
+      "passed": true
+    }
+  ],
+  "artifacts": {
+    "codeSource": "fence",
+    "codeLang": "js",
+    "exportAppended": [],
+    "sandboxStatus": 0,
+    "sandboxTimedOut": false,
+    "sandboxMs": 25.9
+  },
+  "checksPassed": 4,
+  "checksTotal": 4,
+  "durationMs": 6931,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/raw/gpt-oss-20b/r252-a8-codegen-refactoring-06.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/raw/gpt-oss-20b/r252-a8-codegen-refactoring-06.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/samples/r252-a8-codegen-refactoring-06.json"
+}

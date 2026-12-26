@@ -662,10 +662,13 @@ test('W877 VM: Executive Overview maps the six real source contracts (counts, fr
   assert.ok(markup.includes('No silent aggregation'), 'cross-project aggregation boundary stated');
   assert.ok(markup.includes('not a bookmarkable route'), 'overlay/address boundary stated');
   assert.ok(markup.includes('Read-only · no actions'), 'read-only badge');
-  // The only interactive controls are Refresh, Back and navigation drill-downs.
+  // The only interactive controls are Refresh, Back, navigation drill-downs and
+  // (W891) the overlay-internal section buttons of the Operations Center nav.
+  // The section buttons carry no approval/decision action; they only switch
+  // between Executive Overview and the read-only Approvals Center in place.
   const controls = [...markup.matchAll(/<(button|a)\b[^>]*>/g)].map((match) => match[0]);
   for (const control of controls) {
-    assert.ok(/data-ops-(refresh|close|drill)/.test(control), `no unexpected action control: ${control}`);
+    assert.ok(/data-ops-(refresh|close|drill|section)/.test(control), `no unexpected action control: ${control}`);
   }
 });
 

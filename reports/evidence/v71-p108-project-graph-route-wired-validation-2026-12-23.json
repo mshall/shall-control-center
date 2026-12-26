@@ -742,7 +742,7 @@
       "staticNoNetworkImports": true
     },
     "source": {
-      "appLines": 14962,
+      "appLines": 14979,
       "graphRegistrations": 1,
       "graphGateBranches": 1,
       "graphPathInPublicApiPaths": false,
@@ -751,7 +751,7 @@
         "apps/local-runtime/src/projectGraphRoute.js": "bef78cf9de2ef1b4878b3ceb1992cf5b7090389aab9438bdec88375a712d7698",
         "apps/local-runtime/src/projectGraphAdapter.js": "b72369ce64ffa4ff8a40be16bc575474d9e1728e83cf6dbe14eaef44bcf5761a",
         "packages/shall-product/src/projectDependencyGraph.js": "7940bd6f52c0c6052bcc389a959a8657a5bc5a3e2d67150d196a89036181ab9b",
-        "apps/local-runtime/src/app.js": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2"
+        "apps/local-runtime/src/app.js": "799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166"
       }
     }
   },
@@ -978,7 +978,7 @@
       {
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2",
+        "after": "799f02fb6a8b0bf8d98cdf81a1c6d42f73fca6ed16005588a42019d31f96a166",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       }
     ],
@@ -1351,6 +1351,14 @@
       "worktree": ".worktrees/worker-678-r251-pins",
       "baseCommit": "43b5aa44eba049fb375174f38befd2285023698d",
       "reason": "Re-pinned current W617 app.js digest after 43b5aa44 moved app.js to 14962 lines / 932740 bytes / 7954a9b1. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
+    },
+    "reconciledByW678Round252": {
+      "by": "w678-current-pins-round-252",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux-r252",
+      "worktree": ".worktrees/worker-678-r252-pins",
+      "baseCommit": "af45d3b9aea761f670e0fe5cb0c1b1cd4512b6a4",
+      "reason": "Re-pinned current W617 app.js digest after af45d3b9 moved app.js to 14979 lines / 935036 bytes / 799f02fb. Graph wiring, 64 evaluations, findings, counts and verdict unchanged."
     }
   }
 }

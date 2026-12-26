@@ -71,6 +71,7 @@ import { createMergeTrainProviderSetup, registerMergeTrainReviewRoute, registerM
 import { createGlobalSwarmAdmissionRuntime, createPromptSwarmAdmissionGate, registerGlobalSwarmAdmissionRoutes, resolveGlobalSwarmAdmissionMode } from './globalSwarmAdmissionRuntime.js';
 import { resolveLocalAIRuntimeAdmissionMode } from './localAIRuntimeAdmission.js'; // W876 G1 — local-AI runtime admission mode (W873 coordinator)
 import { createLocalAIRuntimeInjection } from './localAIAppInjection.js'; // W876 G1 — trusted quality/telemetry/classifier + per-call lease fence
+import { resolveLocalAIQualityEvidenceAtBoot, buildLocalAIQualificationStatus, registerLocalAIQualificationRoute } from './localAIQualificationStore.js'; // W889 G2 — persisted qualification evidence + observation pipeline + read-only status
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
@@ -142,7 +143,7 @@ import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEY
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
 import { createV7ReadinessPolicy, v7HostReadinessObservation, v7AnnotateHardwareReport, v7BudgetReadinessFlag, readV7BudgetLimitState, v7ReadinessBackupObservation, readinessIso as v7ReadinessIso } from './v7ReadinessWiring.js'; import { registerStorageAdmissionRoute } from './storageAdmissionApi.js';
-import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; import { registerV7GovernanceDiagnosticsRoute } from './governanceDiagnostics.js'; import { registerV7ContextGovernanceDiagnosticsRoute } from './contextGovernanceDiagnostics.js'; import { registerV7OwnerReadinessDiagnosticsRoute } from './ownerReadinessDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics; C1-SLICE read-only consolidated governance diagnostics; C3-SLICE read-only context provenance/revocation/redaction diagnostics; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
+import { createV7ReadinessHistory, createV7ReadinessHistoryRuntime } from './v7ReadinessHistory.js'; import { registerV7PowerRecoveryRoute } from './v7PowerRecoveryWiring.js'; import { registerV7ReliabilityDiagnosticsRoute } from './reliabilityDiagnostics.js'; import { registerV7GovernanceDiagnosticsRoute, collectV7GovernanceDiagnostics, GOVERNANCE_DIAGNOSTICS_DEFAULT_LIMIT } from './governanceDiagnostics.js'; import { registerOperationsCenterOverviewRoute } from './operationsCenterOverview.js'; import { registerV7ContextGovernanceDiagnosticsRoute } from './contextGovernanceDiagnostics.js'; import { registerV7OwnerReadinessDiagnosticsRoute } from './ownerReadinessDiagnostics.js'; // V10 PWR-01/03/05/09 read-only owner route; B4 read-only reliability diagnostics; C1-SLICE read-only consolidated governance diagnostics; C3-SLICE read-only context provenance/revocation/redaction diagnostics; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
 // V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
 // validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
 import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js'; import { registerTokenAccountingRoute } from './tokenAccountingApi.js'; import { registerHelpReviewRoutes } from './helpReviewApi.js'; import { registerBudgetForecastRoute } from './budgetForecastApi.js';
@@ -5484,9 +5485,22 @@ export function createApp({
   // per-call lease fence inside runPromptRun (shared slot accounting + reused
   // attempt-scoped request id).
   const v7LocalAIAdmissionMode = resolveLocalAIRuntimeAdmissionMode(localAIAdmissionMode);
+  // W889 G2: explicit app option keeps the W876 semantics; otherwise load the
+  // canonical server-owned persisted evidence under <effectiveDataDir>/local-ai
+  // (or the server-owned VANTHOR_LOCAL_AI_QUALITY_EVIDENCE path). Absent /
+  // invalid / untrusted / stale evidence qualifies nothing. Loaded once at
+  // init; no HTTP mutation/reload endpoint exists.
+  const v7LocalAIQualityResolved = resolveLocalAIQualityEvidenceAtBoot({
+    explicit: localAIQualityEvidence, dataDir: runtimeDataDir, env: process.env, now: v7NowFn(),
+  });
+  const v7LocalAIQualityStatus = () => buildLocalAIQualificationStatus({
+    loaded: v7LocalAIQualityResolved, dataDir: runtimeDataDir, env: process.env, now: v7NowFn(),
+    mode: v7LocalAIAdmissionMode,
+  });
   const v7LocalAIInjection = createLocalAIRuntimeInjection({
     now: v7NowFn, db, mode: v7LocalAIAdmissionMode,
-    qualityEvidence: localAIQualityEvidence,
+    qualityEvidence: null,
+    qualityLoader: () => v7LocalAIQualityResolved,
     telemetryOverride: localAITelemetry,
     hostFacts: () => v7LiveHostFacts(),
     admissionOptions: localAIAdmissionOptions,
@@ -7300,7 +7314,9 @@ export function createApp({
 
   registerV7ContextRoutes(app, { v7ContextBackup, v7JsonBody, v7BadBody, v7CbError });
   // V7.1 P1-08 owner-only read-only Context Quality (central gate + handler both recheck owner).
-  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn }); registerStorageAdmissionRoute(app, { policy: storageAdmissionPolicy, policyPath: storageAdmissionPolicyPath, snapshot: storageAdmissionSnapshot, inventory: storageAdmissionInventory, deviceId: storageAdmissionDeviceId, scan: storageAdmissionScan, scanDataDir: storageAdmissionScanDataDir ?? runtimeDataDir, volumePath: storageAdmissionVolumePath ?? runtimeDataDir, now: v7NowFn, isOwner: authIsInstanceOwner, authGateEnabled: () => authRouteGateEnabled }); // W845/W853 owner-only READ-ONLY storage admission API (central gate + handler isOwner recheck; no explicit inventory -> bounded read-only policy-root scan; no file writes/plan/apply/token); V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
+  registerV7ContextQualityRoute(app, { databasePath, db, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7PowerRecoveryRoute(app, { powerRecoveryInput, now: v7NowFn, isOwner: authIsInstanceOwner }); registerV7OwnerReadinessDiagnosticsRoute(app, { db, now: v7NowFn }); const storageAdmissionRouteHandler = registerStorageAdmissionRoute(app, { policy: storageAdmissionPolicy, policyPath: storageAdmissionPolicyPath, snapshot: storageAdmissionSnapshot, inventory: storageAdmissionInventory, deviceId: storageAdmissionDeviceId, scan: storageAdmissionScan, scanDataDir: storageAdmissionScanDataDir ?? runtimeDataDir, volumePath: storageAdmissionVolumePath ?? runtimeDataDir, now: v7NowFn, isOwner: authIsInstanceOwner, authGateEnabled: () => authRouteGateEnabled }); registerOperationsCenterOverviewRoute(app, { db, now: v7NowFn, isOwner: authIsInstanceOwner, authGateEnabled: () => authRouteGateEnabled, healthIdentity: runtimeHealthIdentity, computeNetwork, ownerUserId: bootstrap.owner.id, storageAdmission: storageAdmissionRouteHandler, approvalsRepository: missionControlRepository, missionControl: { orchestration: v7Orchestration, useCases: missionControlUseCases }, governance: { collect: () => collectV7GovernanceDiagnostics({ db, v7Runtime, v7Spending, v7StopControl, now: v7NowFn, limit: GOVERNANCE_DIAGNOSTICS_DEFAULT_LIMIT }) } }); // W892 owner-only read-only operations overview read model (in-process aggregation, per-section isolation, no-store); // W845/W853 owner-only READ-ONLY storage admission API (central gate + handler isOwner recheck; no explicit inventory -> bounded read-only policy-root scan; no file writes/plan/apply/token); V10 PWR-01/03/05/09 owner-only READ-ONLY trusted-input status route; E4-SLICE owner-only read-only owner-readiness blocker diagnostics
+  // W889 G2 owner-only READ-ONLY local-AI qualification status (GET only, central auth gate + handler owner recheck; no mutation/reload route).
+  registerLocalAIQualificationRoute(app, { getStatus: v7LocalAIQualityStatus, isOwner: authIsInstanceOwner, authGateEnabled: () => authRouteGateEnabled });
   registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   registerV7ProjectGraphRoute(app, { databasePath, db, now: v7NowFn, principalAuthz });
   // ---- V7.1 P0-11 egress runtime owner routes ------------------------------
@@ -14934,6 +14950,7 @@ self.addEventListener('fetch', (e) => {
     v7GlobalSwarmAdmissionMode, v7GlobalSwarmAdmission, v7GlobalSwarmAdmissionDeviceId,
     globalSwarmAdmission: v7GlobalSwarmAdmission,
     v7LocalAIAdmissionMode, v7LocalAIAdmission, v7LocalAIAdmissionGate, v7LocalAIQuality: v7LocalAIInjection.quality,
+    get v7LocalAIQualificationStatus() { return v7LocalAIQualityStatus(); },
     v7Egress,
     v7Policy,
     v7Boundary,

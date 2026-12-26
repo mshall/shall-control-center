@@ -1,0 +1,2012 @@
+{
+  "schema": "shall.local-model-qualification-r252.v1",
+  "harness": {
+    "name": "qualify-local-models-r252.mjs",
+    "version": "w890-r252-repeated-strict-v1",
+    "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+    "baseline": "local-model-qualification-r252",
+    "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+    "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+  },
+  "task": {
+    "id": "P0-WAVE-A-G2-REPEATED-STRICT-QUALIFICATION-SAMPLING",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w890-local-qualification-r252",
+    "round": 252
+  },
+  "attemptTag": "a4",
+  "model": "gpt-oss:20b",
+  "modelMetadata": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "weightsBytes": 13793422816,
+    "weightsBytesSource": "installed ollama manifest registry.ollama.ai/library/gpt-oss/20b layer application/vnd.ollama.image.model size (13,793,422,816 B)",
+    "sizeBytes": 13793441566,
+    "sizeBytesSource": "/api/tags size (13,793,441,566 B = 12.846 GiB)",
+    "parameterCount": 20914757184,
+    "parameterSize": "20.9B",
+    "quantization": "MXFP4",
+    "family": "gpt-oss",
+    "architecture": "gpt-oss",
+    "contextLengthMetadata": 131072,
+    "contextTokensPerSlot": 4096,
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "thinking": {
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "exercised": "low"
+    },
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    }
+  },
+  "profile": {
+    "name": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "tier": "heavy",
+    "weightsGiB": 12.846,
+    "weightsHeadroomGiB": 10,
+    "midRunFloorGiB": 18.85,
+    "minAvailableGiB": 22.85,
+    "minAvailableDuringGiB": 18.85,
+    "maxLoadPerCore": 0.75,
+    "maxLoadPerCoreDuringRun": 1,
+    "minIdleCpuPercent": 20,
+    "minPressureFreePercent": 30,
+    "minPressureFreeDuringRunPercent": 20,
+    "maxSwapUsedFraction": 0.95,
+    "maxSwapGrowthBytes": 536870912,
+    "timeoutFactor": 1.5,
+    "think": "low"
+  },
+  "settings": {
+    "num_ctx": 4096,
+    "temperature": 0,
+    "seedBase": 795,
+    "seedRule": "sample seed = seedBase + ordinal - 1 (deterministic; recorded per sample)",
+    "num_predict": "per task cap (see samples[].maxPredictTokens)",
+    "keep_alive": 0,
+    "stream": true,
+    "think": "low",
+    "requestTimeoutMs": "round(task.timeoutMs * profile.timeoutFactor); whole-run budget enforced before each sample",
+    "budgetMs": 1800000,
+    "one_request_at_a_time": true,
+    "api": "/api/chat",
+    "base_url": "http://127.0.0.1:11434",
+    "systemPromptSha256": "a08f45149d7507a7316677c60174a13c1716083701b08b5a9d5299f3d2415134"
+  },
+  "taskClassContract": {
+    "source": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md §3.2 + §3.3 (closed vocabulary)",
+    "modeToTaskClass": {
+      "ask": "repo_summary",
+      "plan": "docs_prep",
+      "review": "review_prep",
+      "execute/autonomous local coding": "codegen"
+    },
+    "closedTaskClassVocabulary": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "structured_extraction",
+      "codegen",
+      "tool_driving"
+    ],
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    }
+  },
+  "resultSuite": [
+    {
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "ask",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Read-only repository module understanding -> strict JSON summary of one real repo module (packages/shall-render/src/escape.js).",
+      "tasks": [
+        {
+          "taskId": "repo-understanding",
+          "taskType": "repo_understanding",
+          "checks": 8,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "plan",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Advisory API-reference documentation under a word cap; maps to the plan/docs_prep advisory text mode.",
+      "tasks": [
+        {
+          "taskId": "documentation",
+          "taskType": "documentation",
+          "checks": 7,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": "review",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Independent code review of two seeded defects plus a clean control; maps to review/review_prep (not a deterministic lifecycle review).",
+      "tasks": [
+        {
+          "taskId": "independent-review",
+          "taskType": "independent_review",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 150000
+        }
+      ]
+    },
+    {
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "g1ClassifyRunMode": "execute/autonomous local coding",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Coding output executed in the throw-away Node permission-model sandbox: new function, behaviour-preserving refactor, bug fix, mutation-killing node:test file.",
+      "tasks": [
+        {
+          "taskId": "code-generation",
+          "taskType": "code_generation",
+          "checks": 3,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "refactoring",
+          "taskType": "refactoring",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "debugging",
+          "taskType": "debugging",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 450,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "test-generation",
+          "taskType": "test_generation",
+          "checks": 6,
+          "extension": false,
+          "maxPredictTokens": 700,
+          "timeoutMs": 150000
+        }
+      ]
+    },
+    {
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "rationale": "Exact-key/exact-value structured extraction from a synthetic changelog, an incident note with exact figures/IDs, and a mixed Arabic/English bug report (r249 extension).",
+      "tasks": [
+        {
+          "taskId": "structured-json",
+          "taskType": "structured_json",
+          "checks": 6,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        },
+        {
+          "taskId": "context-compression",
+          "taskType": "context_compression",
+          "checks": 9,
+          "extension": false,
+          "maxPredictTokens": 300,
+          "timeoutMs": 90000
+        },
+        {
+          "taskId": "ar-mixed-extraction",
+          "taskType": "arabic_mixed_extraction",
+          "checks": 8,
+          "extension": true,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "rationale": "Structured tool call with exact arguments, then a follow-up answer grounded in the synthetic tool result (two-tool registry over a real repo file).",
+      "tasks": [
+        {
+          "taskId": "tool-calling",
+          "taskType": "tool_calling",
+          "checks": 5,
+          "extension": false,
+          "maxPredictTokens": 200,
+          "timeoutMs": 120000
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "samplesPerClass": 8,
+    "total": 8,
+    "classes": [
+      "review_prep"
+    ],
+    "byClass": {
+      "review_prep": 8
+    }
+  },
+  "selfTest": {
+    "ok": true,
+    "checks": "43/43",
+    "w870Ok": true,
+    "durationMs": 428
+  },
+  "status": "completed",
+  "runWindow": {
+    "startedAt": "2026-12-26T14:38:53.707Z",
+    "endedAt": "2026-12-26T14:39:46.776Z",
+    "durationMs": 53068,
+    "budgetMs": 1800000
+  },
+  "resourceGuard": {
+    "profileName": "gpt-oss:20b",
+    "policy": {
+      "name": "gpt-oss:20b",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "tier": "heavy",
+      "weightsGiB": 12.846,
+      "weightsHeadroomGiB": 10,
+      "midRunFloorGiB": 18.85,
+      "minAvailableGiB": 22.85,
+      "minAvailableDuringGiB": 18.85,
+      "maxLoadPerCore": 0.75,
+      "maxLoadPerCoreDuringRun": 1,
+      "minIdleCpuPercent": 20,
+      "minPressureFreePercent": 30,
+      "minPressureFreeDuringRunPercent": 20,
+      "maxSwapUsedFraction": 0.95,
+      "maxSwapGrowthBytes": 536870912,
+      "timeoutFactor": 1.5,
+      "think": "low"
+    },
+    "preflight": {
+      "phase": "preflight",
+      "at": "2026-12-26T14:38:54.149Z",
+      "host": "Shalls-MBP",
+      "cpuCount": 18,
+      "loadAverage": [
+        10.4,
+        14.47,
+        16.27
+      ],
+      "loadPerCore": 0.578,
+      "cpuIdlePercent": 90.7,
+      "freeBytes": 2441461760,
+      "inactiveBytes": 21694988288,
+      "speculativeBytes": 585089024,
+      "purgeableBytes": 234733568,
+      "compressorBytes": 12692832256,
+      "wiredBytes": 8090894336,
+      "availableMemoryBytes": 24956272640,
+      "totalMemoryBytes": 68719476736,
+      "availableMemoryGiB": 23.24,
+      "compressorGiB": 11.82,
+      "memoryPressureFreePercent": 69,
+      "swap": {
+        "totalBytes": 5368709120,
+        "usedBytes": 4643157443,
+        "usedFraction": 0.8649
+      },
+      "swapUsedBytes": 4643157443,
+      "swapUsedFraction": 0.8649,
+      "thermalWarningRecorded": false,
+      "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+      "ollamaReachable": true,
+      "ollamaError": null,
+      "ollamaVersion": "0.40.25",
+      "installedModelNames": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "modelInstalled": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "loadedModels": [],
+      "ollamaPsEmpty": true
+    },
+    "initialEvaluation": {
+      "blocked": false,
+      "reasons": [],
+      "profile": {
+        "name": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "tier": "heavy",
+        "weightsGiB": 12.846,
+        "weightsHeadroomGiB": 10,
+        "midRunFloorGiB": 18.85,
+        "minAvailableGiB": 22.85,
+        "minAvailableDuringGiB": 18.85,
+        "maxLoadPerCore": 0.75,
+        "maxLoadPerCoreDuringRun": 1,
+        "minIdleCpuPercent": 20,
+        "minPressureFreePercent": 30,
+        "minPressureFreeDuringRunPercent": 20,
+        "maxSwapUsedFraction": 0.95,
+        "maxSwapGrowthBytes": 536870912,
+        "timeoutFactor": 1.5,
+        "think": "low"
+      }
+    },
+    "midRunChecks": [
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-02",
+        "ordinal": 2,
+        "at": "2026-12-26T14:39:02.597Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 21.53,
+        "pressureFreePercent": 67,
+        "loadPerCore": 0.537,
+        "cpuIdlePercent": null,
+        "compressorGiB": 12.97,
+        "freeGiB": 0.26,
+        "inactiveGiB": 21.07,
+        "ollamaRssBeforeNextSample": 94863360,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      },
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-03",
+        "ordinal": 3,
+        "at": "2026-12-26T14:39:09.048Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 21.49,
+        "pressureFreePercent": 66,
+        "loadPerCore": 0.632,
+        "cpuIdlePercent": null,
+        "compressorGiB": 13.24,
+        "freeGiB": 0.49,
+        "inactiveGiB": 20.84,
+        "ollamaRssBeforeNextSample": 94846976,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      },
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-04",
+        "ordinal": 4,
+        "at": "2026-12-26T14:39:15.537Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 22.52,
+        "pressureFreePercent": 67,
+        "loadPerCore": 0.777,
+        "cpuIdlePercent": null,
+        "compressorGiB": 13.18,
+        "freeGiB": 0.58,
+        "inactiveGiB": 21.75,
+        "ollamaRssBeforeNextSample": 94846976,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      },
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-05",
+        "ordinal": 5,
+        "at": "2026-12-26T14:39:21.978Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 22.68,
+        "pressureFreePercent": 67,
+        "loadPerCore": 0.788,
+        "cpuIdlePercent": null,
+        "compressorGiB": 12.97,
+        "freeGiB": 0.48,
+        "inactiveGiB": 22.07,
+        "ollamaRssBeforeNextSample": 94846976,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      },
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-06",
+        "ordinal": 6,
+        "at": "2026-12-26T14:39:28.472Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 21.31,
+        "pressureFreePercent": 66,
+        "loadPerCore": 0.818,
+        "cpuIdlePercent": null,
+        "compressorGiB": 13.18,
+        "freeGiB": 0.13,
+        "inactiveGiB": 21,
+        "ollamaRssBeforeNextSample": 94846976,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      },
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-07",
+        "ordinal": 7,
+        "at": "2026-12-26T14:39:34.815Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 21.7,
+        "pressureFreePercent": 68,
+        "loadPerCore": 0.802,
+        "cpuIdlePercent": null,
+        "compressorGiB": 12.88,
+        "freeGiB": 0.12,
+        "inactiveGiB": 21,
+        "ollamaRssBeforeNextSample": 94846976,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      },
+      {
+        "beforeSampleId": "r252-a4-review_prep-independent-review-08",
+        "ordinal": 8,
+        "at": "2026-12-26T14:39:41.173Z",
+        "settleMs": 1500,
+        "availableMemoryGiB": 21.38,
+        "pressureFreePercent": 67,
+        "loadPerCore": 0.703,
+        "cpuIdlePercent": null,
+        "compressorGiB": 12.95,
+        "freeGiB": 0.15,
+        "inactiveGiB": 20.96,
+        "ollamaRssBeforeNextSample": 94830592,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": false,
+        "reasons": []
+      }
+    ],
+    "finalUnload": {
+      "empty": true,
+      "unloadedByPost": false,
+      "waitedMs": 1
+    },
+    "afterRun": {
+      "phase": "afterRun",
+      "at": "2026-12-26T14:39:45.907Z",
+      "host": "Shalls-MBP",
+      "cpuCount": 18,
+      "loadAverage": [
+        12.66,
+        14.59,
+        16.21
+      ],
+      "loadPerCore": 0.703,
+      "cpuIdlePercent": 84.9,
+      "freeBytes": 1097170944,
+      "inactiveBytes": 22107078656,
+      "speculativeBytes": 70369280,
+      "purgeableBytes": 55951360,
+      "compressorBytes": 14105018368,
+      "wiredBytes": 8190771200,
+      "availableMemoryBytes": 23330570240,
+      "totalMemoryBytes": 68719476736,
+      "availableMemoryGiB": 21.73,
+      "compressorGiB": 13.14,
+      "memoryPressureFreePercent": 66,
+      "swap": {
+        "totalBytes": 5368709120,
+        "usedBytes": 4643157443,
+        "usedFraction": 0.8649
+      },
+      "swapUsedBytes": 4643157443,
+      "swapUsedFraction": 0.8649,
+      "thermalWarningRecorded": false,
+      "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+      "ollamaReachable": true,
+      "ollamaError": null,
+      "ollamaVersion": "0.40.25",
+      "installedModelNames": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "modelInstalled": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "loadedModels": [],
+      "ollamaPsEmpty": true
+    },
+    "showSummary": {
+      "ok": true,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "architecture": "gpt-oss",
+      "parameterCount": 20914757184,
+      "contextLength": 131072,
+      "embeddingLength": 2880,
+      "quantization": "MXFP4",
+      "parameterSize": "20.9B",
+      "family": "gpt-oss",
+      "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+      "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+      "thinking": {
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "requires": "0.30.0",
+      "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+    },
+    "note": "Ollama runtime and models are shared with the user: the guard refuses to run when /api/ps is non-empty; only gpt-oss:20b is loaded by this run (keep_alive=0) and unloaded after every sample. No other model or process is inspected beyond generic load/memory counters and Ollama-named processes."
+  },
+  "samples": [
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-01",
+      "ordinal": 1,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 795,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:38:55.020Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 5865,
+          "ttftMs": 3993.1,
+          "firstThinkingMs": 3069.5,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 60.59,
+          "apiTotalMs": 5863.3,
+          "loadDurationMs": 2575.7,
+          "promptEvalDurationMs": 389.5,
+          "evalDurationMs": 2888.3,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 136
+      },
+      "metrics": {
+        "ttftMs": 3993.1,
+        "wallMs": 5865,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 60.59,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 5865,
+            "ttftMs": 3993.1,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 60.59,
+            "loadDurationMs": 2575.7,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 5865,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:01.093Z",
+      "recordedAt": "2026-12-26T14:39:01.093Z",
+      "resources": {
+        "rssSampleCount": 10,
+        "memorySampleCount": 4,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94732288,
+        "peakOllamaRssBytes": 14165835776,
+        "deltaRssBytes": 14071103488,
+        "peakProcess": {
+          "pid": 18596,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14070972416
+        },
+        "harnessPeakRssBytes": 109101056,
+        "harnessDeltaRssBytes": 5586944,
+        "load1Min": 9.73,
+        "load1Max": 10.4,
+        "cpuSumPercentMax": 79.9,
+        "minAvailableMemoryGiB": 15.19,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.53,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:38:59.955237+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 6074,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-01.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-01.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-01.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-02",
+      "ordinal": 2,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 796,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:02.675Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4657.9,
+          "ttftMs": 2701.9,
+          "firstThinkingMs": 1752.6,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 59.23,
+          "apiTotalMs": 4657.4,
+          "loadDurationMs": 1311.8,
+          "promptEvalDurationMs": 387.6,
+          "evalDurationMs": 2954.5,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 141
+      },
+      "metrics": {
+        "ttftMs": 2701.9,
+        "wallMs": 4657.9,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 59.23,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4657.9,
+            "ttftMs": 2701.9,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 59.23,
+            "loadDurationMs": 1311.8,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4657.9,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:07.543Z",
+      "recordedAt": "2026-12-26T14:39:07.543Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94863360,
+        "peakOllamaRssBytes": 14253129728,
+        "deltaRssBytes": 14158266368,
+        "peakProcess": {
+          "pid": 19586,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14158282752
+        },
+        "harnessPeakRssBytes": 105627648,
+        "harnessDeltaRssBytes": 1458176,
+        "load1Min": 9.67,
+        "load1Max": 11.38,
+        "cpuSumPercentMax": 94.7,
+        "minAvailableMemoryGiB": 15.24,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.3,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:06.411282+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4869,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-02.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-02.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-02.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-03",
+      "ordinal": 3,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 797,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:09.115Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4704.8,
+          "ttftMs": 2757.4,
+          "firstThinkingMs": 1769.7,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 58.56,
+          "apiTotalMs": 4704.2,
+          "loadDurationMs": 1318.2,
+          "promptEvalDurationMs": 391,
+          "evalDurationMs": 2988.3,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 142
+      },
+      "metrics": {
+        "ttftMs": 2757.4,
+        "wallMs": 4704.8,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 58.56,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4704.8,
+            "ttftMs": 2757.4,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 58.56,
+            "loadDurationMs": 1318.2,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4704.8,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:14.035Z",
+      "recordedAt": "2026-12-26T14:39:14.035Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94846976,
+        "peakOllamaRssBytes": 14252523520,
+        "deltaRssBytes": 14157676544,
+        "peakProcess": {
+          "pid": 20435,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14157676544
+        },
+        "harnessPeakRssBytes": 110477312,
+        "harnessDeltaRssBytes": 1359872,
+        "load1Min": 11.38,
+        "load1Max": 13.99,
+        "cpuSumPercentMax": 91.3,
+        "minAvailableMemoryGiB": 15.28,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.3,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:12.860425+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4920,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-03.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-03.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-03.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-04",
+      "ordinal": 4,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 798,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:15.612Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4657,
+          "ttftMs": 2740.1,
+          "firstThinkingMs": 1772.4,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 59.61,
+          "apiTotalMs": 4656.4,
+          "loadDurationMs": 1319.3,
+          "promptEvalDurationMs": 392.5,
+          "evalDurationMs": 2935.9,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 134
+      },
+      "metrics": {
+        "ttftMs": 2740.1,
+        "wallMs": 4657,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 59.61,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4657,
+            "ttftMs": 2740.1,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 59.61,
+            "loadDurationMs": 1319.3,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4657,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:20.476Z",
+      "recordedAt": "2026-12-26T14:39:20.476Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94846976,
+        "peakOllamaRssBytes": 14254080000,
+        "deltaRssBytes": 14159233024,
+        "peakProcess": {
+          "pid": 21575,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14159233024
+        },
+        "harnessPeakRssBytes": 111640576,
+        "harnessDeltaRssBytes": 917504,
+        "load1Min": 13.51,
+        "load1Max": 13.99,
+        "cpuSumPercentMax": 88.4,
+        "minAvailableMemoryGiB": 15.32,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.22,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:19.352907+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4864,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-04.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-04.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-04.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-05",
+      "ordinal": 5,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 799,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:22.089Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4668.2,
+          "ttftMs": 2761.3,
+          "firstThinkingMs": 1770.8,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 59.35,
+          "apiTotalMs": 4667.5,
+          "loadDurationMs": 1321.9,
+          "promptEvalDurationMs": 389.6,
+          "evalDurationMs": 2948.5,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 138
+      },
+      "metrics": {
+        "ttftMs": 2761.3,
+        "wallMs": 4668.2,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 59.35,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4668.2,
+            "ttftMs": 2761.3,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 59.35,
+            "loadDurationMs": 1321.9,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4668.2,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:26.968Z",
+      "recordedAt": "2026-12-26T14:39:26.968Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94846976,
+        "peakOllamaRssBytes": 14253146112,
+        "deltaRssBytes": 14158299136,
+        "peakProcess": {
+          "pid": 22389,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14158299136
+        },
+        "harnessPeakRssBytes": 112672768,
+        "harnessDeltaRssBytes": 737280,
+        "load1Min": 14.19,
+        "load1Max": 14.73,
+        "cpuSumPercentMax": 97.4,
+        "minAvailableMemoryGiB": 15.37,
+        "minPressureFreePercent": 48,
+        "peakCompressorGiB": 13.05,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:25.826661+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4880,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-05.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-05.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-05.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-06",
+      "ordinal": 6,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 800,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:28.541Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4544.8,
+          "ttftMs": 2711,
+          "firstThinkingMs": 1763.3,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 61.81,
+          "apiTotalMs": 4544.2,
+          "loadDurationMs": 1318.8,
+          "promptEvalDurationMs": 387.8,
+          "evalDurationMs": 2831.2,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 134
+      },
+      "metrics": {
+        "ttftMs": 2711,
+        "wallMs": 4544.8,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 61.81,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4544.8,
+            "ttftMs": 2711,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 61.81,
+            "loadDurationMs": 1318.8,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4544.8,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:33.312Z",
+      "recordedAt": "2026-12-26T14:39:33.312Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94846976,
+        "peakOllamaRssBytes": 14253490176,
+        "deltaRssBytes": 14158643200,
+        "peakProcess": {
+          "pid": 23333,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14158643200
+        },
+        "harnessPeakRssBytes": 113967104,
+        "harnessDeltaRssBytes": 1048576,
+        "load1Min": 14.43,
+        "load1Max": 14.73,
+        "cpuSumPercentMax": 95.3,
+        "minAvailableMemoryGiB": 16.08,
+        "minPressureFreePercent": 50,
+        "peakCompressorGiB": 13.21,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:32.30222+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4771,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-06.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-06.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-06.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-07",
+      "ordinal": 7,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 801,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:34.884Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4564.6,
+          "ttftMs": 2703.2,
+          "firstThinkingMs": 1750.4,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 61.14,
+          "apiTotalMs": 4564.1,
+          "loadDurationMs": 1313,
+          "promptEvalDurationMs": 384,
+          "evalDurationMs": 2862.5,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 145
+      },
+      "metrics": {
+        "ttftMs": 2703.2,
+        "wallMs": 4564.6,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 61.14,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4564.6,
+            "ttftMs": 2703.2,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 61.14,
+            "loadDurationMs": 1313,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4564.6,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:39.672Z",
+      "recordedAt": "2026-12-26T14:39:39.672Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94846976,
+        "peakOllamaRssBytes": 14251933696,
+        "deltaRssBytes": 14157086720,
+        "peakProcess": {
+          "pid": 24118,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14157103104
+        },
+        "harnessPeakRssBytes": 114999296,
+        "harnessDeltaRssBytes": 540672,
+        "load1Min": 13.68,
+        "load1Max": 14.43,
+        "cpuSumPercentMax": 93.2,
+        "minAvailableMemoryGiB": 15.1,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.49,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:38.636251+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4788,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-07.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-07.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-07.json"
+    },
+    {
+      "sampleId": "r252-a4-review_prep-independent-review-08",
+      "ordinal": 8,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "attemptTag": "a4",
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "seed": 802,
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:39:41.240Z",
+      "timeoutMs": 225000,
+      "plannedTimeoutMs": 225000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 4466.2,
+          "ttftMs": 2668,
+          "firstThinkingMs": 1755,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 531,
+          "outputTokens": 175,
+          "tokensPerSecond": 63.42,
+          "apiTotalMs": 4465.7,
+          "loadDurationMs": 1313.1,
+          "promptEvalDurationMs": 385.5,
+          "evalDurationMs": 2759.4,
+          "chunks": 165,
+          "contentChars": 440,
+          "thinkingChars": 207,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 129
+      },
+      "metrics": {
+        "ttftMs": 2668,
+        "wallMs": 4466.2,
+        "promptTokens": 531,
+        "outputTokens": 175,
+        "tokensPerSecond": 63.42,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 4466.2,
+            "ttftMs": 2668,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 531,
+            "outputTokens": 175,
+            "tokensPerSecond": 63.42,
+            "loadDurationMs": 1313.1,
+            "thinkingChars": 207,
+            "contentChars": 440,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 4466.2,
+      "toolCalls": [],
+      "responseChars": 440,
+      "responseSha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:39:45.905Z",
+      "recordedAt": "2026-12-26T14:39:45.905Z",
+      "resources": {
+        "rssSampleCount": 8,
+        "memorySampleCount": 3,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 94830592,
+        "peakOllamaRssBytes": 14250950656,
+        "deltaRssBytes": 14156120064,
+        "peakProcess": {
+          "pid": 25089,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 14156054528
+        },
+        "harnessPeakRssBytes": 115965952,
+        "harnessDeltaRssBytes": 704512,
+        "load1Min": 12.66,
+        "load1Max": 12.66,
+        "cpuSumPercentMax": 96.7,
+        "minAvailableMemoryGiB": 15.24,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.14,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:39:44.975649+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 4,
+        "total": 4,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": true
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": true
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": true
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": true
+        }
+      ],
+      "checksPassed": 4,
+      "checksTotal": 4,
+      "durationMs": 4666,
+      "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-08.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-08.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/samples/r252-a4-review_prep-independent-review-08.json"
+    }
+  ],
+  "summary": {
+    "planned": 8,
+    "executed": 8,
+    "passed": 8,
+    "failed": 0,
+    "notRun": 0,
+    "strictObservations": 8
+  },
+  "resourceTelemetry": {
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 94732288,
+    "baselineProcs": 2,
+    "harnessPeakRssBytes": 115982336,
+    "harnessBaselineRssBytes": 103514112,
+    "ollamaRssAfterUnloadBytes": 94896128,
+    "peakOllamaRssBytesAcrossSamples": 14254080000,
+    "peakDeltaRssBytesAcrossSamples": 14159233024,
+    "peakRunnerRssBytesAcrossSamples": 14159233024,
+    "minAvailableMemoryGiB": 15.1,
+    "minPressureFreePercent": 47,
+    "maxCompressorGiB": 13.53,
+    "maxSwapGrowthBytes": 0,
+    "beforeRunAvailableMemoryGiB": 23.24,
+    "afterRunAvailableMemoryGiB": 21.73,
+    "beforeRunLoadPerCore": 0.578,
+    "afterRunLoadPerCore": 0.703,
+    "beforeRunPressureFreePercent": 69,
+    "afterRunPressureFreePercent": 66,
+    "beforeRunSwapUsedBytes": 4643157443,
+    "afterRunSwapUsedBytes": 4643157443
+  },
+  "rawOutputs": {
+    "dir": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b",
+    "count": 8,
+    "index": [
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-01",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-01.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-01.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-02",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-02.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-02.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-03",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-03.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-03.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-04",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-04.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-04.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-05",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-05.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-05.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-06",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-06.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-06.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-07",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-07.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-07.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      },
+      {
+        "sampleId": "r252-a4-review_prep-independent-review-08",
+        "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-08.txt",
+        "chars": 440,
+        "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-4/raw/gpt-oss-20b/r252-a4-review_prep-independent-review-08.thinking.txt",
+        "thinkingChars": 207,
+        "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+      }
+    ]
+  },
+  "verdict": {
+    "code": "REPEATED_STRICT_SAMPLING_COMPLETED",
+    "text": "8/8 planned strict samples executed for gpt-oss:20b. review_prep: 8/8 strict (all pass), checks 32/32, ledger insufficient_data. Qualified under the default ledger policy simulation: none. Not qualified: review_prep (insufficient_data).",
+    "routingRecommendation": "No routing change and no automatic enablement. Candidate observations are inputs for the w889 quality-store pipeline under separate ownership; no trusted evidence file was written and no model is enabled by this run."
+  },
+  "stopReason": {
+    "code": "completed"
+  },
+  "ledgerSimulation": {
+    "simulatedAt": "2026-12-26T14:39:46.775Z",
+    "advisoryOnly": true,
+    "persistedTrustedEvidence": false,
+    "policy": {
+      "policyVersion": 1,
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "qualifiedTaskClasses": [],
+    "qualifiedQualityTiers": [],
+    "byStatus": {
+      "qualified": [],
+      "unqualified": [],
+      "insufficient_data": [
+        "repo_summary",
+        "docs_prep",
+        "review_prep",
+        "structured_extraction",
+        "codegen",
+        "tool_driving"
+      ],
+      "stale": [],
+      "disputed": []
+    },
+    "summary": {
+      "taskClassesEvaluated": 6,
+      "qualified": 0,
+      "unqualified": 0,
+      "insufficient_data": 6,
+      "stale": 0,
+      "disputed": 0,
+      "observationCount": 8,
+      "passed": 8,
+      "total": 8,
+      "passRatePpm": 1000000,
+      "passRate": 1
+    },
+    "counts": {
+      "observationsProvided": 8,
+      "observationsAccepted": 8,
+      "observationsExcluded": 0,
+      "duplicatesDeduped": 0,
+      "duplicateIdConflicts": 0,
+      "identities": 1,
+      "excludedByReason": {}
+    }
+  },
+  "limitations": [
+    "Bounded repeated strict sampling, maximum 16 samples per class in the default plan; a single host, one shared macOS machine with other active work — latency/throughput are observations, not clean benchmarks.",
+    "Temperature 0 (greedy decoding, as in w870), gpt-oss:20b think=\"low\" only; per-sample seeds are deterministic (795 + ordinal) and recorded, but greedy decoding can repeat identical outputs across samples — pass rate measures repeated execution stability, not creative diversity.",
+    "Deterministic oracles only: exact JSON keys/values, keyword/containment checks, and generated code/tests executed in the throw-away Node permission-model sandbox (read-only temp dir, no child processes/workers); that sandbox is not an OS/VM jail or a security audit.",
+    "Task-class mapping is a declared evidence mapping (W876 G1 classifyRun modes + quality-ledger closed vocabulary), not an empirical routing proof: repo-understanding->repo_summary, documentation->docs_prep, independent-review->review_prep, code-generation/refactoring/debugging/test-generation->codegen, structured-json/context-compression/ar-mixed-extraction->structured_extraction, tool-calling->tool_driving.",
+    "Tool driving is exercised against a synthetic two-tool registry over a real repo file, not the live app tool router; Arabic coverage is one synthetic mixed AR-EN extraction task, not general Arabic or clinical Arabic.",
+    "Ledger qualification is a pure in-memory simulation over the default policy (minSamples 16, minPassRate 0.90, maxAge 7d, qualification TTL 24h, strict only) using default ledger timestamps; it is not persisted trusted evidence, does not enable routing, and expires with the ledger TTL.",
+    "No default routing, app.js, v3-client, pins, R01, allowlist, Device B, Kiorly data/process or installed-app change follows from this evidence.",
+    "Model-specific setting: think=\"low\" recorded on every sample; other thinking levels were not tested.",
+    "Heavy model ran only under the unchanged w870 gpt-oss:20b preflight guard and mid-run safety floor; any guard breach stops remaining samples honestly."
+  ]
+}

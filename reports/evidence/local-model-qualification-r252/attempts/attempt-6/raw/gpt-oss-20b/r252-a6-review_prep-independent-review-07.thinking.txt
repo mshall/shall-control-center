@@ -1,0 +1,1 @@
+We need defects in BUGGY. Line4 start calculation wrong: should be (page-1)*pageSize. Also page<1 should return []. Also mergeSettings uses || causing false,0,"" to fallback to base. So defect. Provide JSON.

@@ -776,9 +776,16 @@ export function createLocalAIRuntimeInjection({
     if (entry) return { ...entry.model };
     return { id };
   };
-  const qualitySource = ({ model } = {}) => {
+  const qualitySource = ({ model, now } = {}) => {
     const id = typeof model?.id === 'string' ? model.id : null;
     const entry = id !== null ? models.get(id) : null;
+    // W889 G2: canonical persisted evidence carries a ledger-derived expiry.
+    // Once it is stale at the injected clock it qualifies nothing (fail closed);
+    // explicit W876 fixtures have no expiresAt and keep their existing semantics.
+    if (entry && typeof entry.expiresAt === 'number' && Number.isFinite(entry.expiresAt)
+        && typeof now === 'number' && Number.isFinite(now) && now > entry.expiresAt) {
+      return null;
+    }
     return entry ? entry.report : null;
   };
   const extra = {};
@@ -803,17 +810,26 @@ export function createLocalAIRuntimeInjection({
       deferRetry: typeof deferRetry === 'function' ? deferRetry : null,
     })
     : null;
+  const qualitySummary = {
+    configured: quality.configured === true,
+    trusted: quality.trusted === true,
+    modelIds: Object.freeze([...(quality.modelIds ?? [])]),
+    error: quality.error ?? null,
+    // W889 G2 additive diagnostics (only present when the loader supplies them).
+    ...(typeof quality.source === 'string' ? { source: quality.source } : {}),
+    ...(typeof quality.path === 'string' || quality.path === null ? { path: quality.path ?? null } : {}),
+    ...(typeof quality.status === 'string' ? { status: quality.status } : {}),
+    ...(quality.present === true ? { present: true } : {}),
+    ...(typeof quality.issuer === 'string' ? { issuer: quality.issuer } : {}),
+    ...(typeof quality.recordedAt === 'string' || typeof quality.recordedAt === 'number' ? { recordedAt: quality.recordedAt } : {}),
+    ...(quality.ledgerUsed === true ? { ledgerUsed: true } : {}),
+  };
   return Object.freeze({
     mode: resolvedMode,
     admission,
     gate,
     classifier,
-    quality: Object.freeze({
-      configured: quality.configured === true,
-      trusted: quality.trusted === true,
-      modelIds: Object.freeze([...(quality.modelIds ?? [])]),
-      error: quality.error ?? null,
-    }),
+    quality: Object.freeze(qualitySummary),
     telemetrySnapshot,
     createRunFence(run) {
       if (resolvedMode !== 'governed' || gate === null) return null;

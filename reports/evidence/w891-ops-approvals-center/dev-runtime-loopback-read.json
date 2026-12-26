@@ -1,0 +1,34 @@
+{
+  "worker": "w891-ops-approvals-center",
+  "kind": "real Dev runtime read-only loopback probe (no cookies, no credentials, no writes)",
+  "observedAt": "2026-12-26T14:29:59.197Z",
+  "target": "http://127.0.0.1:3996",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/approvals",
+      "status": 200,
+      "response": {
+        "approvals": []
+      },
+      "rowCount": 0,
+      "note": "real empty list reported by the real Dev runtime — shown by the UI as the real zero \"No approvals reported\", never as invented data"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "status": 200,
+      "response": {
+        "status": "ok",
+        "app": "Vanthor Dev",
+        "version": "0.1.0",
+        "time": "2026-12-26T14:29:45.057Z"
+      },
+      "note": "health confirms the responder is Vanthor Dev; raw dataDir omitted from evidence"
+    }
+  ],
+  "limits": [
+    "No session cookie or credential was sent; a signed-out loopback GET returned 200 {\"approvals\":[]} from this Dev runtime.",
+    "This probe exercised the endpoint contract only; the installed Dev app bundle was not rebuilt, so the new UI was exercised in the temp-runtime Chromium run (live-evidence.json)."
+  ]
+}

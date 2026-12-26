@@ -1,0 +1,158 @@
+{
+  "sampleId": "r252-a8-codegen-code-generation-01",
+  "ordinal": 1,
+  "classSampleIndex": 1,
+  "attempt": 1,
+  "attemptTag": "a8",
+  "taskClass": "codegen",
+  "riskTier": "high",
+  "evidenceTier": "high",
+  "taskId": "code-generation",
+  "taskType": "code_generation",
+  "extension": false,
+  "title": "Implement chunk(items, size) with RangeError validation and no mutation",
+  "edgeCase": "Negative/edge: size 0, -1, 1.5, NaN, Infinity must throw RangeError; size > length; empty input.",
+  "seed": 795,
+  "promptText": "Implement this pure ESM module and return ONLY one ```js code block (no tests, no explanation).\n\nExport a named function `chunk(items, size)` that splits an array into consecutive chunks:\n- throws a RangeError when size is not a positive integer (e.g. 0, -1, 1.5, NaN)\n- returns an array of new arrays, never a reference to the input array or its chunks\n- does not mutate `items`\n- includes the final shorter chunk; returns [] for an empty input\n- when size > items.length returns a single chunk containing all items",
+  "promptChars": 516,
+  "promptSha256": "b65482a064735512534ce2fc5012fdc907f0cfcb7a833f5cbe4b97363ed29d58",
+  "maxPredictTokens": 500,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:44:34.362Z",
+  "timeoutMs": 180000,
+  "plannedTimeoutMs": 180000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 3517.1,
+      "ttftMs": 1857.9,
+      "firstThinkingMs": 1546.7,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 218,
+      "outputTokens": 131,
+      "tokensPerSecond": 64.94,
+      "apiTotalMs": 3515.6,
+      "loadDurationMs": 1318.8,
+      "promptEvalDurationMs": 174.1,
+      "evalDurationMs": 2017.4,
+      "chunks": 122,
+      "contentChars": 379,
+      "thinkingChars": 66,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 108
+  },
+  "metrics": {
+    "ttftMs": 1857.9,
+    "wallMs": 3517.1,
+    "promptTokens": 218,
+    "outputTokens": 131,
+    "tokensPerSecond": 64.94,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 3517.1,
+        "ttftMs": 1857.9,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 218,
+        "outputTokens": 131,
+        "tokensPerSecond": 64.94,
+        "loadDurationMs": 1318.8,
+        "thinkingChars": 66,
+        "contentChars": 379,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 3517.1,
+  "toolCalls": [],
+  "responseChars": 379,
+  "responseSha256": "90b1d2eb91e4cb7effb3376b1b18f9336d253dbd413db50ff9cbe0eb74de0056",
+  "thinkingChars": 66,
+  "thinkingSha256": "4bea97bceec2722c3d6c2e8796640a265bdd0612fe19366bfac9672da2c42023",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:44:38.055Z",
+  "recordedAt": "2026-12-26T14:44:38.055Z",
+  "resources": {
+    "rssSampleCount": 6,
+    "memorySampleCount": 2,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95059968,
+    "peakOllamaRssBytes": 14242283520,
+    "deltaRssBytes": 14147223552,
+    "peakProcess": {
+      "pid": 64195,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14147223552
+    },
+    "harnessPeakRssBytes": 107692032,
+    "harnessDeltaRssBytes": 4145152,
+    "load1Min": 3.5,
+    "load1Max": 3.54,
+    "cpuSumPercentMax": 89.8,
+    "minAvailableMemoryGiB": 17.09,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.51,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:44:36.879123+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 3,
+    "total": 3,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "groups_and_remainder",
+      "passed": true
+    },
+    {
+      "name": "new_arrays_no_mutation",
+      "passed": true
+    },
+    {
+      "name": "invalid_size_throws",
+      "passed": true
+    }
+  ],
+  "artifacts": {
+    "codeSource": "fence",
+    "codeLang": "js",
+    "exportAppended": [],
+    "sandboxStatus": 0,
+    "sandboxTimedOut": false,
+    "sandboxMs": 27.7
+  },
+  "checksPassed": 3,
+  "checksTotal": 3,
+  "durationMs": 3722,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/raw/gpt-oss-20b/r252-a8-codegen-code-generation-01.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/raw/gpt-oss-20b/r252-a8-codegen-code-generation-01.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-8/samples/r252-a8-codegen-code-generation-01.json"
+}

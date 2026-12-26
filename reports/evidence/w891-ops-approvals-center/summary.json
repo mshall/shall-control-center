@@ -1,0 +1,353 @@
+{
+  "worker": "w891-ops-approvals-center",
+  "task": "OPERATIONS CENTER WAVE 1/2 read-only — global Approvals Center section inside the Operations Center overlay (tree tree-5b69afa374319480)",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/operations-center-approvals-v1",
+  "worktree": ".worktrees/worker-891-ops-approvals-center",
+  "baseCommit": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+  "status": "IMPLEMENTED + VM_TESTED + LIVE_CHROMIUM_TESTED on a temp runtime; local commit on branch swarm/operations-center-approvals-v1 (final SHA in handoff); not merged; no push/PR/fetch/gh",
+  "scope": {
+    "changedSource": [
+      "apps/local-runtime/src/v3-client.js",
+      "apps/local-runtime/src/v3-style.css"
+    ],
+    "updatedTestsForThisSlice": [
+      "apps/local-runtime/test/w877-ops-center-ui.test.js (controls allowlist now includes data-ops-section for the internal section buttons)",
+      "apps/local-runtime/test/v10-ux-mobile-polish.test.js (cumulative V10-block @media census 12 -> 14)",
+      "apps/local-runtime/test/v10-ux-responsive-shell-independent-audit.test.js (same @media census 12 -> 14)",
+      "apps/local-runtime/test/v10-p101-token-integration-independent-audit.test.js (logical margin/padding mentions 76 -> 79 for the 3 added logical longhands)"
+    ],
+    "updatedScriptForThisSlice": [
+      "scripts/audit/w877-ops-center-ui-live.mjs (controls regex allows data-ops-section; historical evidence not rewritten)"
+    ],
+    "newFiles": [
+      "apps/local-runtime/test/w891-ops-approvals-center.test.js",
+      "scripts/audit/w891-ops-approvals-center-live.mjs",
+      "docs/implementation/workstreams/w891-operations-center-approvals-center.md",
+      "reports/evidence/w891-ops-approvals-center/"
+    ],
+    "notTouched": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/src/sidebarModel.js",
+      "apps/local-runtime/src/experienceRoute.js",
+      "apps/local-runtime/src/requestAuthGate.js",
+      "apps/local-runtime/src/missionControlRoutes.js",
+      "pins/R01/allowlist files",
+      "w877 docs/evidence",
+      "w875 crosswalk docs",
+      "existing approvals panel/actions"
+    ]
+  },
+  "design": {
+    "section": "Overlay-internal section nav (data-ops-subnav) with two native buttons: Executive Overview (ops-section-overview) and Approvals Center (ops-section-approvals); active button carries aria-current=page and data-ops-section-active=1; single top-sidebar Operations Center entry unchanged; not a route; URL/history/state.view untouched. Enter/Space remain native button activation; ArrowLeft/Right/Up/Down move to the other section (roving focus onto the newly active button); Home/End jump to first/last. Heading #ops-center-title receives focus on click/Enter section switch.",
+    "approvalsSource": {
+      "path": "GET /api/v1/approvals",
+      "query": "none (no status filter, no query string)",
+      "schema": "{ approvals: [ ApprovalService row (id, kind, scope, scope_id, payload_hash, status, requested_by, decided_by, decided_at, expires_at) + existing decorateApprovalRow fields (operationDetail, impact, cost, alternatives, rollback, environment, workspaceId, goalId, stepId, scheduleId, revision, criterionHash, binding, contextRecorded, highImpact, canDecide, decisionBlockedReason) ] }",
+      "auth": "central auth gate + listApprovals filters to readable approval ids for the principal; Operations Center additionally gates on visible owner-only UI before any request"
+    },
+    "readOnly": true,
+    "requestDiscipline": {
+      "onOverviewOpen": "6 GETs (one per W877 overview source); 0 approvals",
+      "onFirstApprovalsSectionOpen": "exactly 1 GET /api/v1/approvals (GET, cache no-store, credentials same-origin, accept application/json, 15s AbortController)",
+      "onExplicitRefresh": "re-reads the CURRENT section only: overview Refresh = 6 overview GETs + 0 approvals; approvals Refresh = 1 approvals GET + 0 overview GETs",
+      "onSectionSwitch": "0 requests while target section is loaded; cached per section; an in-flight overview round may settle in background",
+      "polling": "none; only bounded abort setTimeout in approvals loader; passive underlying polls stopped on overlay open as in W877",
+      "mutations": "none from the Approvals Center: only Refresh, Back, section nav and drill-down buttons render; no approve/reject/request-changes/invalidate controls; static + VM + live verified no non-GET request",
+      "close": "Back or same-route navigation restores underlying view/chrome/status; closing drops both per-section caches and invalidates in-flight reads; fresh open starts on overview",
+      "authReset": "resetWorkspaceMemory/renderAuthScreen -> opsCenterReset closes overlay, resets section to overview, drops overview + approvals caches, bumps both request sequences; late approvals responses are discarded and cannot paint the auth landing"
+    },
+    "fieldMapping": {
+      "decisionTitle": "operationDetail (or operation_detail/decisionTitle/title/description/summary) else Not reported; card heading uses operationDetail else the real kind",
+      "requestingAgent": "requested_by (or requestedBy) else Not reported; shown as runtime-recorded principal, redacted with existing approvalSafeText",
+      "workspace": "workspaceId else Not reported",
+      "scopeTarget": "scope · scope_id as reported, else Not reported",
+      "actionRequested": "kind (the real runtime kind)",
+      "risk": "highImpact === true -> High impact; false -> Not flagged high impact; missing -> Not reported",
+      "impact": "impact else Not reported",
+      "reason": "reason/decisionReason/justification when actually returned; GET /api/v1/approvals does not return it today -> Not reported",
+      "evidence": "payload_hash payload digest (sha256), contextRecorded Yes/No, binding (goalId/stepId/scheduleId/revision), criterionHash when returned, else Not reported",
+      "expiry": "expires_at valid ISO timestamp else Not reported (invalid timestamp noted)",
+      "state": "raw status in a labelled pill (pending/approved/rejected/expired/invalidated mapping); unknown status shown verbatim, neutral tone, never coerced; decidedBy/decidedAt when present",
+      "capability": "canDecide boolean + decisionBlockedReason shown as a read-only runtime hint",
+      "extraContext": "cost, alternatives, rollback, environment only when actually returned",
+      "counts": "total and per-status chips computed only from rows returned in this response; unknown statuses counted under their raw name; real empty [] -> real zero 'No approvals reported'"
+    },
+    "failureVocabulary": "403/404/503/500/other HTTP/network/AbortError timeout/invalid shape -> section-local Unavailable with existing W877 error vocabulary, no rows, no counts, never empty/zero; Refresh enabled to retry manually; overview stays cached/live",
+    "drillDown": "Open Approvals inbox navigates to the existing approvals view; per-row Review in Approvals inbox navigates then opens the existing read-only approval detail modal for that row when loaded. Neither sends a state-changing request; actual decisions remain in the existing Approvals surface.",
+    "rtl": "Full Arabic copy for section title/intro/nav/status/facts/pills/boundaries; root lang=ar dir=rtl; header subtitle Arabic; English inline fallback at every call site; locale switch repaints from cache with no request"
+  },
+  "verification": {
+    "nodeCheck": "OK for v3-client.js, w891 test, w877 test, w891 live script, w877 live script, 3 census tests",
+    "gitDiffCheck": "clean (git diff --check)",
+    "secretScan": "passed: 4515 tracked/untracked text files, 0 findings",
+    "brandGuard": "scripts/branding/check-legacy-branding.mjs PASS (0 unallowed; tracked-only scan)",
+    "newVmTests": {
+      "file": "apps/local-runtime/test/w891-ops-approvals-center.test.js",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0
+    },
+    "w877W886Tests": {
+      "file": "apps/local-runtime/test/w877-ops-center-ui.test.js",
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "note": "one assertion updated: overview control allowlist now includes data-ops-section for the internal section buttons"
+    },
+    "vmEvidenceLog": "vm-tests.txt (25 tests / 25 pass / 0 fail)",
+    "relatedTests": {
+      "tests": 174,
+      "pass": 168,
+      "fail": 0,
+      "skipped": 6,
+      "skippedNote": "opt-in browser/Chromium passes in responsive-shell/a11y/etc.",
+      "log": "related-tests.txt"
+    },
+    "liveChromium": {
+      "script": "scripts/audit/w891-ops-approvals-center-live.mjs",
+      "evidence": "live-evidence.json",
+      "log": "live-run.txt",
+      "ok": true,
+      "browser": "161.0.8219.4",
+      "startedAt": "2026-12-26T14:29:12.977Z",
+      "finishedAt": "2026-12-26T14:29:28.769Z",
+      "requests": {
+        "overviewOpen": 6,
+        "approvalsOpen": 1,
+        "approvalsRefresh": 1,
+        "switchBackToOverview": 0,
+        "cachedArrowSwitch": 0,
+        "reopenOverview": 6,
+        "reopenApprovals": 1
+      },
+      "mutationRequests": [],
+      "drillDownRequests": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/approvals",
+          "search": ""
+        }
+      ],
+      "liveValues": {
+        "truthApprovals": 6,
+        "statuses": {
+          "pending": 2,
+          "invalidated": 1,
+          "rejected": 1,
+          "approved": 1,
+          "expired": 1
+        },
+        "renderedRows": 6,
+        "missingFieldsEvidence": "minimal pending tool.call row shows Decision title / Workspace / Impact / Reason = Not reported"
+      },
+      "overflow": {
+        "desktop1440": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "viewClientWidth": 1164,
+          "viewScrollWidth": 1164,
+          "rootClientWidth": 1116,
+          "rootScrollWidth": 1116,
+          "minLeft": 300,
+          "maxRight": 1416,
+          "boxCount": 13
+        },
+        "tablet720": {
+          "innerWidth": 720,
+          "innerHeight": 900,
+          "docScrollWidth": 720,
+          "bodyScrollWidth": 720,
+          "viewClientWidth": 720,
+          "viewScrollWidth": 720,
+          "rootClientWidth": 696,
+          "rootScrollWidth": 696,
+          "minLeft": 12,
+          "maxRight": 708,
+          "boxCount": 13
+        },
+        "phone390": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "viewClientWidth": 390,
+          "viewScrollWidth": 390,
+          "rootClientWidth": 366,
+          "rootScrollWidth": 366,
+          "minLeft": 12,
+          "maxRight": 378,
+          "boxCount": 13
+        }
+      },
+      "arabicRtl": {
+        "dir": "rtl",
+        "lang": "ar",
+        "title": "مركز الموافقات",
+        "headerSubtitle": "مركز الموافقات — للقراءة فقط",
+        "statusText": "اكتملت القراءة الحية Dec 26, 06:29 PM · 6 صف موافقة",
+        "firstPill": "◷ قيد الانتظار",
+        "desktop": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "viewClientWidth": 1164,
+          "viewScrollWidth": 1164,
+          "rootClientWidth": 1116,
+          "rootScrollWidth": 1116,
+          "minLeft": 24,
+          "maxRight": 1140,
+          "boxCount": 13
+        },
+        "phone": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "viewClientWidth": 390,
+          "viewScrollWidth": 390,
+          "rootClientWidth": 366,
+          "rootScrollWidth": 366,
+          "minLeft": 12,
+          "maxRight": 378,
+          "boxCount": 13
+        }
+      },
+      "nonOwner": {
+        "requests": [],
+        "blocked": "non_owner",
+        "refreshDisabled": true,
+        "rows": 0,
+        "empty": false,
+        "unavailable": false,
+        "nodeApprovals": {
+          "status": 200,
+          "rowCount": 0,
+          "containsOwnerApprovalIds": []
+        }
+      },
+      "closedFromApprovals": {
+        "url": "http://127.0.0.1:64616/v3?workspaceId=w_53a441ccaa929eac&experience=chat&view=chat",
+        "view": "chat",
+        "experience": "chat",
+        "composerHidden": false,
+        "viewClass": "view chat-view",
+        "sidebarActiveIds": [
+          "mode:chat"
+        ],
+        "opsPresent": false,
+        "routeStatus": "Chat experience, panel chat, all projects, workspace Default"
+      },
+      "reopenAfterClose": {
+        "overviewRequests": 6,
+        "approvalsRequests": 1,
+        "note": "caches dropped on close; approval rows re-read once on fresh section open"
+      },
+      "pageErrors": [],
+      "consoleErrors": 0,
+      "serverErrors": [],
+      "requestFailures": [
+        "http://127.0.0.1:64616/api/v1/workspaces net::ERR_ABORTED"
+      ],
+      "screenshots": [
+        "ops-overview-with-section-nav-1440.png",
+        "approvals-desktop-1440.png",
+        "approvals-tablet-720.png",
+        "approvals-mobile-390.png",
+        "approvals-drilldown-existing-inbox-1440.png",
+        "approvals-ar-rtl-1440.png",
+        "approvals-ar-rtl-390.png",
+        "approvals-nonowner-blocked-1440.png"
+      ]
+    },
+    "devRuntimeLoopbackRead": {
+      "evidence": "dev-runtime-loopback-read.json",
+      "target": "http://127.0.0.1:3996",
+      "observedAt": "2026-12-26T14:29:59.197Z",
+      "approvals": {
+        "method": "GET",
+        "path": "/api/v1/approvals",
+        "status": 200,
+        "response": {
+          "approvals": []
+        },
+        "rowCount": 0,
+        "note": "real empty list reported by the real Dev runtime — shown by the UI as the real zero \"No approvals reported\", never as invented data"
+      },
+      "health": {
+        "method": "GET",
+        "path": "/api/v1/health",
+        "status": 200,
+        "response": {
+          "status": "ok",
+          "app": "Vanthor Dev",
+          "version": "0.1.0",
+          "time": "2026-12-26T14:29:45.057Z"
+        },
+        "note": "health confirms the responder is Vanthor Dev; raw dataDir omitted from evidence"
+      },
+      "note": "real Dev runtime read-only loopback (no cookies/credentials/writes): GET /api/v1/approvals -> 200 {\"approvals\":[]} (real empty; a real runtime shows the real zero 'No approvals reported'). Installed Dev bundle not rebuilt."
+    },
+    "knownExpectedFailures": {
+      "note": "w678 pin refresh required (not edited by this worker)",
+      "tests": [
+        "v10-h08-help-ui-inventory-validation.test.js: SW-527 validation evidence expects old v3ClientSha256",
+        "v10-help-new-ui-triggers.test.js: SW-527 pins expects old v3ClientSha256"
+      ],
+      "oldHash": "9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96",
+      "newHash": "0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3",
+      "observedOnlyDifference": "only v3ClientSha256 pins differ; all other assertions in those files passed",
+      "environmentNote": "v10-qa01-faultlab-wiring-independent-audit.test.js and v10-qa01-permission-rehearsal-wiring-independent-audit.test.js could not load in this worktree because the shared node_modules lacks @shall/shall-marketplace; pre-existing dependency-link issue, unrelated to W891"
+    }
+  },
+  "w678Handoff": {
+    "v3Client": {
+      "path": "apps/local-runtime/src/v3-client.js",
+      "before": {
+        "commit": "69e0c7fa",
+        "lines": 40788,
+        "bytes": 3345176,
+        "sha256": "9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96"
+      },
+      "after": {
+        "lines": 41427,
+        "bytes": 3389624,
+        "sha256": "0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3"
+      }
+    },
+    "v3Style": {
+      "path": "apps/local-runtime/src/v3-style.css",
+      "before": {
+        "commit": "69e0c7fa",
+        "lines": 2874,
+        "bytes": 237231,
+        "sha256": "73c14644dc3343b52c333039095b333068abea76ecb6f64d01d7e22e76c0798f"
+      },
+      "after": {
+        "lines": 2930,
+        "bytes": 242493,
+        "sha256": "4f7c7f01922c3e3f88a1871a2d7a59473b2d4aae5f7ee70ec8d7a74e02493033"
+      }
+    },
+    "diffNumstat": {
+      "apps/local-runtime/src/v3-client.js": "+648/-9",
+      "apps/local-runtime/src/v3-style.css": "+56/-0"
+    },
+    "pinToRefresh": "reports/evidence/v7-help-h08-inventory-validation-2026-12-23.json pinnedInputs.v3ClientSha256 -> 0e9e6d2c0ad9ee989dbd07be5ead7b538d3b89967eb176269c8beddcf17e4fd3"
+  },
+  "residual": [
+    "Read-only snapshot only: not the approvals control plane. No approve/reject/request-changes/invalidate/revoke controls are in this section; real decisions stay in the existing Approvals inbox.",
+    "Only GET /api/v1/approvals is read; separate approval families (v7 egress approvals, v7 policy approvals, Mission Control runtime approvals) are not queried or merged.",
+    "No filters/search/status tabs/pagination/sorting: the section shows the rows the endpoint returns in API order; the endpoint currently returns all statuses readable by the account.",
+    "No bookmarkable URL for the section (in-app overlay state only); a reload returns to the underlying route and starts again from the overview.",
+    "Fields the list route does not return (reason, a dedicated decision-title field, created_at, per-decision audit trail) read Not reported; payload digest is evidence, not raw payload.",
+    "Requesting agent is shown as the runtime-recorded principal id (requested_by / owner principal in this runtime); the list route carries no separate display-name/agent-name field.",
+    "Top sidebar keeps the single W877 entry labelled Operations Center: Executive Overview; the active internal section is indicated inside the overlay subnav and header subtitle (not in the top sidebar).",
+    "Live Chromium evidence uses synthetic temp-runtime data (6 synthetic approvals via real owner API) and headless viewport emulation; no physical phone, native WKWebView or screen-reader pass.",
+    "w678 must refresh v3ClientSha256 pins; three cumulative CSS census test expectations were advanced by +2 @media and +3 logical margin/padding mentions for the additive CSS and reported above.",
+    "Installed Dev app bundle was not rebuilt; only a read-only loopback GET of the real Dev approvals endpoint was performed (200, empty)."
+  ]
+}

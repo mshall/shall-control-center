@@ -1,0 +1,556 @@
+{
+  "worker": "w891-ops-approvals-center",
+  "task": "OPERATIONS CENTER WAVE 1/2 — internal read-only Approvals Center section",
+  "branch": "swarm/operations-center-approvals-v1",
+  "startedAt": "2026-12-26T14:29:12.977Z",
+  "runtime": {
+    "kind": "temp in-memory SQLite through all migrations + fresh temp data dir + dynamic loopback port + loopback test IdP + owner/non-owner sessions",
+    "autoStartScheduler": false,
+    "port": 64616
+  },
+  "fixtures": {
+    "synthetic": true,
+    "approvals": "6 synthetic approval rows created through the real owner POST /api/v1/approvals + decide routes on the TEMP runtime only: pending high-impact deploy_release (full request context), approved project_export, rejected documentation_review, expired tool.call, invalidated documentation_review, pending minimal tool.call without optional context fields. The browser UI never sends a non-GET request.",
+    "note": "Temp runtime only. No real user, approval, file or provider data is involved.",
+    "projectId": "p_986df514",
+    "workspaceId": "w_53a441ccaa929eac",
+    "ownerPrincipalId": "u_684705b7c9f07443",
+    "approvalIds": {
+      "pendingHigh": "ap_ada9044a49405b96",
+      "approved": "ap_759bfcebd7259338",
+      "rejected": "ap_f7f9350c9d664a0a",
+      "expired": "ap_39bbc700c51352c7",
+      "invalidated": "ap_f2e7b81567534c14",
+      "minimalPending": "ap_635ee3f510850ddd"
+    }
+  },
+  "screenshots": [
+    {
+      "name": "ops-overview-with-section-nav-1440.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/ops-overview-with-section-nav-1440.png",
+      "width": 1440
+    },
+    {
+      "name": "approvals-desktop-1440.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-desktop-1440.png",
+      "width": 1440
+    },
+    {
+      "name": "approvals-tablet-720.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-tablet-720.png",
+      "width": 720
+    },
+    {
+      "name": "approvals-mobile-390.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-mobile-390.png",
+      "width": 390
+    },
+    {
+      "name": "approvals-drilldown-existing-inbox-1440.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-drilldown-existing-inbox-1440.png",
+      "width": 1440
+    },
+    {
+      "name": "approvals-ar-rtl-1440.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-ar-rtl-1440.png",
+      "width": 1440
+    },
+    {
+      "name": "approvals-ar-rtl-390.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-ar-rtl-390.png",
+      "width": 390
+    },
+    {
+      "name": "approvals-nonowner-blocked-1440.png",
+      "path": "reports/evidence/w891-ops-approvals-center/screenshots/approvals-nonowner-blocked-1440.png",
+      "width": 1440
+    }
+  ],
+  "checks": {
+    "ownerSession": {
+      "status": 200,
+      "isInstanceOwner": true
+    },
+    "sidebar": {
+      "groups": [
+        "context",
+        "modes",
+        "opsCenter",
+        "quickActions",
+        "work",
+        "tools"
+      ],
+      "opsText": "Operations Center ⊞ Executive Overview",
+      "opsEntryCount": 1,
+      "modeCount": 4,
+      "url": "http://127.0.0.1:64616/v3?workspaceId=w_53a441ccaa929eac&experience=chat&view=chat"
+    },
+    "openOverview": {
+      "via": "keyboard Enter on focused sidebar Operations Center entry",
+      "requests": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/health",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/compute/nodes",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/storage/admission",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/models",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/mission-control",
+          "search": ""
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/v7/governance/diagnostics",
+          "search": ""
+        }
+      ],
+      "responses": [
+        {
+          "status": 200,
+          "pathname": "/api/v1/health"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/compute/nodes"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/v7/storage/admission"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/models"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/v7/mission-control"
+        },
+        {
+          "status": 200,
+          "pathname": "/api/v1/v7/governance/diagnostics"
+        }
+      ]
+    },
+    "openApprovals": {
+      "via": "keyboard Enter on focused overlay-internal Approvals Center section button",
+      "requests": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/approvals",
+          "search": ""
+        }
+      ],
+      "responses": [
+        {
+          "status": 200,
+          "pathname": "/api/v1/approvals"
+        }
+      ]
+    },
+    "refreshApprovals": {
+      "requests": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/approvals",
+          "search": ""
+        }
+      ],
+      "note": "Overview sources are not re-read by an approvals Refresh."
+    },
+    "switchBackToOverview": {
+      "requests": [],
+      "statusText": "Live read completed Dec 26, 06:29 PM · 6 of 6 sources available",
+      "headerSubtitle": "Executive Overview — read-only"
+    },
+    "cachedSectionSwitches": {
+      "requests": [],
+      "activeElementAfterArrowRight": "ops-section-approvals",
+      "rows": 6,
+      "activeElementAfterArrowLeft": "ops-section-overview"
+    },
+    "overflowApprovals": {
+      "desktop1440": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewClientWidth": 1164,
+        "viewScrollWidth": 1164,
+        "rootClientWidth": 1116,
+        "rootScrollWidth": 1116,
+        "minLeft": 300,
+        "maxRight": 1416,
+        "boxCount": 13
+      },
+      "tablet720": {
+        "innerWidth": 720,
+        "innerHeight": 900,
+        "docScrollWidth": 720,
+        "bodyScrollWidth": 720,
+        "viewClientWidth": 720,
+        "viewScrollWidth": 720,
+        "rootClientWidth": 696,
+        "rootScrollWidth": 696,
+        "minLeft": 12,
+        "maxRight": 708,
+        "boxCount": 13
+      },
+      "phone390": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewClientWidth": 390,
+        "viewScrollWidth": 390,
+        "rootClientWidth": 366,
+        "rootScrollWidth": 366,
+        "minLeft": 12,
+        "maxRight": 378,
+        "boxCount": 13
+      }
+    },
+    "closedFromApprovals": {
+      "url": "http://127.0.0.1:64616/v3?workspaceId=w_53a441ccaa929eac&experience=chat&view=chat",
+      "view": "chat",
+      "experience": "chat",
+      "composerHidden": false,
+      "viewClass": "view chat-view",
+      "sidebarActiveIds": [
+        "mode:chat"
+      ],
+      "opsPresent": false,
+      "routeStatus": "Chat experience, panel chat, all projects, workspace Default"
+    },
+    "reopenAfterClose": {
+      "overviewRequests": 6,
+      "approvalsRequests": 1,
+      "note": "caches dropped on close; approval rows re-read once on fresh section open"
+    },
+    "drillDown": {
+      "url": "http://127.0.0.1:64616/v3?workspaceId=w_53a441ccaa929eac&experience=chat&view=approvals",
+      "view": "approvals",
+      "experience": "chat",
+      "approvalsView": true,
+      "overlayGone": true,
+      "modalVisible": true,
+      "modalMentionsRow": true,
+      "modalText": "Approval ap_ada9044a49405b96 Pending deploy_release High impact Operation & scope Operation detail Deploy W891 synthetic release to staging Kind / action deploy_release Requesting agent / requester u_684705b7c9f07443 Workspace Default (w_53a441ccaa929eac) Scope project Scope target p_986df514 Exact operation scope project · p_986df514 Requested permission not recorded — the request records kind, s",
+      "requestsDuringDrill": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/approvals",
+          "search": ""
+        }
+      ],
+      "mutations": []
+    },
+    "arabicRtl": {
+      "sidebar": {
+        "opsText": "مركز العمليات ⊞ النظرة التنفيذية",
+        "opsEntryCount": 1,
+        "locale": "ar",
+        "dir": "rtl"
+      },
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "مركز الموافقات",
+      "headerTitle": "مركز العمليات",
+      "headerSubtitle": "مركز الموافقات — للقراءة فقط",
+      "statusText": "اكتملت القراءة الحية Dec 26, 06:29 PM · 6 صف موافقة",
+      "refresh": {
+        "present": true,
+        "disabled": false,
+        "label": "تحديث",
+        "ariaLabel": "تحديث لقطة مركز الموافقات"
+      },
+      "back": "رجوع إلى المحادثة",
+      "firstPill": "◷ قيد الانتظار",
+      "subnav": [
+        {
+          "id": "ops-section-overview",
+          "text": "⊞ النظرة التنفيذية",
+          "current": null,
+          "active": "0"
+        },
+        {
+          "id": "ops-section-approvals",
+          "text": "☑ مركز الموافقات",
+          "current": "page",
+          "active": "1"
+        }
+      ],
+      "url": "http://127.0.0.1:64616/v3?workspaceId=w_53a441ccaa929eac&experience=chat&view=chat",
+      "overflowDesktop": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "viewClientWidth": 1164,
+        "viewScrollWidth": 1164,
+        "rootClientWidth": 1116,
+        "rootScrollWidth": 1116,
+        "minLeft": 24,
+        "maxRight": 1140,
+        "boxCount": 13
+      },
+      "overflowPhone": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "viewClientWidth": 390,
+        "viewScrollWidth": 390,
+        "rootClientWidth": 366,
+        "rootScrollWidth": 366,
+        "minLeft": 12,
+        "maxRight": 378,
+        "boxCount": 13
+      }
+    },
+    "nonOwnerSession": {
+      "status": 200,
+      "isInstanceOwner": false
+    },
+    "nonOwner": {
+      "requests": [],
+      "mutations": [],
+      "blockedRootCenter": "approvals",
+      "title": "Approvals Center",
+      "controls": [
+        {
+          "text": "Refresh",
+          "attrs": "type=\"button\" class=\"btn small primary\" id=\"ops-refresh\" data-ops-refresh=\"1\" aria-label=\"Refresh the Approvals Center snapshot\" disabled=\"\" aria-disabled=\"true\""
+        },
+        {
+          "text": "⊞ Executive Overview",
+          "attrs": "type=\"button\" class=\"ops-subnav-btn\" id=\"ops-section-overview\" data-ops-section=\"overview\" data-ops-section-active=\"0\""
+        },
+        {
+          "text": "☑ Approvals Center",
+          "attrs": "type=\"button\" class=\"ops-subnav-btn is-active\" id=\"ops-section-approvals\" data-ops-section=\"approvals\" data-ops-section-active=\"1\" aria-current=\"page\""
+        }
+      ],
+      "refresh": {
+        "present": true,
+        "disabled": true,
+        "label": "Refresh",
+        "ariaLabel": "Refresh the Approvals Center snapshot"
+      },
+      "rows": 0,
+      "empty": false,
+      "unavailable": false,
+      "status": null,
+      "activeElementId": "ops-center-title",
+      "sidebarActiveIds": [
+        "ops:overview"
+      ],
+      "blocked": "non_owner",
+      "blockedText": "◍ Owner-only This account is not the instance owner This account is signed in but is not the instance owner. The Operations Center reads owner-only runtime diagnostics, so no request was sent. Zero requests were sent. No runtime data is shown.",
+      "nodeApprovals": {
+        "status": 200,
+        "rowCount": 0,
+        "containsOwnerApprovalIds": []
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [
+    "http://127.0.0.1:64616/api/v1/workspaces net::ERR_ABORTED"
+  ],
+  "serverErrors": [],
+  "limits": [
+    "Headless Chromium viewport emulation only (1440x900, 720x900, 390x844); no physical phone, native WKWebView or screen-reader pass.",
+    "All approvals/overview data comes from a temp in-memory runtime seeded with synthetic records; nothing here reads a production database or the real Dev approvals inbox.",
+    "Arabic/RTL verified for Operations Center/Approvals Center labels, root dir/lang, layout bounds and screenshots."
+  ],
+  "browser": "161.0.8219.4",
+  "groundTruth": {
+    "approvals": {
+      "total": 6,
+      "byStatus": {
+        "pending": 2,
+        "invalidated": 1,
+        "rejected": 1,
+        "approved": 1,
+        "expired": 1
+      },
+      "order": [
+        "ap_635ee3f510850ddd",
+        "ap_f2e7b81567534c14",
+        "ap_f7f9350c9d664a0a",
+        "ap_759bfcebd7259338",
+        "ap_ada9044a49405b96",
+        "ap_39bbc700c51352c7"
+      ],
+      "rows": [
+        {
+          "id": "ap_635ee3f510850ddd",
+          "kind": "tool.call",
+          "status": "pending",
+          "scope": "project",
+          "scope_id": "p_986df514",
+          "requested_by": "u_684705b7c9f07443",
+          "workspaceId": null,
+          "operationDetail": null,
+          "impact": null,
+          "highImpact": false,
+          "cost": null,
+          "alternatives": null,
+          "rollback": null,
+          "environment": null,
+          "expires_at": "2026-12-26T15:29:13.393Z",
+          "decided_by": null,
+          "decided_at": null,
+          "payload_hash_present": true,
+          "contextRecorded": true,
+          "canDecide": true,
+          "decisionBlockedReason": null,
+          "hasReasonField": false
+        },
+        {
+          "id": "ap_f2e7b81567534c14",
+          "kind": "documentation_review",
+          "status": "invalidated",
+          "scope": "project",
+          "scope_id": "p_986df514",
+          "requested_by": "u_684705b7c9f07443",
+          "workspaceId": null,
+          "operationDetail": "Publish W891 synthetic documentation review",
+          "impact": "Synthetic documentation only",
+          "highImpact": false,
+          "cost": null,
+          "alternatives": null,
+          "rollback": null,
+          "environment": null,
+          "expires_at": "2026-12-26T15:29:13.392Z",
+          "decided_by": null,
+          "decided_at": null,
+          "payload_hash_present": true,
+          "contextRecorded": true,
+          "canDecide": false,
+          "decisionBlockedReason": "status invalidated",
+          "hasReasonField": false
+        },
+        {
+          "id": "ap_f7f9350c9d664a0a",
+          "kind": "documentation_review",
+          "status": "rejected",
+          "scope": "project",
+          "scope_id": "p_986df514",
+          "requested_by": "u_684705b7c9f07443",
+          "workspaceId": null,
+          "operationDetail": "Review W891 synthetic documentation change",
+          "impact": "Updates a synthetic document only",
+          "highImpact": false,
+          "cost": null,
+          "alternatives": null,
+          "rollback": null,
+          "environment": null,
+          "expires_at": "2026-12-26T15:29:13.390Z",
+          "decided_by": "u_684705b7c9f07443",
+          "decided_at": "2026-12-26T14:29:13.391Z",
+          "payload_hash_present": true,
+          "contextRecorded": true,
+          "canDecide": false,
+          "decisionBlockedReason": "status rejected",
+          "hasReasonField": false
+        },
+        {
+          "id": "ap_759bfcebd7259338",
+          "kind": "project_export",
+          "status": "approved",
+          "scope": "project",
+          "scope_id": "p_986df514",
+          "requested_by": "u_684705b7c9f07443",
+          "workspaceId": "w_53a441ccaa929eac",
+          "operationDetail": "Export W891 synthetic workspace archive",
+          "impact": "Creates a local synthetic archive",
+          "highImpact": true,
+          "cost": null,
+          "alternatives": null,
+          "rollback": null,
+          "environment": "staging",
+          "expires_at": "2026-12-26T15:29:13.389Z",
+          "decided_by": "u_684705b7c9f07443",
+          "decided_at": "2026-12-26T14:29:13.389Z",
+          "payload_hash_present": true,
+          "contextRecorded": true,
+          "canDecide": false,
+          "decisionBlockedReason": "status approved",
+          "hasReasonField": false
+        },
+        {
+          "id": "ap_ada9044a49405b96",
+          "kind": "deploy_release",
+          "status": "pending",
+          "scope": "project",
+          "scope_id": "p_986df514",
+          "requested_by": "u_684705b7c9f07443",
+          "workspaceId": "w_53a441ccaa929eac",
+          "operationDetail": "Deploy W891 synthetic release to staging",
+          "impact": "Publishes the synthetic W891 staging build; reversible by rollback",
+          "highImpact": true,
+          "cost": "USD 1250 minor units (estimated)",
+          "alternatives": "Stage only • Request changes",
+          "rollback": "Restore the previous synthetic build",
+          "environment": "staging",
+          "expires_at": "2026-12-26T15:29:13.388Z",
+          "decided_by": null,
+          "decided_at": null,
+          "payload_hash_present": true,
+          "contextRecorded": true,
+          "canDecide": true,
+          "decisionBlockedReason": null,
+          "hasReasonField": false
+        },
+        {
+          "id": "ap_39bbc700c51352c7",
+          "kind": "tool.call",
+          "status": "expired",
+          "scope": "project",
+          "scope_id": "p_986df514",
+          "requested_by": "u_684705b7c9f07443",
+          "workspaceId": null,
+          "operationDetail": "Run W891 synthetic expired action",
+          "impact": null,
+          "highImpact": false,
+          "cost": null,
+          "alternatives": null,
+          "rollback": null,
+          "environment": null,
+          "expires_at": "2026-12-26T14:29:12.391Z",
+          "decided_by": null,
+          "decided_at": null,
+          "payload_hash_present": true,
+          "contextRecorded": true,
+          "canDecide": false,
+          "decisionBlockedReason": "status expired",
+          "hasReasonField": false
+        }
+      ]
+    },
+    "overview": {
+      "health": "ok",
+      "governancePendingApprovals": 2,
+      "missionRows": 2
+    }
+  },
+  "ok": true,
+  "finishedAt": "2026-12-26T14:29:28.769Z"
+}

@@ -1,0 +1,33 @@
+✔ W877 static: Operations Center is additive in v3-client/style and reads exactly six existing GET endpoints read-only (2.097083ms)
+✔ W877 VM: grouped sidebar exposes Operations Center from any route, keeps Chat/Code/Game Studio/Marketplace, and is keyboard reachable (70.825292ms)
+✔ W877 VM: Back, same-route sidebar clicks and the underlying view restore without any Operations Center refetch (43.727375ms)
+✔ W877 VM: signed-out, pending, locked and non-owner states show blocked notes and send ZERO requests (48.938833ms)
+✔ W877 VM: Executive Overview maps the six real source contracts (counts, freshness, scope, Not reported cost) (18.476292ms)
+✔ W877 VM: a selected project offers the project-scoped Outcome Economics drill-down only, never a global aggregation (11.421625ms)
+✔ W877 VM: 403/404/503/network/invalid-shape failures stay section-local and never become zero or healthy (11.04925ms)
+✔ W877 VM: when every source fails nothing is shown as zero, healthy or nominal (10.971ms)
+✔ W877 VM: real zero counts are shown only when the endpoint actually returned them; missing optional fields read Not reported (17.076792ms)
+✔ W877 VM: one GET per source on open + explicit Refresh only; idle re-renders never refetch; refresh failure replaces stale value (30.431834ms)
+✔ W877 VM: hostile server strings are escaped on every rendered field; RTL/Arabic labels and dir/lang apply and switch without refetch (17.759417ms)
+✔ W886 VM: Back, same-route navigation, the active experience tab and Account settings restore the underlying view chrome in EN and AR/RTL without extra Operations Center reads (82.414292ms)
+✔ W886 VM: auth reset closes Operations Center and drops buffered + late responses in EN and AR/RTL, with no global leak (25.885458ms)
+✔ W886 VM: a same-route close performs exactly one underlying view read, while an ordinary same-route visit still reloads once (12.411625ms)
+✔ W891 static: Approvals Center is additive, read-only, GET-only to /api/v1/approvals and adds no approval action (2.068458ms)
+✔ W891 VM: Approvals Center is reached from the overlay section nav from any workspace/project, with active/ARIA state and no route or URL change (88.741625ms)
+✔ W891 VM: the internal section nav is keyboard-operable — native buttons keep Enter/Space, arrow/Home/End keys move and activate a section, ARIA active state follows (22.699292ms)
+✔ W891 VM: signed-out, pending, locked and non-owner states show blocked notes on both sections and send ZERO approvals requests (43.758ms)
+✔ W891 VM: real approval rows map every reported field (title, requester, workspace/scope, kind, risk/impact, reason, evidence, expiry, state) in API order; missing fields read Not reported (18.292792ms)
+✔ W891 VM: a real empty approvals list shows the real zero "No approvals reported"; malformed payloads fail closed to Unavailable and never show a fake zero (155.253833ms)
+✔ W891 VM: 403/404/503/500/network/timeout responses show the Approvals Center as Unavailable (never zero, never a stale list) while the overview stays live; Refresh recovers (76.106792ms)
+✔ W891 VM: one approvals GET on first section open + explicit Refresh only; section switches and re-renders never re-read; Refresh refreshes the current section only; single-flight; failed refresh replaces stale rows (24.751583ms)
+✔ W891 VM: hostile approval strings are escaped on every field and free text is redacted; Arabic RTL labels/dir apply and switch without any new request (12.673958ms)
+✔ W886/W891 VM: switching sections never loses overlay/chrome; closing from approvals restores the underlying view; account settings and auth reset drop both caches and late approvals responses (72.926125ms)
+✔ W891 VM: the Approvals Center only links into the existing Approvals inbox; the inbox performs the load and nothing is approved/rejected from the overlay (26.599291ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 603.308417

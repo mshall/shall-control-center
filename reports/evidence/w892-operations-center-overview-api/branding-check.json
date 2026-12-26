@@ -1,0 +1,62 @@
+{
+  "command": "node scripts/branding/check-legacy-branding.mjs --json",
+  "exitCode": 1,
+  "trackedOnly": true,
+  "summary": {
+    "filesListed": 5728,
+    "filesScanned": 4529,
+    "filesWithFindings": 658,
+    "filesWithUnallowedFindings": 2,
+    "findings": 4332,
+    "allowlisted": 4330,
+    "unallowed": 2,
+    "variants": {
+      "spaced": 1998,
+      "pascal": 516,
+      "kebab": 1802,
+      "snake": 10,
+      "camel": 2,
+      "upper-snake": 4,
+      "other": 0
+    },
+    "allowlistedByVariant": {
+      "spaced": 1997,
+      "pascal": 515,
+      "kebab": 1802,
+      "snake": 10,
+      "camel": 2,
+      "upper-snake": 4,
+      "other": 0
+    },
+    "allowlistEntries": 656,
+    "allowlistMatchedEntries": 656,
+    "allowlistUnusedEntries": 0,
+    "allowlistCategories": {
+      "historical-evidence": 398,
+      "migration": 95,
+      "security-exception": 0,
+      "compatibility-fixture": 162,
+      "guard-self-test": 1,
+      "other-reviewed": 0
+    },
+    "allowlistErrors": 0,
+    "expiredEntries": 0
+  },
+  "unallowedCount": 2,
+  "unallowed": [
+    {
+      "path": "apps/local-runtime/test/w891-ops-approvals-center.test.js",
+      "line": 230,
+      "column": 36,
+      "variant": "spaced"
+    },
+    {
+      "path": "reports/evidence/w891-ops-approvals-center/live-run.txt",
+      "line": 3,
+      "column": 53,
+      "variant": "pascal"
+    }
+  ],
+  "w892Findings": 0,
+  "note": "Both unallowed findings are pre-existing in W891 files at base HEAD 4293a9b6; zero findings originate in W892 files. Tracked-only guard does not scan untracked W892 files until committed."
+}

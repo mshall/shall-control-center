@@ -1,0 +1,192 @@
+{
+  "sampleId": "r252-a7-codegen-test-generation-08",
+  "ordinal": 8,
+  "classSampleIndex": 8,
+  "attempt": 1,
+  "attemptTag": "a7",
+  "taskClass": "codegen",
+  "riskTier": "high",
+  "evidenceTier": "high",
+  "taskId": "test-generation",
+  "taskType": "test_generation",
+  "extension": false,
+  "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
+  "edgeCase": "A weak test file that passes on the reference but misses a mutant is not accepted.",
+  "seed": 802,
+  "promptText": "Write a node:test file (ESM, plain JavaScript) that tests the slugify function below. Return ONLY one ```js code block containing the complete test file.\nImport with: import { slugify } from './slug.js';\nCover at least these cases:\n- a multi-word phrase becomes lowercase words joined by single hyphens\n- accented characters are normalised to ASCII (e.g. \"Café\" -> \"cafe\")\n- leading/trailing punctuation or spaces do not leave stray hyphens\n- non-string input (null, undefined, number) returns ''\nDo not rewrite or re-implement slugify; import it.\n\n```js\nexport function slugify(input) {\n  if (typeof input !== 'string') return '';\n  return input\n    .normalize('NFKD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-+|-+$/g, '');\n}\n```",
+  "promptChars": 794,
+  "promptSha256": "ee1ca87a9ef950b93a8fe26c0faa02d337ab26685e2d1576863fb531a8829dd6",
+  "maxPredictTokens": 700,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:44:13.180Z",
+  "timeoutMs": 225000,
+  "plannedTimeoutMs": 225000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 6477.9,
+      "ttftMs": 2352.7,
+      "firstThinkingMs": 1856.8,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 311,
+      "outputTokens": 285,
+      "tokensPerSecond": 61.01,
+      "apiTotalMs": 6477.2,
+      "loadDurationMs": 1583.3,
+      "promptEvalDurationMs": 216.1,
+      "evalDurationMs": 4671.6,
+      "chunks": 276,
+      "contentChars": 985,
+      "thinkingChars": 112,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 154
+  },
+  "metrics": {
+    "ttftMs": 2352.7,
+    "wallMs": 6477.9,
+    "promptTokens": 311,
+    "outputTokens": 285,
+    "tokensPerSecond": 61.01,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 6477.9,
+        "ttftMs": 2352.7,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 311,
+        "outputTokens": 285,
+        "tokensPerSecond": 61.01,
+        "loadDurationMs": 1583.3,
+        "thinkingChars": 112,
+        "contentChars": 985,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 6477.9,
+  "toolCalls": [],
+  "responseChars": 985,
+  "responseSha256": "a7cd4bd1a29c0c21dcc68ac105d5226316999220d1c2b086989d260283617d8c",
+  "thinkingChars": 112,
+  "thinkingSha256": "db25d2621d866280c5eecefdabe71e5b3ed6507c2d255ff646e5de257ac2e671",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:44:19.896Z",
+  "recordedAt": "2026-12-26T14:44:19.896Z",
+  "resources": {
+    "rssSampleCount": 11,
+    "memorySampleCount": 4,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95059968,
+    "peakOllamaRssBytes": 14245822464,
+    "deltaRssBytes": 14150762496,
+    "peakProcess": {
+      "pid": 59546,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14150713344
+    },
+    "harnessPeakRssBytes": 113557504,
+    "harnessDeltaRssBytes": 3325952,
+    "load1Min": 3.66,
+    "load1Max": 3.71,
+    "cpuSumPercentMax": 92,
+    "minAvailableMemoryGiB": 16.57,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.36,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:44:19.414211+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 6,
+    "total": 6,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "imports_reference_module",
+      "passed": true
+    },
+    {
+      "name": "uses_node_test",
+      "passed": true
+    },
+    {
+      "name": "tests_pass_on_reference",
+      "passed": true
+    },
+    {
+      "name": "kills_mutant_accent",
+      "passed": true
+    },
+    {
+      "name": "kills_mutant_non_string",
+      "passed": true
+    },
+    {
+      "name": "kills_mutant_stray_hyphen",
+      "passed": true
+    }
+  ],
+  "artifacts": {
+    "codeSource": "fence",
+    "codeLang": "js",
+    "referenceRun": {
+      "status": 0,
+      "pass": 4,
+      "fail": 0,
+      "timedOut": false
+    },
+    "mutantRuns": {
+      "accent": {
+        "status": 1,
+        "pass": 3,
+        "fail": 1,
+        "killed": true
+      },
+      "nonString": {
+        "status": 1,
+        "pass": 3,
+        "fail": 1,
+        "killed": true
+      },
+      "strayHyphen": {
+        "status": 1,
+        "pass": 3,
+        "fail": 1,
+        "killed": true
+      }
+    }
+  },
+  "checksPassed": 6,
+  "checksTotal": 6,
+  "durationMs": 6891,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-08.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/raw/gpt-oss-20b/r252-a7-codegen-test-generation-08.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-7/samples/r252-a7-codegen-test-generation-08.json"
+}

@@ -1,0 +1,12 @@
+**`normalizeBlockIdPrefix(prefix)`**
+
+Normalises an id‑scope prefix.  
+- **Signature**: `normalizeBlockIdPrefix(prefix: any): string`  
+- **Valid prefix**: a string that matches `/^[A-Za-z][A-Za-z0-9_-]{0,47}$/` – starts with a letter, may contain letters, digits, underscores or hyphens, and is 1–48 characters long.  
+- **Fallback**: if `prefix` is not a string or fails the regex, the function returns the default value `rich`.  
+- **Maximum length**: 48 characters.
+
+```js
+normalizeBlockIdPrefix('my-prefix_1') // 'my-prefix_1'
+normalizeBlockIdPrefix('123invalid') // 'rich'
+```

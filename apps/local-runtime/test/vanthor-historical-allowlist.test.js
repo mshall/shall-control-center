@@ -511,7 +511,10 @@ test('the round 250 historical-evidence block is BG-657..BG-660 dated remote-wor
 
 
 test('the round 251 historical tail is BG-663..BG-664 after two reviewed compatibility-fixture entries', () => {
-  const round251 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 661);
+  const round251 = historical.filter((entry) => {
+    const n = Number(entry.id.split('-')[1]);
+    return n >= 661 && n <= 664;
+  });
   assert.equal(round251.length, 2);
   assert.deepEqual(round251.map((entry) => entry.id), ['BG-663', 'BG-664']);
   assert.deepEqual(round251.map((entry) => entry.path), [
@@ -523,4 +526,15 @@ test('the round 251 historical tail is BG-663..BG-664 after two reviewed compati
     assert.equal(entry.owner, 'Lead', entry.id);
     assert.equal(entry.migrationStrategy, 'preserve historical evidence; do not rewrite', entry.id);
   }
+});
+
+
+test('the round 252 historical tail is BG-666 after the BG-665 compatibility fixture', () => {
+  const round252 = historical.filter((entry) => Number(entry.id.split('-')[1]) >= 665);
+  assert.equal(round252.length, 1);
+  assert.deepEqual(round252.map((entry) => entry.id), ['BG-666']);
+  assert.equal(round252[0].path, 'reports/evidence/w891-ops-approvals-center/live-run.txt');
+  assert.equal(round252[0].category, 'historical-evidence');
+  assert.equal(round252[0].owner, 'Lead');
+  assert.equal(round252[0].migrationStrategy, 'preserve historical evidence; do not rewrite');
 });
