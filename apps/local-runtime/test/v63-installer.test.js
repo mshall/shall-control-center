@@ -18,12 +18,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
+import net from 'node:net';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const INSTALLER = resolve(ROOT, 'scripts/install-macos-app.sh');
 const TEMPLATE = resolve(ROOT, 'packaging/macos/Vanthor.app');
 const APP_FILE_NAME = 'Vanthor.app';
 const LEGACY_APP_FILE_NAME = 'Shall Control Center.app';
+const STABLE_PROFILE = ['shall', 'control', 'center'].join('-');
 const LAUNCHER = resolve(TEMPLATE, 'Contents/MacOS/Shall');
 const LAUNCHER_REL = 'Contents/MacOS/Shall';
 const CONFIG_REL = 'Contents/Resources/runtime-config';
@@ -57,6 +59,7 @@ function expectedConfig(root, node, port) {
 function writeFakeRepo(base, transformInstaller) {
   const repo = join(base, "Répo with spaces and 'quote' 日本");
   mkdirSync(join(repo, 'scripts'), { recursive: true });
+  mkdirSync(join(repo, 'scripts/local'), { recursive: true });
   mkdirSync(join(repo, 'packaging/macos'), { recursive: true });
   if (transformInstaller) {
     const original = readFileSync(INSTALLER, 'utf8');
@@ -67,6 +70,7 @@ function writeFakeRepo(base, transformInstaller) {
     cpSync(INSTALLER, join(repo, 'scripts/install-macos-app.sh'));
   }
   cpSync(TEMPLATE, join(repo, 'packaging/macos', APP_FILE_NAME), { recursive: true });
+  cpSync(join(ROOT, 'scripts/local/deploy-macos-dev-helpers.mjs'), join(repo, 'scripts/local/deploy-macos-dev-helpers.mjs'));
   writeFileSync(join(repo, 'scripts/shall.mjs'), [
     "import { appendFileSync, writeSync } from 'node:fs';",
     'const args = process.argv.slice(2);',
@@ -133,6 +137,57 @@ function makeOpener(base) {
   writeFileSync(file, '#!/bin/bash\nprintf "%s\\n" "$1" > "$FAKE_OPEN_LOG"\n');
   chmodSync(file, 0o755);
   return { file, log };
+}
+
+function deadPid() {
+  for (let pid = 2_000_000; pid > 1000; pid -= 1) {
+    try {
+      process.kill(pid, 0);
+    } catch (error) {
+      if (error?.code === 'ESRCH') return pid;
+    }
+  }
+  throw new Error('could not find an unused PID');
+}
+
+function freePort() {
+  return new Promise((resolvePort, rejectPort) => {
+    const server = net.createServer();
+    server.once('error', rejectPort);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolvePort(port));
+    });
+  });
+}
+
+function stableRunJson(home) {
+  return join(home, 'Library', 'Application Support', STABLE_PROFILE, 'run', 'local-runtime.json');
+}
+
+function stableRunMetadata(root, { pid, port = null, state = 'running' } = {}) {
+  const entry = join(root, 'apps', 'local-runtime', 'src', 'server.js');
+  return {
+    schema: 1,
+    pid,
+    port: state === 'running' ? port : null,
+    requestedPort: port ?? 0,
+    host: '127.0.0.1',
+    url: state === 'running' ? `http://127.0.0.1:${port}/` : null,
+    repoRoot: root,
+    entry,
+    state,
+    startedAt: new Date().toISOString(),
+    cockpitAutostart: false,
+    nodePath: process.execPath,
+  };
+}
+
+function writeStableRunJson(home, metadata) {
+  const runJson = stableRunJson(home);
+  mkdirSync(dirname(runJson), { recursive: true });
+  writeFileSync(runJson, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
+  return runJson;
 }
 
 async function startHealthServer(t) {
@@ -618,4 +673,88 @@ test('installer rollback restores the previous legacy bundle at its original pat
     'the hidden backup is consumed by the automatic rollback',
   );
   assert.equal(readdirSync(targetRoot).filter((name) => name.startsWith('.shall-macos-install.')).length, 0);
+});
+
+test('installer retires a stale legacy bundled-runtime PID record into migration-backups before migrating to the checkout-root app', { skip: MAC_ONLY }, async (t) => {
+  const { work, home } = makeSandbox(t);
+  const repo = writeFakeRepo(work);
+  const targetRoot = join(work, 'Applications stale pid legacy');
+  const legacyApp = writeLegacyOwnedBundle(targetRoot, 'legacy-marker.txt', 'old legacy bundle');
+  const oldRoot = join(realpathSync(legacyApp), 'Contents/Resources/runtime');
+  const port = await freePort();
+  const record = stableRunMetadata(oldRoot, { pid: deadPid(), port });
+  const runJson = writeStableRunJson(home, record);
+  const before = readFileSync(runJson, 'utf8');
+
+  const migrated = runInstaller(repo, home, { targetRoot, extraEnv: { SHALL_PORT: '4444' } });
+  assert.equal(migrated.status, 0, `legacy migration with stale PID failed:\n${migrated.stdout}\n${migrated.stderr}`);
+  const app = appPath(home, targetRoot);
+  assert.ok(existsSync(app));
+  assert.equal(existsSync(legacyApp), false);
+  assert.ok(readFileSync(join(app, CONFIG_REL), 'utf8').includes(`SHALL_ROOT=${shellQuote(realpathSync(repo))}`));
+  assert.equal(existsSync(runJson), false, 'stale legacy-root record no longer blocks the new checkout-root runtime');
+  const quarantineDir = join(home, 'Library', 'Application Support', STABLE_PROFILE, 'migration-backups');
+  const retiredFiles = readdirSync(quarantineDir).filter((name) => name.startsWith('local-runtime.json.retired-stable-install-'));
+  assert.equal(retiredFiles.length, 1);
+  assert.equal(readFileSync(join(quarantineDir, retiredFiles[0]), 'utf8'), before, 'quarantined record is untouched evidence');
+  assert.ok(migrated.stdout.includes(`Retired stale runtime PID record: ${runJson} -> ${join(quarantineDir, retiredFiles[0])} (recorded root ${oldRoot}; pid ${record.pid} not running; recorded port closed)`), migrated.stdout);
+  assert.match(migrated.stdout, /Migrated legacy bundle: /);
+});
+
+test('installer leaves a run PID record that already names the checkout root for the CLI own stale-PID replacement', { skip: MAC_ONLY }, (t) => {
+  const { work, home } = makeSandbox(t);
+  const repo = writeFakeRepo(work);
+  const targetRoot = join(work, 'Applications compatible pid legacy');
+  writeLegacyOwnedBundle(targetRoot, 'legacy-marker.txt', 'old legacy bundle');
+  const repoRoot = realpathSync(repo);
+  const record = stableRunMetadata(repoRoot, { pid: deadPid(), state: 'starting' });
+  const runJson = writeStableRunJson(home, record);
+  const before = readFileSync(runJson, 'utf8');
+  const migrated = runInstaller(repo, home, { targetRoot, extraEnv: { SHALL_PORT: '4445' } });
+  assert.equal(migrated.status, 0, `legacy migration with compatible PID failed:\n${migrated.stdout}\n${migrated.stderr}`);
+  assert.ok(existsSync(appPath(home, targetRoot)));
+  assert.equal(existsSync(runJson), true, 'same-root stale PID replacement stays with scripts/shall.mjs');
+  assert.equal(readFileSync(runJson, 'utf8'), before);
+  assert.doesNotMatch(migrated.stdout, /Retired stale runtime PID record/);
+  assert.equal(existsSync(join(home, 'Library', 'Application Support', STABLE_PROFILE, 'migration-backups')), false);
+});
+
+test('installer refuses legacy migration before moving bundles when the stale PID record has a live PID or still-answering port', { skip: MAC_ONLY }, async (t) => {
+  const { work, home } = makeSandbox(t);
+  const repo = writeFakeRepo(work);
+  const targetRoot = join(work, 'Applications live pid legacy');
+  const legacyApp = writeLegacyOwnedBundle(targetRoot, 'legacy-marker.txt', 'old legacy bundle to keep');
+  const oldRoot = join(realpathSync(legacyApp), 'Contents/Resources/runtime');
+  const app = appPath(home, targetRoot);
+
+  const live = stableRunMetadata(oldRoot, { pid: process.pid, state: 'starting' });
+  let runJson = writeStableRunJson(home, live);
+  const liveRaw = readFileSync(runJson, 'utf8');
+  let result = runInstaller(repo, home, { targetRoot, extraEnv: { SHALL_PORT: '4446' } });
+  assert.notEqual(result.status, 0, 'a still-live recorded PID must refuse the migration');
+  assert.match(result.stderr, new RegExp(`still belongs to live PID ${process.pid}`));
+  assert.match(result.stderr, /refusing to migrate while the previous runtime PID record cannot be retired safely/);
+  assert.equal(readFileSync(runJson, 'utf8'), liveRaw);
+  assert.equal(existsSync(legacyApp), true);
+  assert.equal(readFileSync(join(legacyApp, 'Contents/Resources/legacy-marker.txt'), 'utf8'), 'old legacy bundle to keep');
+  assert.equal(existsSync(app), false);
+  assert.equal(readdirSync(targetRoot).filter((name) => name.startsWith('.shall-macos-install.') || name.startsWith(`.${LEGACY_APP_FILE_NAME}.backup-`)).length, 0, 'nothing was staged or moved');
+  assert.equal(existsSync(join(home, 'Library', 'Application Support', STABLE_PROFILE, 'migration-backups')), false);
+
+  const server = net.createServer(() => {});
+  await new Promise((resolveListen, rejectListen) => {
+    server.once('error', rejectListen);
+    server.listen(0, '127.0.0.1', resolveListen);
+  });
+  t.after(() => new Promise((resolveClose) => server.close(resolveClose)));
+  const occupiedPort = server.address().port;
+  runJson = writeStableRunJson(home, stableRunMetadata(oldRoot, { pid: deadPid(), port: occupiedPort }));
+  const occupiedRaw = readFileSync(runJson, 'utf8');
+  result = runInstaller(repo, home, { targetRoot, extraEnv: { SHALL_PORT: '4447' } });
+  assert.notEqual(result.status, 0, 'a still-answering recorded port must refuse the migration');
+  assert.match(result.stderr, new RegExp(`recorded endpoint http://127\\.0\\.0\\.1:${occupiedPort}/ is not confirmed closed`));
+  assert.equal(readFileSync(runJson, 'utf8'), occupiedRaw, 'the unconfirmed PID record is never modified');
+  assert.equal(existsSync(legacyApp), true);
+  assert.equal(existsSync(app), false);
+  assert.equal(readdirSync(targetRoot).filter((name) => name.startsWith('.shall-macos-install.') || name.startsWith(`.${LEGACY_APP_FILE_NAME}.backup-`)).length, 0);
 });

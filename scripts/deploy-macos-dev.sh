@@ -9,14 +9,21 @@
 #   4. refuse while a prompt run is active or a child model process is alive
 #   5. back up old app + runtime database + runtime config + Dock prefs
 #   6. stop the verified old host/runtime gracefully (SIGTERM, --restart)
-#   7. replace ~/Applications/Vanthor Dev.app by rename in the same directory;
+#   7. retire a stale run/local-runtime.json whose validated schema-1 metadata
+#      names the retired legacy app runtime root (only when its recorded PID is
+#      dead and its recorded port is closed); otherwise fail closed. The stale
+#      record is quarantined in the deploy backup directory.
+#   8. replace ~/Applications/Vanthor Dev.app by rename in the same directory;
 #      a legacy ~/Applications/Shall Control Center Dev.app is preserved as a
 #      hidden backup and replaced by the canonical bundle, keeping the bundle
 #      id and the runtime profile/data/log directories
-#   8. register with LaunchServices, update the Dock tile file-label
-#   9. relaunch with `open`, wait for loopback health (app/version) and the
+#   9. register with LaunchServices, update the Dock tile file-label
+#  10. relaunch with `open`, wait for loopback health (app/version) and the
 #      "/" title, verify the installed package-info.json still names HEAD
-#  10. roll the old app back on any post-replacement failure
+#  11. roll the old app back on any post-replacement failure; rollback also
+#      retires a run PID record written by the failed new app for the new root
+#      (again only when its PID is dead and its port is closed) so the restored
+#      old bundle can start
 #
 # Local only: loopback HTTP + local git/plutil/sqlite3. No network, no push,
 # no credentials/Keychain/OAuth, no signing identity change, no real-data
@@ -59,6 +66,11 @@ the same directory, then the canonical Vanthor Dev.app is installed. A failed
 deployment restores the legacy bundle at its original path. Old legacy health
 labels (Shall Control Center Dev) and old process paths are accepted only while
 migrating; new packages always report Vanthor Dev.
+Because the renamed bundle has a new bundled-runtime root, a validated stale
+run/local-runtime.json left behind by the stopped previous app is moved to the
+deploy backup directory before the swap; its recorded PID must be dead and its
+recorded port closed. Records that are invalid, belong to another root, or
+still have a live/answering process fail closed without being deleted.
 
 Guards (all refuse before anything is replaced):
   - a dirty/untracked worktree is always refused (there is no --allow-dirty)
@@ -250,6 +262,8 @@ APP="$TARGET_ROOT/$APP_FILE_NAME"
 LEGACY_APP="$TARGET_ROOT/$LEGACY_APP_FILE_NAME"
 DB="$STATE_ROOT/data/shall-control-center.db"
 RUN_JSON="$STATE_ROOT/run/local-runtime.json"
+APP_RUNTIME_ROOT="$APP/Contents/Resources/runtime"
+LEGACY_RUNTIME_ROOT="$LEGACY_APP/Contents/Resources/runtime"
 [ "$TARGET_ROOT" != "/" ] || die "refusing to use / as --target-root"
 [ "$STATE_ROOT" != "/" ] || die "refusing to use / as --state-root"
 if [ -n "$L4_LOG" ]; then
@@ -289,6 +303,7 @@ rollback_deploy() {
   ROLLBACK_PENDING=0
   say "deployment failed after replacement — ROLLING BACK to the previous app"
   local scan host runtime pids failed_dir restored_old candidate
+  local rollback_keep_root rollback_owned_root rollback_pid_json rollback_pid_err rollback_pid_action rollback_pid_to
   if [ -d "$APP" ]; then
     scan="$("$NODE_TOOL" "$HELPER" scan-processes --app "$APP" --legacy-app "$LEGACY_APP" --run-json "$RUN_JSON" 2>/dev/null)"
     host="$(json_field "$scan" hostPids 2>/dev/null)"
@@ -331,9 +346,17 @@ rollback_deploy() {
     else
       warn "rollback: could not restore the database snapshot at $BACKUP_DIR/shall-control-center.db"
     fi
+  fi
+  # The new launcher rewrites runtime-config/cli-profile-config to its own
+  # runtime root on launch. Restore both profiles whenever a launch was
+  # attempted (not only when a database existed) so the restored old app sees
+  # its previous configuration again.
+  if [ "$LAUNCH_ATTEMPTED" = "1" ]; then
     local cfg
     for cfg in runtime-config cli-profile-config; do
-      if [ -f "$BACKUP_DIR/$cfg" ]; then cp -p "$BACKUP_DIR/$cfg" "$STATE_ROOT/$cfg" 2>/dev/null || true; fi
+      if [ -f "$BACKUP_DIR/$cfg" ]; then
+        cp -p "$BACKUP_DIR/$cfg" "$STATE_ROOT/$cfg" 2>/dev/null || warn "rollback: could not restore $cfg from $BACKUP_DIR/$cfg"
+      fi
     done
   fi
   if [ "$DOCK_CHANGED" = "1" ] && [ "$DOCK_BACKED_UP" = "1" ] && [ -f "$BACKUP_DIR/com.apple.dock.plist" ]; then
@@ -348,6 +371,26 @@ rollback_deploy() {
   for candidate in "$APP" "$LEGACY_APP"; do
     if [ -d "$candidate" ] && [ -x "$LSREGISTER_BIN" ]; then "$LSREGISTER_BIN" -f "$candidate" >/dev/null 2>&1 || true; fi
   done
+  # The failed new app may have rewritten run/local-runtime.json for the new
+  # canonical runtime root. The old bundle restored above runs from its own
+  # root and would refuse that mismatched record, so retire it first -- only
+  # when it is validated as the failed new root, its PID is dead and its port
+  # is closed. A record already naming the restored root is left for the CLI's
+  # own stale-PID replacement; anything else fails closed with a warning.
+  if [ -n "$restored_old" ] && [ -d "$restored_old" ]; then
+    rollback_keep_root="$restored_old/Contents/Resources/runtime"
+    rollback_owned_root="$APP/Contents/Resources/runtime"
+    rollback_pid_err="$WORK_DIR/rollback-run-pid.err"
+    if rollback_pid_json="$("$NODE_TOOL" "$HELPER" retire-stale-run-pid --run-json "$RUN_JSON" --owned-root "$rollback_owned_root" --keep-root "$rollback_keep_root" --quarantine-dir "$BACKUP_DIR" --label after-rollback 2>"$rollback_pid_err")"; then
+      rollback_pid_action="$(json_field "$rollback_pid_json" action 2>/dev/null)"
+      if [ "$rollback_pid_action" = "retired" ]; then
+        rollback_pid_to="$(json_field "$rollback_pid_json" retiredTo 2>/dev/null)"
+        say "rollback: stale run PID record from the failed new app retired: $RUN_JSON -> $rollback_pid_to"
+      fi
+    else
+      warn "rollback: could not safely retire the run PID record before relaunching the previous app ($(tr '\n' ' ' < "$rollback_pid_err" 2>/dev/null)); inspect $RUN_JSON if the previous app refuses to start"
+    fi
+  fi
   if [ -n "$restored_old" ] && [ -d "$restored_old" ]; then
     if [ "$OLD_WAS_RUNNING" = "1" ]; then
       if [ -x "$OPEN_BIN" ]; then
@@ -497,6 +540,16 @@ else
   say "no runtime database at $DB — active prompt run check skipped (fresh state)"
 fi
 
+# --- migration preflight: stale run PID record ---------------------------------
+# Read-only. The PID record may still belong to the verified old app that is
+# about to be stopped, so this only validates metadata shape and root ownership;
+# liveness and the closed recorded port are re-checked after wait-stopped.
+if ! RUN_PID_PREFLIGHT="$("$NODE_TOOL" "$HELPER" retire-stale-run-pid --run-json "$RUN_JSON" --owned-root "$LEGACY_RUNTIME_ROOT" --keep-root "$APP_RUNTIME_ROOT" --preflight)"; then
+  die "cannot migrate safely: the run PID record could not be validated for the retired previous-app runtime root and the new runtime root; nothing was stopped or replaced"
+fi
+RUN_PID_PREFLIGHT_ACTION="$(json_field "$RUN_PID_PREFLIGHT" action)"
+RUN_PID_PREFLIGHT_ENDPOINT="$(json_field "$RUN_PID_PREFLIGHT" recordedEndpoint)"
+
 # --- dry run: plan only --------------------------------------------------------
 if [ "$DRY_RUN" = "1" ]; then
   say "DRY RUN — no files written, nothing built, no process signalled, no app launched"
@@ -519,6 +572,14 @@ if [ "$DRY_RUN" = "1" ]; then
   if [ "$IS_RUNNING" = "1" ]; then
     say "would stop verified old host/runtime gracefully (SIGTERM): host=[$HOST_PIDS] runtime=[$RUNTIME_PIDS] (--restart accepted)"
   fi
+  case "$RUN_PID_PREFLIGHT_ACTION" in
+    would-retire)
+      say "would retire the stale run PID record $RUN_JSON -> $STATE_ROOT/deploy-backups/<timestamp>/local-runtime.json.retired-before-migration-pid$(json_field "$RUN_PID_PREFLIGHT" recordedPid).json after the old host/runtime stops and the recorded port is closed (recorded root $(json_field "$RUN_PID_PREFLIGHT" recordedRoot); recorded endpoint ${RUN_PID_PREFLIGHT_ENDPOINT:-none})"
+      ;;
+    compatible)
+      say "run PID record already names the runtime root that will start ($(json_field "$RUN_PID_PREFLIGHT" recordedRoot)); it is left for the CLI's own stale-PID replacement"
+      ;;
+  esac
   say "would replace the app bundle by same-directory rename at $APP_FILE_NAME, register with LaunchServices, update the Dock tile file-label to '$DOCK_LABEL' (a legacy tile path is relocated to $APP)"
   say "would relaunch with open, wait up to ${HEALTH_TIMEOUT}s for health app='$APP_NAME' and '/' title, and verify installed package-info.json sourceCommit == HEAD"
   say "dry run OK — nothing changed"
@@ -637,6 +698,32 @@ if [ "$IS_RUNNING" = "1" ]; then
       warn "could not refresh the DB backup after stop; keeping the pre-stop snapshot"
     fi
   fi
+fi
+
+# --- retire a stale run PID record that names the previous app root -----------
+# Runs only after wait-stopped confirmed every verified old PID exited and the
+# loopback health endpoint is gone (or when nothing was running at all). The
+# helper re-validates schema-1 metadata, ownership of the retired legacy app
+# runtime root, that the recorded PID is dead, and that the recorded port is
+# closed before moving the stale record into the deploy backup directory.
+if ! RUN_PID_RESULT="$("$NODE_TOOL" "$HELPER" retire-stale-run-pid --run-json "$RUN_JSON" --owned-root "$LEGACY_RUNTIME_ROOT" --keep-root "$APP_RUNTIME_ROOT" --quarantine-dir "$BACKUP_DIR" --label before-migration)"; then
+  if [ "$IS_RUNNING" = "1" ] && [ -x "$OPEN_BIN" ]; then
+    if [ -d "$LEGACY_APP" ] && [ ! -e "$APP" ]; then
+      "$OPEN_BIN" -n "$LEGACY_APP" >/dev/null 2>&1 || true
+      warn "old app bundle was not replaced; attempted to relaunch the intact previous app: $LEGACY_APP"
+    elif [ -d "$APP" ]; then
+      "$OPEN_BIN" -n "$APP" >/dev/null 2>&1 || true
+      warn "old app bundle was not replaced; attempted to relaunch the intact previous app: $APP"
+    fi
+  fi
+  die "could not safely retire the stale run PID record; app bundles were not replaced"
+fi
+RUN_PID_ACTION="$(json_field "$RUN_PID_RESULT" action)"
+if [ "$RUN_PID_ACTION" = "retired" ]; then
+  RUN_PID_RETIRED_TO="$(json_field "$RUN_PID_RESULT" retiredTo)"
+  say "stale run PID record retired: $RUN_JSON -> $RUN_PID_RETIRED_TO (recorded root $(json_field "$RUN_PID_RESULT" recordedRoot); pid $(json_field "$RUN_PID_RESULT" recordedPid) not running; recorded port closed)"
+elif [ "$RUN_PID_ACTION" = "compatible" ]; then
+  say "run PID record already names the runtime root that will start; left for the CLI's own stale-PID replacement"
 fi
 
 # --- atomic same-directory swap ------------------------------------------------
