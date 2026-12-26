@@ -1,0 +1,1 @@
+{"command":"/usr/local/bin/node --test packages/shall-product/test/budgetForecast.test.js","cwd":"/Users/shall/vanthor/work/device-b-budget-forecast","status":0,"signal":null,"error":null,"wallMs":225,"stdoutChars":5345,"stdoutBytes":5505,"stderrChars":0,"stderrBytes":0}

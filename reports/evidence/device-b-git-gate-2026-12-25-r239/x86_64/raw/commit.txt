@@ -1,0 +1,11 @@
+commit 14546409a5c8b0e0985e32aa6b97701981d402e5
+Author:     vanthor-intel-worker <vanthor-intel-worker@local>
+AuthorDate: Sat Dec 26 07:48:06 2026 +0400
+Commit:     vanthor-intel-worker <vanthor-intel-worker@local>
+CommitDate: Sat Dec 26 07:48:06 2026 +0400
+
+    feat(cost): deterministic budget forecast from actual spend records
+
+ packages/shall-product/src/budgetForecast.js       | 1078 ++++++++++++++++++
+ packages/shall-product/test/budgetForecast.test.js | 1156 ++++++++++++++++++++
+ 2 files changed, 2234 insertions(+)

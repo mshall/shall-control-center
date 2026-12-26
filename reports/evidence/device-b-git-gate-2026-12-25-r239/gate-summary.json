@@ -1,0 +1,147 @@
+{
+  "schema": "w836.device-b-budget-forecast-gate.gate-evaluation.v1",
+  "evaluatedAt": "2026-12-26T03:52:30.000Z",
+  "now": "2026-12-26T03:52:30.000Z",
+  "decision": "pass",
+  "allowed": true,
+  "code": "local_ci_merge_gate/passed",
+  "findingCodes": [],
+  "findings": [],
+  "acceptedEvidenceIds": [
+    "ev-14546409-arm64-m5-controller",
+    "ev-14546409-x86_64-vanthor-intel-worker"
+  ],
+  "coverage": {
+    "arm64": {
+      "evidence": 1,
+      "tests": {
+        "budget-forecast-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    },
+    "x86_64": {
+      "evidence": 1,
+      "tests": {
+        "budget-forecast-unit": true
+      },
+      "security": {
+        "secret-scan": true,
+        "syntax-check": true
+      },
+      "architecture": {
+        "native-architecture-confirmed": true
+      }
+    }
+  },
+  "binding": {
+    "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+    "branch": "swarm/device-b-budget-forecast",
+    "candidateId": "cand-device-b-budget-forecast-14546409",
+    "mergeTrainId": null,
+    "commitSha": "14546409a5c8b0e0985e32aa6b97701981d402e5",
+    "treeHash": "3594d97508d864dff2e35ed17382ff087ea21df7",
+    "baseSha": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "targetTipSha": "101038f285673de2d0bd5ae6b75b280d528c5b09",
+    "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+    "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+    "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+    "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "policyDigest": "sha256:1fbb4a5e0df4acb42fa1ad2433320f9b69b4b7f219d031088b2fe8882df3e310",
+    "evidenceDigest": "sha256:53d801108f291dad9a04b0bba82bc561ea4a917a1bb40425b94f2582d7ed5fb7",
+    "suites": [
+      "device-b-budget-forecast-arm64-w836",
+      "device-b-budget-forecast-x86_64"
+    ],
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ]
+  },
+  "policyDigest": "sha256:1fbb4a5e0df4acb42fa1ad2433320f9b69b4b7f219d031088b2fe8882df3e310",
+  "candidateDigest": "sha256:0392e7177109e2eb682709604a2db4a23835963bff93b924fa291e33d0ae234b",
+  "evidenceDigest": "sha256:53d801108f291dad9a04b0bba82bc561ea4a917a1bb40425b94f2582d7ed5fb7",
+  "bindingDigest": "sha256:06dd98190fb621dcb8da2f0312babe59bbbfe55027cdda118ad934a28b5fd8b3",
+  "evidenceDigests": {
+    "x86_64": "sha256:72db043dc111c07834b790910acf83a7cd6e8acef0d4579f52f5cf7455f21dc9",
+    "arm64": "sha256:32e370957c0e098ada1b25a6a48782a354aa25ec1930b248acd30cb422d91f8f"
+  },
+  "evidenceLogDigests": {
+    "x86_64": "sha256:df4edd927dfdb65f85fc44154ab8384951a0b59af6acab28125013b0c6990d82",
+    "arm64": "sha256:7b2ffa5ef22e5d7110600796fe89bb1a228dfeeeebf7b7e313582d6f1f268711"
+  },
+  "evidenceFacts": {
+    "x86_64": {
+      "deviceId": "vanthor-intel-worker",
+      "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+      "node": "v24.15.0",
+      "tests": 72,
+      "pass": 72,
+      "fail": 0,
+      "durationMs": 147.653087,
+      "secretScannedFiles": 3459,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T03:48:06.000Z",
+      "endedAt": "2026-12-26T03:50:05Z"
+    },
+    "arm64": {
+      "deviceId": "m5-controller",
+      "os": "macOS 27.0.1",
+      "node": "v24.15.0",
+      "tests": 72,
+      "pass": 72,
+      "fail": 0,
+      "durationMs": 47.925333,
+      "secretScannedFiles": 3459,
+      "secretFindings": 0,
+      "startedAt": "2026-12-26T03:52:28.132Z",
+      "endedAt": "2026-12-26T03:52:28.905Z"
+    }
+  },
+  "x86TimestampBasis": {
+    "startedAt": "2026-12-26T03:48:06.000Z",
+    "endedAt": "2026-12-26T03:50:05Z",
+    "note": "Device B original stdout has no explicit wall-clock start/end. startedAt is the actual Device B commit timestamp (w835 commit.txt CommitDate Sat Dec 26 07:48:06 2026 +0400 = 2026-12-26T03:48:06Z; the unit/syntax runs completed before the commit). endedAt is END_UTC from the Lead-run Device B secret-scan raw output (the last x86 check; START_UTC 2026-12-26T03:50:03Z). This is a documented bracket of actual recorded anchors, not exact per-command wall-clock times. Node reports duration_ms 147.653087; the scan ran 03:50:03Z..03:50:05Z."
+  },
+  "policyScope": {
+    "requiredTests": [
+      "budget-forecast-unit"
+    ],
+    "requiredSecurityChecks": [
+      "secret-scan",
+      "syntax-check"
+    ],
+    "requiredArchitectureChecks": [
+      "native-architecture-confirmed"
+    ],
+    "requiredArchitectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "requiredSuites": [
+      "device-b-budget-forecast-arm64-w836",
+      "device-b-budget-forecast-x86_64"
+    ],
+    "extraEvidenceChecksNotRequiredByPolicy": [
+      "purity-static"
+    ],
+    "excludedFromPolicy": [
+      "full L4 suite (not run; task instruction says no full L4)",
+      "line-pin/static tests (not run; candidate adds two new files only, no existing tracked file changed)",
+      "runtime/API wiring tests (module is a new pure standalone library, not imported by runtime code)",
+      "package-wide test suites (not run; w835 and w836 ran only the new test file)"
+    ]
+  },
+  "notes": [
+    "Policy coverage is per declared required checks only; the gate PASS is not a full-suite green claim.",
+    "w835 Device B evidence covered budget-forecast-unit (72/72), node --check both files and purity; Lead supplied the actual Device B secret-scan rerun at the exact candidate/tree 2026-12-26T03:50:03Z..03:50:05Z (3459 files, 0 findings, sha256 b9a32d1a…).",
+    "Reviews/authorization are explicit local synthetic records: reviewer w836-independent-verifier (modeled independent arm64 verification, not a human) and local owner actor local-owner-w836; not external identities, not signatures.",
+    "Evidence digest proves self-consistency only (no hardware/device signature).",
+    "Candidate 14546409 is one commit above base; its cumulative base..candidate diff is two added files (1078-line pure budget forecast module + 1156-line test)."
+  ]
+}
