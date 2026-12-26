@@ -932,16 +932,20 @@ test('W805 lifecycle: no owner-configured Local CI merge policy fails closed (po
   } finally { fx.cleanup(); }
 });
 
-test('W805 lifecycle: governed lifecycle delivery evidence-gate precheck is unavailable for composed commits, so the train fails closed before any CI/ref movement', async () => {
+test('W805 lifecycle: governed lifecycle delivery requires the trusted delivery-evidence config/authorization; an injected provider without it fails closed before any CI/ref movement', async () => {
   const fx = await buildFixture({ variants: simpleVariants(), evidenceGatePolicy: 'governed' });
   try {
     const before = fx.targetRef();
     const digest = fx.integration.mergeTrainStatus({ actor: ACTOR }).queueDigest;
     await assert.rejects(fx.runTrain(), (error) => {
-      assert.equal(error.code, 'merge_train/lifecycle_evidence_gate_precheck_unavailable');
+      // W813: the old blanket "precheck unavailable" refusal is replaced by the
+      // real governed delivery-evidence workflow. This W805 fixture injects a
+      // trusted provider that has no trusted merge-train CI config to bind
+      // actual criterion checks to, so it still fails closed before CI/ref.
+      assert.equal(error.code, 'merge_train/delivery_evidence_unavailable');
       assert.equal(error.status, 409);
       assert.equal(error.details.evidenceGatePolicy, 'governed');
-      assert.ok(error.details.missingProducers.includes('lifecycle_delivery_evidence_precheck_for_composed_commit'));
+      assert.ok(error.details.missingProducers.includes('merge_train_delivery_evidence_config'));
       return true;
     });
     assert.equal(fx.providerState.ciCalls, 0);
