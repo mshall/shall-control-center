@@ -919,13 +919,15 @@ test('W531 gate helper authorizes only this path with project read and passes th
 // ===========================================================================
 test('W531 wiring is minimal and additive: app.js stays under the 16,291-line budget at its 16,290-line base, registers once after project health, and the helper reads no request-selected input', () => {
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
+  // APPJS-EXTRACTION-5: the central auth gate body moved to requestAuthGate.js.
+  const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
   assert.ok(lines < 16149, `app.js line budget: ${lines} < 16149`);
   assert.equal(lines, 16148, 'app.js stays at the validated 16,290-line base count');
   assert.equal((appSource.match(/registerV7ProjectGraphRoute\(app/g) ?? []).length, 1,
     'the project graph route is registered exactly once');
-  assert.equal((appSource.match(/authorizeProjectGraphGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
-    'the central auth gate has one explicit project graph branch');
+  assert.equal((gateSource.match(/authorizeProjectGraphGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
+    'requestAuthGate.js has one explicit project graph branch');
   assert.ok(appSource.includes("from './v7ProjectGraphWiring.js'"));
   assert.ok(appSource.includes('registerV7ProjectGraphRoute(app, { databasePath, db, now: v7NowFn, principalAuthz })'));
 
@@ -938,9 +940,9 @@ test('W531 wiring is minimal and additive: app.js stays under the 16,291-line bu
     'registration happens after the injected v7 clock exists');
 
   // Gate branch is after project health and before the instance-owner fallthrough.
-  const healthGate = appSource.indexOf('authorizeProjectHealthGate(c, ctx, authzRequire)');
-  const graphGate = appSource.indexOf('authorizeProjectGraphGate(c, ctx, authzRequire)');
-  const fallthrough = appSource.lastIndexOf(
+  const healthGate = gateSource.indexOf('authorizeProjectHealthGate(c, ctx, authzRequire)');
+  const graphGate = gateSource.indexOf('authorizeProjectGraphGate(c, ctx, authzRequire)');
+  const fallthrough = gateSource.lastIndexOf(
     'this route is restricted to the instance owner until per-principal authorization is wired');
   assert.ok(graphGate > healthGate && graphGate < fallthrough,
     'graph gate branch follows project health and precedes the owner fallthrough');

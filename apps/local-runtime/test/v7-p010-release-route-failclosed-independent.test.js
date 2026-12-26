@@ -518,11 +518,13 @@ test('W449 static independent: one exported all-method registration, only c.req.
   assert.equal(typeof registerReleaseProvenanceRoute, 'function');
 
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
+  const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   assert.equal((appSource.match(/registerReleaseRoute\(app, \{/g) ?? []).length, 1,
     'app.js registers the release route once');
-  const gateStart = appSource.indexOf("if (path === '/api/v1/v7/release/provenance') {");
-  assert.ok(gateStart > 0, 'app.js still has the release provenance owner gate');
-  const gateWindow = appSource.slice(gateStart, gateStart + 600);
+  // APPJS-EXTRACTION-5: the auth gate body now lives in requestAuthGate.js.
+  const gateStart = gateSource.indexOf("if (path === '/api/v1/v7/release/provenance') {");
+  assert.ok(gateStart > 0, 'requestAuthGate.js has the release provenance owner gate');
+  const gateWindow = gateSource.slice(gateStart, gateStart + 600);
   assert.match(gateWindow, /authIsInstanceOwner\(ctx\)/, 'owner check must remain');
   assert.match(gateWindow, /authz\/route-not-wired/, 'the 403 owner-gate branch must remain');
   const registrationStart = appSource.indexOf('registerReleaseRoute(app, {');

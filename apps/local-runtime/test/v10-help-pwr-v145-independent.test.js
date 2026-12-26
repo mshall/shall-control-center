@@ -112,6 +112,8 @@ const HELP_RAW = readText(HELP_PATH);
 const HELP = JSON.parse(HELP_RAW);
 const CLIENT = readText(CLIENT_PATH);
 const APP = readText(APP_PATH);
+// APPJS-EXTRACTION-5: the central auth gate lives in requestAuthGate.js.
+const AUTH_GATE = readText('apps/local-runtime/src/requestAuthGate.js');
 const WIRING = readText(WIRING_PATH);
 const MODEL = readText(MODEL_PATH);
 const CONTEXTUAL_SRC = readText(CONTEXTUAL_PATH);
@@ -817,8 +819,8 @@ test('AUDIT-15 wiring + pure model + app.js + PWR UI slice contain no probe, act
   assert.equal(/app\.(post|put|patch|delete)\(\s*['"]\/api\/v1\/v7\/power-recovery/.test(APP), false);
   assert.equal(APP.includes("'/api/v1/v7/power-recovery/readiness'"), false, 'app.js carries no second route literal');
   // Default-deny for non-owner signed-in principals; the route is not allowlisted.
-  assert.ok(APP.includes('this route is restricted to the instance owner until per-principal authorization is wired'));
-  assert.equal(APP.includes("path === '/api/v1/v7/power-recovery/readiness'"), false, 'no non-owner allowlist branch for PWR');
+  assert.ok(AUTH_GATE.includes('this route is restricted to the instance owner until per-principal authorization is wired'));
+  assert.equal(AUTH_GATE.includes("path === '/api/v1/v7/power-recovery/readiness'"), false, 'no non-owner allowlist branch for PWR');
 
   // v3-client PWR UI slice: one constant path, GET-only api() call, no timers, no writes.
   const sliceStart = CLIENT.indexOf('// V10 PWR-01/03/05/09 — My Devices');
