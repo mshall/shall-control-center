@@ -1,0 +1,9 @@
+/Users/shall/vanthor/repos/w848-device-b-local-model-pool-controller.bundle is okay
+The bundle contains this ref:
+99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller
+The bundle requires this ref:
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 
+The bundle uses this hash algorithm: sha1
+99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller
+ca901b61919a54738569bc643e303c23cce633fa1f5156cfda361362b8a13be7  /Users/shall/vanthor/repos/w848-device-b-local-model-pool-controller.bundle
+-rw-r--r--  1 shall  staff  23544 Dec 26 10:31 /Users/shall/vanthor/repos/w848-device-b-local-model-pool-controller.bundle

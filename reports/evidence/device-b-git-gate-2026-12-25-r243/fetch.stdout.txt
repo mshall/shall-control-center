@@ -1,0 +1,18 @@
+$ git bundle verify reports/evidence/device-b-git-gate-2026-12-25-r243/x86_64/device-b-local-model-pool-controller.bundle
+reports/evidence/device-b-git-gate-2026-12-25-r243/x86_64/device-b-local-model-pool-controller.bundle is okay
+The bundle contains this ref:
+99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller
+The bundle requires this ref:
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 
+The bundle uses this hash algorithm: sha1
+rc=0
+$ git fetch reports/evidence/device-b-git-gate-2026-12-25-r243/x86_64/device-b-local-model-pool-controller.bundle refs/heads/swarm/device-b-local-model-pool-controller:refs/w849-verify/device-b-local-model-pool-controller
+From reports/evidence/device-b-git-gate-2026-12-25-r243/x86_64/device-b-local-model-pool-controller.bundle
+ * [new branch]        swarm/device-b-local-model-pool-controller -> refs/w849-verify/device-b-local-model-pool-controller
+rc=0
+$ git rev-parse refs/w849-verify/device-b-local-model-pool-controller
+99ae873f3a131a23aa8c0a4d6522431452d15c76
+$ git rev-parse refs/w849-verify/device-b-local-model-pool-controller^{tree}
+095b59947051617ad9f8d68e3404e9efa742ede8
+$ git rev-parse refs/w849-verify/device-b-local-model-pool-controller^
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5

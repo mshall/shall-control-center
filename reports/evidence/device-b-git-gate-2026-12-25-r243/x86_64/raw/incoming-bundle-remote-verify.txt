@@ -1,0 +1,8 @@
+-rw-r--r--  1 shall  staff  5761580 Dec 26 10:30 /Users/shall/vanthor/repos/w848-f4a9d120-local.bundle
+987d710b0a1dc4f74389722ecfcffc052ffc166d2d0377cc804b60c00878328a  /Users/shall/vanthor/repos/w848-f4a9d120-local.bundle
+The bundle contains this ref:
+aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5 refs/heads/swarm/device-b-local-model-pool-controller
+The bundle requires this ref:
+f4a9d120fa88f0dd064628bcae756ddde7949f94 
+The bundle uses this hash algorithm: sha1
+/Users/shall/vanthor/repos/w848-f4a9d120-local.bundle is okay

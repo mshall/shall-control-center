@@ -1,0 +1,13 @@
+{
+  "schema": "w849.device-b-local-model-pool-controller-gate.evidence-validation.v1",
+  "x86_64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:8d06485d1be6e7172a766456569202802378c615aed9f72d984c9dc9032ba963"
+  },
+  "arm64": {
+    "valid": true,
+    "code": "evidence/valid",
+    "digest": "sha256:fa29b66d44a2f89488354ca8a22542c8fd2afd3ed1cff3f2f7b8567439b37a65"
+  }
+}
