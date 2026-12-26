@@ -1,0 +1,23 @@
+w867 shared refs snapshot at 2026-12-26T10:14:28Z
+
+candidate branch refs/heads/swarm/device-b-local-model-task-router: 0b345e30c560c207b4910b7e06e4a56188c5e750
+  (pre-existing w866 evidence commit 0b345e30; unchanged before/after gate)
+gated ref refs/heads/swarm/device-b-local-model-task-router-gated: 2104731190df27498564d02f44b447a86c88e771
+gated ref tree: 7c7f61ea9d76cb483c6a5688da325e348d23598f
+gated ref parent: 974ae35d0ea7e9bad11ed9d934affa0dfcc42939
+verify ref refs/w867-verify/device-b-local-model-task-router: 2104731190df27498564d02f44b447a86c88e771
+
+worker worktree HEAD: 974ae35d0ea7e9bad11ed9d934affa0dfcc42939  branch: swarm/device-b-task-router-gate
+worker worktree path: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-867-device-b-task-gate
+lead-local-first worktree HEAD (read-only observed): 974ae35d0ea7e9bad11ed9d934affa0dfcc42939  branch: local-first/2026-12-24-steer
+main checkout HEAD (read-only observed): 746928e143607aef4ffc38334b93ff5920a5c324  branch: main
+
+replica /tmp/w867-localci-replica target after integration: 2104731190df27498564d02f44b447a86c88e771 tree: 7c7f61ea9d76cb483c6a5688da325e348d23598f
+replica remotes: 
+replica status: 
+negative replica final target: c0ab7de5d4e957fafb7e6ff20e2fe6e84da91745 (moved by negative control only)
+
+relevant worktrees:
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first                          974ae35d [local-first/2026-12-24-steer]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-866-device-b-task-router           0b345e30 [swarm/device-b-local-model-task-router]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-867-device-b-task-gate             974ae35d [swarm/device-b-task-router-gate]

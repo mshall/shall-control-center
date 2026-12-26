@@ -1,0 +1,1 @@
+/usr/local/bin/node --test  > ~/vanthor/tmp/w866/test-stdout.txt 2>   0.23s user 0.04s system 125% cpu 0.211 total

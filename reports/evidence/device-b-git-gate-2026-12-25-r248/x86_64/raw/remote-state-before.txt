@@ -1,0 +1,41 @@
+bare_head=7632f1dd007fc3bf539d18186f7960f78cc8cde2
+target_branch=absent
+target_object_974ae35d=missing
+worktree_path=absent
+---worktrees---
+/Users/shall/vanthor/repos/vanthor.git                                      (bare)
+/Users/shall/vanthor/work/device-b-budget-forecast                          14546409a [swarm/device-b-budget-forecast]
+/Users/shall/vanthor/work/device-b-c1-clock                                 53fc1c32b [swarm/device-b-c1-approval-clock]
+/Users/shall/vanthor/work/device-b-change-impact                            81035bf0c [swarm/device-b-change-impact-planner]
+/Users/shall/vanthor/work/device-b-ci-cache-policy                          b294191a4 [swarm/device-b-ci-cache-policy]
+/Users/shall/vanthor/work/device-b-ci-placement                             714a5952d [swarm/device-b-ci-workload-placement]
+/Users/shall/vanthor/work/device-b-context-planner                          64764fbf9 [swarm/device-b-context-compression-planner]
+/Users/shall/vanthor/work/device-b-local-model-broker                       1d0253526 [swarm/device-b-local-model-worker-broker]
+/Users/shall/vanthor/work/device-b-local-model-concurrency                  34c2503fd [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/vanthor/work/device-b-local-model-pool-controller              99ae873f3 [swarm/device-b-local-model-pool-controller]
+/Users/shall/vanthor/work/device-b-local-model-quality-ledger               684b53b12 [swarm/device-b-local-model-quality-ledger]
+/Users/shall/vanthor/work/device-b-worktree-ownership                       1db46c911 [swarm/device-b-worktree-ownership-planner]
+/Users/shall/vanthor/work/vanthor-437ac70538c09d1d4de0fd290a07c91e93305117  437ac7053 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-46de42677b59ab8e77d72ab3b9bf4009319731c5  46de42677 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-f4a9d120fa88f0dd064628bcae756ddde7949f94  f4a9d120f (detached HEAD)
+---refs---
+14546409a5c8b0e0985e32aa6b97701981d402e5 refs/heads/swarm/device-b-budget-forecast
+1d02535260f547242ba86698f6e302e54cecdc77 refs/heads/swarm/device-b-local-model-worker-broker
+1db46c9113133fe33e8fa5cf1c3b6bea33a0a235 refs/heads/swarm/device-b-worktree-ownership-planner
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33 refs/heads/swarm/device-b-local-model-concurrency-policy
+437ac70538c09d1d4de0fd290a07c91e93305117 refs/vanthor-ci/437ac70538c09d1d4de0fd290a07c91e93305117
+46de42677b59ab8e77d72ab3b9bf4009319731c5 refs/vanthor-ci/46de42677b59ab8e77d72ab3b9bf4009319731c5
+53fc1c32b60beef71ec26212c169576b06bfa0ef refs/heads/swarm/device-b-c1-approval-clock
+64764fbf985be414ace8bca89c9eb3f53888295a refs/heads/swarm/device-b-context-compression-planner
+684b53b12d84bd81d3d66a9d62b3112400ffe52f refs/heads/swarm/device-b-local-model-quality-ledger
+714a5952d4e5c7f2c2fae3d65e99609c7d2c96fb refs/heads/swarm/device-b-ci-workload-placement
+7632f1dd007fc3bf539d18186f7960f78cc8cde2 refs/heads/local-first/2026-12-24-steer
+81035bf0c7baee3bab464322489255ac1abb0bcc refs/heads/swarm/device-b-change-impact-planner
+99ae873f3a131a23aa8c0a4d6522431452d15c76 refs/heads/swarm/device-b-local-model-pool-controller
+b294191a4555944f57e6d35d3b4af67ae066b571 refs/heads/swarm/device-b-ci-cache-policy
+b467ecc05a4fc34d23835e6bbee9db89a77a645a refs/vanthor-ci/b467ecc05a4fc34d23835e6bbee9db89a77a645a
+bb5af912798225b39a50c0f2a54aebc153eff105 refs/remotes/origin/local-first/2026-12-24-steer
+e3d06c629471899d19cf2804aa5cd6487b01ecf5 refs/vanthor-ci/e3d06c629471899d19cf2804aa5cd6487b01ecf5
+f4a9d120fa88f0dd064628bcae756ddde7949f94 refs/vanthor-ci/f4a9d120fa88f0dd064628bcae756ddde7949f94

@@ -1,0 +1,6 @@
+Purity static checks (Device B, post-commit): exit 0
+source: packages/shall-product/src/localModelTaskRouter.js
+imports: ./localModelQualityLedger.js (constants), ./localModelConcurrencyPolicy.js (reason codes)
+forbidden hits: none
+checks: importsOnlyPureSiblings, noAmbientClock, noRandomness, noTimers, noFilesystem, noNetwork, noProcessApi, declaredAdvisoryOnly, declaredSideEffectsFalse, declaredPerformsModelCallsFalse, declaredSpawnsWorkersFalse = all true
+detail: purity-static.json
