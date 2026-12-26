@@ -2617,6 +2617,13 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 .hr-nothing { margin: 0; }
 .hr-error, .hr-warn, .hr-blocked, .hr-notice { min-width: 0; overflow-wrap: anywhere; }
 .hr-error code { overflow-wrap: anywhere; }
+.hr-store-mode { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.hr-store-note { min-width: 0; overflow-wrap: anywhere; }
+.hr-packaged-store { display: grid; gap: 4px; min-width: 0; border-color: color-mix(in srgb, var(--orange) 45%, var(--line)); background: color-mix(in srgb, var(--orange) 8%, var(--surface)); }
+.hr-packaged-store > p { margin: 0; }
+.hr-packaged-store > strong { font-size: 13px; }
+.hr-command { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; text-align: start; min-width: 0; max-width: 100%; }
+.hr-command code { font: inherit; white-space: inherit; overflow-wrap: anywhere; word-break: break-word; }
 @media (max-width: 620px) {
   .hr-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hr-dl > div { grid-template-columns: minmax(0, 1fr); }
@@ -2627,6 +2634,7 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .hr-article-btn { min-height: 44px; }
   .hr-fieldset button { min-height: 40px; }
   .hr-check-label input[type="checkbox"] { width: 20px; height: 20px; }
+  .hr-command { font-size: 11px; }
 }
 
 /* ==========================================================================
