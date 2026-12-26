@@ -1,0 +1,104 @@
+{
+  "task": "FIX-AUDIT-F4-F5",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w862-help-review-audit-fixes",
+  "branch": "swarm/fix-help-review-audit-findings",
+  "baseHead": "add66668fd0b8e68147336520c506ef2d83f17fb",
+  "worktree": ".worktrees/worker-862-help-review-audit-fixes",
+  "date": "2026-12-26 (Asia/Dubai)",
+  "node": "v24.15.0",
+  "scope": "local-only F4/F5 fixes: shared validator, loader, new tests/docs/evidence; no real store/source write; no push/PR/fetch/gh; no network/credentials/spend; no Kiorly; no full L4; no pins/R01 edits; W857 audit files untouched",
+  "findings": {
+    "F4": {
+      "status": "RESOLVED",
+      "reproAfterFix": "NOT REPRODUCED (note, seq-swapped, non-ISO all rejected)"
+    },
+    "F5": {
+      "status": "RESOLVED",
+      "reproAfterFix": "NOT REPRODUCED (POST 503, no write, reload not pending)"
+    },
+    "residual": {
+      "F1": "w860",
+      "F2": "w860",
+      "F3": "w861",
+      "F6": "w861",
+      "F7": "w861"
+    }
+  },
+  "tests": {
+    "combinedRelatedSuites": {
+      "command": "node --test --test-reporter=spec w862 + help-review-api + help-review-promote + help-review-prep-cli + w852 + w841 UI + w857 audit",
+      "tests": 95,
+      "pass": 95,
+      "fail": 0,
+      "skipped": 0,
+      "breakdown": {
+        "w862-help-review-audit-fixes": 8,
+        "help-review-api (W838)": 9,
+        "help-review-promote": 14,
+        "help-review-prep-cli": 12,
+        "w852-help-review-packaged-store": 7,
+        "w841-help-review-ui": 28,
+        "w857-new-surfaces-adversarial-audit": 17
+      }
+    }
+  },
+  "w857ReproAfterFix": {
+    "unmodified": {
+      "file": "w857-repro-after-fix.txt",
+      "exit": 1,
+      "note": "F4 NOT REPRODUCED (all 3 gaps); before printing the F5 section the old-200 assertion throws TypeError: view.articles is not iterable; F1/F2/F3 printed reproduced before that"
+    },
+    "temporaryGuardedCopy": {
+      "file": "w857-repro-after-fix-continued.txt",
+      "exit": 1,
+      "committed": false,
+      "notReproduced": [
+        "F4",
+        "F5"
+      ],
+      "stillReproduced": [
+        "F1",
+        "F2",
+        "F3",
+        "F6",
+        "F7"
+      ],
+      "note": "temp copy guarded only the F5 array spread and printed F5 as NOT REPRODUCED (POST 503, mutation absent, saved store unchanged); deleted; W857 files untouched; trailer string \"7 findings reproduced\" is static"
+    }
+  },
+  "changedFiles": [
+    "scripts/help-review.mjs",
+    "scripts/help-review-promote.mjs",
+    "apps/local-runtime/test/w862-help-review-audit-fixes.test.js",
+    "docs/implementation/workstreams/w862-help-review-audit-fixes.md",
+    "reports/evidence/w862-help-review-audit-fixes-r246/README.md",
+    "reports/evidence/w862-help-review-audit-fixes-r246/relevant-suites.txt",
+    "reports/evidence/w862-help-review-audit-fixes-r246/w857-repro-after-fix.txt",
+    "reports/evidence/w862-help-review-audit-fixes-r246/w857-repro-after-fix-continued.txt",
+    "reports/evidence/w862-help-review-audit-fixes-r246/summary.json",
+    "reports/evidence/w862-help-review-audit-fixes-r246/secret-scan.txt"
+  ],
+  "helpReviewApiChanged": false,
+  "realFilesUnchanged": {
+    "docs/help/shall-help.v1.json": {
+      "sha256": "0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f",
+      "bytes": 624421
+    },
+    "docs/help/review/help-review-state.v1.json": {
+      "sha256": "ce055f515e72c442e2c53984bc2cc1454aeba5a56dd668f29be23040adee2beb",
+      "bytes": 7728
+    },
+    "docs/help/review/help-review-prep.v1.json": {
+      "sha256": "0efab6def1c000d58679fbf88853bacdaf8417b0f86409b94c6fc99fa24ca4c8",
+      "bytes": 44489
+    }
+  },
+  "evidence": [
+    "relevant-suites.txt",
+    "w857-repro-after-fix.txt",
+    "w857-repro-after-fix-continued.txt",
+    "summary.json",
+    "secret-scan.txt"
+  ]
+}

@@ -1,0 +1,55 @@
+
+[F1] budget forecast compute amplifies usage rows × applicable budgets (synchronous GET)
+  usageRows: 20000
+  applicableBudgets: 100
+  forecasts: 200
+  truncated: false
+  elapsedMs: 22282
+
+[F2] unsafe-integer token POST reports 400 but commits an unreadable resource_usage row; token accounting then 500s
+  postStatus: 400
+  postBody: {"error":"Value is too large to be represented as a JavaScript number: 9007199254740992"}
+  committedRows: 1
+  tokenAccountingStatus: 500
+  tokenBody: {"ok":false,"error":"token accounting unavailable","code":"token_accounting/unavailable"}
+
+[F3] scanner maxDurationMs is not enforced with numeric `now` (documented type) or a backwards clock
+  numericNow: {"measured":true,"entries":20000,"reasons":[],"durationMs":0}
+  clockDateNow: {"measured":false,"entries":0,"reasons":["limit:max-duration"],"durationMs":9}
+  backwardsClock: {"measured":true,"entries":20000,"reasons":[],"durationMs":0}
+
+[F4] promotion validator accepts event-log-inconsistent evidence (note, seq order, non-ISO timestamp)
+  tamperedNoteAccepted: false
+  noteError: STORE_EVIDENCE_INCONSISTENT
+  seqSwappedAccepted: false
+  seqError: STORE_EVIDENCE_INCONSISTENT
+  nonIsoTimestampAccepted: false
+  isoError: STORE_DECISION_INVALID
+  NOT REPRODUCED / CHANGED: all three validator gaps should reproduce
+
+[F5] Help review API accepts malformed store articles:[]; POST says decision_recorded but reload loses it
+  postStatus: 503
+  mutation: undefined
+  savedArticlesIsArray: true
+  savedHasDecision: false
+  reloadStatus: undefined
+  savedEvents: 0
+  NOT REPRODUCED / CHANGED: expected 200 decision_recorded
+  NOT REPRODUCED / CHANGED: expected the decision to be dropped by JSON.stringify and reload as pending
+
+[F6] scanner directory symlink swap (TOCTOU) follows entries outside the policy root and reports measured:true
+  controlBytes: 8
+  controlMeasured: true
+  racedBytes: 1028
+  racedMeasured: true
+  racedSymlinksSkipped: 0
+  racedFiles: 2
+
+[F7] storage admission MAX_SAFE_INTEGER preview arithmetic loses integer precision
+  acceptedBytes: 9007199254740991
+  projectedDeviceUsedBytes: 9007699254740992
+  exact: 9007699254740991
+  safeInteger: false
+  deviceBudgetHeadroomBytes: -9007591880558592
+
+W857 adversarial repro complete: 7 findings reproduced. Exit code 1.
