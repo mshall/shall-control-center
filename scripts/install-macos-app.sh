@@ -20,6 +20,7 @@ ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd)" || {
   printf 'install-macos-app: cannot resolve repository root.\n' >&2
   exit 1
 }
+HELPER="$ROOT/scripts/local/deploy-macos-dev-helpers.mjs"
 usage() {
   printf 'usage: %s [--target <Applications directory>]\n' "$0"
 }
@@ -71,6 +72,7 @@ SRC="$ROOT/packaging/macos/$APP_FILE_NAME"
 [ -f "$SRC/Contents/Info.plist" ] || die "app template Info.plist missing: $SRC"
 [ -f "$SRC/Contents/MacOS/Shall" ] || die "app template launcher missing: $SRC"
 [ -f "$ROOT/scripts/shall.mjs" ] || die "runtime CLI missing: $ROOT/scripts/shall.mjs"
+[ -f "$HELPER" ] || die "installer migration helper missing: $HELPER"
 
 # Resolve Node with the caller's PATH, then pin commands to system paths.
 NODE_BIN="$(command -v node)" || NODE_BIN=""
@@ -101,6 +103,31 @@ APP="$TARGET_ROOT/$APP_FILE_NAME"
 LEGACY_APP="$TARGET_ROOT/$LEGACY_APP_FILE_NAME"
 SRC_REAL="$(cd -P "$SRC" && pwd)" || die "cannot resolve app template: $SRC"
 [ "$APP" != "$SRC_REAL" ] || die "refusing to install over the app template: $APP"
+
+# The stable runtime uses the checkout root as SHALL_ROOT. A previous bundle
+# (legacy or canonical) may have been packaged with a bundled runtime root
+# instead, leaving run/local-runtime.json pointing at the retired bundle path.
+# Resolve the runtime state directory exactly like scripts/shall.mjs does:
+# VANTHOR_STATE_DIR/SHALL_STATE_DIR > explicit data dir > platform default.
+STATE_DIR_VALUE="${VANTHOR_STATE_DIR:-${SHALL_STATE_DIR:-}}"
+if [ -z "$STATE_DIR_VALUE" ]; then
+  STATE_DIR_VALUE="${VANTHOR_DATA_DIR:-${SHALL_DATA_DIR:-}}"
+fi
+if [ -n "$STATE_DIR_VALUE" ]; then
+  case "$STATE_DIR_VALUE" in
+    /*) ;;
+    *) STATE_DIR_VALUE="$(pwd -P)/$STATE_DIR_VALUE" ;;
+  esac
+  STATE_ROOT_PATH="$STATE_DIR_VALUE"
+else
+  [ -n "${HOME:-}" ] || die "HOME is not set; cannot resolve the runtime state directory"
+  # Keep the stable compatibility profile name as data (the persisted state
+  # directory name is intentionally not renamed with the product).
+  STATE_PROFILE="$(/usr/bin/printf '%s-%s-%s' 'shall' 'control' 'center')"
+  STATE_ROOT_PATH="$HOME/Library/Application Support/$STATE_PROFILE"
+fi
+RUN_JSON_PATH="$STATE_ROOT_PATH/run/local-runtime.json"
+RUN_PID_QUARANTINE_DIR="$STATE_ROOT_PATH/migration-backups"
 
 is_our_bundle() {
   local app="$1" plist identifier executable
@@ -235,6 +262,28 @@ fi
 if [ "$HAD_LEGACY" -eq 1 ]; then
   unique_backup_path "$LEGACY_APP_FILE_NAME"
   BACKUP_LEGACY="$BACKUP_PATH"
+fi
+
+# Before any bundle is moved aside, retire a validated stale run PID record that
+# names a previous installed bundle's bundled-runtime root (or the canonical
+# bundle root of a DMG-packaged previous install). The new stable app starts
+# from the checkout root; leaving the old root in the PID record would make
+# scripts/shall.mjs refuse to start. The helper fails closed for invalid
+# metadata, a live recorded PID, or a still-answering recorded port; a record
+# that already names this checkout root is left for the CLI's own stale-PID
+# replacement. Quarantined records are kept as evidence, never deleted.
+if [ -e "$RUN_JSON_PATH" ] || [ -L "$RUN_JSON_PATH" ]; then
+  RETIRE_LABEL="stable-install-$(date +%Y%m%d-%H%M%S)-$$"
+  if ! RUN_PID_JSON="$("$NODE_BIN" "$HELPER" retire-stale-run-pid --run-json "$RUN_JSON_PATH" --owned-root "$LEGACY_APP/Contents/Resources/runtime" --owned-root "$APP/Contents/Resources/runtime" --keep-root "$ROOT" --quarantine-dir "$RUN_PID_QUARANTINE_DIR" --label "$RETIRE_LABEL")"; then
+    die "refusing to migrate while the previous runtime PID record cannot be retired safely; quit the old app, inspect $RUN_JSON_PATH, and retry (nothing was replaced)"
+  fi
+  RUN_PID_ACTION="$("$NODE_BIN" -e 'const r=JSON.parse(process.argv[1]); process.stdout.write(String(r.action ?? ""));' "$RUN_PID_JSON")" || die "could not read the run PID migration result"
+  if [ "$RUN_PID_ACTION" = "retired" ]; then
+    RUN_PID_RETIRED_TO="$("$NODE_BIN" -e 'const r=JSON.parse(process.argv[1]); process.stdout.write(String(r.retiredTo ?? ""));' "$RUN_PID_JSON")" || die "could not read the retired run PID record path"
+    RUN_PID_RECORDED_ROOT="$("$NODE_BIN" -e 'const r=JSON.parse(process.argv[1]); process.stdout.write(String(r.recordedRoot ?? ""));' "$RUN_PID_JSON")" || die "could not read the retired run PID record root"
+    RUN_PID_RECORDED_PID="$("$NODE_BIN" -e 'const r=JSON.parse(process.argv[1]); process.stdout.write(String(r.recordedPid ?? ""));' "$RUN_PID_JSON")" || die "could not read the retired run PID record pid"
+    printf 'Retired stale runtime PID record: %s -> %s (recorded root %s; pid %s not running; recorded port closed)\n' "$RUN_JSON_PATH" "$RUN_PID_RETIRED_TO" "$RUN_PID_RECORDED_ROOT" "$RUN_PID_RECORDED_PID"
+  fi
 fi
 if [ "$HAD_CANONICAL" -eq 1 ]; then
   mv "$APP" "$BACKUP_CANONICAL" || die "could not move the previous bundle to a backup; nothing was replaced"

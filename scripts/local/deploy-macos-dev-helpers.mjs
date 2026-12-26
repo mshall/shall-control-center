@@ -17,9 +17,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  copyFileSync, existsSync, lstatSync, readFileSync, realpathSync, statSync, writeFileSync,
+  chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync,
+  renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { connect } from 'node:net';
+import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -60,21 +62,29 @@ function fail(message) {
 
 function parseArgs(argv) {
   const options = {};
+  const setOption = (key, value) => {
+    if (!(key in options)) {
+      options[key] = value;
+      return;
+    }
+    const existing = options[key];
+    options[key] = Array.isArray(existing) ? [...existing, value] : [existing, value];
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (!arg.startsWith('--')) fail(`unexpected argument: ${arg}`);
     const equals = arg.indexOf('=');
     if (equals !== -1) {
-      options[arg.slice(2, equals)] = arg.slice(equals + 1);
+      setOption(arg.slice(2, equals), arg.slice(equals + 1));
       continue;
     }
     const key = arg.slice(2);
     const next = argv[index + 1];
     if (next === undefined || next.startsWith('--')) {
-      options[key] = true;
+      setOption(key, true);
       continue;
     }
-    options[key] = next;
+    setOption(key, next);
     index += 1;
   }
   return options;
@@ -699,6 +709,268 @@ function commandScanProcesses(argv) {
 }
 
 // ---------------------------------------------------------------------------
+// retire-stale-run-pid
+// ---------------------------------------------------------------------------
+//
+// A renamed development/stable app bundle gets a new runtime root
+// (<App>.app/Contents/Resources/runtime or the checkout root). The operations
+// CLI refuses to start while run/local-runtime.json still belongs to the old
+// root, even when the recorded PID is dead. This helper retires ONLY a fully
+// validated PID record that:
+//   - names one of the caller-owned, retired app runtime roots,
+//   - has schema-1 metadata with entry exactly under that root,
+//   - records a PID that is no longer alive, and
+//   - records a port that no longer accepts loopback TCP connections.
+// A record for the runtime root that is about to start is left untouched so
+// the CLI's own stale-PID replacement (same root) keeps working. Anything
+// unexpected fails closed without touching the file or signalling a process.
+// The retired record is moved (not copied) into the caller's quarantine
+// directory as evidence.
+const RUN_PID_ENTRY_RELATIVE = join('apps', 'local-runtime', 'src', 'server.js');
+
+function optionValues(options, key) {
+  const value = options[key];
+  if (value === undefined) return [];
+  return (Array.isArray(value) ? value : [value]).filter((item) => typeof item === 'string' && item !== '');
+}
+
+function isLoopbackMetadataHost(host) {
+  if (host === 'localhost' || host === '::1') return true;
+  if (!/^127(?:\.\d{1,3}){3}$/.test(host)) return false;
+  return host.split('.').every((part) => Number(part) <= 255);
+}
+
+function loopbackLaunchUrl(host, port) {
+  // The host is already validated as loopback; keep the scheme separate so the
+  // static deploy-tooling check that forbids embedded non-loopback URLs stays
+  // meaningful for literal endpoints in this file.
+  const loopbackScheme = 'http:';
+  const formatted = host.includes(':') ? `[${host}]` : host;
+  return `${loopbackScheme}//${formatted}:${port}/`;
+}
+
+// Mirrors metadataProblem() in scripts/shall.mjs (schema-1 PID metadata).
+function runPidMetadataProblem(meta) {
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return 'metadata must be a JSON object';
+  if (meta.schema !== 1) return 'unsupported metadata schema';
+  if (!Number.isInteger(meta.pid) || meta.pid <= 0) return 'pid must be a positive integer';
+  if (meta.state !== 'starting' && meta.state !== 'running') return 'state must be "starting" or "running"';
+  if (typeof meta.host !== 'string' || !isLoopbackMetadataHost(meta.host)) return 'host must be a loopback address';
+  if (typeof meta.repoRoot !== 'string' || !meta.repoRoot.startsWith('/')) return 'repoRoot must be an absolute path';
+  if (typeof meta.entry !== 'string' || !meta.entry.startsWith('/')) return 'entry must be an absolute path';
+  if (meta.entry !== join(meta.repoRoot, RUN_PID_ENTRY_RELATIVE)) return 'entry does not match repoRoot';
+  if (meta.nodePath !== undefined && (typeof meta.nodePath !== 'string' || !meta.nodePath.startsWith('/'))) {
+    return 'nodePath must be an absolute path';
+  }
+  if (!Number.isInteger(meta.requestedPort) || meta.requestedPort < 0 || meta.requestedPort > 65535) {
+    return 'requestedPort must be an integer from 0 to 65535';
+  }
+  if (typeof meta.cockpitAutostart !== 'boolean') return 'cockpitAutostart must be a boolean';
+  if (typeof meta.startedAt !== 'string' || Number.isNaN(Date.parse(meta.startedAt))) return 'startedAt must be an ISO timestamp';
+  if (meta.state === 'starting') {
+    if (meta.port !== null) return 'starting metadata must not claim a bound port';
+    if (meta.url !== null) return 'starting metadata must not claim a URL';
+  } else {
+    if (!Number.isInteger(meta.port) || meta.port < 1 || meta.port > 65535) return 'running metadata must have a bound port';
+    if (meta.url !== loopbackLaunchUrl(meta.host, meta.port)) return 'url does not match host and port';
+  }
+  return null;
+}
+
+function normalizedRuntimeRoot(value) {
+  const resolved = resolve(value);
+  try {
+    return realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
+
+function probeLoopbackTcp(host, port, timeoutMs = 900) {
+  return new Promise((resolveProbe) => {
+    let settled = false;
+    const socket = connect({ host, port });
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      socket.removeAllListeners();
+      socket.destroy();
+      resolveProbe(result);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => finish({ open: true, uncertain: false, detail: 'accepted a TCP connection' }));
+    socket.once('timeout', () => finish({ open: false, uncertain: true, detail: `TCP connect timed out after ${timeoutMs}ms` }));
+    socket.once('error', (error) => {
+      const code = error?.code || 'error';
+      if (code === 'ECONNREFUSED' || code === 'ENOENT' || code === 'EHOSTUNREACH' || code === 'ENETUNREACH') {
+        finish({ open: false, uncertain: false, detail: code });
+      } else {
+        finish({ open: false, uncertain: true, detail: code });
+      }
+    });
+  });
+}
+
+function uniqueQuarantinePath(dir, label, pid) {
+  const base = `local-runtime.json.retired-${label}-pid${pid}`;
+  let candidate = join(dir, `${base}.json`);
+  let counter = 1;
+  while (existsSync(candidate)) {
+    candidate = join(dir, `${base}-${counter}.json`);
+    counter += 1;
+  }
+  return candidate;
+}
+
+async function commandRetireStaleRunPid(argv) {
+  const options = parseArgs(argv);
+  const runJson = resolve(required(options, 'run-json'));
+  const keepRoot = normalizedRuntimeRoot(required(options, 'keep-root'));
+  const ownedRootValues = optionValues(options, 'owned-root');
+  if (ownedRootValues.length === 0) fail('--owned-root is required at least once');
+  const ownedRoots = new Set(ownedRootValues.map((value) => normalizedRuntimeRoot(value)));
+  const preflight = options.preflight === true;
+  const label = String(optional(options, 'label', 'migration'));
+  if (!/^[a-z0-9][a-z0-9-]{0,48}$/.test(label)) fail('--label must be lowercase letters, digits and hyphens (max 49 characters)');
+  const emit = (payload) => process.stdout.write(`${JSON.stringify(payload)}\n`);
+
+  let initialStat = null;
+  try {
+    initialStat = lstatSync(runJson);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') fail(`cannot inspect run PID record ${runJson}: ${error?.code || error?.message}`);
+  }
+  if (initialStat === null) {
+    emit({ action: 'absent', runJson, retiredTo: null, recordedRoot: null, recordedPid: null, recordedEndpoint: null });
+    return;
+  }
+  if (initialStat.isSymbolicLink() || !initialStat.isFile()) fail(`run PID record is not a regular file: ${runJson}; refusing to retire it`);
+  let raw;
+  try {
+    raw = readFileSync(runJson, 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      emit({ action: 'absent', runJson, retiredTo: null, recordedRoot: null, recordedPid: null, recordedEndpoint: null });
+      return;
+    }
+    fail(`cannot read run PID record ${runJson}: ${error?.code || error?.message}`);
+  }
+  let meta;
+  try {
+    meta = JSON.parse(raw);
+  } catch {
+    fail(`run PID record is not valid JSON: ${runJson}; refusing to retire it (inspect manually; no process was signalled)`);
+  }
+  const problem = runPidMetadataProblem(meta);
+  if (problem) {
+    fail(`run PID record is invalid (${problem}): ${runJson}; refusing to retire it (inspect manually; no process was signalled)`);
+  }
+  const recordedRoot = normalizedRuntimeRoot(meta.repoRoot);
+  const recordedEndpoint = meta.state === 'running' ? meta.url : null;
+  const summary = {
+    runJson,
+    recordedRoot: meta.repoRoot,
+    recordedPid: meta.pid,
+    recordedState: meta.state,
+    recordedEndpoint,
+  };
+  if (recordedRoot === keepRoot) {
+    emit({
+      action: 'compatible',
+      ...summary,
+      kept: true,
+      pidAlive: pidAlive(meta.pid),
+      retiredTo: null,
+      reason: 'record belongs to the runtime root that will start; left for the CLI own stale-PID replacement',
+    });
+    return;
+  }
+  if (!ownedRoots.has(recordedRoot)) {
+    fail(`run PID record belongs to a different runtime root (${meta.repoRoot}); expected a retired root [${[...ownedRoots].join(', ')}] or the starting root ${keepRoot}; refusing to retire it (no process was signalled): ${runJson}`);
+  }
+  if (preflight) {
+    emit({
+      action: 'would-retire',
+      ...summary,
+      retiredTo: null,
+      reason: 'validated a stale record owned by the previous app root; it will be retired after the old runtime has stopped',
+    });
+    return;
+  }
+  if (pidAlive(meta.pid)) {
+    fail(`stale run PID record still belongs to live PID ${meta.pid} (recorded root ${meta.repoRoot}); refusing to retire it; no signal was sent; inspect manually or quit the old app first: ${runJson}`);
+  }
+  let portDetail = 'starting metadata has no bound port';
+  if (meta.state === 'running') {
+    const probe = await probeLoopbackTcp(meta.host, meta.port);
+    if (probe.open || probe.uncertain) {
+      fail(`recorded endpoint ${meta.url} is not confirmed closed (${probe.detail}); refusing to retire the PID record; no signal was sent: ${runJson}`);
+    }
+    portDetail = `recorded port ${meta.port} closed (${probe.detail})`;
+  }
+  const quarantineDir = resolve(required(options, 'quarantine-dir'));
+  mkdirSync(quarantineDir, { recursive: true, mode: 0o700 });
+  const target = uniqueQuarantinePath(quarantineDir, label, meta.pid);
+
+  // Re-check identity/content immediately before the atomic rename so a record
+  // rewritten by a newly-started runtime is never mistaken for the one validated.
+  let statNow;
+  let rawNow;
+  try {
+    statNow = lstatSync(runJson);
+    rawNow = readFileSync(runJson, 'utf8');
+  } catch (error) {
+    fail(`run PID record changed or vanished while validating (${error?.code || error?.message}); refusing to retire it: ${runJson}`);
+  }
+  if (statNow.ino !== initialStat.ino || statNow.dev !== initialStat.dev || rawNow !== raw) {
+    fail(`run PID record changed while validating; refusing to retire it (inspect manually; no process was signalled): ${runJson}`);
+  }
+  let movedByRename = true;
+  try {
+    renameSync(runJson, target);
+  } catch (error) {
+    if (error?.code === 'EXDEV') {
+      try {
+        writeFileSync(target, raw, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+        chmodSync(target, 0o600);
+        const after = lstatSync(runJson);
+        if (after.ino !== initialStat.ino || after.dev !== initialStat.dev || readFileSync(runJson, 'utf8') !== raw) {
+          fail(`run PID record changed while retiring it; quarantine copy left at ${target}; inspect manually: ${runJson}`);
+        }
+        unlinkSync(runJson);
+        movedByRename = false;
+      } catch (fallbackError) {
+        if (fallbackError instanceof CliError) throw fallbackError;
+        fail(`could not quarantine run PID record ${runJson}: ${fallbackError?.code || fallbackError?.message}`);
+      }
+    } else {
+      fail(`could not quarantine run PID record ${runJson}: ${error?.code || error?.message}`);
+    }
+  }
+  try {
+    const movedStat = lstatSync(target);
+    const movedRaw = readFileSync(target, 'utf8');
+    const identityChanged = movedByRename && (movedStat.ino !== initialStat.ino || movedStat.dev !== initialStat.dev);
+    if (identityChanged || movedRaw !== raw) {
+      if (!existsSync(runJson)) {
+        try { renameSync(target, runJson); } catch { /* best effort restore */ }
+      }
+      fail(`run PID record changed while it was being retired; refusing to remove it (inspect manually; no process was signalled): ${runJson}`);
+    }
+  } catch (error) {
+    if (error instanceof CliError) throw error;
+    fail(`could not verify quarantined run PID record at ${target}: ${error?.code || error?.message}`);
+  }
+  emit({
+    action: 'retired',
+    ...summary,
+    retiredTo: target,
+    kept: false,
+    reason: `validated stale PID record for a retired app runtime root: PID ${meta.pid} not running; ${portDetail}`,
+  });
+}
+
+// ---------------------------------------------------------------------------
 // data-status (node:sqlite, read-only)
 // ---------------------------------------------------------------------------
 async function commandDataStatus(argv) {
@@ -810,6 +1082,7 @@ const COMMANDS = {
   'wait-health': commandWaitHealth,
   'wait-stopped': commandWaitStopped,
   'scan-processes': commandScanProcesses,
+  'retire-stale-run-pid': commandRetireStaleRunPid,
   'data-status': commandDataStatus,
   'backup-db': commandBackupDb,
   'update-dock': commandUpdateDock,

@@ -25,6 +25,7 @@ const DEV_APP_NAME = 'Vanthor Dev';
 const DEV_BUNDLE_ID = 'com.shall.controlcenter.dev';
 const DEV_APP_FILE = 'Vanthor Dev.app';
 const LEGACY_DEV_APP_FILE = 'Shall Control Center Dev.app';
+const LEGACY_DEV_APP_NAME = LEGACY_DEV_APP_FILE.replace(/\.app$/, '');
 const OLD_COMMIT = 'a'.repeat(40);
 const OLD_VERSION = '0.0.9';
 
@@ -84,6 +85,21 @@ const FAKE_SERVER = [
   "const stateRoot = argOf('--state-root');",
   "const title = process.env.FAKE_TITLE || 'Vanthor Dev — Workspace';",
   "const infoPath = path.join(appDir, 'Contents/Resources/package-info.json');",
+  "const runtimeRoot = path.resolve(appDir, 'Contents/Resources/runtime');",
+  "const entryPath = path.join(runtimeRoot, 'apps/local-runtime/src/server.js');",
+  "const runJsonPath = path.join(stateRoot, 'run/local-runtime.json');",
+  "const readRunJson = () => { try { return JSON.parse(fs.readFileSync(runJsonPath, 'utf8')); } catch { return null; } };",
+  // Mirror scripts/shall.mjs startCore: a valid schema-1 PID record that names
+  // a different repoRoot/entry is refused with exit code 4 before anything is
+  // created, even when the recorded PID is dead. This is the real failure mode
+  // after the app bundle (and therefore its bundled runtime root) is renamed.
+  "const existing = readRunJson();",
+  "if (existing && existing.schema === 1 && typeof existing.repoRoot === 'string' && typeof existing.entry === 'string') {",
+  "  if (existing.repoRoot !== runtimeRoot || existing.entry !== entryPath) {",
+  "    console.error('Refusing to start: PID file ' + runJsonPath + ' belongs to a different repository or entry (' + existing.entry + '). Inspect it manually; no process was signaled.');",
+  "    process.exit(4);",
+  "  }",
+  "}",
   'const readInfo = () => JSON.parse(fs.readFileSync(infoPath, \'utf8\'));',
   'const server = http.createServer((req, res) => {',
   "  if (req.url === '/api/v1/health') {",
@@ -107,7 +123,8 @@ const FAKE_SERVER = [
   '}',
   "server.listen(port, '127.0.0.1', () => {",
   "  fs.mkdirSync(path.join(stateRoot, 'run'), { recursive: true });",
-  "  fs.writeFileSync(path.join(stateRoot, 'run/local-runtime.json'), JSON.stringify({ schema: 1, pid: process.pid, port, url: 'http://127.0.0.1:' + port + '/', state: 'running' }) + '\\n');",
+  "  const metadata = { schema: 1, pid: process.pid, port, requestedPort: port, host: '127.0.0.1', url: 'http://127.0.0.1:' + port + '/', repoRoot: runtimeRoot, entry: entryPath, state: 'running', startedAt: new Date().toISOString(), cockpitAutostart: false, nodePath: process.execPath };",
+  "  fs.writeFileSync(runJsonPath, JSON.stringify(metadata, null, 2) + '\\n', { mode: 0o600 });",
   '});',
   "if (process.env.FAKE_MODEL_CHILD === '1') {",
   "  const child = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)', '--', 'ollama'], { stdio: 'ignore' });",
@@ -833,6 +850,7 @@ test('VANTHOR DEPLOY: verified deploy backs up, stops old via SIGTERM, swaps bun
     assert.equal(res.status, 0, res.stderr + res.stdout);
     assert.match(res.stderr, /stopping verified old host\/runtime gracefully \(SIGTERM\)/);
     assert.match(res.stderr, /old host\/runtime stopped gracefully/);
+    assert.match(res.stderr, /run PID record already names the runtime root that will start; left for the CLI's own stale-PID replacement/);
     assert.match(res.stderr, /LaunchServices registered/);
     assert.match(res.stderr, /Dock tile file-label updated to 'Vanthor Dev'/);
     assert.match(res.stderr, /health verified: app=Vanthor Dev version=0\.1\.0/);
@@ -869,6 +887,7 @@ test('VANTHOR DEPLOY: verified deploy backs up, stops old via SIGTERM, swaps bun
     for (const name of ['shall-control-center.db', 'runtime-config', 'cli-profile-config', 'com.apple.dock.plist', 'deploy-receipt.json']) {
       assert.ok(backupFiles.includes(name), `missing backup ${name}`);
     }
+    assert.ok(!backupFiles.some((name) => name.startsWith('local-runtime.json.retired-')), 'same-root update leaves stale PID replacement to the CLI');
     assert.equal(run('/usr/bin/sqlite3', [join(backupDir, 'shall-control-center.db'), 'select count(*) from prompt_runs']).stdout.trim(), '2');
     assert.equal(readFileSync(join(backupDir, 'runtime-config'), 'utf8'), readFileSync(join(world.stateRoot, 'runtime-config'), 'utf8'));
     assert.equal(readFileSync(join(backupDir, 'cli-profile-config'), 'utf8'), readFileSync(join(world.stateRoot, 'cli-profile-config'), 'utf8'));
@@ -895,6 +914,8 @@ test('VANTHOR DEPLOY: verified deploy backs up, stops old via SIGTERM, swaps bun
     const newRun = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8'));
     assert.notEqual(newRun.pid, oldPid);
     assert.ok(pidAlive(newRun.pid));
+    assert.equal(newRun.repoRoot, join(realpathSync(world.app), 'Contents/Resources/runtime'), 'new runtime records the canonical bundled-runtime root');
+    assert.equal(newRun.entry, join(realpathSync(world.app), 'Contents/Resources/runtime/apps/local-runtime/src/server.js'));
     const newHealth = await waitForHealth(world.port, (h) => h.version === '0.1.0');
     assert.equal(newHealth.app, DEV_APP_NAME);
     const page = await (await fetch(`http://127.0.0.1:${world.port}/`)).text();
@@ -969,10 +990,19 @@ test('VANTHOR DEPLOY: legacy Shall Control Center Dev.app install migrates to Va
     assert.equal(existsSync(canonicalApp), false, 'no canonical Vanthor Dev.app before migration');
     assert.equal(run('/usr/bin/sqlite3', [join(world.stateRoot, 'data/shall-control-center.db'), 'select count(*) from prompt_runs']).stdout.trim(), '1');
 
+    const planned = deployResult(world, ['--l4-log', world.l4Log, '--sha', world.head, '--dry-run', '--restart']);
+    assert.equal(planned.status, 0, planned.stderr);
+    const expectedRetirePattern = new RegExp(`would retire the stale run PID record ${world.stateRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/run/local-runtime\\.json -> ${world.stateRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/deploy-backups/<timestamp>/local-runtime\\.json\\.retired-before-migration-pid${oldPid}\\.json after the old host/runtime stops and the recorded port is closed \\(recorded root ${legacyActiveApp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/Contents/Resources/runtime; recorded endpoint http://127\\.0\\.0\\.1:${world.port}/\\)`);
+    assert.match(planned.stderr, expectedRetirePattern);
+    assert.ok(pidAlive(oldPid), 'dry-run does not stop the old app');
+    assert.equal(JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8')).pid, oldPid, 'dry-run leaves the PID record in place');
+    assert.equal(existsSync(join(world.stateRoot, 'deploy-backups')), false, 'dry-run writes no backup');
+
     const res = deployResult(world, ['--l4-log', world.l4Log, '--sha', world.head, '--restart']);
     assert.equal(res.status, 0, `legacy migration deploy failed:\n${res.stderr}\n${res.stdout}`);
     assert.match(res.stderr, /existing legacy app: .*migrating to Vanthor Dev\.app/);
     assert.match(res.stderr, /stopping verified old host\/runtime gracefully \(SIGTERM\)/);
+    assert.match(res.stderr, new RegExp(`stale run PID record retired: ${world.stateRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/run/local-runtime\\.json -> .*/deploy-backups/[^/]+/local-runtime\\.json\\.retired-before-migration-pid${oldPid}\\.json \\(recorded root ${legacyActiveApp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/Contents/Resources/runtime; pid ${oldPid} not running; recorded port closed\\)`));
     assert.match(res.stderr, /legacy app migrated to hidden backup: /);
     assert.match(res.stderr, /Dock tile file-label updated to 'Vanthor Dev'/);
     assert.match(res.stderr, /health verified: app=Vanthor Dev version=0\.1\.0/);
@@ -1001,6 +1031,12 @@ test('VANTHOR DEPLOY: legacy Shall Control Center Dev.app install migrates to Va
     assert.equal(existsSync(join(world.stateRoot, 'cli-profile-config')), true);
 
     const backupDir = join(world.stateRoot, 'deploy-backups', readdirSync(join(world.stateRoot, 'deploy-backups'))[0]);
+    const retiredNames = readdirSync(backupDir).filter((name) => name.startsWith('local-runtime.json.retired-before-migration-'));
+    assert.equal(retiredNames.length, 1, 'the stale legacy-root PID record is quarantined in the deploy backup directory');
+    const retiredRecord = JSON.parse(readFileSync(join(backupDir, retiredNames[0]), 'utf8'));
+    assert.equal(retiredRecord.pid, oldPid);
+    assert.equal(retiredRecord.repoRoot, join(legacyActiveApp, 'Contents/Resources/runtime'));
+    assert.equal(retiredRecord.entry, join(legacyActiveApp, 'Contents/Resources/runtime/apps/local-runtime/src/server.js'));
     const receipt = JSON.parse(readFileSync(join(backupDir, 'deploy-receipt.json'), 'utf8'));
     assert.equal(receipt.sourceCommit, world.head);
     assert.equal(receipt.target, canonicalApp);
@@ -1023,6 +1059,66 @@ test('VANTHOR DEPLOY: legacy Shall Control Center Dev.app install migrates to Va
     assert.ok(readFileSync(world.lsregisterLog, 'utf8').includes(`-f ${realpathSync(canonicalApp)}`), 'LaunchServices registered the canonical app');
     const newHealth = await waitForHealth(world.port, (h) => h.version === '0.1.0');
     assert.equal(newHealth.app, DEV_APP_NAME);
+    const newRun = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8'));
+    assert.notEqual(newRun.pid, oldPid);
+    assert.equal(newRun.repoRoot, join(realpathSync(canonicalApp), 'Contents/Resources/runtime'), 'the migrated app starts from the canonical bundled-runtime root');
+    assert.equal(newRun.entry, join(realpathSync(canonicalApp), 'Contents/Resources/runtime/apps/local-runtime/src/server.js'));
+    assert.ok(pidAlive(newRun.pid));
+  } finally {
+    await cleanupWorld(world);
+  }
+});
+
+test('VANTHOR DEPLOY: an invalid or foreign run PID record refuses the legacy migration before anything is built, stopped or replaced', { skip: MACOS_DEPLOY_SKIP }, async () => {
+  const world = await makeWorld({
+    running: true,
+    legacyApp: true,
+    oldAppName: LEGACY_DEV_APP_NAME,
+    startEnv: { FAKE_TITLE: `${LEGACY_DEV_APP_NAME} — Workspace` },
+  });
+  try {
+    const runJson = join(world.stateRoot, 'run/local-runtime.json');
+    const oldPid = JSON.parse(readFileSync(runJson, 'utf8')).pid;
+    const canonicalApp = join(world.targetRoot, DEV_APP_FILE);
+    assert.ok(pidAlive(oldPid));
+
+    writeFileSync(runJson, '{not valid json\n');
+    let res = deployResult(world, ['--l4-log', world.l4Log, '--sha', world.head, '--restart']);
+    assert.notEqual(res.status, 0, 'an invalid PID record must refuse the migration');
+    assert.match(res.stderr, /run PID record is not valid JSON/);
+    assert.match(res.stderr, /cannot migrate safely/);
+    assert.ok(pidAlive(oldPid), 'the running old app was not signalled');
+    assert.equal(existsSync(world.legacyAppPath), true);
+    assert.equal(existsSync(canonicalApp), false);
+    assert.equal(existsSync(join(world.stateRoot, 'deploy-backups')), false, 'refusal happened before backups');
+    assert.equal(readFileSync(world.openLog, 'utf8').trim().split('\n').length, 1, 'no relaunch was attempted');
+
+    const foreignRoot = join(world.tmp, 'Somewhere Else.app/Contents/Resources/runtime');
+    const foreign = {
+      schema: 1,
+      pid: oldPid,
+      port: null,
+      requestedPort: 0,
+      host: '127.0.0.1',
+      url: null,
+      repoRoot: foreignRoot,
+      entry: join(foreignRoot, 'apps/local-runtime/src/server.js'),
+      state: 'starting',
+      startedAt: new Date().toISOString(),
+      cockpitAutostart: false,
+    };
+    writeFileSync(runJson, `${JSON.stringify(foreign, null, 2)}\n`);
+    const foreignRaw = readFileSync(runJson, 'utf8');
+    res = deployResult(world, ['--l4-log', world.l4Log, '--sha', world.head, '--restart']);
+    assert.notEqual(res.status, 0, 'a PID record for another runtime root must refuse the migration');
+    assert.match(res.stderr, /belongs to a different runtime root/);
+    assert.match(res.stderr, /cannot migrate safely/);
+    assert.equal(readFileSync(runJson, 'utf8'), foreignRaw, 'the unrelated PID record is never modified');
+    assert.ok(pidAlive(oldPid), 'the running old app was not signalled');
+    assert.equal(existsSync(canonicalApp), false);
+    assert.equal(existsSync(join(world.stateRoot, 'deploy-backups')), false);
+    assert.equal(readFileSync(world.openLog, 'utf8').trim().split('\n').length, 1);
+    assert.deepEqual(readdirSync(world.targetRoot), [LEGACY_DEV_APP_FILE], 'nothing was staged or replaced');
   } finally {
     await cleanupWorld(world);
   }
@@ -1047,6 +1143,7 @@ test('VANTHOR DEPLOY: failed legacy migration rolls back to the original Shall C
     assert.notEqual(res.status, 0, 'broken title must fail the migration deployment');
     assert.match(res.stderr, /ROLLING BACK to the previous app/);
     assert.match(res.stderr, /previous legacy app restored at /);
+    assert.match(res.stderr, new RegExp(`rollback: stale run PID record from the failed new app retired: ${world.stateRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/run/local-runtime\\.json -> .*/deploy-backups/[^/]+/local-runtime\\.json\\.retired-after-rollback-pid\\d+\\.json`));
     assert.match(res.stderr, /ROLLED BACK/);
     assert.match(res.stderr, /did not pass loopback health\/title\/commit verification/);
 
@@ -1068,6 +1165,12 @@ test('VANTHOR DEPLOY: failed legacy migration rolls back to the original Shall C
     assert.ok(existsSync(join(backupDir, 'shall-control-center.db')));
     assert.ok(existsSync(join(backupDir, 'com.apple.dock.plist')));
     assert.equal(existsSync(join(backupDir, 'deploy-receipt.json')), false, 'no success receipt for a rolled-back migration');
+    const rollbackRetired = readdirSync(backupDir).filter((name) => name.startsWith('local-runtime.json.retired-after-rollback-'));
+    assert.equal(rollbackRetired.length, 1, 'the failed new app PID record is quarantined before the old bundle relaunches');
+    const rollbackRecord = JSON.parse(readFileSync(join(backupDir, rollbackRetired[0]), 'utf8'));
+    assert.equal(rollbackRecord.repoRoot, join(canonicalApp, 'Contents/Resources/runtime'), 'the retired rollback record named the new canonical runtime root');
+    assert.notEqual(rollbackRecord.pid, oldPid);
+    assert.equal(existsSync(canonicalApp), false, 'quarantined record is not recreated for the removed canonical bundle');
 
     const openLines = readFileSync(world.openLog, 'utf8').trim().split('\n');
     assert.equal(openLines.length, 3, 'fixture legacy start + failed new canonical launch + rollback relaunch of the legacy bundle');
@@ -1076,6 +1179,10 @@ test('VANTHOR DEPLOY: failed legacy migration rolls back to the original Shall C
     const oldAgain = await waitForHealth(world.port, (h) => h.version === OLD_VERSION, 8000);
     assert.equal(oldAgain?.version, OLD_VERSION, 'old legacy app was relaunched after rollback');
     assert.equal(oldAgain?.app, 'Shall Control Center Dev', 'relaunched old app still answers with its legacy health label');
+    const restoredRun = JSON.parse(readFileSync(join(world.stateRoot, 'run/local-runtime.json'), 'utf8'));
+    assert.notEqual(restoredRun.pid, oldPid);
+    assert.equal(restoredRun.repoRoot, join(realpathSync(legacyActiveApp), 'Contents/Resources/runtime'), 'the restored legacy app starts from its original runtime root');
+    assert.ok(pidAlive(restoredRun.pid));
     // Pre-launch snapshot restored (1 row), then the relaunched old server appended its own row.
     assert.equal(run('/usr/bin/sqlite3', [join(world.stateRoot, 'data/shall-control-center.db'), 'select count(*) from prompt_runs']).stdout.trim(), '2');
 
