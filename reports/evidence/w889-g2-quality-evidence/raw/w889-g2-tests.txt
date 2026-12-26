@@ -1,0 +1,18 @@
+✔ W889-G2 thresholds: 15 samples insufficient; 16 at >=90% qualifies only the exact class and tier; 14/16 unqualified (43.151667ms)
+✔ W889-G2 cumulative ledger: append is idempotent, conflicting ids/metadata fail closed, later failing samples invalidate stale evidence (51.89425ms)
+✔ W889-G2 freshness: >7d observations stale; >24h qualification TTL stale; canonical expiry is enforced on reload and on runtime ticks (42.743125ms)
+✔ W889-G2 digest mismatch and different risk tier are blocked (no cross-identity or tier inflation) (11.19775ms)
+✔ W889-G2 canonical evidence tampering, trust, permissions, symlink, oversize and env path escapes all fail closed (34.359125ms)
+✔ W889-G2 w870 r249 single-sample gpt-oss:20b run converts to 11 one-sample observations and stays insufficient_data (55.648ms)
+✔ W889-G2 CLI dry-run writes nothing; --write accumulates 15 then 16 samples and writes evidence only on the qualified ingest (289.88875ms)
+✔ W889-G2 E2E: canonical evidence file at dataDir loads at app init, governs a real local chat run with trusted telemetry, and exposes owner-only read-only status (175.647625ms)
+✔ W889-G2 E2E fail-closed: absent, untrusted, symlinked, oversized, wrong-mode and expired evidence at dataDir all block local runs with no model call (636.226792ms)
+✔ W889-G2 owner-only read-only status handler: 401/403/200, GET only, no-store, errors never leak internals (0.2685ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1617.269958
