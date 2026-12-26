@@ -1,0 +1,16 @@
+✔ crosswalk JSON is structurally complete (>=25 capabilities, unique ids, valid enums) (0.90175ms)
+✔ summary counts equal recomputed capability counts (0.501166ms)
+✔ canonical register linkage resolves and canonical states are untouched (0.183917ms)
+✔ proposed roadmap is contiguous 0..6, every roadmap ocId exists and matches its proposedWave (0.109833ms)
+✔ unified operational contracts and immediate Wave 1 split are present (0.085041ms)
+✔ every source location and test path exists at the recorded source snapshot (8e0ebf6f) (3070.628ms)
+✔ markdown matrix and classification counts match JSON (0.598208ms)
+✔ quick facts and W875 change-log note are present; no legacy brand word in new docs (1.544208ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3136.828375

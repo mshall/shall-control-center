@@ -1,0 +1,47 @@
+{
+  "command": "node scripts/branding/check-legacy-branding.mjs --json",
+  "exitCode": 0,
+  "summary": {
+    "filesListed": 5572,
+    "filesScanned": 4388,
+    "filesWithFindings": 656,
+    "filesWithUnallowedFindings": 0,
+    "findings": 4313,
+    "allowlisted": 4313,
+    "unallowed": 0,
+    "variants": {
+      "spaced": 2009,
+      "pascal": 511,
+      "kebab": 1777,
+      "snake": 10,
+      "camel": 2,
+      "upper-snake": 4,
+      "other": 0
+    },
+    "allowlistedByVariant": {
+      "spaced": 2009,
+      "pascal": 511,
+      "kebab": 1777,
+      "snake": 10,
+      "camel": 2,
+      "upper-snake": 4,
+      "other": 0
+    },
+    "allowlistEntries": 656,
+    "allowlistMatchedEntries": 656,
+    "allowlistUnusedEntries": 0,
+    "allowlistCategories": {
+      "historical-evidence": 394,
+      "migration": 99,
+      "security-exception": 0,
+      "compatibility-fixture": 162,
+      "guard-self-test": 1,
+      "other-reviewed": 0
+    },
+    "allowlistErrors": 0,
+    "expiredEntries": 0
+  },
+  "newFileFindings": 0,
+  "newFilePolicy": "W875 docs/evidence/test contribute 0 findings; existing 4313 findings are allowlisted pre-existing entries",
+  "note": "The guard treats spaced/kebab/pascal legacy product-name variants as unallowed in new files; W875 files were sanitized to avoid those phrases."
+}

@@ -1,0 +1,815 @@
+{
+  "schema": "shall.w875.operationsCenterCrosswalkEvidence.v1",
+  "task": "OPERATIONS CENTER WAVE 0 CAPABILITY CROSSWALK",
+  "worker": "w875-ops-center-crosswalk",
+  "tree": "tree-5b69afa374319480",
+  "asOf": "2026-12-26",
+  "generatedAt": "2026-12-26T12:09:09Z",
+  "baseHead": "70d31fb43d8909693f831cd2e58f088146cbe538",
+  "sourceSnapshot": "8e0ebf6f6ce5c897ded6b8546a237d12c8411c29",
+  "sourceVerified": "sourceLocations/tests resolved read-only from the shared git object store at the snapshot; 0 bad references",
+  "scope": "docs/evidence + audit test only; no product edits; no full L4; local-only",
+  "crosswalkJson": "docs/implementation/OPERATIONS_CENTER_CAPABILITY_CROSSWALK_2026-12-26.json",
+  "crosswalkMarkdown": "docs/implementation/OPERATIONS_CENTER_CAPABILITY_CROSSWALK_2026-12-26.md",
+  "canonicalRegisterLinkage": {
+    "path": "docs/implementation/CAPABILITY_GAP_REGISTER_2026-12-25.json",
+    "markdown": "docs/implementation/CAPABILITY_GAP_REGISTER_2026-12-25.md",
+    "canonicalRevision": 1,
+    "canonicalAsOf": "2026-12-25",
+    "statesChanged": false,
+    "statement": "This crosswalk is additive and references the canonical register; it does not replace, supersede or rewrite canonical capability states, counts or weighted indicator. Canonical ids 5-38 remain authoritative for state codes; Operations Center rows add a separate operational crosswalk over the same source snapshot and actual live app state.",
+    "changelogNote": "Additive crosswalk reference note added in docs/implementation/OPERATIONS_CENTER_CROSSWALK_CHANGELOG_2026-12-26.md (no canonical file edits by w875).",
+    "coveredCanonicalIds": [
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      18,
+      20,
+      21,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      37,
+      38
+    ],
+    "canonicalCapabilitiesNotInOpsScope": {
+      "6": "Persistent Shared Intelligence/memory",
+      "15": "Autonomous Research Engine",
+      "16": "Visual Computer Control",
+      "17": "Workflow Studio",
+      "19": "Knowledge Graph",
+      "22": "Vanthor Marketplace",
+      "29": "Game Studio & Creative Intelligence",
+      "36": "Vanthor Branding & Design System"
+    },
+    "canonicalToOc": {
+      "5": {
+        "name": "Intelligent Execution Planner",
+        "ocIds": [
+          "OC-05",
+          "OC-07",
+          "OC-08"
+        ]
+      },
+      "6": {
+        "name": "Persistent Shared Intelligence/memory",
+        "ocIds": []
+      },
+      "7": {
+        "name": "Agent Governance & Policy Engine",
+        "ocIds": [
+          "OC-03",
+          "OC-27"
+        ]
+      },
+      "8": {
+        "name": "Autonomous Agent Supervisor",
+        "ocIds": [
+          "OC-04",
+          "OC-06",
+          "OC-09"
+        ]
+      },
+      "9": {
+        "name": "Distributed Compute Orchestrator",
+        "ocIds": [
+          "OC-12",
+          "OC-13",
+          "OC-14",
+          "OC-22",
+          "OC-35"
+        ]
+      },
+      "10": {
+        "name": "Intelligent Git Orchestration",
+        "ocIds": [
+          "OC-21",
+          "OC-31"
+        ]
+      },
+      "11": {
+        "name": "Independent Quality & Verification Engine",
+        "ocIds": [
+          "OC-07",
+          "OC-39"
+        ]
+      },
+      "12": {
+        "name": "Secure Sandbox & Execution Isolation",
+        "ocIds": [
+          "OC-40"
+        ]
+      },
+      "13": {
+        "name": "Intelligent Model Router",
+        "ocIds": [
+          "OC-16",
+          "OC-17",
+          "OC-18",
+          "OC-20"
+        ]
+      },
+      "14": {
+        "name": "AI Cost Intelligence",
+        "ocIds": [
+          "OC-11",
+          "OC-19",
+          "OC-24",
+          "OC-25"
+        ]
+      },
+      "15": {
+        "name": "Autonomous Research Engine",
+        "ocIds": []
+      },
+      "16": {
+        "name": "Visual Computer Control",
+        "ocIds": []
+      },
+      "17": {
+        "name": "Workflow Studio",
+        "ocIds": []
+      },
+      "18": {
+        "name": "Event-Driven Automation",
+        "ocIds": [
+          "OC-02",
+          "OC-10",
+          "OC-11",
+          "OC-34"
+        ]
+      },
+      "19": {
+        "name": "Knowledge Graph",
+        "ocIds": []
+      },
+      "20": {
+        "name": "Agent Factory",
+        "ocIds": [
+          "OC-05"
+        ]
+      },
+      "21": {
+        "name": "Universal Connector Hub",
+        "ocIds": [
+          "OC-33"
+        ]
+      },
+      "22": {
+        "name": "Vanthor Marketplace",
+        "ocIds": []
+      },
+      "23": {
+        "name": "Self-Hosted AI Runtime",
+        "ocIds": [
+          "OC-16",
+          "OC-17",
+          "OC-18",
+          "OC-19",
+          "OC-20"
+        ]
+      },
+      "24": {
+        "name": "Checkpoint/Recovery & Time Travel",
+        "ocIds": [
+          "OC-15",
+          "OC-32"
+        ]
+      },
+      "25": {
+        "name": "Intelligent Deployment Engine",
+        "ocIds": [
+          "OC-38"
+        ]
+      },
+      "26": {
+        "name": "Vanthor Mission Control",
+        "ocIds": [
+          "OC-01",
+          "OC-02",
+          "OC-03",
+          "OC-07",
+          "OC-34"
+        ]
+      },
+      "27": {
+        "name": "Self-Improvement Engine",
+        "ocIds": [
+          "OC-28"
+        ]
+      },
+      "28": {
+        "name": "Unified Desktop / Mobile / Web / CLI experience",
+        "ocIds": [
+          "OC-08",
+          "OC-12",
+          "OC-35"
+        ]
+      },
+      "29": {
+        "name": "Game Studio & Creative Intelligence",
+        "ocIds": []
+      },
+      "30": {
+        "name": "Enterprise Foundation",
+        "ocIds": [
+          "OC-36"
+        ]
+      },
+      "31": {
+        "name": "Data Architecture & Integrity",
+        "ocIds": [
+          "OC-26",
+          "OC-32"
+        ]
+      },
+      "32": {
+        "name": "Observability & Operational Intelligence",
+        "ocIds": [
+          "OC-28",
+          "OC-29",
+          "OC-30"
+        ]
+      },
+      "33": {
+        "name": "Security & Privacy Hardening",
+        "ocIds": [
+          "OC-23",
+          "OC-27",
+          "OC-30",
+          "OC-36"
+        ]
+      },
+      "34": {
+        "name": "Reliability & Distributed Execution Correctness",
+        "ocIds": [
+          "OC-04",
+          "OC-06",
+          "OC-09",
+          "OC-14",
+          "OC-15",
+          "OC-29",
+          "OC-30"
+        ]
+      },
+      "35": {
+        "name": "Performance & Resource Efficiency",
+        "ocIds": [
+          "OC-17",
+          "OC-23",
+          "OC-26"
+        ]
+      },
+      "36": {
+        "name": "Vanthor Branding & Design System",
+        "ocIds": []
+      },
+      "37": {
+        "name": "Documentation & Interactive Help",
+        "ocIds": [
+          "OC-37"
+        ]
+      },
+      "38": {
+        "name": "Local CI & Engineering Productivity",
+        "ocIds": [
+          "OC-14",
+          "OC-21",
+          "OC-22",
+          "OC-31"
+        ]
+      }
+    }
+  },
+  "summary": {
+    "capabilities": 40,
+    "classificationCounts": {
+      "reusable-without-changes": 2,
+      "reusable-with-integration": 16,
+      "needs-architectural-improvement": 3,
+      "partial": 17,
+      "missing": 0,
+      "deferred": 0,
+      "externally-blocked": 2
+    },
+    "priorityCounts": {
+      "P1": 23,
+      "P0": 14,
+      "P2": 3
+    },
+    "waveCounts": {
+      "0": 3,
+      "1": 14,
+      "2": 10,
+      "3": 6,
+      "4": 7,
+      "5": 0,
+      "6": 0
+    },
+    "maturityLevelCounts": {
+      "operational": 33,
+      "installed-unwired": 5,
+      "runtime-wired-not-operational": 2
+    },
+    "maturityBooleanCounts": {
+      "pureModule": 40,
+      "runtimeWired": 35,
+      "installed": 40,
+      "operational": 33
+    },
+    "immediateWave1Candidates": 28,
+    "canonicalCapabilitiesCovered": 26,
+    "canonicalCapabilitiesNotInOpsScope": [
+      6,
+      15,
+      16,
+      17,
+      19,
+      22,
+      29,
+      36
+    ],
+    "advisoryOrBlockedCount": 2
+  },
+  "quickFacts": {
+    "observedAtUtc": "2026-12-26T12:01:33Z–12:01:47Z (pre-redeploy probes) and 12:03Z–12:05Z (post-redeploy recheck)",
+    "observationMethod": "read-only local probes: git refs in assigned worktree, installed package-info/app bytes, read-only temp copies of Dev/Stable SQLite, GET-only requests to local Dev runtime, read-only Application Support inspection; no fetch/origin/gh, no network, no credentials, no external protected-business contact, no product edits",
+    "baseHead": {
+      "sha": "70d31fb43d8909693f831cd2e58f088146cbe538",
+      "branch": "swarm/operations-center-capability-crosswalk",
+      "note": "this worker base; origin/main local cache equals this; no fetch performed"
+    },
+    "originMainLocalCache": "70d31fb43d8909693f831cd2e58f088146cbe538",
+    "localMainRef": "746928e143607aef4ffc38334b93ff5920a5c324 (stale local ref; not used)",
+    "leadWorktreeSource": {
+      "path": ".worktrees/lead-local-first",
+      "branch": "local-first/2026-12-24-steer",
+      "sha": "8e0ebf6f6ce5c897ded6b8546a237d12c8411c29",
+      "note": "read-only source snapshot for this crosswalk via git object store; not merged; includes W872 G3, W873 G1 coordinator+goalPromptWorker seam, W874 heartbeat recovery, Round 250 pins/R01 refresh. w876 app.js G1 injection branch swarm/g1-local-ai-runtime-app-injection exists and must not be treated as merged."
+    },
+    "workerBranchesNoted": {
+      "w876-app-js-g1-injection": "swarm/g1-local-ai-runtime-app-injection (observed present; not merged into source snapshot; app.js has 0 localAIAdmission refs)",
+      "w877-v3-client-ui": "owned by w877; this crosswalk did not edit v3-client.js",
+      "w868-audit": "commit ecc2a415 / docs/implementation/workstreams/w868-runtime-integration-audit.md",
+      "w869-storage": "370dacf6 / 4e0a6de6 (ancestor of installed 94630db8)",
+      "w872-g3": "c8edc11d / 0aa09e4d on lead branch",
+      "w873-g1": "df76392a / 280326fd on lead branch",
+      "w874-heartbeat": "efece734 / 72436011"
+    },
+    "installedAtStart": {
+      "dev": "dev installed bundle (Vanthor Dev) sourceCommit 94630db80f4d674afe406e462ee3a7ec908cda66 build 301",
+      "stable": "sourceCommit 94630db8 build 301",
+      "signing": "ad-hoc, notarized false, staging true, version 0.1.0",
+      "note": "read at ~15:58 GST; corrected by redeploy during audit below"
+    },
+    "installedAtEnd": {
+      "dev": {
+        "bundle": "Vanthor Dev installed app",
+        "sourceCommit": "8e0ebf6f6ce5c897ded6b8546a237d12c8411c29",
+        "sourceBranch": "local-first/2026-12-24-steer",
+        "build": 301,
+        "version": "0.1.0",
+        "channel": "development",
+        "staging": true,
+        "signing": "ad-hoc",
+        "notarized": false,
+        "appJsSha256Prefix": "0ac35a704d4bdc525f87",
+        "appJsLines": 14782,
+        "matchesSnapshot": "app.js sha256 equals git 8e0ebf6f; v3-client sha256 197f5d40... equals 8e0ebf6f"
+      },
+      "stable": {
+        "bundle": "Vanthor installed app (Stable channel)",
+        "sourceCommit": "8e0ebf6f6ce5c897ded6b8546a237d12c8411c29",
+        "build": 301,
+        "version": "0.1.0",
+        "channel": "stable",
+        "staging": true,
+        "signing": "ad-hoc",
+        "notarized": false,
+        "appJsSha256Prefix": "0ac35a704d4bdc525f87",
+        "appJsLines": 14782,
+        "matchesSnapshot": true
+      },
+      "redeployObserved": "app resources mtime Dev 15:59:48 GST, Stable 16:00:10 GST; package-info updated 15:59:50 GST; Dev restarted (old pids 14213/14231 gone; new ShallHost pid 5380). Dev /api/v1/health OK at 12:03:24Z; Stable port 3995 was not listening at 12:03Z. Installed = lead snapshot 8e0ebf6f at end of observation; NOT installed at base 70d31fb4."
+    },
+    "installedVsSourceDelta": "At start installed 94630db8 (pre round-250; app.js d064b2e7..., 14737 lines) lacked W872 G3, W873/W876 G1, W874; after redeploy installed app.js=0ac35a70...=8e0ebf6f includes G3 capture and W874 changes and localAIRuntimeAdmission.js file, but app.js still has 0 refs to localAIAdmission/localAIRuntimeAdmission (G1 coordinator DORMANT until w876 injection). Round-250 W872/W874 now installed; W876 injection not.",
+    "heartbeatB": {
+      "computeNode": "cn_3bda8b13-1cc (vanthor-intel-worker)",
+      "computeNodeStatus": "enrolled",
+      "networkHealth": "online",
+      "lastHeartbeatAt": "2026-12-26T11:57:59.184Z",
+      "remoteWorkerConnection": "online",
+      "remoteWorkerHeartbeatState": "fresh",
+      "remoteWorkerLastVerifiedAt": "2026-12-26T11:57:59.180Z",
+      "lastOnlineAt": "2026-12-26T11:57:59.172Z",
+      "lastOfflineAt": "2026-12-26T10:54:36.317Z",
+      "lastHttpStatus": 200,
+      "consecutiveFailures": 0,
+      "intervalMs": 60000,
+      "ttlMs": 300000,
+      "lastIdentityReconciliation": "present",
+      "w874Commit": "efece734",
+      "verdict": "B heartbeat RECOVERED ONLINE and fresh at observation; healthy node with 0 active leases/receipts. Not proof of job execution."
+    },
+    "disk": {
+      "df": "/System/Volumes/Data 971,298,980 KiB total, 798,407,304 used, 140,959,408 avail ≈ 134.4 GiB, Use% 85% (live at ~12:00Z)",
+      "storageAdmissionPressure": "warn (warn-free-bytes)",
+      "storageSnapshotFreeBytes": 146399903744,
+      "storageSnapshotUsedRatio": 0.852807,
+      "storageSnapshotCapturedAt": "2026-12-26T12:01:47.675Z",
+      "note": "live storage admission GET took ~25s on on-demand scan"
+    },
+    "worktrees": {
+      "gitWorktreeListEntries": 376,
+      "localBranchesNote": "shared repo metadata; many worker worktrees exist; not modified by this crosswalk",
+      "devDbWorktreesTable": 0
+    },
+    "backups": {
+      "stableBackupsDirEntries": 51,
+      "devDeployBackupsDirs": 43,
+      "devV7BackupLedgerRecords": 0,
+      "devV7BackupLedgerUpdatedAt": "2026-12-26T11:24:48.908Z",
+      "dbBackupsRows": 0,
+      "encryptedBackupCount": 0,
+      "verifiedRestoreDrillAt": null,
+      "recoveryDiagnosticsStatus": "attention",
+      "recoveryFindings": [
+        "no_encrypted_backup_recorded (warning)",
+        "restore_drill_not_recorded (warning)",
+        "backup_retention_unset (info)"
+      ]
+    },
+    "helpReview": {
+      "reviewers": 18,
+      "articles": 30,
+      "decisions": 0,
+      "comments": 0,
+      "events": 0,
+      "fraction": "0/18",
+      "gateNote": "helpGate.ready always false; promotion manual CLI; human attestation required"
+    },
+    "r01": {
+      "gateStatus": "blocked",
+      "releaseReady": false,
+      "valid": false,
+      "digestValid": true,
+      "errors": 5,
+      "pending": 3,
+      "signingMode": "unknown",
+      "artifacts": 0,
+      "manifestDigestPrefix": "sha256:8ae75c738c3271",
+      "repoCommit": "038b566884a31eb57dfc42f653ee82f7bfbbab5e",
+      "candidate": "v10-r01-source-checkout-038b566884a3",
+      "generatedAt": "2026-12-26T11:50:00.000Z",
+      "note": "Evidence at lead snapshot; this docs/test commit changes the tracked source tree, so R01 needs refresh by the integrator before claiming validity at the new HEAD. R01 blocked is expected; not a defect introduced by this crosswalk."
+    },
+    "devDb": {
+      "tables": 192,
+      "prompt_runs": 0,
+      "work_items": 0,
+      "goals": 0,
+      "goal_events": 0,
+      "goal_evidence": 0,
+      "schedules": 0,
+      "schedule_runs": 0,
+      "approvals": 0,
+      "notifications": 0,
+      "mission_events": 0,
+      "audit_events": 0,
+      "resource_usage": 0,
+      "outcome_events": 0,
+      "compute_nodes": 1,
+      "compute_leases": 0,
+      "models": 4,
+      "model_scores": 0,
+      "routing_decisions": 0,
+      "providers": 5,
+      "plugins": 0,
+      "devices": 0,
+      "pairing_tokens": 0,
+      "remote_sessions": 0,
+      "worktrees": 0,
+      "proactive_findings": 1,
+      "proactive_scan_runs": 100,
+      "spending_policies": 0,
+      "workspaces": 1,
+      "projects": 0,
+      "shall_account_sessions": 20600,
+      "backups": 0,
+      "local_ci_evidence_v1": 0,
+      "local_ci_gate_decisions_v1": 0,
+      "verification_runs": 0
+    },
+    "stableDb": {
+      "tables": 179,
+      "prompt_runs": 0,
+      "work_items": 20,
+      "workItemsByStage": {
+        "backlog": 12,
+        "cancelled": 4,
+        "done": 2,
+        "waiting_for_authorized_execution_capacity": 2
+      },
+      "audit_events": 32,
+      "auditActionsTop": [
+        "execution.dispatched 9",
+        "execution.completed 9",
+        "knowledge.verified 6",
+        "workspace.shall_ensured 2",
+        "onboard.repo_imported 2",
+        "execution.blocked_provider 2",
+        "execution.blocked_policy 2"
+      ],
+      "goals": 0,
+      "schedules": 0,
+      "approvals": 0,
+      "notifications": 0,
+      "resource_usage": 0,
+      "models": 17,
+      "providers": 6,
+      "routing_decisions": 10,
+      "model_scores": 3,
+      "devices": 3,
+      "pairing_tokens": 2,
+      "remote_sessions": 0,
+      "plugins": 0,
+      "cloud_connections": 1,
+      "checkpoints": 9,
+      "recovery_tests": 0,
+      "spending_policies": 1,
+      "projects": 6,
+      "workspaces": 2,
+      "note": "legacy November 2026 data; not current qualification evidence"
+    },
+    "liveDevProbes": {
+      "health": "GET /api/v1/health 200 Vanthor Dev 0.1.0 at 12:01:34Z and 12:03:24Z",
+      "missionControl": {
+        "status": 200,
+        "rows": 0,
+        "runningAgentCount": 0
+      },
+      "approvals": {
+        "status": 200,
+        "approvals": []
+      },
+      "swarmAdmission": {
+        "status": 200,
+        "mode": "governed",
+        "enforced": true,
+        "activeCount": 0,
+        "leases": 0
+      },
+      "computeSummary": {
+        "status": 200,
+        "nodes": 1,
+        "leases": 0,
+        "receipts": 0
+      },
+      "watchdog": {
+        "status": 200,
+        "runs": 0,
+        "events": 0,
+        "retryBudget": {
+          "limit": 4,
+          "used": 0,
+          "remaining": 4
+        }
+      },
+      "notificationPlan": {
+        "status": 200,
+        "readOnly": true,
+        "candidates": 0,
+        "notifications": 0
+      },
+      "storageAdmission": {
+        "status": 200,
+        "pressure": "warn",
+        "readOnly": true
+      },
+      "recoveryDiagnostics": {
+        "status": 200,
+        "summaryStatus": "attention",
+        "findings": 3
+      },
+      "governanceDiagnostics": {
+        "status": "nominal",
+        "effectiveBudgetAuthority": "legacy",
+        "legacyEnforcementEnabled": false,
+        "limitCount": 0
+      },
+      "ownerReadinessDiagnostics": {
+        "status": "not_run",
+        "wired": false,
+        "reasons": [
+          "no_qualification_plans"
+        ]
+      },
+      "runtimeDiagnostics": {
+        "status": 200,
+        "overall": "untested",
+        "pass": 6,
+        "warn": 0,
+        "fail": 0,
+        "untested": 4
+      },
+      "healthDiagnose": {
+        "status": "attention",
+        "lastBackupAt": null,
+        "activeLocalModels": 4,
+        "recoveryTests": 0,
+        "backupCheck": "warning"
+      },
+      "v7Readiness": {
+        "status": 200,
+        "overallStatus": "Blocked",
+        "ready": false,
+        "unattendedAllowed": false
+      },
+      "qualificationStatus": {
+        "status": 200,
+        "healthy": true,
+        "statePresent": false,
+        "tickEnabled": false
+      },
+      "v7Status": {
+        "status": 200,
+        "budgetRevision": 0,
+        "limitCount": 0,
+        "hardwareProfile": "balanced",
+        "hardwareReleaseEnabled": false,
+        "releaseDisabledReason": "flag-off"
+      },
+      "tokenAccountingNoProject": {
+        "status": 400,
+        "code": "token_accounting/project_required"
+      },
+      "tokenAccountingBadProject": {
+        "status": 404,
+        "code": "token_accounting/project_not_found"
+      },
+      "budgetForecastNoProject": {
+        "status": 400,
+        "code": "budget_forecast/project_required"
+      },
+      "remoteMobileStatus": {
+        "status": 200,
+        "transport": "wired_local_loopback_lan_http",
+        "relay": "not_configured",
+        "pushProvider": "not_configured"
+      }
+    }
+  },
+  "validation": {
+    "status": "PASS",
+    "checks": [
+      "JSON parses; schema shall.operationsCenterCapabilityCrosswalk.v1",
+      "capabilities count=40 (>=25) and ids unique",
+      "every required row field present and non-empty",
+      "classification counts, priority counts, wave counts, maturity counts recomputed and equal summary",
+      "canonical capability ids resolve in CAPABILITY_GAP_REGISTER_2026-12-25.json; states/counts untouched",
+      "every sourceLocation file exists at sourceSnapshot 8e0ebf6f and line/range is within file length",
+      "every test file exists at sourceSnapshot 8e0ebf6f",
+      "roadmap waves 0..6 contiguous; every roadmap ocId exists; every capability appears in its proposedWave roadmap (cross-phase rows may also appear in later waves)",
+      "markdown matrix includes every capability id and counts equal JSON",
+      "secret scan and legacy-brand scan on new files; git diff --check clean"
+    ],
+    "notExecuted": [
+      "no existing product test suite run",
+      "no full L4",
+      "no live model inference",
+      "no restore/backup drill performed",
+      "no start/stop of product processes by this worker (Dev redeploy at 15:59-16:00 GST observed, not initiated by w875)"
+    ],
+    "auditTest": "apps/local-runtime/test/w875-operations-center-crosswalk.test.js (node:test; validates required fields, counts, canonical ids, source/test existence at snapshot)"
+  },
+  "gaps": {
+    "G1": "[P0 Wave A] local-model admission/slot/resource gate absent from live local inference. Lead snapshot: localAIRuntimeAdmission coordinator + goalPromptWorker seam implemented/tested (W873) but DORMANT: app.js has 0 injection refs; w876 owns app.js G1 injection. No real telemetry feed, no trusted quality report, leases process-local. See OC-17.",
+    "G2": "[P0 Wave A] local model selection score-based; localModelQualityLedger/localModelTaskRouter pure & unwired; no runtime observation store; Dev model_scores=0. See OC-18.",
+    "G3": "[P0 Wave A] token/cost capture: W872 localUsage->resource_usage wired in source and now installed app (8e0ebf6f) for chat+coding; not yet proven by a real local prompt run (Dev prompt_runs=0/resource_usage=0). Budget forecast remains advisory; budget settlement lacks actual local cost. See OC-19.",
+    "G4": "[P0 Wave A] storage enforcement W869 default-ON only on two model install routes; no prompt-path/durable-write guard; scanner F6 ABA residual documented; storage admission GET read-only status (pressure warn). See OC-26.",
+    "G5": "[P1] contextCompressionPlanner unwired; fixed num_ctx 16384; no token budget/protected segments. See OC-20.",
+    "G6": "[P1] worktreeOwnershipPlanner/changeImpactPlanner unwired; routes call create/release directly. See OC-21.",
+    "G7": "[P1/P2] ciWorkloadPlacement manual runner only; ciCachePolicy unwired; no runtime CI placement/cache. See OC-22.",
+    "G8": "[P2] advisory surfaces not enforcement: Help review 0/18, merge-train Mission view read-only, budget forecast No enforcement, Mission Control read-only rows; do not count as enforcement. See OC-01/02/31/37/38.",
+    "F6_residual": "Storage scanner directory-symlink TOCTOU/ABA: path-based readdir/lstat cannot fully exclude a swap-and-restore ABA within one syscall window; W861 hardened detection/fail-closed on detectable change and documented residual (docs/implementation/workstreams/w861-scanner-storage-audit-fixes.md:19-32,123-135). Not an open data-leak; do not claim fully fixed."
+  },
+  "roadmapWaves": [
+    {
+      "wave": 0,
+      "title": "Phase Zero closure, contracts & gates",
+      "ocIds": [
+        "OC-36",
+        "OC-37",
+        "OC-38"
+      ]
+    },
+    {
+      "wave": 1,
+      "title": "P0 runtime integration & read-only reuse of existing APIs",
+      "ocIds": [
+        "OC-03",
+        "OC-06",
+        "OC-07",
+        "OC-08",
+        "OC-09",
+        "OC-10",
+        "OC-17",
+        "OC-19",
+        "OC-24",
+        "OC-25",
+        "OC-26",
+        "OC-27",
+        "OC-39",
+        "OC-40"
+      ]
+    },
+    {
+      "wave": 2,
+      "title": "Unified Ops read model, real-time transport & notifications",
+      "ocIds": [
+        "OC-01",
+        "OC-02",
+        "OC-15",
+        "OC-16",
+        "OC-18",
+        "OC-20",
+        "OC-23",
+        "OC-28",
+        "OC-29",
+        "OC-32"
+      ]
+    },
+    {
+      "wave": 3,
+      "title": "Governed command/control, global approvals & incident spine",
+      "ocIds": [
+        "OC-04",
+        "OC-05",
+        "OC-11",
+        "OC-12",
+        "OC-30",
+        "OC-34"
+      ]
+    },
+    {
+      "wave": 4,
+      "title": "Distributed execution, engineering throughput & connectors",
+      "ocIds": [
+        "OC-13",
+        "OC-14",
+        "OC-21",
+        "OC-22",
+        "OC-31",
+        "OC-33",
+        "OC-35"
+      ]
+    },
+    {
+      "wave": 5,
+      "title": "Observability platform, incidents & closed-loop intelligence",
+      "ocIds": [
+        "OC-29",
+        "OC-30",
+        "OC-28"
+      ]
+    },
+    {
+      "wave": 6,
+      "title": "Enterprise scale, federation & policy-bounded autonomy",
+      "ocIds": [
+        "OC-36",
+        "OC-38",
+        "OC-39"
+      ]
+    }
+  ],
+  "immediateWave1CandidateCounts": {
+    "usingExistingApis": 10,
+    "needsNewBackend": 12,
+    "notWave1ByDesign": 3
+  },
+  "numberedAnchors": 272,
+  "testFilesReferenced": 122,
+  "notExecuted": [
+    "no existing product test suite run",
+    "no full L4",
+    "no live model inference",
+    "no restore/backup drill performed",
+    "no start/stop of product processes by this worker (Dev redeploy at 15:59-16:00 GST observed, not initiated by w875)"
+  ]
+}
