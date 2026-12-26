@@ -1,0 +1,52 @@
+{
+  "workloadId": "distributed-ci:distributed-ci-expanded-pure-suite-r249:4ce0e86d50a3",
+  "decision": "placed",
+  "deviceId": "device-b-intel",
+  "reasonCode": "placed",
+  "explanation": "Placed on device-b-intel (x86_64, vanthor-dedicated, preferred): all eligibility and capacity checks passed.",
+  "consideredDevices": [
+    {
+      "deviceId": "device-b-intel",
+      "preferred": true,
+      "eligible": true,
+      "blockers": []
+    },
+    {
+      "deviceId": "device-a-m5",
+      "preferred": false,
+      "eligible": false,
+      "blockers": [
+        {
+          "code": "defer_unknown_telemetry",
+          "detail": "thermal state is missing or unrecognised"
+        },
+        {
+          "code": "defer_unknown_telemetry",
+          "detail": "ci.running is missing or not a non-negative integer"
+        },
+        {
+          "code": "defer_unknown_telemetry",
+          "detail": "ci.pending is missing or not a non-negative integer"
+        },
+        {
+          "code": "defer_architecture_mismatch",
+          "detail": "requires x86_64 but device architecture is arm64"
+        },
+        {
+          "code": "defer_kiorly_priority",
+          "detail": "Kiorly keeps priority on this shared host (Kiorly is active; Kiorly is foreground); new Vanthor CI waits and running work is left untouched"
+        },
+        {
+          "code": "defer_ci_capacity",
+          "detail": "no CI slot available on device-a-m5 (capacity 2, running null, pending null, assigned in this plan 0)"
+        }
+      ]
+    }
+  ],
+  "fingerprint": "w819-ci:ea5b1ae8b6d6976afb9bedad874947b87fe1e5a80c87115f4aed5e602abb7db9",
+  "estimate": {
+    "cpuSec": 2,
+    "memoryBytes": 149258240,
+    "diskBytes": 299430345
+  }
+}

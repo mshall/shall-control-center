@@ -1,0 +1,37 @@
+{
+  "schema": "w819.distributed-ci.bindings.v1",
+  "commitSha": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "treeHash": "6ad8dc6e897895b7ec8407e4278bb389ccb87f3e",
+  "baseSha": "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+  "parents": [
+    "974ae35d0ea7e9bad11ed9d934affa0dfcc42939",
+    "c28b87988cab74c5f305c91dc3d89b68a65b9ec5"
+  ],
+  "branch": "swarm/device-b-distributed-ci-r249",
+  "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+  "configHashes": {
+    "package.json": "sha256:9e1075b9abceb3282baef0ad407f5862d08488b8a0869bf17705888ac1e92f5c",
+    "packages/shall-product/package.json": "sha256:6c7a4d9e82a48034ad35d0178cc4e8e63452567e76dd070c5108a9032b00d6d1",
+    "apps/local-runtime/package.json": "sha256:27e8e87a8ef6714c2773578dc6f34af01cd12bb7429ee3c3096dec3643454d00",
+    "packages/shall-policy/package.json": "sha256:33b72a281e11c6d7a9c5bfcb2cf41a11879873e65fc062f48304a9d961a83797"
+  },
+  "lockfileHashes": {
+    "package-lock.json": "sha256:9d1ea498e5cac09fa163be2701066c11a3149f24a39f7162fee4426dc5c6be96"
+  },
+  "suiteFileHashes": {
+    "packages/shall-product/test/worktreeOwnershipPlanner.test.js": "sha256:e2665daa10c19d470c2e408bb2384f25934a6555b0067e0d44518711d92eb8a4",
+    "packages/shall-product/test/mergeTrainMissionView.test.js": "sha256:a92f63b50614ffcc70ad45bedd6a05842dfa019149645558617c46925211e489",
+    "packages/shall-product/test/contextCompressionPlanner.test.js": "sha256:ec45106aa802110ea0cc61a56a4777f52e9cef7e8aa5df026e7370888db6f855",
+    "packages/shall-product/test/ciCachePolicy.test.js": "sha256:25358ce02d685b1023b5ea80fd9096dc60a7ad30ffd19d76b8742bf5d4d62a87",
+    "packages/shall-product/test/changeImpactPlanner.test.js": "sha256:cbfe3650092e1d64adef54a8be032a39064ee185d55c2c7ac42f918b7da4bfd1",
+    "packages/shall-product/test/ciWorkloadPlacement.test.js": "sha256:a81ba83886b6e21bc6b01b4b9985179f6a67c5dcf12f4e7f07bb4f97aec50f37",
+    "packages/shall-product/test/localModelConcurrencyPolicy.test.js": "sha256:16822133370acb54908f8895ea3389f99c09c5f66253a94c8a94c5a9336310f0",
+    "packages/shall-product/test/budgetForecast.test.js": "sha256:6ae6bab369a154dbb0f1ed17deecbeecc862e19c9eb07c9247500b82758f59ce",
+    "packages/shall-product/test/localModelWorkerBroker.test.js": "sha256:d08336d61ef02cb73093076f6b54950354d48285139f189b9f056953e8a7912b",
+    "packages/shall-product/test/localModelPoolController.test.js": "sha256:a76e91d531fc0d93b43ce79fb4abf5ae02b81448695887b9500d84fd61fb856e",
+    "packages/shall-product/test/localModelQualityLedger.test.js": "sha256:22f23f698b7bcf63fc43a08aa89a17770201c838641a89a82e9013b12c24026a",
+    "packages/shall-product/test/localModelTaskRouter.test.js": "sha256:84ed30182215f12e9b8a297f28e353b9dd07efa78ea89eb475a57b79a01ff401"
+  },
+  "configDigest": "sha256:90821139541168d313fcf29bcfc4e64d3ef739bb985f17d830850d72e5167972",
+  "lsTree": "100644 blob f481f8a1a9f729de79aae68022ae616838915a7f\tpackages/shall-product/test/budgetForecast.test.js\n100644 blob cfc0d5f156e96fe6ea8770c4e44141eff40fdf85\tpackages/shall-product/test/changeImpactPlanner.test.js\n100644 blob 0f923565a180a9fd19c0dc24abda6d09e407b6d3\tpackages/shall-product/test/ciCachePolicy.test.js\n100644 blob 8cdbd7d41584c0f66c1c929a4bd0a242db0e1c15\tpackages/shall-product/test/ciWorkloadPlacement.test.js\n100644 blob 1cee90d37a0549c2b9630b5d6838718b325d34a7\tpackages/shall-product/test/contextCompressionPlanner.test.js\n100644 blob fbd9ae7b3a0d8519f4c3225a834332713adcee73\tpackages/shall-product/test/localModelConcurrencyPolicy.test.js\n100644 blob dffae7d45aab3b5a50726fdffba298e37c17cbb5\tpackages/shall-product/test/localModelPoolController.test.js\n100644 blob f4a9e593b44ddb7cbc55f66fda47885510e01e1f\tpackages/shall-product/test/localModelQualityLedger.test.js\n100644 blob f1ad653784190ddb7cc63eca4ac9d04adf3de4db\tpackages/shall-product/test/localModelTaskRouter.test.js\n100644 blob e0731496626fc0ab56c1e44ebf989882b89c25da\tpackages/shall-product/test/localModelWorkerBroker.test.js\n100644 blob d8485f91117c228e3d2d883498645b5e340067f2\tpackages/shall-product/test/mergeTrainMissionView.test.js\n100644 blob 2054b73865309589a56309f7e8e14bf8d64082f7\tpackages/shall-product/test/worktreeOwnershipPlanner.test.js"
+}
