@@ -116,8 +116,9 @@ Safety / accessibility details:
 - 61 pass / 4 skipped across the other mission/settings selector-referencing UI suites
   (`s02-approval-panel-ui`, `v10-pwr-readonly-ui`, `v7-approvals-ui`, `v7-remote-ui`,
   `v7-routing-ui`, `v7-schedules-ui`, `v10-help-hooks-expansion`,
-  `v10-h08-help-ui-inventory`, ...). One expected **pin drift** failure in
-  `v10-h08-help-ui-inventory-validation.test.js` — see below.
+  `v10-h08-help-ui-inventory`, ...). One expected **pin drift** failure in that
+  group (`v10-h08-help-ui-inventory-validation.test.js`) — see below. Across all six
+  pin/audit files listed below, 7 tests fail with the old v3-client digest.
 
 ### Pin drift (do not edit; W678 later)
 
