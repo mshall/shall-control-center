@@ -79,7 +79,7 @@ export class UsageError extends Error {}
 
 export function usage() {
   return [
-    'Shall local worktree hygiene — D-06 (fail-closed plan/apply)',
+    'Vanthor local worktree hygiene — D-06 (fail-closed plan/apply)',
     '',
     'Usage:',
     '  node scripts/local/worktree-hygiene.mjs --plan [options]   (default, read-only)',
@@ -1509,7 +1509,7 @@ export async function main(argv) {
 function humanReport(out, ctx) {
   const s = out.summary;
   const lines = [];
-  lines.push(`Shall/local worktree hygiene — D-06 — ${out.mode.toUpperCase()} (${out.dryRun ? 'dry run: no removal' : 'apply'})`);
+  lines.push(`Vanthor local worktree hygiene — D-06 — ${out.mode.toUpperCase()} (${out.dryRun ? 'dry run: no removal' : 'apply'})`);
   lines.push(`repo ${ctx.repoRoot.split('/').pop()} · mainRef ${out.repo.mainRef}@${shortSha(out.repo.mainHead)} · registered ${out.repo.registeredWorktrees}`);
   lines.push(`before states: ${JSON.stringify(out.before.summary.states)}`);
   lines.push(`before reasons: ${JSON.stringify(out.before.summary.reasons)}`);

@@ -101,7 +101,7 @@ const BLOCKERS = [
 
 export function usage() {
   return [
-    'Shall local worktree inventory — READ-ONLY dry run',
+    'Vanthor local worktree inventory — READ-ONLY dry run',
     '',
     'Usage:',
     '  node scripts/local/worktree-inventory.mjs [options]',
@@ -551,7 +551,7 @@ function percentile(sorted, p) {
 function humanReport(ev) {
   const s = ev.summary;
   const lines = [];
-  lines.push('Shall worktree inventory — READ-ONLY dry run (no removal executed)');
+  lines.push('Vanthor worktree inventory — READ-ONLY dry run (no removal executed)');
   lines.push(
     `registered: ${s.totalRegistered} (main ${s.mainWorktrees} + linked ${s.linkedWorktrees}) · main ${ev.repo.mainRef}@${ev.repo.mainHead.slice(0, 12)} · main-reachable commits ${ev.repo.mainReachableCommits}`,
   );

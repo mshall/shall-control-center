@@ -65,12 +65,12 @@ const exported = svc.exportMarkdown('ho_1234abcd-5', { projectId: 'proj_alpha' }
 
 Excerpt of the generated Markdown:
 
-> **Compatibility note (legacy output text).** The generator currently keeps the legacy product name “Shall Control Center” in its manual-handoff notice, and the stored format keeps the `shall-handoff-v1` identifier. Those are compatibility values; the excerpt below is reproduced verbatim from the current output. Product copy is Vanthor. Changing the generated notice or wire format needs a code-owner migration.
+> **Compatibility note (stable identifiers).** The generator emits the canonical product name **Vanthor** in its manual-handoff notice. The notice and field layout below match the current `HandoffService.exportMarkdown` output; the handoff id and timestamps are illustrative. The stored format keeps the stable `shall-handoff-v1` identifier, and the `shall-handoff-*.md` filename prefix is unchanged. These are stable compatibility identifiers, not legacy display copy; changing the wire format or filename prefix needs a code-owner migration.
 
 `````
 # Manual handoff — `ho_1234abcd-5`
 
-> **Manual handoff — no automation.** This document records an owner-initiated, interactive handoff exported from Shall Control Center. Shall did not execute this task in the provider and does not claim automated access to it. …
+> **Manual handoff — no automation.** This document records an owner-initiated, interactive handoff exported from Vanthor. Vanthor did not execute this task in the provider and does not claim automated access to it. The owner opens the provider, carries the task over by hand and imports the result explicitly.
 
 ## Details
 

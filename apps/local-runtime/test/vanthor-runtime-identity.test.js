@@ -92,7 +92,9 @@ test('root and runtime package metadata is canonical; workspaces and @shall scop
   assert.equal(ROOT_PACKAGE.name, 'vanthor');
   assert.equal(ROOT_PACKAGE.displayName, 'Vanthor');
   assert.match(ROOT_PACKAGE.description, /^Vanthor\b/);
-  assert.match(ROOT_PACKAGE.description, /formerly Shall Control Center/);
+  assert.match(ROOT_PACKAGE.description, /The Unified AI Operating Platform/);
+  assert.match(ROOT_PACKAGE.description, /Intelligence\. Under Your Command\./);
+  assert.doesNotMatch(ROOT_PACKAGE.description, /\bShall\b|Control Center/, 'current package description must not carry the legacy name as a subtitle');
   assert.equal(ROOT_PACKAGE.private, true);
   assert.equal(ROOT_PACKAGE.version, VERSION);
   assert.deepEqual(ROOT_PACKAGE.workspaces, ['packages/*', 'apps/*']);

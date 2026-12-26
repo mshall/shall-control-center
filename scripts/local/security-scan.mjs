@@ -27,7 +27,7 @@ export class UsageError extends Error {}
 
 export function usage() {
   return [
-    'Shall local security scan (dependency-free, offline by default)',
+    'Vanthor local security scan (dependency-free, offline by default)',
     '',
     'Usage:',
     '  node scripts/local/security-scan.mjs [options]',
