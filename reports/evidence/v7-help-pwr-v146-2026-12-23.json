@@ -107,8 +107,8 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "c7e429d428d7e9df8401cb37db9fd3eb347e6d91a068cf64cee9b6c0dc4223df",
-      "bytes": 988685,
+      "sha256": "4b441ffdf1622f63eacaaf5bc3c17ef550e13e3e4caeb5eee29e492f5cf5f712",
+      "bytes": 988837,
       "lines": 16148
     },
     "appJsUnchanged": true,
@@ -543,5 +543,13 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "78e4da4f02a937b14f8756cd122c468e05587c00",
     "reason": "Re-pinned only domHooks.appJs after 78e4da4f (w822) moved app.js (16148 lines / 988685 bytes / c7e429d4). Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678Round237": {
+    "by": "w678-current-pins-round-237",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "031c7ff64c25ba2be57a3997587d406395b2d1af",
+    "reason": "Re-pinned only domHooks.appJs after 031c7ff6 (w826/w827) changed app.js bytes/sha to 988837 / 4b441ffd at unchanged 16148 lines. Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 103143,
-      "sha256": "b85ea53fd357660ea95119ad1525eb202eed4d743ee970fc6f508958007555c3"
+      "bytes": 104158,
+      "sha256": "9f11ae1b8034905739aab47eeb206df1f69a58ff6ce60fd422c31130e1d2de7f"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 103143,
-          "sha256": "b85ea53fd357660ea95119ad1525eb202eed4d743ee970fc6f508958007555c3"
+          "bytes": 104158,
+          "sha256": "9f11ae1b8034905739aab47eeb206df1f69a58ff6ce60fd422c31130e1d2de7f"
         }
       },
       {
@@ -1791,6 +1791,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "78e4da4f02a937b14f8756cd122c468e05587c00",
       "reason": "Re-pinned the current W617 refresh block in place after round 236 head 78e4da4f (w822 context/backup extraction #4, w823 mergeTrainMissionView, sixth Device B worktree ownership evidence) moved app.js to 16148 lines / 988685 bytes / c7e429d4… (was 16332 / 1000346 / 9553e940…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Round237": {
+      "by": "w678-current-pins-round-237",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "031c7ff64c25ba2be57a3997587d406395b2d1af",
+      "reason": "Re-pinned the current W617 refresh block in place after round 237 head 031c7ff6 (w826 mission-view API wiring same-line, w827 v3-client/v3-style Mission Control UI + new UI tests, w828 distributed CI) changed app.js to 16148 lines / 988837 bytes / 4b441ffd… and v3-client to 35910 lines / 3016237 bytes / cf8c6f58…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
