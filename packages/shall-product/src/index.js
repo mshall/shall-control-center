@@ -704,3 +704,5 @@ export * from './gameStudio.js';
 export * from './permissions.js';
 
 export * from './gameBuilds.js';
+
+export * from './mergeTrainMissionView.js';

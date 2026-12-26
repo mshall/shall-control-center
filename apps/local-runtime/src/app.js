@@ -66,7 +66,7 @@ import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegr
 import {
   createLocalCIEvidenceStore, createLocalCIGateProvider, registerLocalCIEvidenceRoutes, resolveLocalCIMergeGateMode,
 } from './localCIEvidenceStore.js';
-import { createMergeTrainProviderSetup, registerMergeTrainReviewRoute, readMergeTrainBody } from './mergeTrainProviderRoutes.js';
+import { createMergeTrainProviderSetup, registerMergeTrainReviewRoute, registerMergeTrainMissionViewRoute, readMergeTrainBody } from './mergeTrainProviderRoutes.js';
 import { createGlobalSwarmAdmissionRuntime, createPromptSwarmAdmissionGate, registerGlobalSwarmAdmissionRoutes, resolveGlobalSwarmAdmissionMode } from './globalSwarmAdmissionRuntime.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { outboxStorageFullHttpBody } from './v7OutboxHttpWiring.js';
@@ -9980,7 +9980,7 @@ export function createApp({
     try { return c.json(await v7Integration.runLocalMergeTrain(parsed.body, { actor })); }
     catch (error) { return v7IntError(c, error); }
   });
-  registerMergeTrainReviewRoute(app, { integration: v7Integration, actorFor: v7LcActor, errorFor: v7IntError });
+  registerMergeTrainReviewRoute(app, { integration: v7Integration, actorFor: v7LcActor, errorFor: v7IntError }); registerMergeTrainMissionViewRoute(app, { integration: v7Integration, actorFor: v7LcActor, errorFor: v7IntError });
   app.get('/api/v1/v7/local-ci/merge-train/status', (c) => {
     const actor = v7LcActor(c);
     if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
