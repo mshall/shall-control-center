@@ -7,6 +7,8 @@ no Kiorly, no real Ollama/download).
 
 Design and semantics: [`docs/implementation/workstreams/w869-storage-runtime-enforcement.md`](../../../docs/implementation/workstreams/w869-storage-runtime-enforcement.md).
 
+**Commit:** `4e0a6de66c2aecefbac43c3320c1394a64a5e376` — `feat(storage): enforce runtime storage admission for model installs (w869)` on `swarm/storage-admission-runtime-enforcement` (the branch tip adds only this commit-SHA note to the README/workstream doc). Local only; not pushed or merged.
+
 ## Files
 
 | File | What it is |

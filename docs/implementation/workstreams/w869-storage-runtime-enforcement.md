@@ -262,8 +262,9 @@ Line-budget assertions still pass (app.js 14,737 lines, 916,402 B). Pin/R01 owne
   `app-line-pin-sweep.txt`, `secret-scan.txt`, `diff-check.txt`, `README.md`).
 - **Default-on:** yes for both install routes; no env/flag opt-out; server-owned seams only for
   deterministic tests/embedding.
-- **Commit:** local branch `swarm/storage-admission-runtime-enforcement` only (no push/PR/fetch).
-  Final SHA/stat recorded in the parent report and evidence `README.md`.
+- **Commit:** `4e0a6de66c2aecefbac43c3320c1394a64a5e376` — `feat(storage): enforce runtime storage admission for model installs (w869)`,
+  local branch `swarm/storage-admission-runtime-enforcement` only (no push/PR/fetch). The branch tip
+  after this commit adds only this SHA note to the doc/evidence README; parent report carries both SHAs.
 
 **Residual in one line:** preflight is real, mandatory, read-only and fail-closed, but it is not a
 reservation and cannot stop a download that grows beyond its estimate, cannot re-scan after
