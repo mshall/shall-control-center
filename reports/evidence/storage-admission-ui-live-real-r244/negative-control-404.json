@@ -1,0 +1,115 @@
+{
+  "kind": "w850-storage-admission-ui-live-real-negative-control-404",
+  "startedAt": "2026-12-26T07:12:48.811Z",
+  "finishedAt": "2026-12-26T07:12:51.466Z",
+  "ok": true,
+  "branch": "swarm/storage-admission-ui-live-real-statfs",
+  "head": "437ac70538c09d1d4de0fd290a07c91e93305117",
+  "mode": "SEPARATE temp runtime with a server-level 404 simulation on the storage admission route only (observed server fetch wrapper, no Playwright route); then simulation disabled -> Refresh reaches the real default W845 route with shipped policy + real fs.statfsSync; not part of main evidence",
+  "route": "/api/v1/v7/storage/admission",
+  "simulatedStatus": 404,
+  "simulatedCode": "w850/negative-control-404",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/storage/admission",
+      "search": "",
+      "sameOrigin": true,
+      "accept": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/storage/admission",
+      "search": "",
+      "sameOrigin": true,
+      "accept": "application/json"
+    }
+  ],
+  "serverHits": [
+    {
+      "i": 0,
+      "at": "2026-12-26T07:12:49.513Z",
+      "method": "GET",
+      "path": "/api/v1/v7/storage/admission",
+      "query": "",
+      "probe": false,
+      "hasSessionCookie": true,
+      "status": 404,
+      "cacheControl": "no-store",
+      "contentType": "application/json; charset=utf-8",
+      "bytes": 80,
+      "bodySha256": "e295d5146fb4488d34f4884ce1f6ac66d9b24959e70a3628e284f7318867ce5e",
+      "simulated": "server-level 404 (W850 negative control only; the main evidence run has no wrapper)",
+      "statfsCalls": 0
+    },
+    {
+      "i": 1,
+      "at": "2026-12-26T07:12:50.695Z",
+      "method": "GET",
+      "path": "/api/v1/v7/storage/admission",
+      "query": "",
+      "probe": false,
+      "hasSessionCookie": true,
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "bytes": 6730,
+      "bodySha256": "b4b23bdabad9c8b1fa5a567434da6d59aa9b2e699e2b1e6ba68ed1eb8bb53b4b",
+      "simulated": null,
+      "statfsCalls": 1
+    }
+  ],
+  "screenshots": [
+    "desktop-1440-storage-admission-live-real-negative-404.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-storage-admission-live-real-negative-404.png": "11fe77057d36bba7186435ec32b90a33549907b948b399d8f662a58f186e967f"
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:51062/api/v1/updates/status",
+    "404 http://127.0.0.1:51062/api/v1/v7/storage/admission"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:51062/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "runtime": {
+    "port": 51062,
+    "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-negative-404-DzPdKl/data",
+    "schedulerStarted": false,
+    "auth": "loopback test IdP signed-in owner"
+  },
+  "browser": "161.0.8219.4",
+  "recovery": {
+    "afterSimulationDisabled": true,
+    "refreshEnabled": true,
+    "uiHits": 2,
+    "recoveryStatus": 200,
+    "recoveryQuery": "",
+    "recoverySnapshotTotalBytes": 994610155520,
+    "recoverySnapshotFreeBytes": 176667312128,
+    "recoverySnapshotUsedBytes": 817942843392,
+    "recoveryPressure": "ok",
+    "recoveryCategories": 11,
+    "recoveryInventorySupplied": false
+  },
+  "sectionLocal": {
+    "errorStatus": "404",
+    "errorCode": "w850/negative-control-404",
+    "errorText": "Could not read storage admission. Storage admission is unavailable on this runtime (HTTP 404). Other V7 Controls sections are unaffected. HTTP 404 · w850/negative-control-404",
+    "hasView": false,
+    "categoryCount": 0,
+    "inV7Budget": true,
+    "budgetSectionStillRendered": true,
+    "budgetSectionHeading": "Budget & hard limits",
+    "siblingBlocks": 11
+  },
+  "mainOkAssertionWouldFail": {
+    "wouldPass": false,
+    "because": "server-level 404 -> section error, no [data-sa=\"view\"], 0 category rows"
+  }
+}

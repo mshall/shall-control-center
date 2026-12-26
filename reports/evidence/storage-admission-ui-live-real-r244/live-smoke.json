@@ -1,0 +1,1052 @@
+{
+  "kind": "w850-storage-admission-ui-live-real-smoke",
+  "startedAt": "2026-12-26T07:12:15.871Z",
+  "finishedAt": "2026-12-26T07:12:48.810Z",
+  "ok": true,
+  "branch": "swarm/storage-admission-ui-live-real-statfs",
+  "head": "437ac70538c09d1d4de0fd290a07c91e93305117",
+  "mode": "local-only; fresh temp file SQLite + fresh temp dataDir + dynamic loopback port; REAL default W845 route in createApp runtime with the shipped default policy and REAL fs.statfsSync(dataDir); no storageAdmission* options; loopback test IdP signed-in owner; real Chromium; no Playwright route for storage admission; no production data/credentials/external network",
+  "route": "/api/v1/v7/storage/admission",
+  "schema": "shall.storageAdmission.v1",
+  "routeServedBy": "real createApp runtime route (app.js registerStorageAdmissionRoute -> storageAdmissionApi.js)",
+  "playwrightRouteHandlersInstalledForStorageAdmission": 0,
+  "runtime": {
+    "db": "temp file SQLite (w850-live.db)",
+    "dataDir": "fresh temp dir",
+    "port": 50709,
+    "schedulerStarted": false,
+    "auth": "configured: loopback test IdP, signed-in instance owner",
+    "storageAdmissionOptionsPassed": [],
+    "policyPath": "scripts/local/vanthor-storage-policy.json",
+    "policySha256": "4fcc41bd631adb5199092d2e4d2152d648a1dd929cb23a201cedb223176b9ac1",
+    "clock": "fixed server v7Now 2026-12-26T12:00:00.000Z for deterministic generatedAt/capturedAt; statfs stays real",
+    "appOptionsKeys": [
+      "dbPath",
+      "dataDir",
+      "autoStartScheduler",
+      "authTestIdp",
+      "v7Now"
+    ],
+    "policyFile": {
+      "path": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-850-storage-live-real/scripts/local/vanthor-storage-policy.json",
+      "sha256": "4fcc41bd631adb5199092d2e4d2152d648a1dd929cb23a201cedb223176b9ac1",
+      "bytes": 7875,
+      "defaultDevice": "device-a-m5-local",
+      "categoryIds": [
+        "kiorly",
+        "local-ai-models",
+        "ci",
+        "caches",
+        "worktrees",
+        "logs",
+        "downloads",
+        "app-backups",
+        "docker",
+        "chrome-clones",
+        "tmp-staging"
+      ]
+    }
+  },
+  "seed": {
+    "projectId": "p_w850_live_storage_main",
+    "projectName": "W850 synthetic storage admission project",
+    "workspaceId": "w_6576341accc8e34a",
+    "synthetic": true
+  },
+  "requests": {
+    "pageStorage": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "search": "",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "search": "",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "search": "",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "search": "?category=kiorly&bytes=1024",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "search": "",
+        "sameOrigin": true,
+        "accept": "application/json"
+      }
+    ],
+    "serverHits": [
+      {
+        "i": 0,
+        "at": "2026-12-26T07:12:16.805Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "1e578dce8f168f38d008ce353a1e28e111c2a57d4b99c687bb1781d896d8a6a5",
+        "bodyIndex": 0,
+        "statfsCalls": 1
+      },
+      {
+        "i": 1,
+        "at": "2026-12-26T07:12:38.997Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 1,
+        "statfsCalls": 1
+      },
+      {
+        "i": 2,
+        "at": "2026-12-26T07:12:39.001Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 2,
+        "statfsCalls": 1
+      },
+      {
+        "i": 3,
+        "at": "2026-12-26T07:12:39.005Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 3,
+        "statfsCalls": 1
+      },
+      {
+        "i": 4,
+        "at": "2026-12-26T07:12:39.007Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 4,
+        "statfsCalls": 1
+      },
+      {
+        "i": 5,
+        "at": "2026-12-26T07:12:39.011Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 5,
+        "statfsCalls": 1
+      },
+      {
+        "i": 6,
+        "at": "2026-12-26T07:12:39.013Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 6,
+        "statfsCalls": 1
+      },
+      {
+        "i": 7,
+        "at": "2026-12-26T07:12:39.015Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 7,
+        "statfsCalls": 1
+      },
+      {
+        "i": 8,
+        "at": "2026-12-26T07:12:39.018Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 8,
+        "statfsCalls": 1
+      },
+      {
+        "i": 9,
+        "at": "2026-12-26T07:12:39.022Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 9,
+        "statfsCalls": 1
+      },
+      {
+        "i": 10,
+        "at": "2026-12-26T07:12:39.025Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 10,
+        "statfsCalls": 1
+      },
+      {
+        "i": 11,
+        "at": "2026-12-26T07:12:39.028Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 11,
+        "statfsCalls": 1
+      },
+      {
+        "i": 12,
+        "at": "2026-12-26T07:12:39.031Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 12,
+        "statfsCalls": 1
+      },
+      {
+        "i": 13,
+        "at": "2026-12-26T07:12:39.034Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 13,
+        "statfsCalls": 1
+      },
+      {
+        "i": 14,
+        "at": "2026-12-26T07:12:39.036Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 14,
+        "statfsCalls": 1
+      },
+      {
+        "i": 15,
+        "at": "2026-12-26T07:12:39.039Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 15,
+        "statfsCalls": 1
+      },
+      {
+        "i": 16,
+        "at": "2026-12-26T07:12:39.041Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 16,
+        "statfsCalls": 1
+      },
+      {
+        "i": 17,
+        "at": "2026-12-26T07:12:39.043Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+        "bodyIndex": 17,
+        "statfsCalls": 1
+      },
+      {
+        "i": 18,
+        "at": "2026-12-26T07:12:39.963Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "9d030b4a8479374e0360aa8a7a77cfb2cb4ea09a715c4e9460898f3dbe1e43c5",
+        "bodyIndex": 18,
+        "statfsCalls": 1
+      },
+      {
+        "i": 19,
+        "at": "2026-12-26T07:12:41.869Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "?category=kiorly&bytes=1024",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 7362,
+        "bodySha256": "2d1962e646e8b66cb3a23a6e0721480cf61abb1dae44edfa69f74569e5ac5366",
+        "bodyIndex": 19,
+        "statfsCalls": 1
+      },
+      {
+        "i": 20,
+        "at": "2026-12-26T07:12:43.951Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6722,
+        "bodySha256": "acdf00c6b7504f2252efc17fa442b656ece079e48ca2a77253d4954ed1d143e5",
+        "bodyIndex": 20,
+        "statfsCalls": 1
+      },
+      {
+        "i": 21,
+        "at": "2026-12-26T07:12:47.947Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 403,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 132,
+        "bodySha256": "8dde73b63eaf1fbf06eba9a2edb19818ea67b995b7f639c6ab0749786e4b27f0",
+        "bodyIndex": 21,
+        "statfsCalls": 0
+      },
+      {
+        "i": 22,
+        "at": "2026-12-26T07:12:47.950Z",
+        "method": "GET",
+        "path": "/api/v1/v7/storage/admission",
+        "query": "",
+        "probe": true,
+        "hasSessionCookie": false,
+        "accept": "application/json",
+        "status": 401,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 53,
+        "bodySha256": "8947a56641105802fa412ab5ecdc1be110c369456e33eb4324de769781cd1e19",
+        "bodyIndex": 22,
+        "statfsCalls": 0
+      }
+    ],
+    "counts": {
+      "pageStorageRequests": 5,
+      "serverHitsTotal": 23,
+      "uiServerHits": 5,
+      "probeHits": 18,
+      "pageEqualsServerUi": true,
+      "nonProbeServerHits": 5
+    }
+  },
+  "responseDigests": [
+    {
+      "phase": "settings-open",
+      "sha256": "1e578dce8f168f38d008ce353a1e28e111c2a57d4b99c687bb1781d896d8a6a5",
+      "bytes": 6722,
+      "status": 200
+    }
+  ],
+  "contract": {
+    "schema": "shall.storageAdmission.v1",
+    "version": 1,
+    "route": {
+      "method": "GET",
+      "path": "/api/v1/v7/storage/admission"
+    },
+    "generatedAt": "2026-12-26T12:00:00.000Z",
+    "capturedAt": "2026-12-26T12:00:00.000Z",
+    "readOnly": true,
+    "dryRun": true,
+    "sideEffects": false,
+    "deletionPerformed": false,
+    "cleanupNotOffered": true,
+    "actionsAvailable": false,
+    "approvalToken": null,
+    "releaseClaim": false,
+    "snapshot": {
+      "capturedAt": "2026-12-26T12:00:00.000Z",
+      "source": "fs.statfs",
+      "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data",
+      "totalBytes": 994610155520,
+      "freeBytes": 176669016064,
+      "usedBytes": 817941139456,
+      "usedRatio": 0.822374,
+      "freeRatio": 0.177626
+    },
+    "pressure": {
+      "level": "ok",
+      "reasons": [],
+      "budgetExceededBytes": 0
+    },
+    "device": {
+      "id": "device-a-m5-local",
+      "label": "Device A — M5 local, APFS /System/Volumes/Data (~926.30 GiB)",
+      "role": "local",
+      "budgetBytes": 994610155520,
+      "minFreeBytes": 85899345920,
+      "admissionBlockAtOrAbove": "warn",
+      "thresholds": {
+        "warnFreeBytes": 150323855360,
+        "criticalFreeBytes": 85899345920,
+        "emergencyFreeBytes": 42949672960,
+        "warnUsedRatio": null,
+        "criticalUsedRatio": null,
+        "emergencyUsedRatio": null
+      }
+    },
+    "categories": 11,
+    "categoryIds": [
+      "kiorly",
+      "local-ai-models",
+      "ci",
+      "caches",
+      "worktrees",
+      "logs",
+      "downloads",
+      "app-backups",
+      "docker",
+      "chrome-clones",
+      "tmp-staging"
+    ],
+    "unmeasuredCategories": 11,
+    "quotaTotals": {
+      "categories": 11,
+      "measuredCategories": 0,
+      "usedBytes": 0,
+      "capBytes": 418759311360,
+      "reservedBytes": 185757335552,
+      "overCapBytes": 0,
+      "reclaimableBytes": 0,
+      "overCapCategories": []
+    },
+    "inventory": {
+      "supplied": false,
+      "capturedAt": null,
+      "measuredCategories": 0,
+      "categoryCount": 11
+    },
+    "notesCount": 3,
+    "limitationsCount": 6,
+    "admission": null
+  },
+  "statfs": {
+    "volumePath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data",
+    "source": "real fs.statfsSync(dataDir) inside the default W845 readStorageAdmissionSnapshot; snapshot/inventory options not used",
+    "routeSnapshot": {
+      "capturedAt": "2026-12-26T12:00:00.000Z",
+      "source": "fs.statfs",
+      "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data",
+      "totalBytes": 994610155520,
+      "freeBytes": 176669016064,
+      "usedBytes": 817941139456,
+      "usedRatio": 0.822374,
+      "freeRatio": 0.177626
+    },
+    "routeStatfsRaw": {
+      "type": 26,
+      "bsize": 4096,
+      "blocks": 242824745,
+      "bfree": 43132084,
+      "bavail": 43132084,
+      "files": 1746408955,
+      "ffree": 1725283360
+    },
+    "routeStatfsDerived": {
+      "bsize": 4096,
+      "blocks": 242824745,
+      "bfree": 43132084,
+      "bavail": 43132084,
+      "totalBytes": 994610155520,
+      "freeBytes": 176669016064,
+      "usedBytes": 817941139456
+    },
+    "routeStatfsCallAt": "2026-12-26T07:12:16.806Z",
+    "exactAgainstRouteStatfsCall": true,
+    "nodeStatfsCommandBefore": {
+      "at": "2026-12-26T07:12:16.215Z",
+      "command": "node -e fs.statfsSync(\"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data\")",
+      "raw": {
+        "type": 26,
+        "bsize": 4096,
+        "blocks": 242824745,
+        "bfree": 43132133,
+        "bavail": 43132133,
+        "files": 1746410867,
+        "ffree": 1725285320
+      },
+      "derived": {
+        "bsize": 4096,
+        "blocks": 242824745,
+        "bfree": 43132133,
+        "bavail": 43132133,
+        "totalBytes": 994610155520,
+        "freeBytes": 176669216768,
+        "usedBytes": 817940938752
+      }
+    },
+    "nodeStatfsCommandAfter": {
+      "at": "2026-12-26T07:12:18.142Z",
+      "command": "node -e fs.statfsSync(\"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data\")",
+      "raw": {
+        "type": 26,
+        "bsize": 4096,
+        "blocks": 242824745,
+        "bfree": 43132073,
+        "bavail": 43132073,
+        "files": 1746408515,
+        "ffree": 1725282920
+      },
+      "derived": {
+        "bsize": 4096,
+        "blocks": 242824745,
+        "bfree": 43132073,
+        "bavail": 43132073,
+        "totalBytes": 994610155520,
+        "freeBytes": 176668971008,
+        "usedBytes": 817941184512
+      }
+    },
+    "nodeStatfsExactMatchAfter": {
+      "at": "2026-12-26T07:12:22.179Z",
+      "targetFreeBytes": 176669016064,
+      "timeoutMs": 4000,
+      "matched": false,
+      "samples": 1379,
+      "elapsedMs": 4002,
+      "raw": {
+        "type": 26,
+        "bsize": 4096,
+        "blocks": 242824745,
+        "bfree": 43132065,
+        "bavail": 43132065,
+        "files": 1746408195,
+        "ffree": 1725282600
+      },
+      "derived": {
+        "totalBytes": 994610155520,
+        "freeBytes": 176668938240,
+        "usedBytes": 817941217280
+      }
+    },
+    "dfBefore": {
+      "at": "2026-12-26T07:12:16.217Z",
+      "command": "df -k \"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data\"",
+      "stdout": "Filesystem   1024-blocks      Used Available Capacity  iused      ifree %iused  Mounted on\n/dev/disk3s5   971298980 768936364 172528532    82% 21125547 1725285320    1%   /System/Volumes/Data\n",
+      "dataLine": "/dev/disk3s5   971298980 768936364 172528532    82% 21125547 1725285320    1%   /System/Volumes/Data",
+      "parts": [
+        "/dev/disk3s5",
+        "971298980",
+        "768936364",
+        "172528532",
+        "82%",
+        "21125547",
+        "1725285320",
+        "1%",
+        "/System/Volumes/Data"
+      ],
+      "parsed": {
+        "blocks1024": 971298980,
+        "usedColumn1024": 768936364,
+        "avail1024": 172528532,
+        "filesystem": "/dev/disk3s5",
+        "capacity": "82%",
+        "totalBytes": 994610155520,
+        "availableBytes": 176669216768,
+        "usedDerivedFromAvailableBytes": 817940938752,
+        "usedColumnBytes": 787390836736
+      }
+    },
+    "dfAfter": {
+      "at": "2026-12-26T07:12:18.144Z",
+      "command": "df -k \"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data\"",
+      "stdout": "Filesystem   1024-blocks      Used Available Capacity  iused      ifree %iused  Mounted on\n/dev/disk3s5   971298980 768936604 172528292    82% 21125595 1725282920    1%   /System/Volumes/Data\n",
+      "dataLine": "/dev/disk3s5   971298980 768936604 172528292    82% 21125595 1725282920    1%   /System/Volumes/Data",
+      "parts": [
+        "/dev/disk3s5",
+        "971298980",
+        "768936604",
+        "172528292",
+        "82%",
+        "21125595",
+        "1725282920",
+        "1%",
+        "/System/Volumes/Data"
+      ],
+      "parsed": {
+        "blocks1024": 971298980,
+        "usedColumn1024": 768936604,
+        "avail1024": 172528292,
+        "filesystem": "/dev/disk3s5",
+        "capacity": "82%",
+        "totalBytes": 994610155520,
+        "availableBytes": 176668971008,
+        "usedDerivedFromAvailableBytes": 817941184512,
+        "usedColumnBytes": 787391082496
+      }
+    },
+    "deltasAfter": {
+      "nodeTotalDeltaBytes": 0,
+      "nodeFreeDeltaBytes": -45056,
+      "nodeUsedDeltaBytes": 45056,
+      "dfTotalDeltaBytes": 0,
+      "dfAvailableDeltaBytes": -45056,
+      "dfUsedDerivedDeltaBytes": 45056,
+      "dfUsedColumnDeltaBytes": -30550056960,
+      "dfUsedColumnDeltaNote": "macOS df Used column differs from fs.statfsSync bfree-based used; total-available is the statfs-consistent used value recorded above"
+    },
+    "pressureRecomputed": {
+      "expected": {
+        "level": "ok",
+        "reasons": [],
+        "budgetExceededBytes": 0
+      },
+      "actual": {
+        "level": "ok",
+        "reasons": [],
+        "budgetExceededBytes": 0
+      },
+      "matches": true
+    },
+    "pressureFromCommandSample": {
+      "expected": {
+        "level": "ok",
+        "reasons": [],
+        "budgetExceededBytes": 0
+      },
+      "matchesResponseLevel": true,
+      "note": "command sample runs shortly after the route snapshot; pressure level is a coarse band and agrees even when free bytes moved slightly"
+    }
+  },
+  "checks": {
+    "realView": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "bytes": 6722,
+      "bodySha256": "1e578dce8f168f38d008ce353a1e28e111c2a57d4b99c687bb1781d896d8a6a5",
+      "hasSessionCookie": true,
+      "pressure": "ok",
+      "pressureReasons": [],
+      "snapshotTotalBytes": 994610155520,
+      "snapshotFreeBytes": 176669016064,
+      "snapshotUsedBytes": 817941139456,
+      "snapshotPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-w850-main-uXTDt9/data",
+      "categories": 11,
+      "unmeasured": 11,
+      "measuredCategories": 0,
+      "inventorySupplied": false,
+      "notesCount": 3,
+      "limitationsCount": 6,
+      "flags": [
+        {
+          "key": "sideEffects",
+          "value": "false"
+        },
+        {
+          "key": "deletionPerformed",
+          "value": "false"
+        },
+        {
+          "key": "cleanupNotOffered",
+          "value": "true"
+        },
+        {
+          "key": "actionsAvailable",
+          "value": "false"
+        },
+        {
+          "key": "approvalToken",
+          "value": "null"
+        }
+      ]
+    },
+    "idleAfter16s": {
+      "storageUiGets": 1,
+      "hasView": true,
+      "pressure": "ok",
+      "totalAttr": "994610155520",
+      "idleWindowMs": 16500
+    },
+    "directOwnerProbe": {
+      "phase": "refresh-click",
+      "probeResponsesObserved": 16,
+      "status": 200,
+      "bytes": 6722,
+      "sha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+      "deepEqualView": true,
+      "equalsPageDigest": true
+    },
+    "probeLoop": {
+      "probeResponsesObserved": 16,
+      "errors": [],
+      "statuses": [
+        200
+      ],
+      "differentSnapshotFreeValues": 1,
+      "note": "read-only owner probes (x-w850-probe: 1) run concurrently with the page Refresh GET; exactly one probe returned a view deep-equal to the page response"
+    },
+    "refreshClick": {
+      "before": 1,
+      "after": 2,
+      "extra": 1,
+      "status": 200,
+      "query": "",
+      "sha256": "ca8d9b000cbc0afbeec966074cea53f04b6e1e693d157095bbf016efbbfeada0",
+      "idleWindowMs": 900,
+      "snapshotFreeBytes": 176668553216
+    },
+    "refreshEnter": {
+      "focused": "sa-refresh",
+      "before": 2,
+      "after": 3,
+      "extra": 1,
+      "query": "",
+      "sha256": "9d030b4a8479374e0360aa8a7a77cfb2cb4ea09a715c4e9460898f3dbe1e43c5",
+      "idleWindowMs": 900,
+      "snapshotFreeBytes": 176668651520
+    },
+    "dryRun": {
+      "request": "?category=kiorly&bytes=1024",
+      "requestsAfter": 4,
+      "category": "kiorly",
+      "requestedBytes": 1024,
+      "allowed": false,
+      "blocked": true,
+      "applied": false,
+      "reasons": [
+        "category-usage-unmeasured",
+        "invalid-category-usage"
+      ],
+      "categoryUsageMeasured": false,
+      "categoryUsedBytes": null,
+      "projectedCategoryBytes": null,
+      "projectedFreeBytes": 176668576768,
+      "minFreeFloorBytes": 85899345920,
+      "freeBytesAboveMinFreeFloor": 90769230848,
+      "categoryCapHeadroomBytes": null,
+      "deviceBudgetHeadroomBytes": 176668576768,
+      "verdictLabel": "Blocked — dry-run only",
+      "uiReasons": [
+        "category-usage-unmeasured",
+        "invalid-category-usage"
+      ],
+      "uiHeadroomText": {
+        "freeBytesAfterRequest": "176,668,576,768 B (~164.5 GiB)",
+        "minFreeFloorBytes": "85,899,345,920 B (~80.00 GiB)",
+        "freeBytesAboveMinFreeFloor": "+90,769,230,848 B (~84.54 GiB)",
+        "categoryCapHeadroomBytes": "not reported",
+        "deviceBudgetHeadroomBytes": "+176,668,576,768 B (~164.5 GiB)"
+      },
+      "unmeasuredNote": true
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "lang": "ar",
+      "dir": "rtl",
+      "title": "قبول التخزين",
+      "pressureLabel": "سليم",
+      "refreshText": "تحديث",
+      "checkText": "فحص القبول (تجريبي)",
+      "timeDir": "ltr",
+      "timeValue": "2026-12-26T12:00:00.000Z",
+      "timeValueEqualEn": true,
+      "pathDir": "ltr",
+      "categoriesEqualEn": true,
+      "flagsEqualEn": true,
+      "thresholdsEqualEn": true,
+      "snapshotTotalEqualEn": true,
+      "snapshotFreeEqualEn": false,
+      "snapshotUsedEqualEn": false,
+      "usedRatioEqualEn": true,
+      "usedRatioDelta": 0,
+      "snapshotFreeEn": "176669016064",
+      "snapshotFreeAr": "176668532736",
+      "snapshotFreeDeltaBytes": -483328,
+      "snapshotUsedDeltaBytes": 483328,
+      "liveStatfsNote": "snapshot bytes are a point-in-time live fs.statfs read; other host work moves free/used/ratio between the EN and AR requests. AR is compared exactly to its own response; time and all language-invariant policy/flag/budget/cap values are equal to EN.",
+      "overflow": {
+        "width": 1440,
+        "sectionScroll": 0,
+        "docScroll": 0,
+        "left": 109,
+        "right": 803,
+        "checkHeight": 32,
+        "kpiColumns": 4,
+        "selectWidth": 342,
+        "inputWidth": 342
+      }
+    },
+    "mobile390": {
+      "width": 390,
+      "sectionScroll": 0,
+      "docScroll": 0,
+      "left": 29,
+      "right": 361,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "selectWidth": 332,
+      "inputWidth": 332,
+      "kpiColumns": 2,
+      "categories": 11
+    },
+    "noPollingAndNoMutation": {
+      "signedInWindowRequests": 165,
+      "methods": [
+        "GET"
+      ],
+      "pageStorageRequests": 5,
+      "storageUiGets": 5,
+      "mutationRequests": 0,
+      "getsWithQuery": 1,
+      "dryRunGets": 1,
+      "idleWindowMs": 16500
+    }
+  },
+  "uiViewEquality": {
+    "en": {
+      "locale": "en",
+      "categoriesCompared": 11,
+      "flagsCompared": 5,
+      "thresholdsCompared": 6,
+      "notesCompared": 3,
+      "limitationsCompared": 6,
+      "snapshotFieldsCompared": 9
+    },
+    "desc": "DOM snapshot compared field-for-field against the REAL W845 default route response: pressure, snapshot total/free/used/capturedAt/path, device policy + thresholds, quota totals, inventory, all 11 categories (used null -> unmeasured), safety flags, notes/limitations",
+    "ar": {
+      "locale": "ar",
+      "categoriesCompared": 11,
+      "flagsCompared": 5,
+      "thresholdsCompared": 6,
+      "notesCompared": 3,
+      "limitationsCompared": 6,
+      "snapshotFieldsCompared": 9
+    }
+  },
+  "authGate": {
+    "nonOwner": {
+      "signedIn": true,
+      "uiStorageRequests": 0,
+      "serverHitsDuringNonOwnerSession": 0,
+      "hasStorageSection": false,
+      "ownerOnlyBlocked": true,
+      "blockedText": "Owner-only. This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "directProbeStatus": 403,
+      "directProbeCode": "authz/route-not-wired",
+      "directProbeCacheControl": "no-store",
+      "directProbeHasSnapshot": false
+    },
+    "signedOut": {
+      "uiStorageRequests": 0,
+      "directProbeStatus": 401,
+      "directProbeCode": "auth/not-signed-in",
+      "directProbeCacheControl": "no-store",
+      "directProbeHasSnapshot": false
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:50709/api/v1/updates/status",
+    "503 http://127.0.0.1:50709/api/v1/updates/status"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:50709/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "errorClassification": {
+    "storageErrors": [],
+    "baselineUpdates503": [
+      "503 http://127.0.0.1:50709/api/v1/updates/status",
+      "503 http://127.0.0.1:50709/api/v1/updates/status"
+    ],
+    "unexpectedServerErrors": [],
+    "consoleBaseline": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "consoleUnexpected": [],
+    "pageErrors": [],
+    "requestFailures": [
+      "http://127.0.0.1:50709/api/v1/plugins/adapters/status net::ERR_ABORTED"
+    ]
+  },
+  "screenshots": [
+    "desktop-1440-storage-admission-live-real-en.png",
+    "desktop-1440-storage-admission-live-real-dry-run-en.png",
+    "desktop-1440-storage-admission-live-real-ar.png",
+    "mobile-390-storage-admission-live-real-ar.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-storage-admission-live-real-en.png": "d45b3e0a22721a71951aa1c16014243bc6de75259bacf216506142a1975038fb",
+    "desktop-1440-storage-admission-live-real-dry-run-en.png": "bb04456152916e610181995fac59494d4bef3d28c13868a4ab798641279bdd7c",
+    "desktop-1440-storage-admission-live-real-ar.png": "6e5153dd3d0cf2a2d790620d32ff8c51627e51c057f5a4e0b4415dca77298e37",
+    "mobile-390-storage-admission-live-real-ar.png": "a687f5ff1382505fba4b57ce685c685069267ceaf7bd27fd5095c5b7c4b1d49e"
+  },
+  "limits": [
+    "Headless Chromium desktop 1440×900 and mobile 390×844 viewport emulation only; no physical device or screen-reader pass is claimed.",
+    "Temp file SQLite + fresh temp dataDir + loopback test IdP + dynamic loopback port. The single project row is synthetic DB data only; no real storage content is read or mutated and no cleanup/apply/deletion endpoint is called.",
+    "The snapshot is the REAL read-only fs.statfsSync of the temp runtime dataDir on the host APFS data volume (mounted under the OS temp dir). FS free blocks move continuously because the host volume is shared; the evidence records the exact raw statfs call the route used plus independent command samples and their delta.",
+    "The server clock is fixed to 2026-12-26T12:00:00.000Z via createApp v7Now for deterministic generatedAt/capturedAt; statfs values are not frozen or injected.",
+    "No full L4, no production data, no credentials/API keys, no provider call, no external network, no pin/R01 edit, no product-code edit.",
+    "The negative control is a separate runtime (negative-control-404.json): an observed server wrapper answers 404 for the admission path only, then is disabled so Refresh recovers against the real default route. The main evidence run has no such wrapper."
+  ],
+  "browser": "161.0.8219.4"
+}
