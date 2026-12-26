@@ -720,7 +720,7 @@ test('a secret-like field name (apiKey) rejects the job', () => {
 });
 
 test('a private key marker rejects the job', () => {
-  const job = baseJob({ id: 'job-secret', configHashes: { note: '-----BEGIN RSA PRIVATE KEY-----' } });
+  const job = baseJob({ id: 'job-secret', configHashes: { note: '-----BEGIN OPENSSH PRIVATE KEY-----\nabc' } });
   const d = plan([job], []).decisions[0];
   assert.equal(d.status, 'rejected');
   assert.equal(d.reason, 'secret_material');
