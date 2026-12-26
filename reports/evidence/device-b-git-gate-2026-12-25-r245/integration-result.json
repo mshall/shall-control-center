@@ -1,0 +1,153 @@
+{
+  "schema": "w856.device-b-local-model-quality-ledger.gate.integration-result.v1",
+  "generatedAt": "2026-12-26T07:49:29.733Z",
+  "localOnly": true,
+  "network": "none (no remote was used or fetched; replica origin remote removed; clone --shared from local common object dir)",
+  "gateNow": "2026-12-26T07:49:12.000Z",
+  "replicaRoot": "/tmp/w856-localci-replica",
+  "replicaCommonDir": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.git",
+  "targetRef": "refs/heads/swarm/device-b-local-model-quality-ledger",
+  "branch": "swarm/device-b-local-model-quality-ledger",
+  "candidate": {
+    "sha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "tree": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "parent": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "base": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "baseTree": "49b36781546322d132d7f235de779a0b681b9285",
+    "candidateId": "cand-device-b-local-model-quality-ledger-684b53b1"
+  },
+  "before": {
+    "sha": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "tree": "49b36781546322d132d7f235de779a0b681b9285",
+    "head": "70d9f5915d8833230736845c516f2c4a5ade18ea"
+  },
+  "after": {
+    "sha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "tree": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "head": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "worktreeClean": true
+  },
+  "fastForward": {
+    "isDescendant": true,
+    "commitsInRange": 1
+  },
+  "updatedVia": "ff-merge",
+  "result": {
+    "status": "merged",
+    "merged": true,
+    "candidateId": "cand-device-b-local-model-quality-ledger-684b53b1",
+    "candidateSha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "mergedSha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "mergedTreeHash": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "candidateTreeHash": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "treeMatchesCandidate": true,
+    "fastForward": true,
+    "targetRef": "refs/heads/swarm/device-b-local-model-quality-ledger",
+    "targetShaBefore": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "targetShaAfter": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "updatedVia": "ff-merge",
+    "gateDecision": {
+      "schema": "shall.localCI.mergeGateDecision.v1",
+      "version": 1,
+      "decision": "pass",
+      "allowed": true,
+      "code": "local_ci_merge_gate/passed",
+      "candidateId": "cand-device-b-local-model-quality-ledger-684b53b1",
+      "evaluatedAt": "2026-12-26T07:49:12.000Z",
+      "findings": [],
+      "findingCodes": [],
+      "policyDigest": "sha256:1f38011a6913ccda23b2592d98c58bc492ff9302c9ac95e9f28edd52c17ef1aa",
+      "candidateDigest": "sha256:0713b2d3ecaa7f8ef3123cee8adf76c2f0f8d2c7626b53e674c0865852d225f9",
+      "evidenceDigest": "sha256:2e856f75fd4ed8cf12a811ea0ff85d292f946660944fbc69d25aad1152024226",
+      "acceptedEvidenceIds": [
+        "ev-684b53b1-arm64-m5-controller",
+        "ev-684b53b1-x86_64-vanthor-intel-worker"
+      ],
+      "coverage": {
+        "arm64": {
+          "evidence": 1,
+          "tests": {
+            "local-model-quality-ledger-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        },
+        "x86_64": {
+          "evidence": 1,
+          "tests": {
+            "local-model-quality-ledger-unit": true
+          },
+          "security": {
+            "secret-scan": true,
+            "syntax-check": true
+          },
+          "architecture": {
+            "native-architecture-confirmed": true
+          }
+        }
+      },
+      "binding": {
+        "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+        "branch": "swarm/device-b-local-model-quality-ledger",
+        "candidateId": "cand-device-b-local-model-quality-ledger-684b53b1",
+        "mergeTrainId": null,
+        "commitSha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+        "treeHash": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+        "baseSha": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+        "targetTipSha": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+        "configDigest": "sha256:acd2c0f744affbe8344562438ca5327075e521bf0ac4814d17ebb726806eb20a",
+        "lockfileDigest": "sha256:c268710d3ba8b193875bf9fe215fbca90dfae180e52898c8628da1a6751a4466",
+        "runtimeDigest": "sha256:13b26721bb947fa8ba2f97d96a04ae0432a21e78b6c884b6316f8e217e938256",
+        "toolchainDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "policyDigest": "sha256:1f38011a6913ccda23b2592d98c58bc492ff9302c9ac95e9f28edd52c17ef1aa",
+        "evidenceDigest": "sha256:2e856f75fd4ed8cf12a811ea0ff85d292f946660944fbc69d25aad1152024226",
+        "suites": [
+          "device-b-local-model-quality-ledger-arm64-w856",
+          "device-b-local-model-quality-ledger-x86_64"
+        ],
+        "architectures": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "bindingDigest": "sha256:634eec5f527ec242b9f3d61da4e91f6c1e62525c0ec346be4ce8b9526df4e59f"
+    },
+    "gateBindingDigest": "sha256:634eec5f527ec242b9f3d61da4e91f6c1e62525c0ec346be4ce8b9526df4e59f"
+  },
+  "durableRef": {
+    "ref": "refs/heads/swarm/device-b-local-model-quality-gated",
+    "action": "created",
+    "before": null,
+    "after": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+    "tree": "da4e4c646aab0aab82e1d34094ebb600ca32c860",
+    "sharedHeadBefore": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "sharedHeadAfter": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+    "sharedBranchBefore": "swarm/device-b-quality-ledger-gate",
+    "sharedBranchAfter": "swarm/device-b-quality-ledger-gate"
+  },
+  "sharedRefs": {
+    "candidateBranch": {
+      "ref": "refs/heads/swarm/device-b-local-model-quality-ledger",
+      "shaBefore": "49d8482544a4223d953fde4e33e979be5cfa3c4a",
+      "shaAfter": "49d8482544a4223d953fde4e33e979be5cfa3c4a",
+      "note": "pre-existing w855 evidence branch observed before/after; NOT moved by this gate (the /tmp replica only resets its own local branch to base)"
+    },
+    "verifyRef": {
+      "ref": "refs/w856-verify/device-b-local-model-quality-ledger",
+      "sha": "684b53b12d84bd81d3d66a9d62b3112400ffe52f",
+      "note": "local verification ref created by the w856 bundle fetch (no checkout)"
+    },
+    "workerHead": {
+      "shaBefore": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+      "shaAfter": "70d9f5915d8833230736845c516f2c4a5ade18ea",
+      "branchBefore": "swarm/device-b-quality-ledger-gate",
+      "branchAfter": "swarm/device-b-quality-ledger-gate",
+      "note": "this worker worktree HEAD/branch (not the Lead worktree); left unchanged by the gate"
+    }
+  }
+}

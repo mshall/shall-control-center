@@ -1,0 +1,24 @@
+w856 shared refs snapshot at 2026-12-26T07:50:06Z
+
+candidate branch refs/heads/swarm/device-b-local-model-quality-ledger: 49d8482544a4223d953fde4e33e979be5cfa3c4a
+  (pre-existing w855 evidence commit 49d84825; unchanged before/after gate)
+gated ref refs/heads/swarm/device-b-local-model-quality-gated: 684b53b12d84bd81d3d66a9d62b3112400ffe52f
+gated ref tree: da4e4c646aab0aab82e1d34094ebb600ca32c860
+gated ref parent: 70d9f5915d8833230736845c516f2c4a5ade18ea
+verify ref refs/w856-verify/device-b-local-model-quality-ledger: 684b53b12d84bd81d3d66a9d62b3112400ffe52f
+
+worker worktree HEAD: 70d9f5915d8833230736845c516f2c4a5ade18ea  branch: swarm/device-b-quality-ledger-gate
+worker worktree path: /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-856-device-b-quality-gate
+lead-local-first worktree HEAD (read-only observed): 70d9f5915d8833230736845c516f2c4a5ade18ea  branch: local-first/2026-12-24-steer
+main checkout HEAD (read-only observed): 746928e143607aef4ffc38334b93ff5920a5c324  branch: main
+
+replica /tmp/w856-localci-replica target after integration: 684b53b12d84bd81d3d66a9d62b3112400ffe52f tree: da4e4c646aab0aab82e1d34094ebb600ca32c860
+replica remotes: 
+replica status: []
+negative replica final target: e96d1f2484f0b1c7cab55404638bbe0d58e84dbe (moved by negative control only)
+
+relevant worktrees:
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter                                                   746928e1 [main]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/lead-local-first                       70d9f591 [local-first/2026-12-24-steer]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-855-device-b-quality-ledger     49d84825 [swarm/device-b-local-model-quality-ledger]
+/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-856-device-b-quality-gate       70d9f591 [swarm/device-b-quality-ledger-gate]
