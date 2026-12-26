@@ -5790,6 +5790,66 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-580",
+      "path": "reports/evidence/device-b-distributed-ci-r241/baseline/local-baseline.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 241 distributed CI baseline evidence records the host worktree cwd path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-581",
+      "path": "reports/evidence/device-b-distributed-ci-r241/run-summary.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 241 distributed CI run summary records the host worktree sourceRoot path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-582",
+      "path": "reports/evidence/device-b-distributed-ci-r241/source/runner-check.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 241 distributed CI source runner-check JSON records the host worktree localRunnerPath; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-583",
+      "path": "reports/evidence/device-b-distributed-ci-r241/source/source-sync.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 241 distributed CI source-sync evidence records a host worktree path for the transferred source bundle; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-584",
+      "path": "reports/evidence/device-b-distributed-ci-r241/telemetry/ci-state-b.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 241 distributed CI telemetry records the stable legacy dev Application Support remote-worker state path; historical machine-path evidence from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-585",
+      "path": "reports/evidence/device-b-distributed-ci-r241/telemetry/telemetry-a.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 241 distributed CI telemetry records the host worktree path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

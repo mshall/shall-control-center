@@ -29,13 +29,13 @@
     "runtimeBuildInfoSha256": "f1ab1e3e312ddaebdd54a4fdebd0a871d4a3c5b6a017536851a5757bebb267a9",
     "releaseProvenanceAdapterSha256": "6b4785d19263f76307c3115db6557637e352d0f1a72f513eff98f0325ac09b2f",
     "releaseRouteSha256": "1a256ce52921164cb062bcae352bb6da477eba481304476e1fdb314a5a447bd7",
-    "appJsSha256": "ba990710edc82766076752ace4e51b125f5f04a23ef5e228ec13b72c0056129b",
-    "appJsBytes": 909978,
+    "appJsSha256": "36df94481f5f25fad9a3c2cd58afea98017e173f96b0d9ecbba0ac46baa5fbba",
+    "appJsBytes": 910353,
     "appJsLines": 14733,
     "releaseProvenanceCoreSha256": "19245b4bafc055af24e484fb8c993fefa09a929337218a62ba50ce880bfed894",
     "w549TestSha256": "b8ec31a5dec078ead6d6ad85aaa3e16cf8a6cedd02be82cdeb81c587c33d0d9b",
     "w549DocSha256": "2de513580cce78f2586630c3025d8976fb9cecaaf0529030c26f442d24a30784",
-    "thisValidationTestSha256": "ebfc63b0a4ed2926294f4df0636366adcae31750227b8b2e8e4690c24e1f6af4",
+    "thisValidationTestSha256": "0646d3db2efe29dd99cb21416d9e8e5c13cb8b1d7bf3e340e5e952981abfddcb",
     "thisValidationDocSha256": "0136741f34b1ad9f75c62709f24c339bf20b6a28353b9a4755482d9dfaaac92f",
     "preFixAdapterSha256": "70b073d996a28ea9a306feec2a10eb327e98b47dd1fba74373536a0f21e0d336",
     "preFixRouteSha256": "643ba203518963ef2e78af82516446f3103e673ae364ac31c91db5c937eddd9e",
@@ -408,7 +408,7 @@
         "field": "appJsSha256",
         "path": "apps/local-runtime/src/app.js",
         "before": "b364e7870e70419e47bdcced0e05e4d54b342349a8bead37eaf83fee4faac185",
-        "after": "ba990710edc82766076752ace4e51b125f5f04a23ef5e228ec13b72c0056129b",
+        "after": "36df94481f5f25fad9a3c2cd58afea98017e173f96b0d9ecbba0ac46baa5fbba",
         "priorAfterAtW617": "4aa56885b82d037a95a74b84209a944c89b5ec6cee5e81a9c6929dd230142d52"
       },
       {
@@ -427,12 +427,12 @@
         "field": "thisValidationTestSha256",
         "path": "apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js",
         "before": "2a703a79c2f4ba9047ab21753180b41d67603f8c7b3f940f00d58a8e2122083f",
-        "after": "ebfc63b0a4ed2926294f4df0636366adcae31750227b8b2e8e4690c24e1f6af4",
+        "after": "0646d3db2efe29dd99cb21416d9e8e5c13cb8b1d7bf3e340e5e952981abfddcb",
         "priorAfterAtW617": "71b8079d33728ee2547a214e5d09aa979459ba3c4396715c543aaa30a63b4bcc"
       }
     ],
     "appJsBytesBefore": 1001927,
-    "appJsBytesAfter": 909978,
+    "appJsBytesAfter": 910353,
     "appJsLines": 14733,
     "testsUnchanged": true,
     "findingsChanged": false,
@@ -751,6 +751,14 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "91e1471244539ce5d1e411a87fead89cd6a2a539",
       "reason": "Re-pinned current underTest snapshot after 91e14712 (w838) changed app.js bytes/sha to 909978 / ba990710 at unchanged 14733 lines and changed the observation test/validation test; findings, checks, counts and verdict unchanged."
+    },
+    "reconciledByW678Round241": {
+      "by": "w678-current-pins-round-241",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "0e340dc4270b6deb7f322a67fda81b5816551d4f",
+      "reason": "Re-pinned current underTest snapshot after 0e340dc4 (w841/w842) changed app.js bytes/sha to 910353 / 36df9448 at unchanged 14733 lines and changed the observation test/validation test; findings, checks, counts and verdict unchanged."
     }
   }
 }

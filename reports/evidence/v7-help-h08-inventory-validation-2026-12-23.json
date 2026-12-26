@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e",
+    "v3ClientSha256": "5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2983,6 +2983,47 @@
       "beforeLines": 35910,
       "lines": 36574,
       "summary": "w834 token accounting UI changed v3-client JS/CSS; H08 raw snapshot file not re-generated here."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round241": {
+    "by": "w678-current-pins-round-241",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "0e340dc4270b6deb7f322a67fda81b5816551d4f",
+    "asOf": "2026-12-26",
+    "reason": "Round 241 head 0e340dc4 integrated w841 Help human-review UI in Settings (v3-client/v3-style + live evidence; H08 live inventory not re-run, new controls off registry), w842 owner budget-forecast API (app.js same-line route), w843 Device B real CI r241 evidence. v3-client -> 37,728 lines / 3,130,037 bytes / 5753e06f… (was 36,574 / 3,061,370 / 813fe132…); v3-style -> 2,630 lines / 215,442 bytes / 6ee5c03e…; app.js -> 14,733 lines / 910,353 bytes / 36df9448…; Help source unchanged 624,421 / 0258c2a9….",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "813fe132abb0f2cfbd6452a7077c51cd6c3f070a01bfa6158f28fb8fde47770e",
+      "afterSha256": "5753e06f035d044ba233fb5057950ab705398dd7f9672a2d7ca9e5cf149a9a24",
+      "beforeBytes": 3061370,
+      "bytes": 3130037,
+      "beforeLines": 36574,
+      "lines": 37728,
+      "summary": "w841 Help review UI changed v3-client/v3-style; H08 live inventory not re-run (new controls off registry)."
     },
     "unchangedInputs": [
       "helpSourceSha256",

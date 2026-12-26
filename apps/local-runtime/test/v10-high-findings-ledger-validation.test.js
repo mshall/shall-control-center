@@ -1046,6 +1046,10 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   assert.ok(refreshRound240, 'W678Round240 input-pin refresh block present');
   assert.equal(refreshRound240.changedInputs.length, 3);
   assert.equal(refreshRound240.unchangedInputCount, 8);
+  const refreshRound241 = audit.inputPinRefreshW678Round241;
+  assert.ok(refreshRound241, 'W678Round241 input-pin refresh block present');
+  assert.equal(refreshRound241.changedInputs.length, 3);
+  assert.equal(refreshRound241.unchangedInputCount, 8);
   for (const change of refresh.changedInputs) {
     // W678Final re-pinned the three R05 evidence inputs after the W632
     // snapshot: W632.after stays recorded as history and the W678Final block
@@ -1476,7 +1480,7 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
   }
   for (const change of refreshRound237.changedInputs) {
     // W678Round238 re-pinned the three R05 evidence inputs after 9d9bf367
-    // moved app.js to 14733 lines / 909978 bytes / 9c6d6823; W678Round237.after stays as history.
+    // moved app.js to 14733 lines / 910353 bytes / 9c6d6823; W678Round237.after stays as history.
     const supersededByRound238 = refreshRound238.changedInputs.find((c) => c.path === change.path);
     assert.equal(change.after.bytes, supersededByRound238 ? supersededByRound238.before.bytes : pins.get(change.path).bytes);
     assert.equal(change.after.sha256, supersededByRound238 ? supersededByRound238.before.sha256 : pins.get(change.path).sha256);
@@ -1514,12 +1518,25 @@ test('negative controls: count flips, post-base ancestry, missing artifacts, mis
     assert.equal(change.before.bytes, prior.after.bytes);
   }
   for (const change of refreshRound240.changedInputs) {
-    assert.equal(pins.get(change.path).bytes, change.after.bytes);
-    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    // W678Round241 re-pinned the three R05 evidence inputs after 0e340dc4
+    // changed app.js bytes/sha and v3-client; W678Round240.after stays as history.
+    const supersededByRound241 = refreshRound241.changedInputs.find((c) => c.path === change.path);
+    assert.equal(change.after.bytes, supersededByRound241 ? supersededByRound241.before.bytes : pins.get(change.path).bytes);
+    assert.equal(change.after.sha256, supersededByRound241 ? supersededByRound241.before.sha256 : pins.get(change.path).sha256);
     assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
     assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
     const prior = refreshRound239.changedInputs.find((c) => c.path === change.path);
     assert.ok(prior, `${change.path}: W678Round240 path must follow the W678Round239 pin`);
+    assert.equal(change.before.sha256, prior.after.sha256);
+    assert.equal(change.before.bytes, prior.after.bytes);
+  }
+  for (const change of refreshRound241.changedInputs) {
+    assert.equal(pins.get(change.path).bytes, change.after.bytes);
+    assert.equal(pins.get(change.path).sha256, change.after.sha256);
+    assert.notEqual(change.after.sha256, change.before.sha256, `${change.path}: digest changed`);
+    assert.notEqual(change.after.bytes, change.before.bytes, `${change.path}: byte length changed`);
+    const prior = refreshRound240.changedInputs.find((c) => c.path === change.path);
+    assert.ok(prior, `${change.path}: W678Round241 path must follow the W678Round240 pin`);
     assert.equal(change.before.sha256, prior.after.sha256);
     assert.equal(change.before.bytes, prior.after.bytes);
   }
