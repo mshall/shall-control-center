@@ -4284,6 +4284,9 @@ async function loadCurrentView() {
       // V7 Controls: owner-only status/budget/hardware/watchdog real routes.
       // The loader records honest per-section loading/error/unsupported state.
       loadSettingsV7({ reason: 'settings-open' }).catch(() => {});
+      // W844 Budget forecast: owner-only GET on Settings open only (an
+      // explicit Refresh is the only other read; no polling timer).
+      loadBudgetForecast({ reason: 'settings-open' }).catch(() => {});
       // V7 Data & Memory: owner-only Context Manager + encrypted backup routes.
       loadSettingsV7Data({ reason: 'settings-open' }).catch(() => {});
       // V7 Mission Control: owner-only Mission Control, morning report and
@@ -20061,6 +20064,862 @@ function v7BudgetHtml(budget) {
     ${v7BudgetLimitFormHtml(budget)}`;
 }
 
+// W844-BUDGET-FORECAST-UI-BEGIN
+// Read-only "Budget forecast" card inside the existing V7 Controls
+// "Budget & hard limits" section. One owner-gated same-origin GET on Settings
+// view open plus one on the explicit Refresh button; no timer, no mutation and
+// section-local loading / blocked / error states. Every dynamic value goes
+// through esc(); missing fields stay "not reported" and are never shown as 0.
+const BUDGET_FORECAST_PATH = '/api/v1/v7/budget/forecast';
+const BUDGET_FORECAST_API_SCHEMA = 'shall.budgetForecast.api.v1';
+const BF_AVAILABILITY_STATUSES = Object.freeze(['ok', 'insufficient_data', 'unavailable', 'no_budget']);
+const BF_FORECAST_STATUSES = Object.freeze(['ok', 'insufficient_data', 'period_ended', 'empty_period']);
+const BF_FORECAST_CARD_LIMIT = 6;
+const BF_TEXT_LIMIT = 160;
+
+const BF_AR = Object.freeze({
+  sectionTitle: 'توقّع الميزانية',
+  readOnly: 'للقراءة فقط',
+  refresh: 'تحديث',
+  refreshAria: 'تحديث توقّع الميزانية',
+  scopeCopy: 'توقّع للقراءة فقط لحدود الميزانية المخزَّنة للمشروع الحالي. يقرأ سلطة الميزانية النشطة فقط — بلا مزوّد أو تسعير أو تحويل عملات أو أسعار، وبلا تحويل وبلا إيقاف تلقائي. التنبيهات استشارية فقط.',
+  loading: 'جارٍ قراءة توقّع الميزانية من هذا التشغيل…',
+  refreshing: 'جارٍ التحديث…',
+  idle: 'لم يُحمَّل بعد. اختر «تحديث» لقراءة توقّع الميزانية.',
+  lastRead: 'آخر قراءة لهذه الصفحة:',
+  never: 'أبداً',
+  onDemand: 'قراءات عند الطلب فقط (بلا مؤقت استقصاء)',
+  ownerOnly: 'للمالك فقط.',
+  blockedNonOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. لم يُرسَل طلب توقّع الميزانية.',
+  blockedChecking: 'لم تُتحقق جلسة المالك بعد؛ لم يُرسَل أي طلب.',
+  blockedSignedOut: 'يلزم وجود جلسة مالك لقراءة توقّع الميزانية. هذه الجلسة مسجّلة الخروج أو مقفلة، لذا لم يُرسَل أي طلب.',
+  blockedNoProject: 'اختر مشروعاً لقراءة توقّع الميزانية. لم يُرسَل أي طلب.',
+  unavailable: 'توقّع الميزانية غير متاح.',
+  invalidShape: 'استجابة توقّع الميزانية لا تطابق المخطط shall.budgetForecast.api.v1؛ هذا القسم غير متاح.',
+  errorPrefix: 'تعذّرت قراءة توقّع الميزانية.',
+  error401: 'سجّل الدخول بحساب مالك النسخة لقراءة توقّع الميزانية. أقسام V7 Controls الأخرى غير متأثرة.',
+  error403: 'توقّع الميزانية للمالك فقط؛ هذا الحساب غير مخوَّل. أقسام V7 Controls الأخرى غير متأثرة.',
+  error404: 'توقّع الميزانية غير متاح في هذا التشغيل (HTTP 404). أقسام V7 Controls الأخرى غير متأثرة.',
+  errorProjectNotFound: 'المشروع المحدد غير موجود (HTTP 404). لا يُعرض أي توقّع.',
+  error503: 'مصدر الميزانية غير متاح (HTTP 503). لا تُعرض أرقام؛ استخدم «تحديث» لإعادة المحاولة.',
+  error400: 'رفض الخادم استعلام توقّع الميزانية (HTTP 400). لم تُعرض أرقام.',
+  error500: 'توقّع الميزانية غير متاح (HTTP 500).',
+  errorDefault: 'تعذّرت قراءة توقّع الميزانية. استخدم «تحديث» لإعادة المحاولة؛ لم تُعرض أرقام.',
+  staleTitle: 'تغيّر المشروع.',
+  staleBody: 'قُرئ هذا التوقّع لمشروع مختلف. اختر «تحديث» لقراءة توقّع الميزانية للمشروع الحالي.',
+  availabilityLabel: 'التوفّر',
+  availabilityOk: 'متاح — التوقّع متوفر',
+  availabilityOkBody: 'توجد ميزانية مخزَّنة واحدة على الأقل لها توقّع.',
+  availabilityNoBudget: 'لا توجد ميزانية',
+  availabilityNoBudgetBody: 'لا توجد ميزانية مخزَّنة في السلطة النشطة تغطي هذا المشروع. لم يُحسَب أي توقّع، ولا تُعرض أي أرقام حد أو إنفاق.',
+  availabilityInsufficient: 'بيانات غير كافية',
+  availabilityInsufficientBody: 'توجد ميزانيات منطبقة، لكن لا يوجد توقّع واحد لديه استخدام مُقاس كافٍ في نافذة المعدّل. لا يُعرض أي إسقاط.',
+  availabilityUnavailable: 'غير متاح',
+  availabilityUnavailableBody: 'توجد ميزانيات منطبقة، لكن لا يوجد حد مخزَّن يمكن توقّعه بهذا الاستعلام. لا يُعرض أي إسقاط.',
+  forecastCounts: 'التوقّعات',
+  total: 'الإجمالي',
+  ok: 'موافق',
+  insufficient_data: 'بيانات غير كافية',
+  period_ended: 'انتهت الفترة',
+  empty_period: 'فترة فارغة',
+  budgetsCovering: 'الميزانيات المشمولة لهذا المشروع',
+  notReported: 'غير مُبلَّغ',
+  authorityLabel: 'السلطة',
+  authorityUnified: 'سلطة الإنفاق الموحّدة (unified-spending)',
+  authorityLegacy: 'دفتر الميزانية القديم (legacy-budget-ledger)',
+  currency: 'العملة',
+  timezone: 'المنطقة الزمنية',
+  scopeProject: 'معرّف المشروع',
+  scopeWorkspace: 'معرّف مساحة العمل',
+  generatedAt: 'وقت التوليد',
+  query: 'الاستعلام',
+  queryWindow: 'النافذة',
+  queryMethod: 'الطريقة',
+  queryMinimumSamples: 'الحد الأدنى للعيّنات',
+  queryConfidenceSampleTarget: 'هدف عيّنات الثقة',
+  queryBudget: 'الميزانية',
+  queryAllBudgets: 'كل الميزانيات',
+  queryRateWindow: 'نافذة المعدّل (ملّي ثانية)',
+  projectSliceNote: 'شريحة المشروع: تُحتسب فقط صفوف الاستخدام التي يساوي scope.projectId فيها المشروع المحدد؛ تُستبعد استخدامات المشاريع الأخرى. قد ينفد السقف المشترك أبكر بسبب استخدام مشاريع أخرى غير محتسب هنا.',
+  forecastsTitle: 'عناصر التوقّع',
+  showing: 'عرض',
+  of: 'من',
+  forecastItems: 'عنصر توقّع',
+  more: 'إضافي',
+  showAll: 'عرض الكل',
+  noForecastItems: 'لم تُرجَع أي عناصر توقّع لشريحة المشروع هذه.',
+  limit: 'الحد',
+  spent: 'الإنفاق المُقاس',
+  remaining: 'المتبقي',
+  projected: 'الإنفاق المتوقّع حتى نهاية الفترة',
+  overUnder: 'فوق / تحت الميزانية',
+  overBy: 'فوق الميزانية بمقدار',
+  underBy: 'تحت الميزانية بمقدار',
+  atLimit: 'عند الحد تماماً',
+  exhaustion: 'الوقت حتى النفاد',
+  confidence: 'الثقة (استدلالية)',
+  period: 'الفترة (لحظات UTC)',
+  notProjected: 'غير مُسقَط',
+  currencyNotReported: 'العملة غير مُبلَّغة',
+  minorUnits: 'وحدات صغرى',
+  tokensUnit: 'رمز',
+  unitUnavailable: 'غير متاح — وحدة غير مدعومة',
+  unlabelledBudget: '(ميزانية بلا تسمية)',
+  budget: 'الميزانية',
+  scope: 'النطاق',
+  wholeProject: 'نطاق المشروع كاملاً',
+  projectSlice: 'شريحة المشروع (نطاق جزئي)',
+  sharedCap: 'سقف مشترك',
+  window: 'النافذة',
+  metric: 'المقياس',
+  status: 'الحالة',
+  method: 'الطريقة',
+  methodElapsed: 'المتوسط المنقضي',
+  methodRecent: 'نافذة حديثة',
+  measuredRecords: 'سجلات مُقاسة مشمولة',
+  reasons: 'الأسباب',
+  warnings: 'تحذيرات',
+  severity: 'الخطورة',
+  severityWarning: 'تحذير',
+  severityCritical: 'حرج',
+  alertsTitle: 'التنبيهات',
+  advisoryOnly: 'استشارية فقط — بلا إيقاف تلقائي',
+  advisoryBody: 'هذه العتبات الثابتة تُبلِّغ فقط؛ لا تحجز ولا توقف ولا تفرض أي إجراء.',
+  advisoryNotConfirmed: 'لم تؤكّد الاستجابة أن التنبيهات استشارية فقط؛ ومع ذلك لا ينفّذ هذا العرض أي إجراء تلقائي.',
+  alertsCount: 'الفحوص المقيَّمة',
+  alertsTriggered: 'التنبيهات المُطلَقة',
+  alertsNone: 'لم تُطلَق أي عتبة استشارية.',
+  alertsListEmpty: 'العتبة مُطلَقة لكن قائمة الملخّص فارغة.',
+  alertTruncated: 'قائمة التنبيهات المُطلَقة مقتطعة: تُعرض أول 100 من الإجمالي.',
+  thresholdsTitle: 'العتبات الاستشارية الثابتة',
+  alertSpentRatio80: 'الإنفاق عند 80% من الحد أو أعلى',
+  alertProjectedRatio100: 'الإنفاق المتوقّع عند 100% من الحد أو أعلى',
+  alertProjectedOver: 'متوقّع تجاوز الميزانية',
+  alertSpentOver: 'الإنفاق تجاوز الميزانية',
+  alertExhaustion: 'نفاد متوقّع قبل نهاية الفترة',
+  alertUnknown: 'تنبيه استشاري غير مُدرَج',
+  unsupportedTitle: 'الحدود غير المدعومة',
+  unsupportedNone: 'لم تُبلَّغ حدود غير مدعومة.',
+  unsupported: 'غير مدعوم',
+  unitNotReported: 'الوحدة غير مُبلَّغة',
+  sourceTitle: 'إحصاءات المصدر',
+  storedBudgets: 'الميزانيات المخزَّنة',
+  applicableBudgets: 'الميزانيات المنطبقة',
+  forecastedBudgets: 'الميزانيات المُتوقَّعة',
+  projectUsageRows: 'صفوف استخدام المشروع',
+  otherProjectExcluded: 'صفوف مشاريع أخرى مستبعدة',
+  unattributableExcluded: 'صفوف غير قابلة للنسبة مستبعدة',
+  malformedUsage: 'صفوف استخدام غير صالحة',
+  malformedBudgets: 'سجلات ميزانية غير صالحة',
+  usageKinds: 'أنواع الاستخدام',
+  truncated: 'مقتطَع',
+  yes: 'نعم',
+  no: 'لا',
+  limitationsTitle: 'القيود والملاحظات',
+  limitations: 'القيود',
+  notes: 'الملاحظات',
+  truncatedNotice: 'الاستجابة مقتطعة: قُيِّم فقط أول عدد محدود من الميزانيات وعناصر التوقّع. قد تكون الإحصاءات غير مكتملة.',
+  forecastStatusOk: 'موافق — يوجد توقّع',
+  forecastStatusInsufficient: 'بيانات غير كافية — لا توقّع',
+  forecastStatusEnded: 'انتهت الفترة — القيمة النهائية الفعلية',
+  forecastStatusEmpty: 'فترة فارغة',
+  unknownStatus: 'حالة غير معروفة',
+  exhaustionZeroBurn: 'غير مُسقَط — معدّل الاستهلاك المُقاس صفر',
+  exhaustionEnded: 'غير مُسقَط — انتهت الفترة',
+  exhaustionNoForecast: 'غير مُسقَط — لا يوجد توقّع',
+  exhaustionNow: 'عند الحد أو فوقه بالفعل',
+  inAbout: 'بعد نحو',
+  samples: 'العيّنات',
+  confidenceScore: 'الدرجة',
+  heuristicTrue: 'استدلالي (ليس ضماناً إحصائياً)',
+  heuristicFalse: 'لم يُوسَم استدلالياً',
+  levelHigh: 'عالية',
+  levelMedium: 'متوسطة',
+  levelLow: 'منخفضة',
+  periodTimezone: 'المنطقة الزمنية للفترة',
+  reasonNoBudget: 'لا توجد ميزانية مخزَّنة تغطي هذا المشروع',
+  reasonBudgetIdNotFound: 'المعرّف المطلوب للميزانية ليس بين الميزانيات التي تغطي هذا المشروع',
+  reasonNoMatchingLimits: 'لا توجد حدود مطابقة لنافذة الاستعلام',
+  reasonNoForecastableLimits: 'لا توجد حدود قابلة للتوقّع',
+  reasonEmptyPeriod: 'الفترة فارغة',
+  reasonPeriodNotStarted: 'لم تبدأ الفترة',
+  reasonNoMeasuredRecords: 'لا توجد سجلات مُقاسة',
+  reasonZeroElapsed: 'لا يوجد وقت منقضٍ بعد',
+  reasonNoRateWindowRecords: 'لا توجد سجلات داخل نافذة المعدّل',
+  reasonInsufficientSamples: 'العيّنات غير كافية',
+  reasonDuplicateConflict: 'تعارض في معرّفات السجلات المكرّرة',
+  reasonUndatedExcluded: 'سجلات بلا تاريخ مستبعدة',
+  reasonOutOfWindowExcluded: 'سجلات خارج النافذة مستبعدة',
+  reasonNonMeasuredExcluded: 'سجلات غير مُقاسة مستبعدة',
+  reasonUnitNotSupported: 'هذه الوحدة لا تدعمها وحدة التوقّع (حدود الوقت غير متاحة ولا تُحوَّل)',
+  reasonCurrencyMismatch: 'عملة الميزانية تختلف عن عملة السلطة؛ لا تحويل عملات',
+  reasonCurrencyMinorUnits: 'العملة لا تستخدم رقمين للوحدات الصغرى؛ تُعرض غير متاحة بلا تحويل',
+  reasonInvalidResetTimezone: 'المنطقة الزمنية لإعادة الضبط غير صالحة',
+  reasonForecastFailed: 'فشل التوقّع',
+  reasonUnknown: 'سبب غير مُبلَّغ',
+});
+
+function bfText(locale, key, en) {
+  if (locale === 'ar' && Object.prototype.hasOwnProperty.call(BF_AR, key)) return BF_AR[key];
+  return en;
+}
+function bfRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null; }
+function bfArray(value) { return Array.isArray(value) ? value : []; }
+function bfStr(value) { return typeof value === 'string' && value.trim() !== '' ? value : null; }
+function bfNum(value) { return typeof value === 'number' && Number.isFinite(value) ? value : null; }
+function bfShort(value) {
+  const s = bfStr(value);
+  if (s === null) return null;
+  return s.length > BF_TEXT_LIMIT ? `${s.slice(0, BF_TEXT_LIMIT)}…` : s;
+}
+function bfCode(value) { return `<code dir="ltr">${esc(String(value))}</code>`; }
+function bfGroupInt(value) {
+  const n = bfNum(value);
+  if (n === null) return null;
+  const sign = n < 0 ? '-' : '';
+  const digits = String(Math.trunc(Math.abs(n)));
+  return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function bfMinorMajor(value) {
+  const n = bfNum(value);
+  if (n === null || !Number.isSafeInteger(n)) return null;
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, '0');
+  return `${sign}${bfGroupInt(whole)}.${frac}`;
+}
+function bfWhenParts(value) {
+  const raw = bfStr(value);
+  if (raw === null) return null;
+  const date = new Date(raw);
+  return Number.isFinite(date.getTime()) ? { iso: date.toISOString(), raw } : { iso: null, raw };
+}
+function bfWhenHtml(value, fallback) {
+  const w = bfWhenParts(value);
+  if (w === null) return `<span class="muted small">${esc(fallback)}</span>`;
+  if (w.iso) return `<time dir="ltr" datetime="${esc(w.iso)}">${esc(w.raw)}</time>`;
+  return `<span dir="auto">${esc(w.raw)}</span>`;
+}
+function bfDurationText(value) {
+  const n = bfNum(value);
+  if (n === null || n < 0) return null;
+  let rest = Math.floor(n / 1000);
+  const d = Math.floor(rest / 86400); rest -= d * 86400;
+  const h = Math.floor(rest / 3600); rest -= h * 3600;
+  const m = Math.floor(rest / 60);
+  const parts = [];
+  if (d > 0) parts.push(`${d}d`);
+  if (h > 0) parts.push(`${h}h`);
+  if (m > 0) parts.push(`${m}m`);
+  return parts.length ? parts.join(' ') : '<1m';
+}
+function bfBpsPercent(value) {
+  const n = bfNum(value);
+  if (n === null) return null;
+  const pct = n / 100;
+  return `${Number.isInteger(pct) ? String(pct) : String(Math.round(pct * 10) / 10)}%`;
+}
+
+function bfAmount(value, unit, currency, L) {
+  const n = bfNum(value);
+  if (n === null) return `<span class="muted small">${esc(L('notReported', 'not reported'))}</span>`;
+  if (unit === 'costCents') {
+    const major = bfMinorMajor(n);
+    if (major === null) return `<span class="muted small">${esc(L('unitUnavailable', 'unavailable — unsupported unit'))}</span>`;
+    const cur = bfShort(currency) || L('currencyNotReported', 'currency not reported');
+    return `${esc(major)} ${esc(cur)} <span class="muted small" data-bf-minor-units="1">(${esc(bfGroupInt(Math.abs(n)))} ${esc(L('minorUnits', 'minor units'))})</span>`;
+  }
+  if (unit === 'tokens') return `${esc(bfGroupInt(n))} ${esc(L('tokensUnit', 'tokens'))}`;
+  return `<span class="muted small">${esc(L('unitUnavailable', 'unavailable — unsupported unit'))}</span>`;
+}
+
+function bfReasonText(reason, L) {
+  switch (reason) {
+    case 'no_budget_for_project': return L('reasonNoBudget', 'no stored budget covers this project');
+    case 'budget_id_not_found': return L('reasonBudgetIdNotFound', 'the requested budgetId is not among the budgets that cover this project');
+    case 'no_matching_limits_for_window': return L('reasonNoMatchingLimits', 'no matching limits for the query window');
+    case 'no_forecastable_limits': return L('reasonNoForecastableLimits', 'no forecastable limits');
+    case 'empty_period': return L('reasonEmptyPeriod', 'empty period');
+    case 'period_not_started': return L('reasonPeriodNotStarted', 'period has not started');
+    case 'no_measured_records': return L('reasonNoMeasuredRecords', 'no measured records');
+    case 'zero_elapsed_time': return L('reasonZeroElapsed', 'zero elapsed time');
+    case 'no_records_in_rate_window': return L('reasonNoRateWindowRecords', 'no records in rate window');
+    case 'insufficient_samples': return L('reasonInsufficientSamples', 'insufficient samples');
+    case 'duplicate_id_conflict': return L('reasonDuplicateConflict', 'conflicting duplicate record ids');
+    case 'undated_records_excluded': return L('reasonUndatedExcluded', 'undated records excluded');
+    case 'out_of_window_records_excluded': return L('reasonOutOfWindowExcluded', 'out-of-window records excluded');
+    case 'non_measured_records_excluded': return L('reasonNonMeasuredExcluded', 'non-measured records excluded');
+    case 'unit_not_supported': return L('reasonUnitNotSupported', 'this unit is not supported by budgetForecast (time limits are unavailable and never converted)');
+    case 'budget_currency_mismatch': return L('reasonCurrencyMismatch', 'budget currency differs from the authority currency; no conversion');
+    case 'currency_minor_units_not_supported': return L('reasonCurrencyMinorUnits', 'currency does not use 2 minor-unit digits; shown unavailable, no conversion');
+    case 'invalid_reset_timezone': return L('reasonInvalidResetTimezone', 'invalid reset timezone');
+    case 'forecast_failed': return L('reasonForecastFailed', 'forecast failed');
+    default: return bfShort(reason) || L('reasonUnknown', 'unreported reason');
+  }
+}
+function bfReasonChipsHtml(reasons, L, attr) {
+  const list = bfArray(reasons);
+  if (!list.length) return '';
+  return list.map((reason) => {
+    const raw = bfShort(reason) || 'unknown';
+    return `<span class="badge neutral bf-reason" ${attr}="${esc(raw)}">${esc(bfReasonText(raw, L))}</span>`;
+  }).join('');
+}
+function bfMethodText(method, L) {
+  if (method === 'elapsed_average') return L('methodElapsed', 'elapsed average');
+  if (method === 'recent_window') return L('methodRecent', 'recent window');
+  return bfShort(method) || L('notReported', 'not reported');
+}
+function bfStatusText(statusRaw, L) {
+  if (statusRaw === 'ok') return L('forecastStatusOk', 'OK — projection available');
+  if (statusRaw === 'insufficient_data') return L('forecastStatusInsufficient', 'insufficient data — no projection');
+  if (statusRaw === 'period_ended') return L('forecastStatusEnded', 'period ended — final actual');
+  if (statusRaw === 'empty_period') return L('forecastStatusEmpty', 'empty period');
+  return L('unknownStatus', 'unknown status');
+}
+function bfAlertText(id, L) {
+  switch (id) {
+    case 'spent-ratio-80': return L('alertSpentRatio80', 'spent at or above 80% of the limit');
+    case 'projected-ratio-100': return L('alertProjectedRatio100', 'projected spend at or above 100% of the limit');
+    case 'projected-over-budget': return L('alertProjectedOver', 'projected over budget');
+    case 'spent-over-budget': return L('alertSpentOver', 'spent over budget');
+    case 'exhaustion-before-period-end': return L('alertExhaustion', 'projected exhaustion before period end');
+    default: return L('alertUnknown', 'unlisted advisory alert');
+  }
+}
+
+function bfAvailabilityHtml(view, status, L) {
+  const av = bfRecord(view.availability) || {};
+  const counts = bfRecord(av.forecastCounts) || {};
+  let title;
+  let body;
+  if (status === 'ok') {
+    title = L('availabilityOk', 'OK — projection available');
+    body = L('availabilityOkBody', 'At least one stored budget limit has a forecast.');
+  } else if (status === 'no_budget') {
+    title = L('availabilityNoBudget', 'No budget');
+    body = L('availabilityNoBudgetBody', 'No stored budget in the active authority covers this project. No forecast was computed and no limit or spend number is shown.');
+  } else if (status === 'insufficient_data') {
+    title = L('availabilityInsufficient', 'Insufficient data');
+    body = L('availabilityInsufficientBody', 'Budgets apply, but no forecast has enough measured usage in its rate window. No projection is shown.');
+  } else {
+    title = L('availabilityUnavailable', 'Unavailable');
+    body = L('availabilityUnavailableBody', 'Budgets apply, but no stored limit can be forecast under this query. No projection is shown.');
+  }
+  const countBits = [];
+  const countPart = (key, en, labelKey, labelEn) => {
+    const n = bfNum(counts[key]);
+    countBits.push(`${esc(L(labelKey, labelEn))} ${n === null ? esc(L('notReported', 'not reported')) : esc(String(n))}`);
+  };
+  countPart('total', 'total', 'total', 'total');
+  countPart('ok', 'ok', 'ok', 'ok');
+  countPart('insufficient_data', 'insufficient_data', 'insufficient_data', 'insufficient data');
+  countPart('period_ended', 'period_ended', 'period_ended', 'period ended');
+  countPart('empty_period', 'empty_period', 'empty_period', 'empty period');
+  const applicable = bfNum(av.applicableBudgetCount);
+  const reasons = bfArray(av.reasons);
+  return `<div class="v7-alert bf-availability" role="status" data-bf-availability="${esc(status)}">
+      <strong>${esc(L('availabilityLabel', 'Availability'))}: ${esc(title)}</strong>
+      <p class="small">${esc(body)}</p>
+      <div class="muted small" data-bf-forecast-counts="1"><span>${esc(L('forecastCounts', 'Forecasts'))}:</span> ${countBits.join(' · ')} · <span>${esc(L('budgetsCovering', 'Budgets covering this project'))} ${applicable === null ? esc(L('notReported', 'not reported')) : esc(String(applicable))}</span></div>
+      ${reasons.length ? `<div class="bf-reasons" data-bf-availability-reasons="1"><span class="muted small">${esc(L('reasons', 'Reasons'))}:</span> ${bfReasonChipsHtml(reasons, L, 'data-bf-reason')}</div>` : ''}
+    </div>`;
+}
+
+function bfContextHtml(view, L) {
+  const a = bfRecord(view.authority) || {};
+  const scope = bfRecord(view.scope) || {};
+  const q = bfRecord(view.query) || {};
+  const kind = bfStr(a.kind);
+  const kindText = kind === 'unified-spending' ? L('authorityUnified', 'Unified spending authority (unified-spending)')
+    : kind === 'legacy-budget-ledger' ? L('authorityLegacy', 'Legacy budget ledger (legacy-budget-ledger)')
+      : (bfShort(kind) || L('notReported', 'not reported'));
+  const currency = bfStr(view.currency) || bfStr(a.currency);
+  const timezone = bfStr(a.timezone);
+  const projectId = bfStr(scope.projectId);
+  const workspaceId = bfStr(scope.workspaceId);
+  const generatedAt = bfStr(view.generatedAt) || bfStr(view.now);
+  const units = bfArray(view.units).map(bfStr).filter(Boolean);
+  const queryBits = [];
+  queryBits.push(`${esc(L('queryWindow', 'window'))} ${esc(bfShort(q.window) || L('notReported', 'not reported'))}`);
+  queryBits.push(`${esc(L('queryMethod', 'method'))} ${esc(bfMethodText(q.method, L))}`);
+  const ms = bfNum(q.minimumSamples); if (ms !== null) queryBits.push(`${esc(L('queryMinimumSamples', 'minimum samples'))} ${esc(String(ms))}`);
+  const cst = bfNum(q.confidenceSampleTarget); if (cst !== null) queryBits.push(`${esc(L('queryConfidenceSampleTarget', 'confidence sample target'))} ${esc(String(cst))}`);
+  const rw = bfNum(q.rateWindowMs); if (rw !== null) queryBits.push(`${esc(L('queryRateWindow', 'rate window ms'))} ${esc(String(rw))}`);
+  queryBits.push(`${esc(L('queryBudget', 'budget'))} ${q.budgetId ? bfCode(bfShort(q.budgetId)) : esc(L('queryAllBudgets', 'all budgets'))}`);
+  return `<div class="bf-context" data-bf-context="1">
+      <dl class="bf-dl">
+        <div><dt>${esc(L('authorityLabel', 'Authority'))}</dt><dd data-bf-authority="${esc(bfShort(kind) || '')}">${esc(kindText)}</dd></div>
+        <div><dt>${esc(L('currency', 'Currency'))}</dt><dd data-bf-currency="1">${currency ? esc(bfShort(currency)) : esc(L('notReported', 'not reported'))}</dd></div>
+        <div><dt>${esc(L('timezone', 'Timezone'))}</dt><dd data-bf-timezone="1">${timezone ? esc(bfShort(timezone)) : esc(L('notReported', 'not reported'))}</dd></div>
+        <div><dt>${esc(L('scopeProject', 'Project id'))}</dt><dd data-bf-scope-project="1">${projectId ? bfCode(bfShort(projectId)) : esc(L('notReported', 'not reported'))}</dd></div>
+        ${workspaceId ? `<div><dt>${esc(L('scopeWorkspace', 'Workspace id'))}</dt><dd data-bf-scope-workspace="1">${bfCode(bfShort(workspaceId))}</dd></div>` : ''}
+        <div><dt>${esc(L('generatedAt', 'Generated at'))}</dt><dd data-bf-generated-at="1">${bfWhenHtml(generatedAt, L('notReported', 'not reported'))}</dd></div>
+        <div class="bf-dl-wide"><dt>${esc(L('query', 'Query'))}</dt><dd data-bf-query="1">${queryBits.join(' · ')}${units.length ? ` · ${esc(L('units', 'units'))} ${esc(units.map((u) => bfShort(u)).join(', '))}` : ''}</dd></div>
+      </dl>
+      <p class="muted small" data-bf-project-slice="1">${esc(L('projectSliceNote', 'Project slice: only usage rows whose scope.projectId equals the selected project are counted; other projects\' usage is excluded. A shared cap may be exhausted earlier by other projects\' usage that is not counted here.'))}</p>
+    </div>`;
+}
+
+function bfConfidenceHtml(forecast, L) {
+  const c = bfRecord(forecast.confidence);
+  if (!c) return `<span class="muted small">${esc(L('notReported', 'not reported'))}</span>`;
+  const levelRaw = bfStr(c.level);
+  const level = levelRaw === 'high' ? L('levelHigh', 'high')
+    : levelRaw === 'medium' ? L('levelMedium', 'medium')
+      : levelRaw === 'low' ? L('levelLow', 'low')
+        : (bfShort(levelRaw) || L('notReported', 'not reported'));
+  const bits = [`<strong>${esc(level)}</strong>`];
+  const score = bfNum(c.score);
+  if (score !== null) bits.push(`${esc(L('confidenceScore', 'score'))} ${esc(String(score))}`);
+  bits.push(esc(c.heuristic === true ? L('heuristicTrue', 'heuristic (not a statistical guarantee)') : L('heuristicFalse', 'not marked heuristic')));
+  const sc = bfNum(c.sampleCount);
+  const st = bfNum(c.sampleTarget);
+  if (sc !== null && st !== null) bits.push(`${esc(L('samples', 'samples'))} ${esc(String(sc))}/${esc(String(st))}`);
+  const drivers = bfArray(c.drivers).map((d) => bfShort(d)).filter(Boolean);
+  const driverHtml = drivers.length ? `<div class="muted small" data-bf-confidence-drivers="1">${drivers.map((d) => `<span class="badge neutral">${esc(d)}</span>`).join(' ')}</div>` : '';
+  return `<div data-bf-confidence="1" data-bf-confidence-level="${esc(bfShort(levelRaw) || '')}">${bits.join(' · ')}${driverHtml}</div>`;
+}
+
+function bfExhaustionHtml(forecast, L) {
+  const reason = bfStr(forecast.timeToExhaustionReason);
+  if (reason === 'zero_burn_rate') return `<span class="muted small">${esc(L('exhaustionZeroBurn', 'not projected — zero measured burn rate'))}</span>`;
+  if (reason === 'period_ended') return `<span class="muted small">${esc(L('exhaustionEnded', 'not projected — period ended'))}</span>`;
+  if (reason === 'no_forecast') return `<span class="muted small">${esc(L('exhaustionNoForecast', 'not projected — no forecast'))}</span>`;
+  const ms = bfNum(forecast.timeToExhaustionMs);
+  const at = bfStr(forecast.timeToExhaustionAt);
+  if (reason === null) {
+    if (ms === 0) return `<span data-bf-exhaustion-now="1">${esc(L('exhaustionNow', 'already at or over the limit'))}</span> <span class="muted small">(0 ms)</span>`;
+    if (ms !== null || at) {
+      const pieces = [];
+      if (at) pieces.push(bfWhenHtml(at, L('notReported', 'not reported')));
+      const dur = bfDurationText(ms);
+      if (ms !== null) pieces.push(`<span>${esc(L('inAbout', 'in about'))} ${esc(dur || String(ms))}</span>`);
+      return pieces.join(' · ');
+    }
+  }
+  if (reason) return `<span class="muted small">${esc(bfReasonText(reason, L))}</span>`;
+  return `<span class="muted small">${esc(L('notReported', 'not reported'))}</span>`;
+}
+
+function bfOverUnderHtml(forecast, unit, currency, L) {
+  const over = forecast.projectedOverBudget;
+  if (over === true) {
+    const amt = bfNum(forecast.projectedOverBudgetAmount);
+    return `<span data-bf-over="1">${esc(L('overBy', 'over by'))} ${amt === null ? `<span class="muted small">${esc(L('notReported', 'not reported'))}</span>` : bfAmount(amt, unit, currency, L)}</span>`;
+  }
+  if (over === false) {
+    const amt = bfNum(forecast.projectedUnderBudgetAmount);
+    return `<span data-bf-under="1">${esc(L('underBy', 'under by'))} ${amt === null ? `<span class="muted small">${esc(L('notReported', 'not reported'))}</span>` : bfAmount(amt, unit, currency, L)}</span>`;
+  }
+  const signed = bfNum(forecast.projectedOverUnder);
+  if (signed !== null) {
+    if (signed > 0) return `<span data-bf-over="1">${esc(L('overBy', 'over by'))} ${bfAmount(signed, unit, currency, L)}</span>`;
+    if (signed < 0) return `<span data-bf-under="1">${esc(L('underBy', 'under by'))} ${bfAmount(Math.abs(signed), unit, currency, L)}</span>`;
+    return `<span>${esc(L('atLimit', 'exactly at the limit'))}</span>`;
+  }
+  return `<span class="muted small">${esc(L('notProjected', 'not projected'))}</span>`;
+}
+
+function bfForecastCardHtml(itemArg, view, L) {
+  const item = bfRecord(itemArg) || {};
+  const f = bfRecord(item.forecast) || {};
+  const budgets = bfArray(view.budgets).map(bfRecord).filter(Boolean);
+  const meta = budgets.find((b) => b && b.id === item.budgetId) || {};
+  const fBudget = bfRecord(f.budget) || {};
+  const scope = bfRecord(item.budgetScope) || bfRecord(meta.scope) || bfRecord(fBudget.scope) || {};
+  const authority = bfRecord(view.authority) || {};
+  const unitRaw = bfStr(item.unit) || bfStr(f.unit);
+  const unit = unitRaw || null;
+  const currency = bfStr(item.currency) || bfStr(f.currency) || bfStr(meta.currency) || bfStr(view.currency) || bfStr(authority.currency);
+  const metricRaw = bfStr(item.metric);
+  const windowRaw = bfStr(item.window) || bfStr(bfRecord(item.period) && bfRecord(item.period).window);
+  const statusRaw = bfStr(item.status) || bfStr(f.status);
+  const status = statusRaw && BF_FORECAST_STATUSES.includes(statusRaw) ? statusRaw : 'unknown';
+  const period = bfRecord(item.period) || {};
+  const fPeriod = bfRecord(f.period) || {};
+  const start = bfStr(period.start) || bfStr(fPeriod.start) || bfStr(fBudget.periodStart);
+  const end = bfStr(period.end) || bfStr(fPeriod.end) || bfStr(fBudget.periodEnd);
+  const tz = bfStr(period.timezone) || bfStr(meta.resetTimezone) || bfStr(authority.timezone);
+  const label = bfStr(item.budgetLabel) || bfStr(fBudget.label) || bfStr(meta.label) || L('unlabelledBudget', '(unlabelled budget)');
+  const budgetId = bfStr(item.budgetId) || bfStr(meta.id) || bfStr(fBudget.id);
+  const scopeType = bfStr(scope.type);
+  const scopeId = bfStr(scope.id);
+  const covers = bfStr(meta.coversProjectAs);
+  const shared = meta.sharedCap === true;
+  const limitValue = bfNum(item.limit) !== null ? item.limit : f.limit;
+  const method = bfStr(f.method);
+  const included = bfNum(f.includedRecords);
+  const warnings = bfArray(f.warnings);
+  const reasons = bfArray(item.reasons).length ? bfArray(item.reasons) : bfArray(f.reasons);
+  const win = windowRaw || L('notReported', 'not reported');
+  const metric = metricRaw || L('notReported', 'not reported');
+  const unitText = unit || L('unitNotReported', 'unit not reported');
+  const coversText = covers === 'whole_project' ? L('wholeProject', 'whole project')
+    : covers === 'project_slice' ? L('projectSlice', 'project slice (partial scope)')
+      : (bfShort(covers) || L('notReported', 'not reported'));
+  const startHtml = bfWhenHtml(start, L('notReported', 'not reported'));
+  const endHtml = bfWhenHtml(end, L('notReported', 'not reported'));
+  const exhaustionBefore = f.exhaustsBeforePeriodEnd;
+  const exhaustionBeforeText = exhaustionBefore === true ? L('yes', 'yes') : exhaustionBefore === false ? L('no', 'no') : L('notReported', 'not reported');
+  const kpi = (key, label, value) => `<div class="bf-kpi" data-bf-kpi="${esc(key)}"><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
+  return `<article class="bf-card" data-bf-forecast="1" data-bf-forecast-status="${esc(status)}" data-bf-budget-id="${esc(budgetId || 'unknown')}" data-bf-metric="${esc(metricRaw || 'unknown')}" data-bf-window="${esc(windowRaw || 'unknown')}">
+      <div class="bf-card-head">
+        <strong class="bf-budget-name">${esc(label)}</strong>
+        <span class="badge neutral" data-bf-forecast-status-label="1">${esc(L('status', 'Status'))}: ${esc(bfStatusText(statusRaw, L))}</span>
+        <span class="badge neutral">${esc(win)} · ${esc(metric)} · ${esc(unitText)}</span>
+      </div>
+      <div class="bf-card-meta muted small">
+        <span>${esc(L('budget', 'Budget'))} ${budgetId ? bfCode(bfShort(budgetId)) : esc(L('notReported', 'not reported'))}</span>
+        <span>${esc(L('scope', 'Scope'))} ${scopeType && scopeId ? bfCode(`${bfShort(scopeType)}:${bfShort(scopeId)}`) : esc(L('notReported', 'not reported'))}</span>
+        <span data-bf-covers="${esc(bfShort(covers) || '')}">${esc(coversText)}</span>
+        ${shared ? `<span class="badge neutral" data-bf-shared-cap="1">${esc(L('sharedCap', 'shared cap'))}</span>` : ''}
+        <span>${esc(L('window', 'Window'))}: ${esc(win)}</span>
+      </div>
+      <dl class="bf-kpis">
+        ${kpi('limit', L('limit', 'Limit'), bfAmount(limitValue, unit, currency, L))}
+        ${kpi('spent', L('spent', 'Spent (measured)'), bfAmount(f.totalSpent, unit, currency, L))}
+        ${kpi('remaining', L('remaining', 'Remaining'), bfAmount(f.remainingBudget, unit, currency, L))}
+        ${kpi('projected', L('projected', 'Projected period-end spend'), (f.projectedPeriodEndSpend === null || f.projectedPeriodEndSpend === undefined) ? `<span class="muted small">${esc(L('notProjected', 'not projected'))}</span>` : bfAmount(f.projectedPeriodEndSpend, unit, currency, L))}
+        ${kpi('overunder', L('overUnder', 'Over / under budget'), bfOverUnderHtml(f, unit, currency, L))}
+        ${kpi('exhaustion', L('exhaustion', 'Time to exhaustion'), bfExhaustionHtml(f, L))}
+        ${kpi('confidence', L('confidence', 'Confidence (heuristic)'), bfConfidenceHtml(f, L))}
+        ${kpi('period', L('period', 'Period (UTC instants)'), `<span data-bf-period-start="1">${startHtml}</span> → <span data-bf-period-end="1">${endHtml}</span>${tz ? ` <span class="muted small">· ${esc(L('periodTimezone', 'timezone'))} ${esc(bfShort(tz))}</span>` : ''}`)}
+      </dl>
+      <div class="bf-card-foot muted small">
+        <span data-bf-exhausts-before="${esc(exhaustionBefore === true ? 'true' : exhaustionBefore === false ? 'false' : 'unknown')}">${esc(L('exhaustsBefore', 'Exhausts before period end'))}: ${esc(exhaustionBeforeText)}</span>
+        <span>${esc(L('method', 'Method'))}: ${esc(bfMethodText(method, L))}</span>
+        <span>${esc(L('measuredRecords', 'Measured records included'))}: ${included === null ? esc(L('notReported', 'not reported')) : esc(String(included))}</span>
+      </div>
+      ${reasons.length ? `<div class="bf-reasons" data-bf-forecast-reasons="1"><span class="muted small">${esc(L('reasons', 'Reasons'))}:</span> ${bfReasonChipsHtml(reasons, L, 'data-bf-reason')}</div>` : ''}
+      ${warnings.length ? `<div class="bf-reasons" data-bf-forecast-warnings="1"><span class="muted small">${esc(L('warnings', 'Warnings'))}:</span> ${warnings.map((w) => `<span class="badge neutral">${esc(bfReasonText(bfShort(w) || '', L))}</span>`).join(' ')}</div>` : ''}
+    </article>`;
+}
+
+function bfForecastsHtml(view, L) {
+  const forecasts = bfArray(view.forecasts).filter(bfRecord);
+  if (!forecasts.length) return `<div class="muted small" data-bf-forecasts-empty="1">${esc(L('noForecastItems', 'No forecast items were returned for this project slice.'))}</div>`;
+  const total = forecasts.length;
+  const shown = forecasts.slice(0, BF_FORECAST_CARD_LIMIT);
+  const rest = forecasts.slice(BF_FORECAST_CARD_LIMIT);
+  let html = `<div class="bf-forecasts" data-bf-forecasts="1">
+      <div class="section-heading muted small" data-bf-forecasts-title="1">${esc(L('forecastsTitle', 'Forecast items'))} — ${esc(L('showing', 'showing'))} ${esc(String(shown.length))} ${esc(L('of', 'of'))} ${esc(String(total))}</div>
+      <div class="bf-cards" data-bf-cards="1">${shown.map((item) => bfForecastCardHtml(item, view, L)).join('')}</div>`;
+  if (rest.length) {
+    html += `<details class="bf-more" data-bf-more="1"><summary>${esc(L('showAll', 'Show all'))} ${esc(String(total))} ${esc(L('forecastItems', 'forecast items'))} (${esc(String(rest.length))} ${esc(L('more', 'more'))})</summary><div class="bf-cards" data-bf-cards-more="1">${rest.map((item) => bfForecastCardHtml(item, view, L)).join('')}</div></details>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function bfAlertsHtml(view, L) {
+  const alerts = bfRecord(view.alerts) || {};
+  const triggered = bfArray(alerts.triggered).filter(bfRecord);
+  const triggeredCount = bfNum(alerts.triggeredCount);
+  const count = bfNum(alerts.count);
+  const truncated = alerts.triggeredTruncated === true;
+  const advisory = alerts.advisoryOnly === true;
+  const thresholds = bfArray((bfRecord(alerts.policy) || {}).thresholds).filter(bfRecord);
+  const budgetName = (budgetId) => {
+    const hit = bfArray(view.budgets).map(bfRecord).find((b) => b && b.id === budgetId);
+    const label = hit && bfStr(hit.label) ? bfShort(hit.label) : null;
+    return label ? `${label} (${bfShort(budgetId) || budgetId})` : (bfShort(budgetId) || '—');
+  };
+  const items = triggered.map((a) => {
+    const idRaw = bfShort(a.id) || 'unknown';
+    const sevRaw = bfStr(a.severity);
+    const sev = sevRaw === 'critical' ? L('severityCritical', 'critical') : sevRaw === 'warning' ? L('severityWarning', 'warning') : (bfShort(sevRaw) || L('notReported', 'not reported'));
+    const bId = bfStr(a.budgetId);
+    const thPct = bfBpsPercent(a.thresholdBps);
+    return `<li class="bf-alert-item" data-bf-alert="${esc(idRaw)}" data-bf-alert-severity="${esc(bfShort(sevRaw) || '')}">
+        <div><span class="badge neutral" data-bf-alert-severity-label="1">${esc(L('severity', 'Severity'))}: ${esc(sev)}</span> <strong>${esc(bfAlertText(idRaw, L))}</strong></div>
+        <div class="muted small">${esc(L('budget', 'Budget'))}: ${esc(budgetName(bId))}${a.forecastMetric ? ` · ${esc(bfShort(a.forecastMetric))}` : ''}${a.window ? ` · ${esc(bfShort(a.window))}` : ''}${thPct ? ` · ${esc(L('threshold', 'threshold'))} ${esc(thPct)}` : ''}</div>
+        <div class="muted small">${esc(L('advisoryOnly', 'advisory only — no automatic stop'))}</div>
+      </li>`;
+  }).join('');
+  const countText = triggeredCount === null ? esc(L('notReported', 'not reported')) : esc(String(triggeredCount));
+  const evalText = count === null ? esc(L('notReported', 'not reported')) : esc(String(count));
+  const thresholdHtml = thresholds.length ? `<details class="bf-details" data-bf-thresholds="1"><summary>${esc(L('thresholdsTitle', 'Fixed advisory thresholds'))} (${esc(String(thresholds.length))})</summary><ul class="bf-note-list">${thresholds.map((t) => {
+    const idRaw = bfShort(t.id) || 'unknown';
+    return `<li><strong>${esc(bfAlertText(idRaw, L))}</strong> <span class="muted small">${esc(idRaw)}${t.severity ? ` · ${esc(bfShort(t.severity))}` : ''}${t.thresholdBps ? ` · ${esc(bfBpsPercent(t.thresholdBps) || '')}` : ''}</span></li>`;
+  }).join('')}</ul></details>` : '';
+  return `<section class="bf-alerts" data-bf-alerts="1" aria-label="${esc(L('alertsTitle', 'Alerts (advisory only)'))}">
+      <div class="section-heading muted small">${esc(L('alertsTitle', 'Alerts'))} — ${esc(L('advisoryOnly', 'advisory only — no automatic stop'))}</div>
+      <div class="v7-alert" role="note" data-bf-advisory="1" data-bf-advisory-only="${advisory ? 'true' : 'false'}"><strong>${esc(L('advisoryOnly', 'advisory only — no automatic stop'))}</strong> ${esc(L('advisoryBody', 'These fixed thresholds only report; nothing is reserved, stopped or enforced.'))}${advisory ? '' : ` ${esc(L('advisoryNotConfirmed', 'The response did not confirm advisoryOnly; this view still performs no automatic action.'))}`}</div>
+      <div class="muted small" data-bf-alert-counts="1">${esc(L('alertsTriggered', 'Triggered alerts'))}: ${countText} · ${esc(L('alertsCount', 'evaluated checks'))}: ${evalText}</div>
+      ${triggered.length ? `<ul class="bf-alert-list" data-bf-alert-list="1">${items}</ul>` : ''}
+      ${triggeredCount !== null && triggeredCount > 0 && !triggered.length ? `<div class="muted small" data-bf-alert-list-empty="1">${esc(L('alertsListEmpty', 'The digest list is empty.'))}</div>` : ''}
+      ${triggeredCount === 0 ? `<div class="muted small" data-bf-alert-none="1">${esc(L('alertsNone', 'No advisory threshold is triggered.'))}</div>` : ''}
+      ${truncated ? `<div class="v7-alert" role="status" data-bf-alert-truncated="1">${esc(L('alertTruncated', 'The triggered alert list is capped at 100 entries.'))}</div>` : ''}
+      ${thresholdHtml}
+    </section>`;
+}
+
+function bfUnsupportedHtml(view, L) {
+  const list = bfArray(view.unsupported).filter(bfRecord);
+  if (!list.length) return `<div class="muted small" data-bf-unsupported-empty="1">${esc(L('unsupportedNone', 'No unsupported limits were reported.'))}</div>`;
+  const rows = list.map((u) => {
+    const reasonRaw = bfShort(u.reason) || 'unknown';
+    const unit = bfStr(u.unit);
+    const budgetId = bfStr(u.budgetId);
+    const unitText = unit ? unit : (reasonRaw === 'unit_not_supported' ? L('unitUnavailable', 'unavailable — unsupported unit') : L('unitNotReported', 'unit not reported'));
+    return `<li data-bf-unsupported="1" data-bf-unsupported-reason="${esc(reasonRaw)}">
+        <span class="badge neutral">${esc(L('unsupported', 'unsupported'))}</span>
+        <strong>${esc(bfReasonText(reasonRaw, L))}</strong>
+        <span class="muted small">${esc(L('budget', 'Budget'))} ${budgetId ? bfCode(bfShort(budgetId)) : esc(L('notReported', 'not reported'))} · ${esc(bfShort(u.metric) || L('notReported', 'not reported'))} · ${esc(bfShort(u.window) || L('notReported', 'not reported'))} · ${esc(unitText)}</span>
+        ${u.code ? ` <span class="muted small">${esc(bfShort(u.code))}</span>` : ''}
+      </li>`;
+  }).join('');
+  return `<section data-bf-unsupported-section="1" aria-label="${esc(L('unsupportedTitle', 'Unsupported limits'))}">
+      <div class="section-heading muted small">${esc(L('unsupportedTitle', 'Unsupported limits'))} (${esc(String(list.length))})</div>
+      <ul class="bf-note-list">${rows}</ul>
+    </section>`;
+}
+
+function bfSourceHtml(view, L) {
+  const source = bfRecord(view.source) || {};
+  const kinds = bfRecord(source.usageKinds) || {};
+  const intVal = (v) => bfNum(v) === null ? esc(L('notReported', 'not reported')) : esc(String(v));
+  const boolVal = (v) => v === true ? esc(L('yes', 'yes')) : v === false ? esc(L('no', 'no')) : esc(L('notReported', 'not reported'));
+  const kindBits = ['measured', 'estimated', 'included', 'unknown', 'unpriced']
+    .filter((k) => bfNum(kinds[k]) !== null)
+    .map((k) => `${k} ${esc(String(kinds[k]))}`);
+  return `<details class="bf-details" data-bf-source="1"><summary>${esc(L('sourceTitle', 'Source counts'))}</summary>
+      <dl class="bf-dl">
+        <div><dt>${esc(L('storedBudgets', 'Stored budgets'))}</dt><dd data-bf-source-total-budgets="1">${intVal(source.totalBudgets)}</dd></div>
+        <div><dt>${esc(L('applicableBudgets', 'Applicable budgets'))}</dt><dd data-bf-source-applicable-budgets="1">${intVal(source.applicableBudgets)}</dd></div>
+        <div><dt>${esc(L('forecastedBudgets', 'Budgets with a forecast'))}</dt><dd data-bf-source-forecasted-budgets="1">${intVal(source.forecastedBudgets)}</dd></div>
+        <div><dt>${esc(L('projectUsageRows', 'Project usage rows'))}</dt><dd data-bf-source-project-usage="1">${intVal(source.projectUsageRows)}</dd></div>
+        <div><dt>${esc(L('otherProjectExcluded', 'Other-project usage rows excluded'))}</dt><dd data-bf-source-other-excluded="1">${intVal(source.otherProjectUsageRowsExcluded)}</dd></div>
+        <div><dt>${esc(L('unattributableExcluded', 'Unattributable usage rows excluded'))}</dt><dd data-bf-source-unattributable-excluded="1">${intVal(source.unattributableUsageRowsExcluded)}</dd></div>
+        <div><dt>${esc(L('malformedUsage', 'Malformed usage rows'))}</dt><dd data-bf-source-malformed-usage="1">${intVal(source.malformedUsageRows)}</dd></div>
+        <div><dt>${esc(L('malformedBudgets', 'Malformed budget records'))}</dt><dd data-bf-source-malformed-budgets="1">${intVal(source.malformedBudgetRows)}</dd></div>
+        <div><dt>${esc(L('truncated', 'Truncated'))}</dt><dd data-bf-source-truncated="1">${boolVal(source.truncated)}</dd></div>
+        ${kindBits.length ? `<div class="bf-dl-wide"><dt>${esc(L('usageKinds', 'Usage kinds'))}</dt><dd data-bf-source-usage-kinds="1">${kindBits.join(' · ')}</dd></div>` : ''}
+      </dl>
+    </details>`;
+}
+
+function bfLimitationsHtml(view, L) {
+  const limitations = bfArray(view.limitations).map((s) => bfStr(s)).filter(Boolean);
+  const notes = bfArray(view.notes).map((s) => bfStr(s)).filter(Boolean);
+  if (!limitations.length && !notes.length) return '';
+  const li = (s) => `<li dir="auto">${esc(s)}</li>`;
+  return `<details class="bf-details" data-bf-limitations="1"><summary>${esc(L('limitationsTitle', 'Limitations and notes'))} (${esc(String(limitations.length + notes.length))})</summary>
+      ${limitations.length ? `<div class="section-heading muted small">${esc(L('limitations', 'Limitations'))} (${esc(String(limitations.length))})</div><ul class="bf-note-list" data-bf-limitations-list="1">${limitations.map(li).join('')}</ul>` : ''}
+      ${notes.length ? `<div class="section-heading muted small">${esc(L('notes', 'Notes'))} (${esc(String(notes.length))})</div><ul class="bf-note-list" data-bf-notes-list="1">${notes.map(li).join('')}</ul>` : ''}
+    </details>`;
+}
+
+function budgetForecastEnvelopeView(raw) {
+  const envelope = bfRecord(raw);
+  if (!envelope || envelope.ok !== true) return null;
+  if (envelope.schema !== BUDGET_FORECAST_API_SCHEMA) return null;
+  const view = bfRecord(envelope.view);
+  if (!view) return null;
+  if (view.schema !== BUDGET_FORECAST_API_SCHEMA) return null;
+  const availability = bfRecord(view.availability);
+  if (!availability || !BF_AVAILABILITY_STATUSES.includes(availability.status)) return null;
+  return view;
+}
+
+function budgetForecastViewHtml(view, opts = {}) {
+  const locale = opts && opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => bfText(locale, key, en);
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  const v = bfRecord(view);
+  const availability = v ? bfRecord(v.availability) : null;
+  const status = availability && BF_AVAILABILITY_STATUSES.includes(availability.status) ? availability.status : null;
+  if (!v || !status) {
+    return `<div class="v7-alert bf-error" role="alert" data-bf-unavailable="1"${rtl}><strong>${esc(L('unavailable', 'Budget forecast is unavailable.'))}</strong> ${esc(L('invalidShape', 'The budget forecast response did not match shall.budgetForecast.api.v1; this section is unavailable.'))}</div>`;
+  }
+  const parts = [];
+  parts.push(bfAvailabilityHtml(v, status, L));
+  if (status === 'ok' && bfRecord(v.source) && v.source.truncated === true) {
+    parts.push(`<div class="v7-alert" role="status" data-bf-truncated="1">${esc(L('truncatedNotice', 'The response is truncated: only a bounded set of budgets and forecast items was evaluated. Counts may be incomplete.'))}</div>`);
+  }
+  parts.push(bfContextHtml(v, L));
+  if (status === 'ok') parts.push(bfForecastsHtml(v, L));
+  parts.push(bfAlertsHtml(v, L));
+  parts.push(bfUnsupportedHtml(v, L));
+  parts.push(bfSourceHtml(v, L));
+  parts.push(bfLimitationsHtml(v, L));
+  return `<div class="bf-view" data-bf="view" data-bf-status="${esc(status)}"${rtl}>${parts.join('')}</div>`;
+}
+
+// ---- state, owner gate, on-demand loader ----------------------------------
+const budgetForecastUi = {
+  loading: false, loaded: false, loadedAt: null, loadedProjectId: null,
+  requestSeq: 0, view: null, error: null, blocked: null,
+};
+
+// Same access rules as the adjacent V7 Controls owner reads + the Outcome
+// Economics token-accounting gate: content must be auth-allowed, owner-only
+// accounts are blocked client-side (no request), and a project is required.
+function budgetForecastAccess() {
+  let a = {};
+  try { a = (state && state.auth) || {}; } catch { a = {}; }
+  if (typeof authContentAllowed === 'function' && !authContentAllowed()) {
+    return { allowed: false, reason: a.phase === 'pending' ? 'checking' : 'signed_out' };
+  }
+  if (typeof ownerOnlyUiAllowed === 'function' && !ownerOnlyUiAllowed()) {
+    return { allowed: false, reason: 'non_owner' };
+  }
+  const projectId = (function () {
+    try { return state && typeof state.projectId === 'string' ? state.projectId.trim() : ''; } catch { return ''; }
+  })();
+  if (!projectId) return { allowed: false, reason: 'no_project' };
+  if (a.phase === 'signed_in' && a.user) return { allowed: true, reason: 'owner', projectId };
+  if (a.phase === 'local') return { allowed: true, reason: 'local_owner', projectId };
+  if (a.phase === 'pending') return { allowed: false, reason: 'checking' };
+  return { allowed: false, reason: 'signed_out' };
+}
+
+function budgetForecastBlockedHtml(reason, L) {
+  const text = reason === 'non_owner' ? L('blockedNonOwner', 'This account is signed in but is not the instance owner. No budget-forecast request was sent.')
+    : reason === 'checking' ? L('blockedChecking', 'The owner session has not been verified yet; no request was sent.')
+      : reason === 'no_project' ? L('blockedNoProject', 'Select a project to read its budget forecast. No request was sent.')
+        : L('blockedSignedOut', 'The budget forecast needs an owner session. This session is signed out or locked, so no request was sent.');
+  return `<div class="v7-alert bf-blocked" role="alert" data-bf-blocked="${esc(reason)}"><strong>${esc(L('ownerOnly', 'Owner-only.'))}</strong> ${esc(text)}</div>`;
+}
+
+function budgetForecastErrorHtml(error, L) {
+  const e = bfRecord(error) || {};
+  const status = Number(e.status) || 0;
+  const codeRaw = bfStr(e.code) || 'ui/error';
+  const code = bfShort(codeRaw) || 'ui/error';
+  let text;
+  if (codeRaw === 'ui/unexpected-shape') text = L('invalidShape', 'The budget forecast response did not match shall.budgetForecast.api.v1; this section is unavailable.');
+  else if (status === 401) text = L('error401', 'Sign in as the instance owner to read the budget forecast. Other V7 Controls sections are unaffected.');
+  else if (status === 403) text = L('error403', 'The budget forecast is owner-only; this account is not authorized. Other V7 Controls sections are unaffected.');
+  else if (status === 404) text = codeRaw === 'budget_forecast/project_not_found'
+    ? L('errorProjectNotFound', 'The selected project was not found (HTTP 404). No forecast is shown.')
+    : L('error404', 'The budget forecast is unavailable on this runtime (HTTP 404). Other V7 Controls sections are unaffected.');
+  else if (status === 503) text = L('error503', 'The budget source is unavailable (HTTP 503). No numbers are shown; use Refresh to retry.');
+  else if (status === 400) text = L('error400', 'The budget forecast query was rejected (HTTP 400). No numbers are shown.');
+  else if (status === 500) text = L('error500', 'The budget forecast is unavailable (HTTP 500).');
+  else text = L('errorDefault', 'Could not read the budget forecast. Use Refresh to retry; no numbers are shown.');
+  return `<div class="v7-alert bf-error" role="alert" data-bf-error="1" data-bf-error-status="${esc(String(status))}" data-bf-error-code="${esc(code)}"><strong>${esc(L('errorPrefix', 'Could not read the budget forecast.'))}</strong> ${esc(text)} <span class="muted small" dir="ltr">HTTP ${esc(String(status))}${code ? ` · ${esc(code)}` : ''}</span></div>`;
+}
+
+function budgetForecastLastReadHtml(L) {
+  const ui = budgetForecastUi;
+  const at = ui.loadedAt ? bfWhenHtml(ui.loadedAt, L('never', 'never')) : esc(L('never', 'never'));
+  return `<div class="muted small" data-bf-loaded-at="1">${esc(L('lastRead', 'Last read by this page:'))} ${at}${ui.loading && ui.loaded ? ` · ${esc(L('refreshing', 'Refreshing…'))}` : ''} · ${esc(L('onDemand', 'on-demand reads only (no polling timer)'))}</div>`;
+}
+
+function budgetForecastBodyHtml(opts = {}) {
+  const locale = opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => bfText(locale, key, en);
+  const ui = budgetForecastUi;
+  const lastRead = budgetForecastLastReadHtml(L);
+  const access = budgetForecastAccess();
+  if (!access.allowed) return `${lastRead}${budgetForecastBlockedHtml(access.reason, L)}`;
+  if (ui.view && ui.loadedProjectId && ui.loadedProjectId !== access.projectId) {
+    return `${lastRead}<div class="v7-alert bf-stale" role="status" data-bf-stale="1"><strong>${esc(L('staleTitle', 'Project changed.'))}</strong> ${esc(L('staleBody', 'This forecast was read for a different project. Choose Refresh to read the forecast for the current project.'))} ${bfCode(bfShort(ui.loadedProjectId) || ui.loadedProjectId)} → ${bfCode(bfShort(access.projectId) || access.projectId)}</div>`;
+  }
+  if (ui.error) return `${lastRead}${budgetForecastErrorHtml(ui.error, L)}`;
+  if (ui.view) {
+    const updating = ui.loading ? `<div class="muted small" role="status" data-bf-refreshing="1">${esc(L('refreshing', 'Refreshing…'))}</div>` : '';
+    return `${lastRead}${budgetForecastViewHtml(ui.view, { locale })}${updating}`;
+  }
+  if (ui.loading) return `${lastRead}<div class="muted small" role="status" data-bf-loading="1">${esc(L('loading', 'Loading budget forecast from this runtime…'))}</div>`;
+  if (ui.loaded) return `${lastRead}<div class="v7-alert bf-error" role="alert" data-bf-unavailable="1"><strong>${esc(L('unavailable', 'Budget forecast is unavailable.'))}</strong> ${esc(L('invalidShape', 'The budget forecast response did not match shall.budgetForecast.api.v1; this section is unavailable.'))}</div>`;
+  return `${lastRead}<div class="muted small" data-bf-idle="1">${esc(L('idle', 'Not loaded yet. Choose Refresh to read the budget forecast.'))}</div>`;
+}
+
+function budgetForecastSectionHtml() {
+  const locale = typeof currentLocale === 'function' ? currentLocale() : 'en';
+  const L = (key, en) => bfText(locale, key, en);
+  const ui = budgetForecastUi;
+  const access = budgetForecastAccess();
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  return `<section class="bf" id="v3-budget-forecast" data-bf="section" aria-labelledby="v3-budget-forecast-title"${rtl}>
+      <div class="row bf-head">
+        <strong id="v3-budget-forecast-title">${esc(L('sectionTitle', 'Budget forecast'))}</strong>
+        <span class="badge neutral" data-bf-readonly="1">${esc(L('readOnly', 'Read-only'))}</span>
+        <span class="growth"></span>
+        <button type="button" class="btn small" id="bf-refresh" data-bf-refresh="1" aria-label="${esc(L('refreshAria', 'Refresh budget forecast'))}"${(!access.allowed || ui.loading) ? ' disabled' : ''}>${esc(L('refresh', 'Refresh'))}</button>
+      </div>
+      <p class="muted small" data-bf-scope-copy="1">${esc(L('scopeCopy', 'Read-only forecast of the stored budget limits for the current project. It reads only the active budget authority — no provider, pricing, FX or rate lookup, no conversion and no automatic stop. Alerts are advisory only.'))}</p>
+      <div id="bf-body" class="bf-body" data-bf="body" aria-live="polite" aria-busy="${ui.loading ? 'true' : 'false'}">${budgetForecastBodyHtml({ locale })}</div>
+    </section>`;
+}
+
+function paintBudgetForecast() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  const ui = budgetForecastUi;
+  const body = document.querySelector('#bf-body');
+  if (body) {
+    body.innerHTML = budgetForecastBodyHtml({ locale: typeof currentLocale === 'function' ? currentLocale() : 'en' });
+    if (typeof body.setAttribute === 'function') body.setAttribute('aria-busy', ui.loading ? 'true' : 'false');
+  }
+  const button = document.querySelector('#bf-refresh');
+  if (button) {
+    const disabled = ui.loading || !budgetForecastAccess().allowed;
+    if ('disabled' in button) button.disabled = disabled;
+    if (typeof button.setAttribute === 'function') button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  }
+}
+
+async function loadBudgetForecast(options = {}) {
+  const ui = budgetForecastUi;
+  const access = budgetForecastAccess();
+  if (!access.allowed) {
+    ui.requestSeq += 1;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = null; ui.view = null; ui.error = null;
+    ui.loadedProjectId = null; ui.blocked = access.reason;
+    paintBudgetForecast();
+    return false;
+  }
+  if (ui.loading) return false;
+  const projectId = access.projectId;
+  const seq = ++ui.requestSeq;
+  ui.blocked = null; ui.loading = true; ui.error = null;
+  paintBudgetForecast();
+  try {
+    const query = new URLSearchParams();
+    query.set('projectId', projectId);
+    const raw = await api(BUDGET_FORECAST_PATH + '?' + query.toString(), {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' },
+    });
+    if (seq !== ui.requestSeq) return false;
+    const view = budgetForecastEnvelopeView(raw);
+    ui.loading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    if (!view) {
+      ui.view = null; ui.loadedProjectId = null;
+      ui.error = { kind: 'unavailable', status: 200, code: 'ui/unexpected-shape', message: '' };
+      paintBudgetForecast();
+      return false;
+    }
+    ui.view = view; ui.error = null; ui.loadedProjectId = projectId;
+    paintBudgetForecast();
+    return true;
+  } catch (error) {
+    if (error && error.code === 'auth/epoch-changed') {
+      if (seq === ui.requestSeq) ui.loading = false;
+      return false;
+    }
+    if (seq !== ui.requestSeq) return false;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    ui.view = null; ui.loadedProjectId = null;
+    const data = bfRecord(error && error.data);
+    ui.error = {
+      kind: 'http', status: Number(error && error.status) || 0,
+      code: (data && typeof data.code === 'string' && data.code) || (error && typeof error.code === 'string' ? error.code : 'ui/error'),
+      message: '',
+    };
+    paintBudgetForecast();
+    return false;
+  }
+}
+
+function refreshBudgetForecast() {
+  return loadBudgetForecast({ reason: 'manual-refresh' });
+}
+// W844-BUDGET-FORECAST-UI-END
+
 function v7HardwareMetricValueHtml(hardware, key) {
   const host = v7IsRecord(hardware.host) ? hardware.host : {};
   const yesNo = (value) => value === true ? 'yes' : value === false ? 'no' : 'not reported';
@@ -20374,7 +21233,7 @@ function settingsV7ControlsBodyHtml() {
   const qualificationSection = v7QualificationSectionHtml();
   const stopControlSection = v7StopSectionHtml();
   const overview = v7SectionShell('status', 'Runtime overview', 'GET /api/v1/v7/status — consolidated wiring counts only; no host probe is run by this route.', v7SectionContentHtml('status', 'runtime overview', v7StatusOverviewHtml));
-  const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml));
+  const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', `${v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml)}${budgetForecastSectionHtml()}`);
   const hardware = v7SectionShell('hardware', 'Hardware intelligence', 'GET /api/v1/v7/hardware — posted profile, effective cap, real host metrics and throttle explanations. POST /api/v1/v7/hardware/profile changes the profile and re-evaluates immediately.', v7SectionContentHtml('hardware', 'hardware intelligence', v7HardwareHtml));
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
@@ -34153,6 +35012,7 @@ function handleViewClick(e) {
   if (state.auth.blocked) return;
   if (handleHelpReviewClick(t)) return;
   if (t.dataset && t.dataset.oeTaRefresh !== undefined) { refreshOutcomeTokenAccounting().catch(() => {}); return; }
+  if (t.dataset && t.dataset.bfRefresh !== undefined) { refreshBudgetForecast().catch(() => {}); return; }
   if (t.dataset.approvalRefresh !== undefined) { refreshApprovalsFromUi(); return; }
   if (t.dataset.approvalStatus !== undefined) { selectApprovalStatus(t.dataset.approvalStatus); return; }
   if (t.dataset.approvalOpen) { openApprovalDetail(t.dataset.approvalOpen); return; }
