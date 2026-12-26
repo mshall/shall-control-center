@@ -1,0 +1,18 @@
+{
+  "file": "packages/shall-product/src/worktreeOwnershipPlanner.js",
+  "bytes": 79491,
+  "lines": 2007,
+  "rules": {
+    "noImportStatements": true,
+    "noFromImports": true,
+    "noRequire": true,
+    "noDynamicImport": true,
+    "noZeroArgDate": true,
+    "hasSideEffectsFalse": true,
+    "hasDeletesAnythingFalse": true,
+    "hasAutoMergeFalse": true,
+    "hasPerformedFalse": true
+  },
+  "forbiddenHits": [],
+  "pass": true
+}
