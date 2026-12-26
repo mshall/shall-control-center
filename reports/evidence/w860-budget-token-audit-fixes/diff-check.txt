@@ -1,0 +1,16 @@
+ apps/local-runtime/src/budgetForecastApi.js        | 323 +++++++++++++++-
+ apps/local-runtime/src/tokenAccountingApi.js       |  64 ++-
+ .../test/w860-budget-token-audit-fixes.test.js     | 427 +++++++++++++++++++++
+ .../workstreams/w860-budget-token-audit-fixes.md   | 214 +++++++++++
+ packages/shall-product/src/outcomeEconomics.js     |  35 +-
+ .../w860-budget-token-audit-fixes/README.md        |  85 ++++
+ .../w860-budget-token-audit-fixes/diff-check.txt   |  16 +
+ .../perf-measurement.json                          |  65 ++++
+ .../related-tests.txt                              | 149 +++++++
+ .../related-ui-tests.txt                           |  77 ++++
+ .../w860-budget-token-audit-fixes/secret-scan.txt  |   1 +
+ .../w860-budget-token-audit-fixes/summary.json     | 112 ++++++
+ .../w857-audit-suite.txt                           |  25 ++
+ .../w857-repro-after.txt                           |  55 +++
+ .../w860-regression-suite.txt                      |  13 +
+ 15 files changed, 1638 insertions(+), 23 deletions(-)
