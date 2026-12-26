@@ -866,7 +866,7 @@ export function initializeInstall({ root, version, channel = DEFAULT_CHANNEL, da
     mkdirSync(rootAbs, { recursive: true });
     const l = layoutFor(rootAbs);
     for (const dir of [l.app, l.data, l.state, l.candidates, l.backups, l.staging]) mkdirSync(dir, { recursive: true });
-    const appFiles = files ?? { 'main.js': `// Shall local install ${version}\nexport const VERSION = ${JSON.stringify(version)};\n` };
+    const appFiles = files ?? { 'main.js': `// Vanthor local install ${version}\nexport const VERSION = ${JSON.stringify(version)};\n` };
     for (const [rel, content] of Object.entries(appFiles)) {
       const target = safeJoin(l.app, rel, 'unsafe_artifact_target');
       mkdirSync(dirname(target), { recursive: true });
@@ -1432,7 +1432,7 @@ export function rollbackUpdate({ root, backupId, confirm, now } = {}) {
 // CLI (JSON on stdout for every command; --help prints usage text)
 // ---------------------------------------------------------------------------
 
-const HELP_TEXT = `Shall safe local updates (V6.4 §8) — local only, no network, no auto-install.
+const HELP_TEXT = `Vanthor safe local updates (V6.4 §8) — local only, no network, no auto-install.
 
 Usage:
   node scripts/shall-updates.mjs init --root <dir> --version <semver> [--channel stable|beta|development] [--data-schema <n>]

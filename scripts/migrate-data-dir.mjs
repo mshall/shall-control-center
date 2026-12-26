@@ -226,7 +226,7 @@ try {
     attachments,
     migrationsApplied,
     reversible: true,
-    rollback: 'Stop Shall, set SHALL_DATA_DIR to the source data directory (or restore the backup), and restart. Source files were not modified or deleted.',
+    rollback: 'Stop Vanthor, set SHALL_DATA_DIR to the source data directory (or restore the backup), and restart. Source files were not modified or deleted.',
   };
   writeFileSync(stageManifest, JSON.stringify(manifest, null, 2));
 

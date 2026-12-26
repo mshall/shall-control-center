@@ -161,7 +161,7 @@ function fenced(code, lang = 'js') {
 
 export function usage() {
   return [
-    'Shall local-model qualification harness (dependency-free, localhost-only)',
+    'Vanthor local-model qualification harness (dependency-free, localhost-only)',
     '',
     'Usage:',
     '  node scripts/local/qualify-local-model.mjs --self-test',
