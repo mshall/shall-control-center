@@ -1,0 +1,73 @@
+{
+  "kind": "w846-budget-forecast-ui-live-real-negative-control-404",
+  "startedAt": "2026-12-26T06:31:42.922Z",
+  "finishedAt": "2026-12-26T06:31:45.238Z",
+  "ok": true,
+  "branch": "swarm/budget-forecast-ui-live-real",
+  "head": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+  "mode": "SEPARATE temp runtime with a server-level 404 simulation on the forecast route only (observed wrapper, no Playwright route); everything else real; not part of main evidence",
+  "route": "/api/v1/v7/budget/forecast",
+  "simulatedStatus": 404,
+  "simulatedCode": "w846/negative-control-404",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/v7/budget/forecast",
+      "sameOrigin": true,
+      "search": "?projectId=p_w846_live_budget_main",
+      "at": "2026-12-26T06:31:43.885Z",
+      "accept": "application/json"
+    }
+  ],
+  "screenshots": [
+    "desktop-1440-budget-forecast-live-real-negative-404.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-budget-forecast-live-real-negative-404.png": "ce197ccc0d47332ad825da88c9f561ae7b4b16b0d58a97d366120f08698295f0"
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:61138/api/v1/updates/status",
+    "404 http://127.0.0.1:61138/api/v1/v7/budget/forecast?projectId=p_w846_live_budget_main"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:61138/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "runtime": {
+    "port": 61138
+  },
+  "browser": "161.0.8219.4",
+  "serverHits": [
+    {
+      "i": 0,
+      "method": "GET",
+      "query": "?projectId=p_w846_live_budget_main",
+      "hasSessionCookie": true,
+      "probe": false,
+      "status": 404,
+      "cacheControl": "no-store",
+      "simulated": "server-level 404 (W846 negative control only; the main evidence run has no wrapper)",
+      "bodySha256": "1b2105b613409752a036faddccd376c7b275d3e0fa94fb15b652d4eb4383b152"
+    }
+  ],
+  "sectionLocal": {
+    "errorStatus": "404",
+    "errorCode": "w846/negative-control-404",
+    "errorText": "Could not read the budget forecast. The budget forecast is unavailable on this runtime (HTTP 404). Other V7 Controls sections are unaffected. HTTP 404 · w846/negative-control-404",
+    "hasView": false,
+    "cardCount": 0,
+    "kpiCount": 0,
+    "inV7Budget": true,
+    "budgetSectionStillRendered": true,
+    "budgetSectionHeading": "Budget & hard limits",
+    "siblingBlocks": 10
+  },
+  "mainOkAssertionWouldFail": {
+    "wouldPass": false,
+    "because": "availability is not ok (error state), 0 cards, no [data-bf=\"view\"]"
+  }
+}

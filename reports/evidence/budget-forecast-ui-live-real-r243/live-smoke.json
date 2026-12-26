@@ -1,0 +1,510 @@
+{
+  "kind": "w846-budget-forecast-ui-live-real-live-smoke",
+  "startedAt": "2026-12-26T06:31:24.428Z",
+  "finishedAt": "2026-12-26T06:31:38.440Z",
+  "ok": true,
+  "branch": "swarm/budget-forecast-ui-live-real",
+  "head": "aab75abdb4d1cc54dcc3c54c1e2a290bfdd1c7f5",
+  "mode": "local-only; temp file SQLite + fresh temp dataDir + dynamic loopback port; REAL w842 budget forecast route in createApp runtime; loopback test IdP signed-in owner; legacy BudgetLedger limits + measured usage seeded through the real v7Runtime services; real Chromium; no production data",
+  "route": "/api/v1/v7/budget/forecast",
+  "routeServedBy": "real createApp runtime route (app.js registerBudgetForecastRoute -> budgetForecastApi.js); NO Playwright route fulfilment — page.route is never called",
+  "playwrightRouteHandlersInstalledForBudgetForecast": 0,
+  "runtime": {
+    "db": "temp file SQLite (w846-live.db)",
+    "dataDir": "fresh temp dir",
+    "port": 60935,
+    "schedulerStarted": false,
+    "auth": "configured: loopback test IdP, signed-in instance owner"
+  },
+  "seed": {
+    "mode": "legacy-budget-ledger",
+    "workspaceId": "w_3be9b5748d486e90",
+    "now": "2026-12-26T12:00:00.000Z",
+    "projects": {
+      "main": {
+        "id": "p_w846_live_budget_main",
+        "name": "W846 Budget Forecast Live Main"
+      },
+      "empty": {
+        "id": "p_w846_live_budget_empty",
+        "name": "W846 Budget Forecast Live Empty"
+      },
+      "other": {
+        "id": "p_w846_live_budget_other",
+        "name": "W846 Budget Forecast Live Other"
+      }
+    },
+    "budgets": {
+      "alpha": "bgl-l-000001",
+      "beta": "bgl-l-000002",
+      "extra": "bgl-l-000004",
+      "other": "bgl-l-000003"
+    },
+    "labels": {
+      "alpha": "W846 real project cap",
+      "beta": "W846 second node (not summed)",
+      "other": "W846 other project cap (MUST NOT LEAK)",
+      "usageNote": "W846_USAGE_NOTE_SECRET_MUST_NOT_BE_ECHOED"
+    },
+    "seededThrough": "runtime.v7Runtime.budget.setLimit(...) + runtime.v7Runtime.ledger.recordUsage/resolveUnknown (real legacy v7 BudgetLedger service); projects via the projects table",
+    "note": "synthetic projects + stored budgets/usage; nothing from production; view is computed by the real route, never written"
+  },
+  "requests": {
+    "pageForecast": [
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_main",
+        "sameOrigin": true,
+        "accept": "application/json"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "search": "?projectId=p_w846_live_budget_empty",
+        "sameOrigin": true,
+        "accept": "application/json"
+      }
+    ],
+    "serverHits": [
+      {
+        "i": 0,
+        "at": "2026-12-26T06:31:25.364Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 78648,
+        "bodySha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+        "bodyIndex": 0,
+        "envelopeOk": true
+      },
+      {
+        "i": 1,
+        "at": "2026-12-26T06:31:26.684Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 78648,
+        "bodySha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+        "bodyIndex": 1,
+        "envelopeOk": true
+      },
+      {
+        "i": 2,
+        "at": "2026-12-26T06:31:27.038Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 78648,
+        "bodySha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+        "bodyIndex": 2,
+        "envelopeOk": true
+      },
+      {
+        "i": 3,
+        "at": "2026-12-26T06:31:28.579Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 78648,
+        "bodySha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+        "bodyIndex": 3,
+        "envelopeOk": true
+      },
+      {
+        "i": 4,
+        "at": "2026-12-26T06:31:31.501Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 78648,
+        "bodySha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+        "bodyIndex": 4,
+        "envelopeOk": true
+      },
+      {
+        "i": 5,
+        "at": "2026-12-26T06:31:33.768Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_empty",
+        "probe": false,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 200,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 6781,
+        "bodySha256": "816fbb1fd15f3b1a7ba385df16a7221b7acca12941fceac7a5744330b7c91c3d",
+        "bodyIndex": 5,
+        "envelopeOk": true
+      },
+      {
+        "i": 6,
+        "at": "2026-12-26T06:31:37.595Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 403,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 132,
+        "bodySha256": "8dde73b63eaf1fbf06eba9a2edb19818ea67b995b7f639c6ab0749786e4b27f0",
+        "bodyIndex": 6,
+        "envelopeOk": false
+      },
+      {
+        "i": 7,
+        "at": "2026-12-26T06:31:37.596Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_live_budget_main",
+        "probe": true,
+        "hasSessionCookie": false,
+        "accept": "application/json",
+        "status": 401,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 53,
+        "bodySha256": "8947a56641105802fa412ab5ecdc1be110c369456e33eb4324de769781cd1e19",
+        "bodyIndex": 7,
+        "envelopeOk": false
+      },
+      {
+        "i": 8,
+        "at": "2026-12-26T06:31:38.412Z",
+        "method": "GET",
+        "path": "/api/v1/v7/budget/forecast",
+        "query": "?projectId=p_w846_does_not_exist",
+        "probe": true,
+        "hasSessionCookie": true,
+        "accept": "application/json",
+        "status": 404,
+        "cacheControl": "no-store",
+        "contentType": "application/json",
+        "bytes": 83,
+        "bodySha256": "407836fa118a1549a4fd5ae93359500ca811d40537fcdf7300423c96c7138992",
+        "bodyIndex": 8,
+        "envelopeOk": false
+      }
+    ],
+    "counts": {
+      "pageForecastRequests": 5,
+      "serverHitsTotal": 9,
+      "uiServerHits": 5,
+      "probeHits": 4,
+      "pageEqualsServerUi": true
+    }
+  },
+  "responseDigests": [
+    {
+      "phase": "settings-open",
+      "projectId": "p_w846_live_budget_main",
+      "sha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+      "bytes": 78648,
+      "bodyIndex": 0
+    }
+  ],
+  "contract": {
+    "schema": "shall.budgetForecast.api.v1",
+    "envelopeKeys": [
+      "ok",
+      "schema",
+      "view"
+    ],
+    "viewKeys": [
+      "alerts",
+      "authority",
+      "availability",
+      "budgets",
+      "currency",
+      "forecasts",
+      "generatedAt",
+      "limitations",
+      "notes",
+      "now",
+      "query",
+      "schema",
+      "scope",
+      "source",
+      "units",
+      "unsupported"
+    ],
+    "authorityKind": "legacy-budget-ledger",
+    "unifiedSpendingEnabled": false,
+    "authorityCurrency": "USD",
+    "authorityTimezone": "UTC",
+    "availabilityStatus": "ok",
+    "forecastCounts": {
+      "total": 10,
+      "ok": 9,
+      "insufficient_data": 1,
+      "period_ended": 0,
+      "empty_period": 0
+    },
+    "applicableBudgetCount": 3,
+    "forecastCount": 10,
+    "budgetCount": 3,
+    "unsupportedCount": 2,
+    "triggeredAlertCount": 12,
+    "evaluatedAlertCount": 50
+  },
+  "checks": {
+    "settingsOpen": {
+      "uiForecastGets": 1,
+      "pageForecastRequests": 1,
+      "serverHitIndex": 0,
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentType": "application/json",
+      "bytes": 78648,
+      "bodySha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+      "hasSessionCookie": true,
+      "query": "?projectId=p_w846_live_budget_main"
+    },
+    "directOwnerProbe": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "bytes": 78648,
+      "sha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+      "deepEqualView": true,
+      "equalsPageDigest": true
+    },
+    "realOk": {
+      "availability": "ok",
+      "cardCount": 10,
+      "mainCardCount": 6,
+      "morePresent": true,
+      "moreSummary": "Show all 10 forecast items (4 more)",
+      "kpiCount": 80,
+      "advisoryOnlyAttr": "true",
+      "alertItems": 12,
+      "thresholdCount": 5,
+      "unsupported": 2,
+      "authorityAttr": "legacy-budget-ledger",
+      "currency": "USD",
+      "timezone": "UTC",
+      "projectId": "p_w846_live_budget_main",
+      "inV7Budget": true
+    },
+    "refreshClick": {
+      "before": 1,
+      "after": 2,
+      "extra": 1,
+      "sha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+      "idleWindowMs": 1500
+    },
+    "refreshEnter": {
+      "focused": "bf-refresh",
+      "before": 2,
+      "after": 3,
+      "extra": 1,
+      "sha256": "dfc9adaaa6a3480a64415eef3b39a6e9694e76dc203f6fbc216ebce95ab895eb",
+      "idleWindowMs": 1500
+    },
+    "noPollingAndNoMutation": {
+      "signedInWindowRequests": 79,
+      "forecastPageRequests": 3,
+      "mutationRequests": 0,
+      "methods": [
+        "GET"
+      ],
+      "idleWindowMs": 1200
+    },
+    "arabic": {
+      "htmlDir": "rtl",
+      "lang": "ar",
+      "dir": "rtl",
+      "hasArabicTitle": "توقّع الميزانية",
+      "refreshText": "تحديث",
+      "timeDirs": [
+        "ltr",
+        "ltr"
+      ],
+      "alertItems": 12,
+      "numbersEqualEn": true,
+      "cardsEqualEn": true
+    },
+    "mobile390": {
+      "width": 390,
+      "sectionScroll": 0,
+      "docScroll": 0,
+      "left": 29,
+      "right": 361,
+      "buttonVisible": true,
+      "buttonHeight": 38,
+      "kpiColumns": 2,
+      "cards": 10
+    },
+    "emptyNoBudget": {
+      "status": 200,
+      "availability": "no_budget",
+      "forecasts": 0,
+      "cardCount": 0,
+      "kpiCount": 0,
+      "reasons": [
+        "no_budget_for_project"
+      ],
+      "bodySha256": "816fbb1fd15f3b1a7ba385df16a7221b7acca12941fceac7a5744330b7c91c3d"
+    },
+    "noProjectUi": {
+      "blocked": "no_project",
+      "uiForecastGetsAdded": 0,
+      "hasView": false
+    }
+  },
+  "screenshots": [
+    "desktop-1440-budget-forecast-live-real-ok-en.png",
+    "desktop-1440-budget-forecast-live-real-ok-ar.png",
+    "mobile-390-budget-forecast-live-real-ok-ar.png",
+    "desktop-1440-budget-forecast-live-real-empty-en.png",
+    "desktop-1440-budget-forecast-live-real-no-project-en.png"
+  ],
+  "screenshotDigests": {
+    "desktop-1440-budget-forecast-live-real-ok-en.png": "14ca30ec9bb885a2c0c064290cedf29fec2640a891f1bfcf594515679f84dfd6",
+    "desktop-1440-budget-forecast-live-real-ok-ar.png": "afb6885a0a7081b4cdde3eff8b30918a54781bd3c35306f30b424063f50b8d8a",
+    "mobile-390-budget-forecast-live-real-ok-ar.png": "8e18aea2bff3aad8902538a53c2b8fe691ec292e74041fe87ff62d8e66a07073",
+    "desktop-1440-budget-forecast-live-real-empty-en.png": "9db4d212de743b7022bbb3a15dbb04249824f67cf2b59967d21a493ee282c1e9",
+    "desktop-1440-budget-forecast-live-real-no-project-en.png": "c63f0e04ad371a76cd1cc90104a295a7421a5ac14a31c60079c30a0f1925655e"
+  },
+  "authGate": {
+    "nonOwner": {
+      "signedIn": true,
+      "uiForecastRequests": 0,
+      "serverHitsDuringNonOwnerSession": 0,
+      "hasBudgetForecastSection": false,
+      "ownerOnlyBlocked": true,
+      "blockedText": "Owner-only. This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent. Retry",
+      "directProbeStatus": 403,
+      "directProbeCode": "authz/route-not-wired",
+      "directProbeHasView": false
+    },
+    "signedOut": {
+      "uiForecastRequests": 0,
+      "directProbeStatus": 401,
+      "directProbeCode": "auth/not-signed-in",
+      "directProbeHasView": false
+    },
+    "ownerUnknownProject": {
+      "status": 404,
+      "code": "budget_forecast/project_not_found"
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "serverErrors": [
+    "503 http://127.0.0.1:60935/api/v1/updates/status",
+    "503 http://127.0.0.1:60935/api/v1/updates/status",
+    "503 http://127.0.0.1:60935/api/v1/updates/status",
+    "503 http://127.0.0.1:60935/api/v1/updates/status"
+  ],
+  "requestFailures": [
+    "http://127.0.0.1:60935/api/v1/plugins/adapters/status net::ERR_ABORTED"
+  ],
+  "limits": [
+    "Headless Chromium desktop 1440×900 and mobile 390×844 viewport emulation only; no physical device or screen-reader pass is claimed.",
+    "Temp file SQLite + fresh temp dataDir + loopback test IdP + dynamic loopback port. Projects are synthetic DB rows; budgets and usage are synthetic and seeded through the real v7Runtime BudgetLedger services (setLimit / recordUsage / resolveUnknown). No production data, provider API, invoice, DSH log, external network, credential or spend.",
+    "The clock is fixed to 2026-12-26T12:00:00Z via createApp v7Now so budget windows / projections are deterministic; generatedAt equals that instant in both the page response and the direct owner probe (deep-equal).",
+    "Read-only observation: the signed-in window contains GET/HEAD/OPTIONS only; zero mutation requests. No mutation route was called.",
+    "The real OK view uses the default legacy-budget-ledger authority. The unified-spending authority is covered by the separate W846 unified live test in this file.",
+    "No full L4, no pin/R01 edits, no product code edits. The 404 negative control is a separate runtime (negative-control-404.json) and is not part of this main evidence."
+  ],
+  "browser": "161.0.8219.4",
+  "uiViewEquality": {
+    "en": {
+      "locale": "en",
+      "cardFieldsCompared": 10,
+      "alertItemsCompared": 12,
+      "thresholdsCompared": 5,
+      "unsupportedCompared": 2
+    },
+    "desc": "DOM snapshot compared field-for-field against the REAL w842 route view (authority, currency/timezone, counts, every forecast card field, alerts, unsupported, source counts, limitations)",
+    "ar": {
+      "locale": "ar",
+      "cardFieldsCompared": 10,
+      "alertItemsCompared": 12,
+      "thresholdsCompared": 5,
+      "unsupportedCompared": 2
+    }
+  },
+  "errorClassification": {
+    "forecastErrors": [],
+    "baselineUpdates503": [
+      "503 http://127.0.0.1:60935/api/v1/updates/status",
+      "503 http://127.0.0.1:60935/api/v1/updates/status",
+      "503 http://127.0.0.1:60935/api/v1/updates/status",
+      "503 http://127.0.0.1:60935/api/v1/updates/status"
+    ],
+    "unexpectedServerErrors": [],
+    "consoleBaseline": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "consoleUnexpected": [],
+    "pageErrors": [],
+    "requestFailures": [
+      "http://127.0.0.1:60935/api/v1/plugins/adapters/status net::ERR_ABORTED"
+    ]
+  }
+}
