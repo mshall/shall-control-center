@@ -1,0 +1,12 @@
+### `normalizeBlockIdPrefix(prefix)`
+
+Normalises an id scope prefix; invalid values fall back to `rich`.
+
+- **Signature**: `normalizeBlockIdPrefix(prefix: string): string`
+- **Valid Prefix**: A string that starts with a letter and may contain letters, digits, underscores, and hyphens, up to 48 characters long.
+- **Fallback Value**: `rich`
+- **Maximum Length**: 48 characters
+
+**Example**:
+- Valid: `normalizeBlockIdPrefix('user_123')` returns `'user_123'`
+- Invalid: `normalizeBlockIdPrefix('123_user')` returns `'rich'`

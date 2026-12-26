@@ -1,0 +1,14 @@
+```js
+import { strict as assert } from 'node:test';
+import { slugify } from './slug.js';
+
+test('slugify function', () => {
+  assert.strictEqual(slugify('A Multi-Word Phrase'), 'a-multi-word-phrase');
+  assert.strictEqual(slugify('Café'), 'cafe');
+  assert.strictEqual(slugify('  Leading and trailing  '), 'leading-and-trailing');
+  assert.strictEqual(slugify(''), '');
+  assert.strictEqual(slugify(null), '');
+  assert.strictEqual(slugify(undefined), '');
+  assert.strictEqual(slugify(123), '');
+});
+```

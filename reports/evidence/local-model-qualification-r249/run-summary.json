@@ -1,0 +1,1084 @@
+{
+  "schema": "shall.local-model-qualification-summary-r249.v1",
+  "task": {
+    "id": "P0-LOCAL-MODEL-INVENTORY-BOUNDED-QUALIFICATION",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w870-local-model-qualification",
+    "round": 249
+  },
+  "generatedAt": "2026-12-26T10:55:25.247Z",
+  "note": "Aggregated from runs/*.json only (no values are typed by hand). n=1 per task; task-specific evidence only; no routing/runtime change.",
+  "suite": {
+    "w795Comparable": [
+      "repo-understanding",
+      "documentation",
+      "code-generation",
+      "refactoring",
+      "structured-json",
+      "tool-calling",
+      "test-generation",
+      "debugging",
+      "context-compression",
+      "independent-review"
+    ],
+    "r249Extensions": [
+      "ar-mixed-extraction"
+    ]
+  },
+  "models": [
+    {
+      "model": "qwen2.5:0.5b",
+      "runFile": "runs/qwen2-5-0-5b.json",
+      "status": "completed",
+      "verdictCode": "NOT_QUALIFIED_FAILED_MAJORITY",
+      "verdictText": "Passed only 1/11 executed tasks (plus 8 partial). qwen2.5:0.5b is not qualified for these tasks on this evidence.",
+      "defaultRoutingRecommendation": "Do not route qwen2.5:0.5b for this work by default; keep default routing unchanged.",
+      "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+      "runWindow": {
+        "startedAt": "2026-12-26T10:54:20.768Z",
+        "endedAt": "2026-12-26T10:54:38.682Z",
+        "durationMs": 17913
+      },
+      "guard": {
+        "blocked": false,
+        "reasons": [],
+        "policy": {
+          "name": "qwen2.5:0.5b",
+          "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "tier": "small",
+          "weightsGiB": 0.37,
+          "weightsHeadroomGiB": 4.63,
+          "midRunFloorGiB": 3,
+          "minAvailableGiB": 5,
+          "minAvailableDuringGiB": 3,
+          "maxLoadPerCore": 1,
+          "maxLoadPerCoreDuringRun": 1.25,
+          "minIdleCpuPercent": 15,
+          "minPressureFreePercent": 25,
+          "minPressureFreeDuringRunPercent": 18,
+          "maxSwapUsedFraction": 0.98,
+          "maxSwapGrowthBytes": 536870912,
+          "timeoutFactor": 1,
+          "think": null
+        },
+        "preflightAvailableMemoryGiB": 23.13,
+        "preflightLoadPerCore": 0.782,
+        "preflightCpuIdlePercent": 44.6,
+        "preflightPressureFreePercent": 70,
+        "preflightSwapUsedFraction": 0.9227,
+        "finalUnloadEmpty": true
+      },
+      "summary": {
+        "tasksPlanned": 11,
+        "tasksExecuted": 11,
+        "pass": 1,
+        "partial": 8,
+        "fail": 2,
+        "timeout": 0,
+        "error": 0,
+        "not_run": 0,
+        "passRateOfExecuted": 0.091,
+        "checksPassed": 41,
+        "checksTotal": 64,
+        "strictTaskPass": {
+          "passed": 1,
+          "total": 11
+        },
+        "w795Comparable": {
+          "ids": [
+            "repo-understanding",
+            "documentation",
+            "code-generation",
+            "refactoring",
+            "structured-json",
+            "tool-calling",
+            "test-generation",
+            "debugging",
+            "context-compression",
+            "independent-review"
+          ],
+          "planned": 10,
+          "executed": 10,
+          "pass": 1,
+          "partial": 7,
+          "fail": 2,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 0,
+          "checksPassed": 35,
+          "checksTotal": 56
+        },
+        "r249Extensions": {
+          "ids": [
+            "ar-mixed-extraction"
+          ],
+          "planned": 1,
+          "executed": 1,
+          "pass": 0,
+          "partial": 1,
+          "fail": 0,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 0,
+          "checksPassed": 6,
+          "checksTotal": 8
+        },
+        "byTask": [
+          {
+            "id": "repo-understanding",
+            "type": "repo_understanding",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 8,
+            "total": 8,
+            "wallMs": 1063.5,
+            "outputTokens": 87,
+            "doneReason": "stop"
+          },
+          {
+            "id": "documentation",
+            "type": "documentation",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 4,
+            "total": 7,
+            "wallMs": 750.3,
+            "outputTokens": 53,
+            "doneReason": "stop"
+          },
+          {
+            "id": "code-generation",
+            "type": "code_generation",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 2,
+            "total": 3,
+            "wallMs": 842.3,
+            "outputTokens": 79,
+            "doneReason": "stop"
+          },
+          {
+            "id": "refactoring",
+            "type": "refactoring",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 2,
+            "total": 4,
+            "wallMs": 1068.6,
+            "outputTokens": 149,
+            "doneReason": "stop"
+          },
+          {
+            "id": "structured-json",
+            "type": "structured_json",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 4,
+            "total": 6,
+            "wallMs": 914.2,
+            "outputTokens": 97,
+            "doneReason": "stop"
+          },
+          {
+            "id": "tool-calling",
+            "type": "tool_calling",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 3,
+            "total": 5,
+            "wallMs": 1564.7,
+            "outputTokens": 108,
+            "doneReason": "stop"
+          },
+          {
+            "id": "test-generation",
+            "type": "test_generation",
+            "extension": false,
+            "executed": true,
+            "verdict": "fail",
+            "passed": 1,
+            "total": 6,
+            "wallMs": 2957.5,
+            "outputTokens": 700,
+            "doneReason": "length"
+          },
+          {
+            "id": "debugging",
+            "type": "debugging",
+            "extension": false,
+            "executed": true,
+            "verdict": "fail",
+            "passed": 1,
+            "total": 4,
+            "wallMs": 908.7,
+            "outputTokens": 27,
+            "doneReason": "stop"
+          },
+          {
+            "id": "context-compression",
+            "type": "context_compression",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 8,
+            "total": 9,
+            "wallMs": 937.4,
+            "outputTokens": 111,
+            "doneReason": "stop"
+          },
+          {
+            "id": "independent-review",
+            "type": "independent_review",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 2,
+            "total": 4,
+            "wallMs": 1253.6,
+            "outputTokens": 198,
+            "doneReason": "stop"
+          },
+          {
+            "id": "ar-mixed-extraction",
+            "type": "arabic_mixed_extraction",
+            "extension": true,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 6,
+            "total": 8,
+            "wallMs": 775.4,
+            "outputTokens": 64,
+            "doneReason": "stop"
+          }
+        ]
+      },
+      "telemetry": {
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 83738624,
+        "baselineProcs": [
+          {
+            "pid": 67260,
+            "ppid": 67250,
+            "rssBytes": 36601856,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama"
+          },
+          {
+            "pid": 67515,
+            "ppid": 67260,
+            "rssBytes": 47136768,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/Resources/ollama"
+          }
+        ],
+        "harnessPeakRssBytes": 111509504,
+        "harnessBaselineRssBytes": 101023744,
+        "ollamaRssAfterUnloadBytes": 83869696,
+        "peakOllamaRssBytesAcrossTasks": 707952640,
+        "peakDeltaRssBytesAcrossTasks": 624214016,
+        "peakRunnerRssBytesAcrossTasks": 624214016,
+        "minAvailableMemoryGiB": 22.52,
+        "maxCompressorGiB": 11.88,
+        "maxSwapGrowthBytes": 0,
+        "beforeRunAvailableMemoryGiB": 23.13,
+        "afterRunAvailableMemoryGiB": 22.74,
+        "beforeRunLoadPerCore": 0.782,
+        "afterRunLoadPerCore": 0.779
+      },
+      "stopReason": {
+        "code": "completed"
+      }
+    },
+    {
+      "model": "qwen2.5-coder:7b",
+      "runFile": "runs/qwen2-5-coder-7b.json",
+      "status": "completed",
+      "verdictCode": "TASK_SPECIFIC_PARTIAL_PASS",
+      "verdictText": "Passed 8/11 executed tasks (plus 1 partial; 2 fail, 0 timeout, 0 error). Qualification is task-specific: only fully passed task ids are supported; failed/partial/timeout/error types are NOT qualified.",
+      "defaultRoutingRecommendation": "Keep default routing unchanged. At most, use only the fully passed task ids behind explicit opt-in with independent validation; never route failed/partial types for code changes, tests, tool calls, reviews, or extraction.",
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "runWindow": {
+        "startedAt": "2026-12-26T10:53:14.287Z",
+        "endedAt": "2026-12-26T10:54:00.899Z",
+        "durationMs": 46611
+      },
+      "guard": {
+        "blocked": false,
+        "reasons": [],
+        "policy": {
+          "name": "qwen2.5-coder:7b",
+          "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+          "tier": "mid",
+          "weightsGiB": 4.361,
+          "weightsHeadroomGiB": 7.64,
+          "midRunFloorGiB": 8,
+          "minAvailableGiB": 12,
+          "minAvailableDuringGiB": 8,
+          "maxLoadPerCore": 1,
+          "maxLoadPerCoreDuringRun": 1.25,
+          "minIdleCpuPercent": 15,
+          "minPressureFreePercent": 25,
+          "minPressureFreeDuringRunPercent": 18,
+          "maxSwapUsedFraction": 0.97,
+          "maxSwapGrowthBytes": 536870912,
+          "timeoutFactor": 1,
+          "think": null
+        },
+        "preflightAvailableMemoryGiB": 22.89,
+        "preflightLoadPerCore": 0.961,
+        "preflightCpuIdlePercent": 65.3,
+        "preflightPressureFreePercent": 69,
+        "preflightSwapUsedFraction": 0.9227,
+        "finalUnloadEmpty": true
+      },
+      "summary": {
+        "tasksPlanned": 11,
+        "tasksExecuted": 11,
+        "pass": 8,
+        "partial": 1,
+        "fail": 2,
+        "timeout": 0,
+        "error": 0,
+        "not_run": 0,
+        "passRateOfExecuted": 0.727,
+        "checksPassed": 55,
+        "checksTotal": 64,
+        "strictTaskPass": {
+          "passed": 8,
+          "total": 11
+        },
+        "w795Comparable": {
+          "ids": [
+            "repo-understanding",
+            "documentation",
+            "code-generation",
+            "refactoring",
+            "structured-json",
+            "tool-calling",
+            "test-generation",
+            "debugging",
+            "context-compression",
+            "independent-review"
+          ],
+          "planned": 10,
+          "executed": 10,
+          "pass": 7,
+          "partial": 1,
+          "fail": 2,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 0,
+          "checksPassed": 47,
+          "checksTotal": 56
+        },
+        "r249Extensions": {
+          "ids": [
+            "ar-mixed-extraction"
+          ],
+          "planned": 1,
+          "executed": 1,
+          "pass": 1,
+          "partial": 0,
+          "fail": 0,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 0,
+          "checksPassed": 8,
+          "checksTotal": 8
+        },
+        "byTask": [
+          {
+            "id": "repo-understanding",
+            "type": "repo_understanding",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 8,
+            "total": 8,
+            "wallMs": 3471.2,
+            "outputTokens": 82,
+            "doneReason": "stop"
+          },
+          {
+            "id": "documentation",
+            "type": "documentation",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 7,
+            "total": 7,
+            "wallMs": 5530,
+            "outputTokens": 141,
+            "doneReason": "stop"
+          },
+          {
+            "id": "code-generation",
+            "type": "code_generation",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 3,
+            "total": 3,
+            "wallMs": 2977.5,
+            "outputTokens": 85,
+            "doneReason": "stop"
+          },
+          {
+            "id": "refactoring",
+            "type": "refactoring",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 4,
+            "total": 4,
+            "wallMs": 5337.2,
+            "outputTokens": 145,
+            "doneReason": "stop"
+          },
+          {
+            "id": "structured-json",
+            "type": "structured_json",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 6,
+            "total": 6,
+            "wallMs": 3939.2,
+            "outputTokens": 96,
+            "doneReason": "stop"
+          },
+          {
+            "id": "tool-calling",
+            "type": "tool_calling",
+            "extension": false,
+            "executed": true,
+            "verdict": "fail",
+            "passed": 1,
+            "total": 5,
+            "wallMs": 1869.6,
+            "outputTokens": 25,
+            "doneReason": "stop"
+          },
+          {
+            "id": "test-generation",
+            "type": "test_generation",
+            "extension": false,
+            "executed": true,
+            "verdict": "fail",
+            "passed": 2,
+            "total": 6,
+            "wallMs": 4662.4,
+            "outputTokens": 122,
+            "doneReason": "stop"
+          },
+          {
+            "id": "debugging",
+            "type": "debugging",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 4,
+            "total": 4,
+            "wallMs": 1738.4,
+            "outputTokens": 31,
+            "doneReason": "stop"
+          },
+          {
+            "id": "context-compression",
+            "type": "context_compression",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 9,
+            "total": 9,
+            "wallMs": 5381.1,
+            "outputTokens": 142,
+            "doneReason": "stop"
+          },
+          {
+            "id": "independent-review",
+            "type": "independent_review",
+            "extension": false,
+            "executed": true,
+            "verdict": "partial",
+            "passed": 3,
+            "total": 4,
+            "wallMs": 3095.9,
+            "outputTokens": 76,
+            "doneReason": "stop"
+          },
+          {
+            "id": "ar-mixed-extraction",
+            "type": "arabic_mixed_extraction",
+            "extension": true,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 8,
+            "total": 8,
+            "wallMs": 2910,
+            "outputTokens": 72,
+            "doneReason": "stop"
+          }
+        ]
+      },
+      "telemetry": {
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 83361792,
+        "baselineProcs": [
+          {
+            "pid": 67260,
+            "ppid": 67250,
+            "rssBytes": 36454400,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama"
+          },
+          {
+            "pid": 67515,
+            "ppid": 67260,
+            "rssBytes": 46907392,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/Resources/ollama"
+          }
+        ],
+        "harnessPeakRssBytes": 118308864,
+        "harnessBaselineRssBytes": 101482496,
+        "ollamaRssAfterUnloadBytes": 83722240,
+        "peakOllamaRssBytesAcrossTasks": 5192630272,
+        "peakDeltaRssBytesAcrossTasks": 5108908032,
+        "peakRunnerRssBytesAcrossTasks": 5108908032,
+        "minAvailableMemoryGiB": 21.31,
+        "maxCompressorGiB": 12.35,
+        "maxSwapGrowthBytes": 0,
+        "beforeRunAvailableMemoryGiB": 22.89,
+        "afterRunAvailableMemoryGiB": 22.53,
+        "beforeRunLoadPerCore": 0.961,
+        "afterRunLoadPerCore": 0.922
+      },
+      "stopReason": {
+        "code": "completed"
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "runFile": "runs/gpt-oss-20b.json",
+      "status": "completed",
+      "verdictCode": "TASK_SPECIFIC_PASS_ALL_SINGLE_SAMPLE",
+      "verdictText": "All 11 tasks passed their deterministic checks with n=1 per task (temperature 0, fixed seed 795) on a shared machine, including one Arabic/mixed extraction sample. This is task-specific evidence only, not a production coding-agent certification.",
+      "defaultRoutingRecommendation": "Explicit opt-in only, always with independent validation (sandbox oracle / JSON schema). Do not treat outputs as trusted patches and do not enable default or autonomous routing from this evidence.",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "runWindow": {
+        "startedAt": "2026-12-26T10:51:20.895Z",
+        "endedAt": "2026-12-26T10:52:41.385Z",
+        "durationMs": 80490
+      },
+      "guard": {
+        "blocked": false,
+        "reasons": [],
+        "policy": {
+          "name": "gpt-oss:20b",
+          "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+          "tier": "heavy",
+          "weightsGiB": 12.846,
+          "weightsHeadroomGiB": 10,
+          "midRunFloorGiB": 18.85,
+          "minAvailableGiB": 22.85,
+          "minAvailableDuringGiB": 18.85,
+          "maxLoadPerCore": 0.75,
+          "maxLoadPerCoreDuringRun": 1,
+          "minIdleCpuPercent": 20,
+          "minPressureFreePercent": 30,
+          "minPressureFreeDuringRunPercent": 20,
+          "maxSwapUsedFraction": 0.95,
+          "maxSwapGrowthBytes": 536870912,
+          "timeoutFactor": 1.5,
+          "think": "low"
+        },
+        "preflightAvailableMemoryGiB": 25.5,
+        "preflightLoadPerCore": 0.689,
+        "preflightCpuIdlePercent": 46.4,
+        "preflightPressureFreePercent": 78,
+        "preflightSwapUsedFraction": 0.9224,
+        "finalUnloadEmpty": true
+      },
+      "summary": {
+        "tasksPlanned": 11,
+        "tasksExecuted": 11,
+        "pass": 11,
+        "partial": 0,
+        "fail": 0,
+        "timeout": 0,
+        "error": 0,
+        "not_run": 0,
+        "passRateOfExecuted": 1,
+        "checksPassed": 64,
+        "checksTotal": 64,
+        "strictTaskPass": {
+          "passed": 11,
+          "total": 11
+        },
+        "w795Comparable": {
+          "ids": [
+            "repo-understanding",
+            "documentation",
+            "code-generation",
+            "refactoring",
+            "structured-json",
+            "tool-calling",
+            "test-generation",
+            "debugging",
+            "context-compression",
+            "independent-review"
+          ],
+          "planned": 10,
+          "executed": 10,
+          "pass": 10,
+          "partial": 0,
+          "fail": 0,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 0,
+          "checksPassed": 56,
+          "checksTotal": 56
+        },
+        "r249Extensions": {
+          "ids": [
+            "ar-mixed-extraction"
+          ],
+          "planned": 1,
+          "executed": 1,
+          "pass": 1,
+          "partial": 0,
+          "fail": 0,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 0,
+          "checksPassed": 8,
+          "checksTotal": 8
+        },
+        "byTask": [
+          {
+            "id": "repo-understanding",
+            "type": "repo_understanding",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 8,
+            "total": 8,
+            "wallMs": 7638.9,
+            "outputTokens": 76,
+            "doneReason": "stop"
+          },
+          {
+            "id": "documentation",
+            "type": "documentation",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 7,
+            "total": 7,
+            "wallMs": 5228.6,
+            "outputTokens": 199,
+            "doneReason": "stop"
+          },
+          {
+            "id": "code-generation",
+            "type": "code_generation",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 3,
+            "total": 3,
+            "wallMs": 5031.1,
+            "outputTokens": 131,
+            "doneReason": "stop"
+          },
+          {
+            "id": "refactoring",
+            "type": "refactoring",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 4,
+            "total": 4,
+            "wallMs": 9000.3,
+            "outputTokens": 312,
+            "doneReason": "stop"
+          },
+          {
+            "id": "structured-json",
+            "type": "structured_json",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 6,
+            "total": 6,
+            "wallMs": 4383.7,
+            "outputTokens": 129,
+            "doneReason": "stop"
+          },
+          {
+            "id": "tool-calling",
+            "type": "tool_calling",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 5,
+            "total": 5,
+            "wallMs": 6065.9,
+            "outputTokens": 57,
+            "doneReason": "stop"
+          },
+          {
+            "id": "test-generation",
+            "type": "test_generation",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 6,
+            "total": 6,
+            "wallMs": 8555.3,
+            "outputTokens": 285,
+            "doneReason": "stop"
+          },
+          {
+            "id": "debugging",
+            "type": "debugging",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 4,
+            "total": 4,
+            "wallMs": 4672.7,
+            "outputTokens": 118,
+            "doneReason": "stop"
+          },
+          {
+            "id": "context-compression",
+            "type": "context_compression",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 9,
+            "total": 9,
+            "wallMs": 7985,
+            "outputTokens": 232,
+            "doneReason": "stop"
+          },
+          {
+            "id": "independent-review",
+            "type": "independent_review",
+            "extension": false,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 4,
+            "total": 4,
+            "wallMs": 6637.4,
+            "outputTokens": 175,
+            "doneReason": "stop"
+          },
+          {
+            "id": "ar-mixed-extraction",
+            "type": "arabic_mixed_extraction",
+            "extension": true,
+            "executed": true,
+            "verdict": "pass",
+            "passed": 8,
+            "total": 8,
+            "wallMs": 6983.7,
+            "outputTokens": 195,
+            "doneReason": "stop"
+          }
+        ]
+      },
+      "telemetry": {
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 79249408,
+        "baselineProcs": [
+          {
+            "pid": 67260,
+            "ppid": 67250,
+            "rssBytes": 39862272,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama"
+          },
+          {
+            "pid": 67515,
+            "ppid": 67260,
+            "rssBytes": 39387136,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/Resources/ollama"
+          }
+        ],
+        "harnessPeakRssBytes": 106266624,
+        "harnessBaselineRssBytes": 103596032,
+        "ollamaRssAfterUnloadBytes": 83492864,
+        "peakOllamaRssBytesAcrossTasks": 14245969920,
+        "peakDeltaRssBytesAcrossTasks": 14161461248,
+        "peakRunnerRssBytesAcrossTasks": 14161444864,
+        "minAvailableMemoryGiB": 16.1,
+        "maxCompressorGiB": 12.64,
+        "maxSwapGrowthBytes": 1509950,
+        "beforeRunAvailableMemoryGiB": 25.5,
+        "afterRunAvailableMemoryGiB": 22.54,
+        "beforeRunLoadPerCore": 0.689,
+        "afterRunLoadPerCore": 1.171
+      },
+      "stopReason": {
+        "code": "completed"
+      }
+    },
+    {
+      "model": "qwen3-coder:30b",
+      "runFile": "runs/qwen3-coder-30b.json",
+      "status": "resource_guard_blocked",
+      "verdictCode": "NOT_RUN_RESOURCE_GUARD",
+      "verdictText": "No qwen3-coder:30b inference was executed because the preflight resource guard blocked the run. This evidence neither qualifies nor disqualifies qwen3-coder:30b for any task type.",
+      "defaultRoutingRecommendation": "No routing change. Keep this model out of default routing; it remains untested by this run.",
+      "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "runWindow": {
+        "startedAt": "2026-12-26T10:55:23.743Z",
+        "endedAt": "2026-12-26T10:55:25.208Z",
+        "durationMs": 1464
+      },
+      "guard": {
+        "blocked": true,
+        "reasons": [
+          "load_per_core",
+          "available_memory_low",
+          "swap_used_high"
+        ],
+        "policy": {
+          "name": "qwen3-coder:30b",
+          "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+          "tier": "heavy",
+          "weightsGiB": 17.282,
+          "weightsHeadroomGiB": 12,
+          "midRunFloorGiB": 23.3,
+          "minAvailableGiB": 29.3,
+          "minAvailableDuringGiB": 23.3,
+          "maxLoadPerCore": 0.6,
+          "maxLoadPerCoreDuringRun": 0.9,
+          "minIdleCpuPercent": 25,
+          "minPressureFreePercent": 40,
+          "minPressureFreeDuringRunPercent": 25,
+          "maxSwapUsedFraction": 0.9,
+          "maxSwapGrowthBytes": 402653184,
+          "timeoutFactor": 1.5,
+          "think": null
+        },
+        "preflightAvailableMemoryGiB": 23.56,
+        "preflightLoadPerCore": 0.702,
+        "preflightCpuIdlePercent": 59.3,
+        "preflightPressureFreePercent": 71,
+        "preflightSwapUsedFraction": 0.9227,
+        "finalUnloadEmpty": null
+      },
+      "summary": {
+        "tasksPlanned": 11,
+        "tasksExecuted": 0,
+        "pass": 0,
+        "partial": 0,
+        "fail": 0,
+        "timeout": 0,
+        "error": 0,
+        "not_run": 11,
+        "passRateOfExecuted": null,
+        "checksPassed": 0,
+        "checksTotal": 64,
+        "strictTaskPass": {
+          "passed": 0,
+          "total": 11
+        },
+        "w795Comparable": {
+          "ids": [
+            "repo-understanding",
+            "documentation",
+            "code-generation",
+            "refactoring",
+            "structured-json",
+            "tool-calling",
+            "test-generation",
+            "debugging",
+            "context-compression",
+            "independent-review"
+          ],
+          "planned": 10,
+          "executed": 0,
+          "pass": 0,
+          "partial": 0,
+          "fail": 0,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 10,
+          "checksPassed": 0,
+          "checksTotal": 56
+        },
+        "r249Extensions": {
+          "ids": [
+            "ar-mixed-extraction"
+          ],
+          "planned": 1,
+          "executed": 0,
+          "pass": 0,
+          "partial": 0,
+          "fail": 0,
+          "timeout": 0,
+          "error": 0,
+          "not_run": 1,
+          "checksPassed": 0,
+          "checksTotal": 8
+        },
+        "byTask": [
+          {
+            "id": "repo-understanding",
+            "type": "repo_understanding",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 8,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "documentation",
+            "type": "documentation",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 7,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "code-generation",
+            "type": "code_generation",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 3,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "refactoring",
+            "type": "refactoring",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 4,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "structured-json",
+            "type": "structured_json",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 6,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "tool-calling",
+            "type": "tool_calling",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 5,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "test-generation",
+            "type": "test_generation",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 6,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "debugging",
+            "type": "debugging",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 4,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "context-compression",
+            "type": "context_compression",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 9,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "independent-review",
+            "type": "independent_review",
+            "extension": false,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 4,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          },
+          {
+            "id": "ar-mixed-extraction",
+            "type": "arabic_mixed_extraction",
+            "extension": true,
+            "executed": false,
+            "verdict": "not_run_resource_guard",
+            "passed": 0,
+            "total": 8,
+            "wallMs": null,
+            "outputTokens": null,
+            "doneReason": null
+          }
+        ]
+      },
+      "telemetry": null,
+      "stopReason": {
+        "code": "resource_guard_blocked",
+        "detail": [
+          "load_per_core",
+          "available_memory_low",
+          "swap_used_high"
+        ]
+      }
+    }
+  ]
+}

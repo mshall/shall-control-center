@@ -1,0 +1,18 @@
+```js
+const SEVERITY_META = {
+  critical: { rank: 4, label: 'Critical - fix now' },
+  high: { rank: 3, label: 'High - fix soon' },
+  medium: { rank: 2, label: 'Medium - scheduled' },
+  low: { rank: 1, label: 'Low - backlog' }
+};
+
+export function severityRank(sev) {
+  const severity = SEVERITY_META[sev];
+  return severity ? severity.rank : 0;
+}
+
+export function severityLabel(sev) {
+  const severity = SEVERITY_META[sev];
+  return severity ? severity.label : 'Unknown';
+}
+```

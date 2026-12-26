@@ -1,0 +1,15 @@
+```js
+// Refactored to use a single lookup table and return a single function.
+export function severityRank(severity) {
+  const rank = severity === 'critical' ? 4 : severity === 'high' ? 3 : severity === 'medium' ? 2 : severity === 'low' ? 1 : 0;
+  return rank;
+}
+
+export function severityLabel(severity) {
+  if (severity === 'critical') return 'Critical - fix now';
+  if (severity === 'high') return 'High - fix soon';
+  if (severity === 'medium') return 'Medium - scheduled';
+  if (severity === 'low') return 'Low - backlog';
+  return 'Unknown';
+}
+```

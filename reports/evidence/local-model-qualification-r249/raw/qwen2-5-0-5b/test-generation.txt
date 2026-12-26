@@ -1,0 +1,47 @@
+```js
+import { slugify } from './slug.js';
+
+test('slugify function', () => {
+  expect(slugify('Hello, World!')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! -')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! -')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! -')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello, World! ')).toBe('hello-world');
+  expect(slugify('Hello,

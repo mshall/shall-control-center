@@ -1,0 +1,86 @@
+# exit=0 error=none
+# cmd: ssh -o BatchMode=yes -o StrictHostKeyChecking=yes vanthor-intel-worker <read-only inventory command>
+== hostname ==
+Mohameds-MBP
+== uname ==
+Darwin 25.5.0 x86_64
+== sw_vers ==
+ProductName:		macOS
+ProductVersion:		26.5.2
+BuildVersion:		25F84
+== cpu ==
+17179869184
+12
+Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+== load ==
+{ 1.78 1.34 1.57 }
+== uptime ==
+14:54  up 26 days, 12:09, 4 users, load averages: 1.78 1.34 1.57
+== swap ==
+total = 2048.00M  used = 976.75M  free = 1071.25M  (encrypted)
+== pressure ==
+The system has 17179869184 (4194304 pages with a page size of 4096).
+System-wide memory free percentage: 68%
+== vm_stat ==
+Mach Virtual Memory Statistics: (page size of 4096 bytes)
+Pages free:                                   141105.
+Pages active:                                1375469.
+Pages inactive:                              1361787.
+Pages speculative:                             13002.
+Pages throttled:                                   0.
+Pages wired down:                             948601.
+Pages purgeable:                               85709.
+"Translation faults":                     5501815021.
+Pages copy-on-write:                        51731457.
+Pages zero filled:                        4919611914.
+Pages reactivated:                           7646241.
+Pages purged:                                8689175.
+File-backed pages:                           1290389.
+Anonymous pages:                             1459869.
+Pages stored in compressor:                  1401545.
+Pages occupied by compressor:                 353461.
+Decompressions:                             99010752.
+Compressions:                              107765783.
+Pageins:                                   223211133.
+Pageouts:                                     555969.
+Swapins:                                    94317809.
+Swapouts:                                   95214495.
+== therm ==
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+2026-12-26 14:54:58 +0400 CPU Power notify
+	CPU_Scheduler_Limit 	= 100
+	CPU_Available_CPUs 	= 12
+	CPU_Speed_Limit 	= 100
+== model manifest ==
+{"schemaVersion":2,"mediaType":"application/vnd.docker.distribution.manifest.v2+json","config":{"mediaType":"application/vnd.docker.container.image.v1+json","digest":"sha256:005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5","size":490},"layers":[{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515","size":397807936},{"mediaType":"application/vnd.ollama.image.system","digest":"sha256:66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e","size":68},{"mediaType":"application/vnd.ollama.image.template","digest":"sha256:eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175","size":1482},{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e","size":11343},{"mediaType":"application/vnd.docker.distribution.manifest.v2+json","digest":"sha256:a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67","size":857}]}
+== model blobs sha256 ==
+005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5  sha256-005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5
+66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e  sha256-66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e
+832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e  sha256-832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e
+a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67  sha256-a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67
+c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515  sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515
+eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175  sha256-eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175
+== model tree ==
+/Users/shall/vanthor/ai/ollama-models/blobs/sha256-005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5
+/Users/shall/vanthor/ai/ollama-models/blobs/sha256-66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e
+/Users/shall/vanthor/ai/ollama-models/blobs/sha256-832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e
+/Users/shall/vanthor/ai/ollama-models/blobs/sha256-a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67
+/Users/shall/vanthor/ai/ollama-models/blobs/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515
+/Users/shall/vanthor/ai/ollama-models/blobs/sha256-eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175
+/Users/shall/vanthor/ai/ollama-models/manifests/registry.ollama.ai/library/qwen2.5/0.5b
+/Users/shall/vanthor/ai/ollama-models/metadata/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515.json
+== metadata head ==
+{"ollama_version":"0.40.25","kv":{"general.architecture":"qwen2","general.base_model.0.name":"Qwen2.5 0.5B","general.base_model.0.organization":"Qwen","general.base_model.0.repo_url":"https://huggingface.co/Qwen/Qwen2.5-0.5B","general.base_model.count":1,"general.basename":"Qwen2.5","general.file_type":15,"general.finetune":"Instruct","general.languages":["en"],"general.license":"apache-2.0","general.license.link":"https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/LICENSE","general.name":"Qwen2.5 0.5B Instruct","general.quantization_version":2,"general.size_label":"0.5B","general.tags":["chat","text-generation"],"general.type":"model","qwen2.attention.head_count":14,"qwen2.attention.head_count_kv":2,"qwen2.attention.layer_norm_rms_epsilon":0.000001,"qwen2.block_count":24,"qwen2.context_length":32768,"qwen2.embedding_length":896,"qwen2.feed_forward_length":4864,"qwen2.rope.freq_base":1000000,"tokenizer.chat_template":"{%- if tools %}\n    {{- '\u003c|im_start|\u003esystem\\n' }}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- messages[0]['content'] }}\n    {%- else %}\n        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\n    {%- endif %}\n    {{- \"\\n\\n# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within \u003ctools\u003e\u003c/tools\u003e XML tags:\\n\u003ctools\u003e\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n\u003c/tools\u003e\\n\\nFor each function call, return a json object with function name and arguments within \u003ctool_call\u003e\u003c/tool_call\u003e XML tags:\\n\u003ctool_call\u003e\\n{{\\\"name\\\": \u003cfunction-name\u003e, \\\"arguments\\\": \u003cargs-json-object\u003e}}\\n\u003c/tool_call\u003e\u003c|im_end|\u003e\\n\" }}\n{%- else %}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- '\u003c|im_start|\u003esystem\\n' + messages[0]['content'] + '\u003c|im_end|\u003e\\n' }}\n    {%- else %}\n        {{- '\u003c|im_start|\u003esystem\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.\u003c|im_end|\u003e\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) or (message.role == \"assistant\" and not message.tool_calls) %}\n        {{- '\u003c|im_start|\u003e' + message.role + '\\n' + message.content + '\u003c|im_end|\u003e' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {{- '\u003c|im_start|\u003e' + message.role }}\n        {%- if message.content %}\n            {{- '\\n' + message.content }}\n        {%- endif %}\n        {%- for tool_call in message.tool_calls %}\n            {%- if tool_call.function is defined %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {{- '\\n\u003ctool_call\u003e\\n{\"name\": \"' }}\n            {{- tool_call.name }}\n            {{- '\", \"arguments\": ' }}\n            {{- tool_call.arguments | tojson }}\n            {{- '}\\n\u003c/tool_call\u003e' }}\n        {%- endfor %}\n        {{- '\u003c|im_end|\u003e\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if (loop.index0 == 0) or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '\u003c|im_start|\u003euser' }}\n        {%- endif %}\n        {{- '\\n\u003ctool_response\u003e\\n' }}\n        {{- message.content }}\n        {{- '\\n\u003c/tool_response\u003e' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '\u003c|im_end|\u003e\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '\u003c|im_start|\u003eassistant\\n' }}\n{%- endif %}\n","tokenizer.ggml.add_bos_token":false,"tokenizer.ggml.bos_token_id":151643,"tokenizer.ggml.eos_token_id":151645,"tokenizer.ggml.model":"gpt2","tokenizer.ggml.padding_token_id":151643,"tokenizer.ggml.pre":"qwen2"},"omitted":["tokenizer.ggml.merges","tokenizer.ggml.token_type","tokenizer.ggml.tokens"]}
+== sizes ==
+388528	/Users/shall/vanthor/ai/ollama-models
+149036	/Users/shall/vanthor/ai/ollama
+8	/Users/shall/vanthor/ai/ollama-home
+== default ollama store ==
+ls: /Users/shall/.ollama: No such file or directory
+== ollama procs ==
+== listeners 11434/11500 ==
+== binaries ==
+-rwxr-xr-x  1 shall  staff  23762448 Dec 26 04:48 /Users/shall/vanthor/ai/ollama/llama-server
+-rwxr-xr-x  1 shall  staff  83849136 Dec 26 04:43 /Users/shall/vanthor/ai/ollama/ollama
+== end ==
