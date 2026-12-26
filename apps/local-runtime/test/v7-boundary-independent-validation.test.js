@@ -60,6 +60,7 @@ import { initializeInstall } from '../../../scripts/shall-updates.mjs';
 // W298 prompt-boundary tests below do not use this binary.
 process.env.SHALL_OLLAMA_BIN = existsSync('/usr/bin/true') ? '/usr/bin/true' : process.execPath;
 const { createApp } = await import('../src/app.js');
+const { localAIAdmissionTestOptions } = await import('./localAIAdmissionFixture.js'); // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 
 const BASE = Date.parse('2026-06-01T00:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
@@ -312,7 +313,7 @@ async function withValidationHarness(run) {
       const clock = { now: BASE };
       const executionCalls = [];
       const localCalls = [];
-      const runtime = createApp({
+      const runtime = createApp({ ...localAIAdmissionTestOptions(['w298-local']),
         dbPath: join(dir, 'w298-validation.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
         v7PromptCostEstimator: () => ({
@@ -1504,7 +1505,7 @@ async function withSinkValidationHarness(options, run) {
         },
       };
       const adapters = baseAdapters.map((adapter) => (adapter.id === 'git' ? gitStub : adapter));
-      const runtime = createApp({
+      const runtime = createApp({ ...localAIAdmissionTestOptions(['w298-local']),
         dbPath: join(dir, 'w353-sink.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
         ...(options.facade === true ? {
@@ -2659,7 +2660,7 @@ test('V7.1 sink boundary validation (SW-353/SW-355): FIXED W353-F1 — knowledge
 test('V7.1 sink boundary validation (SW-353/SW-355): fresh-DB bootstrap and reopen normal project scope resolve without reopening bootstrap (SW-357 F1)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'shall-w365-bootstrap-'));
   let runtime = null;
-  const makeRuntime = () => createApp({
+  const makeRuntime = () => createApp({ ...localAIAdmissionTestOptions(['w298-local']),
     dbPath: join(dir, 'w365-bootstrap.db'), dataDir: dir, autoStartScheduler: false,
     v7Now: () => BASE, v7BoundaryFacade: true,
     v7PromptCostEstimator: () => ({

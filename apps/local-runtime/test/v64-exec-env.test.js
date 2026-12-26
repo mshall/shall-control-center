@@ -20,6 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import {
@@ -119,6 +120,7 @@ async function withAuthRuntime(provider, run, extraOptions = {}) {
     const runtime = createApp({
       dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false, authTestIdp: provider,
       pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0,
+      ...localAIAdmissionTestOptions(['w176-local-coder']), // W876: synthetic trusted evidence/telemetry for the allowed local path
       ...extraOptions,
     });
     try {

@@ -173,6 +173,7 @@ function createGatedWorker() {
 function makeRuntime({ dir, clock, gated, provider, dbFile = 'queue-http-steer.db' }) {
   return createApp({
     dbPath: join(dir, dbFile), dataDir: dir, autoStartScheduler: false,
+    localAIAdmissionMode: 'off', // W876: queue/steer test with a stubbed worker; local-AI admission out of scope
     v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
     authTestIdp: provider,
     queueUndoWindowMs: 120_000, queueCancelAckTimeoutMs: 300,

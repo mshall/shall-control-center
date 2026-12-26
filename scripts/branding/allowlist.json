@@ -1402,16 +1402,6 @@
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     },
     {
-      "id": "BG-141",
-      "path": "reports/evidence/v10-r01-real-source-manifest-2026-12-23.json",
-      "category": "historical-evidence",
-      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
-      "owner": "Lead",
-      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
-      "migrationStrategy": "preserve historical evidence; do not rewrite",
-      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
-    },
-    {
       "id": "BG-142",
       "path": "reports/evidence/v10-r02-backup-restore-runtime-2026-12-23.json",
       "category": "historical-evidence",
@@ -1484,16 +1474,6 @@
     {
       "id": "BG-149",
       "path": "reports/evidence/v64-app-bundle-update-e2e-2026-12-22.json",
-      "category": "historical-evidence",
-      "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
-      "owner": "Lead",
-      "risk": "low: historical documentation or evidence only; not shipped runtime identity or current product guidance.",
-      "migrationStrategy": "preserve historical evidence; do not rewrite",
-      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
-    },
-    {
-      "id": "BG-150",
-      "path": "reports/evidence/v64-app-bundle-updater-2026-12-22.json",
       "category": "historical-evidence",
       "reason": "Historical machine-readable evidence artifact under reports/evidence from a dated audit or test run; records the retired product identity as the name in force when captured. Preserved unchanged; not current identity or guidance.",
       "owner": "Lead",
@@ -2060,16 +2040,6 @@
       "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
       "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
       "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
-    },
-    {
-      "id": "BG-207",
-      "path": "apps/local-runtime/test/v10-h07-packaged-help-search.test.js",
-      "category": "compatibility-fixture",
-      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
-      "owner": "Lead",
-      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
-      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
-      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
     },
     {
       "id": "BG-208",
@@ -2810,16 +2780,6 @@
       "risk": "low: test-only parser anchor matching an existing source comment; never rendered, shipped or used as current product identity.",
       "migrationStrategy": "Keep the anchor aligned with the v3-client.js source comment; update it together with any source-owned comment cleanup.",
       "reviewCondition": "Re-review when the v3-client.js header comment changes, this test file is edited, or the guard baseline is refreshed."
-    },
-    {
-      "id": "BG-282",
-      "path": "apps/local-runtime/test/v64-icon-white.test.js",
-      "category": "compatibility-fixture",
-      "reason": "Stable legacy bundle/log path identifiers (the pre-rename app-bundle directory, backup/link names, host-log and application-support paths) are preserved for existing installs and updater/installer compatibility; not current product display copy.",
-      "owner": "Lead",
-      "risk": "low: test-only reference to stable on-disk bundle/log path identifiers; not product display copy and not shipped runtime identity.",
-      "migrationStrategy": "Preserve the stable bundle/log paths; rename only with an installer/updater migration that keeps existing installs addressable.",
-      "reviewCondition": "Re-review when the bundle path or updater/installer layout changes, or the guard baseline is refreshed."
     },
     {
       "id": "BG-283",
@@ -3752,16 +3712,6 @@
       "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
     },
     {
-      "id": "BG-376",
-      "path": "docs/guides/HANDOFF_EXPORT.md",
-      "category": "migration",
-      "reason": "Reviewed compatibility identifier in docs/guides/HANDOFF_EXPORT.md: explicit compatibility note for the legacy output text and stable handoff-format identifier. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
-      "owner": "Lead",
-      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
-      "migrationStrategy": "Keep as an explicitly documented compatibility/stable-identifier reference; rewrite only when the corresponding alias/path is retired and the doc is re-reviewed.",
-      "reviewCondition": "Re-review when the compatibility alias/path policy changes or this guide is edited."
-    },
-    {
       "id": "BG-377",
       "path": "docs/guides/LOCAL_DEPLOYMENT.md",
       "category": "migration",
@@ -4303,7 +4253,7 @@
     },
     {
       "id": "BG-431",
-      "path": "packaging/macos/\u0053hall Control Center.app/Contents/MacOS/Shall",
+      "path": "packaging/macos/Vanthor.app/Contents/MacOS/\u0053hall",
       "category": "migration",
       "reason": "Reviewed compatibility identifier in the stable macOS app-bundle launcher: launcher log-directory path identifier inside the stable app bundle. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
       "owner": "Lead",
@@ -4392,16 +4342,6 @@
       "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
     },
     {
-      "id": "BG-440",
-      "path": "scripts/build-brand-assets.mjs",
-      "category": "migration",
-      "reason": "Reviewed compatibility identifier in scripts/build-brand-assets.mjs: stable template app-bundle icon path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
-      "owner": "Lead",
-      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
-      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
-      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
-    },
-    {
       "id": "BG-441",
       "path": "scripts/build-lantern-android-aab.mjs",
       "category": "migration",
@@ -4416,16 +4356,6 @@
       "path": "scripts/build-lantern-android-release.mjs",
       "category": "migration",
       "reason": "Reviewed compatibility identifier in scripts/build-lantern-android-release.mjs: stable legacy application-support release-env path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
-      "owner": "Lead",
-      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
-      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
-      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
-    },
-    {
-      "id": "BG-443",
-      "path": "scripts/build-macos-native-host.sh",
-      "category": "migration",
-      "reason": "Reviewed compatibility identifier in scripts/build-macos-native-host.sh: stable app-bundle template and build output paths. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
       "owner": "Lead",
       "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
       "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
@@ -4556,16 +4486,6 @@
       "path": "scripts/migrate-data-dir.mjs",
       "category": "migration",
       "reason": "Reviewed compatibility identifier in scripts/migrate-data-dir.mjs: legacy SQLite source/target/staging basenames for the data migration script. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
-      "owner": "Lead",
-      "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
-      "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
-      "reviewCondition": "Re-review when the referenced path/identifier is migrated or this script changes."
-    },
-    {
-      "id": "BG-457",
-      "path": "scripts/package-macos-dmg.sh",
-      "category": "migration",
-      "reason": "Reviewed compatibility identifier in scripts/package-macos-dmg.sh: stable staged app-bundle output path. Stable technical/compatibility reference explicitly documented elsewhere as legacy; not unintended visible legacy product copy.",
       "owner": "Lead",
       "risk": "low: stable compatibility identifier/path or documented compatibility reference; not unintended visible product display copy.",
       "migrationStrategy": "Preserve the stable path/alias/identifier; update only with the packaging/data/CI migration that renames it.",
@@ -6600,6 +6520,46 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-661",
+      "path": "apps/local-runtime/test/w876-vanthor-appjs-brand-followups.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Round 251 test-only compatibility assertions: the W876 brand test asserts absence of the legacy product name while listing stable compatibility identifiers and route/path literals; not shipped product copy.",
+      "risk": "low: test-only compatibility fixture and negative brand assertions; not user-visible product copy or runtime identity.",
+      "migrationStrategy": "Preserve the reviewed negative assertions and stable compatibility identifiers while they are required by the contract; update only with the compatibility migration.",
+      "reviewCondition": "Re-review when the W876 brand follow-up test or the covered compatibility identifiers change.",
+      "owner": "Lead"
+    },
+    {
+      "id": "BG-662",
+      "path": "apps/local-runtime/test/w877-ops-center-ui.test.js",
+      "category": "compatibility-fixture",
+      "reason": "Round 251 test-only fixture: Ops Center UI fixture data carries legacy repository/name/path literals and a source-anchor comment retained for UI regression coverage; not shipped product copy.",
+      "risk": "low: test-only fixture/reference to stable legacy names and paths; not user-visible product copy or runtime identity.",
+      "migrationStrategy": "Preserve the reviewed test fixture and source anchor while the UI regression suite references them; update only with the corresponding UI/contract migration.",
+      "reviewCondition": "Re-review when the W877 Ops Center UI tests or covered fixture identifiers change.",
+      "owner": "Lead"
+    },
+    {
+      "id": "BG-663",
+      "path": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md",
+      "category": "historical-evidence",
+      "reason": "Round 251 implementation workstream doc records the compatible identifier scan and retained legacy package/path contracts while stating no active legacy product-name copy remains; historical technical evidence, not current product copy.",
+      "risk": "low: historical implementation documentation only; quoted stable identifiers are not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved.",
+      "owner": "Lead"
+    },
+    {
+      "id": "BG-664",
+      "path": "reports/evidence/w877-ops-center-ui-overview/live-run.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-26 Ops Center UI live-run evidence records a host worktree path in captured stdout; historical machine-path metadata from the local-only run, not current guidance.",
+      "risk": "low: historical evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "Retain until archived/deprecated under records policy; re-review if the record is edited or moved.",
+      "owner": "Lead"
     }
   ]
 }

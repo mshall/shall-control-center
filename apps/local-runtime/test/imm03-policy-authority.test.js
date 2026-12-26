@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import {
   V7_EXECUTION_POLICY_STATE_KEY,
   V7_EXECUTION_POLICY_AUDIT_ACTION,
@@ -39,6 +40,7 @@ async function withLegacyHarness(options, run) {
   const runtime = createApp({
     dbPath: join(dir, 'imm03-policy.db'), dataDir: dir, autoStartScheduler: false,
     v7Now: () => clock.now,
+    ...localAIAdmissionTestOptions(['imm03-local']), // W876: allowed local-model path fixture
     scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 10000, monitorMs: 20 },
     codingModelCall: async (args) => { calls.push(args); return args.chat ? 'IMM03 LOCAL MODEL SYNTHETIC ANSWER' : '{}'; },
     ...(options.createApp ?? {}),

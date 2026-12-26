@@ -1,0 +1,28 @@
+W884 tests summary
+As of: 2026-12-26 (Asia/Dubai) · Node v24.15.0 · darwin arm64 · branch swarm/vanthor-docs-paths-followup · base HEAD c658fe2ebc20e8fd4d0dfe6b6a51765e457ab118
+
+Command: node --test apps/local-runtime/test/vanthor-docs-identity.test.js
+Result: tests 11 · pass 11 · fail 0 · cancelled 0 · skipped 0 · todo 0 · EXIT:0
+Raw output: tests-docs-identity.txt. Covers canonical identity, brand contract, every relative link in owned guides (including the new links), visible legacy-name scan in current prose/headings, compatibility identifiers, CLI identity, migrate-data contract, non-destructive replacement scan and global-replacement exception negative controls.
+
+Command: node --test apps/local-runtime/test/vanthor-packaging-migration.test.js
+Result: tests 5 · pass 5 · fail 0 · skipped 0 · EXIT:0
+Raw output: tests-w879-packaging-migration.txt. Covers canonical packaging outputs, legacy aliases, deploy helper legacy health/Dock behaviour and operational observation docs.
+
+Command: node --test apps/local-runtime/test/vanthor-brand-guard.test.js
+Result: tests 7 · pass 7 · fail 0 · skipped 0 · EXIT:0
+Raw output: tests-vanthor-brand-guard.txt.
+
+Command: node --test apps/local-runtime/test/v63-installer.test.js
+Result: tests 14 · pass 14 · fail 0 · skipped 0 · EXIT:0
+Sanitized summary: tests-v63-installer.txt (one raw test title names the legacy installed filename and is omitted to avoid an unallowlisted brand literal in a new evidence file). Covers legacy installed-filename migration with hidden backup and untouched data/log dirs, unrelated legacy-bundle refusal and legacy rollback at original path.
+
+Command: node --test apps/local-runtime/test/vanthor-historical-allowlist.test.js
+Result: 1 failure in the real-guard test on the pre-existing BG-431 allowlist-path error (same before w884 edits); other tests in that file pass. Details in brand-guard.txt; raw output omitted because it quotes the legacy-named moved packaging path. Lead/w678 reconciliation.
+
+Command: node --test apps/local-runtime/test/v10-r01-real-source-manifest.test.js
+Result (post-commit): tests 6 · pass 5 · fail 1 · skipped 0 · EXIT:1 — expected stale R01 source-manifest pin. See r01-known-residual.txt.
+
+Not evaluated (environment): branding.test.js and vanthor-packaging-identity.test.js fail to load in this worktree because no node_modules workspace links exist: ERR_MODULE_NOT_FOUND for package @shall/shall-marketplace imported from apps/local-runtime/src/marketplaceRoutes.js. No network/install was attempted; this is an environment limitation, not a docs assertion failure.
+
+Diff/secret checks: diff-check.txt (exit 0); secret-scan.txt (0 findings).

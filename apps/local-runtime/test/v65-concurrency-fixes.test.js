@@ -229,6 +229,7 @@ async function withAuthRuntime(run) {
         runtime = createApp({
           dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false, authTestIdp: provider,
           pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0, queueUndoWindowMs: 120_000,
+          localAIAdmissionMode: 'off', // W876: queue/claim test with a stubbed worker; local-AI admission out of scope
           scheduler: {
             concurrency: 2, perProjectConcurrency: 1, pollMs: 60_000, leaseMs: 30_000,
             heartbeatMs: 5_000, monitorMs: 10, worker: control.worker,

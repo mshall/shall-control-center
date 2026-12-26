@@ -22,7 +22,8 @@ release signing or Play submission exists.
 - Manifest declares `MainActivity` as launcher, package
   `com.shall.controlcenter.lanternmeadows`, **no INTERNET permission** and
   `usesCleartextTraffic=false`. Bundled assets copy validated
-  `game/reference/dist` + approved 53B mark/icon derivatives.
+  `game/reference/dist` + the then-approved 53B-era mark/icon derivatives
+  (legacy compatibility assets; not current Vanthor identity).
 - `scripts/build-lantern-android.mjs` prepares assets and builds a debug APK when
   the SDK/javac/keytool/zip tools are present; otherwise it reports exactly
   which required tools are missing. It never downloads an SDK.

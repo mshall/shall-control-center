@@ -51,7 +51,15 @@ const DEV_PROFILE = 'shall-control-center-dev';
 const DEFAULT_PROFILE_DIR = path.join(HOME, 'Library', 'Application Support', DEV_PROFILE);
 const DEFAULT_EVIDENCE_DIR = path.join(DEFAULT_PROFILE_DIR, 'operational-observation');
 const DEFAULT_DATA_DIR = path.join(DEFAULT_PROFILE_DIR, 'data');
-const DEFAULT_APP_PATH = path.join(HOME, 'Applications', 'Shall Control Center Dev.app');
+const CANONICAL_APP_FILE_NAME = 'Vanthor Dev.app';
+const LEGACY_APP_FILE_NAME = 'Shall Control Center Dev.app';
+const CANONICAL_APP_PATH = path.join(HOME, 'Applications', CANONICAL_APP_FILE_NAME);
+const LEGACY_APP_PATH = path.join(HOME, 'Applications', LEGACY_APP_FILE_NAME);
+// Prefer the canonical Vanthor Dev bundle; while a machine has not migrated yet
+// (legacy filename still installed) keep observing the same app at its alias.
+const DEFAULT_APP_PATH = fs.existsSync(CANONICAL_APP_PATH)
+  ? CANONICAL_APP_PATH
+  : (fs.existsSync(LEGACY_APP_PATH) ? LEGACY_APP_PATH : CANONICAL_APP_PATH);
 const DIAGNOSTIC_REPORTS_DIR = path.join(HOME, 'Library', 'Logs', 'DiagnosticReports');
 const SQLITE_TIMEOUT_MS = 8000;
 const MIN_INTERVAL_SECONDS = 0.05;
@@ -76,7 +84,7 @@ function usage() {
     '  --interval <seconds>       delay between samples (default 60; use 5-15 for a baseline burst)',
     '  --port <port>              loopback Dev health port (default 3996)',
     '  --data-dir <path>          Dev SQLite data directory (default profile data dir)',
-    '  --app-path <path>          packaged Dev app bundle (default ~/Applications/Shall Control Center Dev.app)',
+    '  --app-path <path>          packaged Dev app bundle (default ~/Applications/Vanthor Dev.app; legacy ~/Applications/Shall Control Center Dev.app alias accepted)',
     '  --evidence-dir <path>      append-only evidence directory (default profile operational-observation dir)',
     '  --repo <path>              repository/worktree for read-only `git worktree list` (default cwd)',
     '  --observed-at <iso>        TEST ONLY: deterministic sample id for idempotence checks',
@@ -275,15 +283,23 @@ function findAppPids(cfg) {
   const runtime = new Set(listenerPids);
   const host = new Set();
   if (res.ok) {
-    const hostNeedle = `${cfg.appPath}/Contents/MacOS/ShallHost`;
-    const runtimeNeedle = `${cfg.appPath}/Contents/Helpers/node`;
+    // Accept both the canonical Vanthor Dev.app and its legacy installed alias
+    // so a transition machine is observed consistently; stable process/host
+    // names and data paths are unchanged.
+    const appPaths = [cfg.appPath];
+    const appDirectory = path.dirname(cfg.appPath);
+    const appBaseName = path.basename(cfg.appPath);
+    if (appBaseName === CANONICAL_APP_FILE_NAME) appPaths.push(path.join(appDirectory, LEGACY_APP_FILE_NAME));
+    else if (appBaseName === LEGACY_APP_FILE_NAME) appPaths.push(path.join(appDirectory, CANONICAL_APP_FILE_NAME));
+    const hostNeedles = appPaths.map((appPath) => `${appPath}/Contents/MacOS/ShallHost`);
+    const runtimeNeedles = appPaths.map((appPath) => `${appPath}/Contents/Helpers/node`);
     for (const line of res.stdout.split('\n')) {
       const m = /^\s*(\d+)\s+(.*)$/.exec(line);
       if (!m) continue;
       const pid = Number(m[1]);
       const command = m[2];
-      if (command.includes(hostNeedle)) host.add(pid);
-      if (command.includes(runtimeNeedle) && command.includes(`--port ${cfg.port}`)) runtime.add(pid);
+      if (hostNeedles.some((needle) => command.includes(needle))) host.add(pid);
+      if (runtimeNeedles.some((needle) => command.includes(needle)) && command.includes(`--port ${cfg.port}`)) runtime.add(pid);
     }
   }
   return { hostPids: [...host], runtimePids: [...runtime], listenerPids, psReadable: res.ok };

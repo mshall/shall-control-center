@@ -1,7 +1,7 @@
 // shall-onboard — owner-authorized repository onboarding (spec §5, §87–§88).
 // §5 forbids the platform from discovering or scanning the owner's other
 // projects on its own. The ONLY path in is an explicit, owner-typed path in
-// the Control Center UI — that explicit act is the authorization, and it is
+// the Vanthor UI — that explicit act is the authorization, and it is
 // recorded in the audit trail with the exact path scanned.
 //
 // The scan is read-only and shallow on purpose: top-level structure, language
@@ -120,7 +120,7 @@ export function importRepo(db, knowledge, { projectId, repoPath, classification 
   db.prepare('INSERT INTO audit_events (id, action, payload_json) VALUES (?,?,?)')
     .run(`ae_${randomUUID().slice(0, 8)}`, 'onboard.repo_imported', JSON.stringify({
       projectId, root: scan.root, rev: scan.git.rev, records: seeded.map((s) => s.id),
-      note: 'owner-authorized import via Control Center UI (spec §5)',
+      note: 'owner-authorized import via Vanthor UI (spec §5)',
     }));
 
   // Link the project to its repository (Phase 15) — path enables live git status.

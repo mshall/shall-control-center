@@ -5,17 +5,17 @@
   "branch": "swarm/v64-bundle-updater",
   "baseCommit": "2297e1303af735a44022c885a1525327c6875055",
   "command": "node --test --test-reporter=spec apps/local-runtime/test/v64-app-bundle-updater.test.js",
-  "startedAt": "2026-12-22T06:26:06.644Z",
-  "finishedAt": "2026-12-22T06:26:08.859Z",
+  "startedAt": "2026-12-26T13:00:34.744Z",
+  "finishedAt": "2026-12-26T13:00:44.688Z",
   "ok": true,
   "expectedCases": 10,
   "platform": "darwin",
   "arch": "arm64",
   "node": "v24.15.0",
   "template": {
-    "path": "packaging/macos/Shall Control Center.app",
+    "path": "packaging/macos/Vanthor.app",
     "entryCount": 6,
-    "infoPlistSha256": "5f663fcb77c939fcc1825ebed6cb952d89de4d46e96bfa1badb6073ab95b9c1f",
+    "infoPlistSha256": "2c0a779ec318b6b42ee8a4558bd2aa814759e31b448ccdcc22d1232fc5677a12",
     "committedUnsigned": true
   },
   "verdict": "PROTOTYPE — real macOS temp .app copies are planned, staged, backed up, swapped, Info.plist version-stamped from the candidate manifest, re-signed AD-HOC only and verified; post-swap failures roll back to the previous signed bytes. NOT wired to the shipped updater and NOT a production signing/notarization/Gatekeeper path.",
@@ -46,7 +46,7 @@
       "ok": true,
       "planOk": true,
       "planSchema": "shall.app-bundle-update-plan/v1",
-      "planDigestPrefix": "899fc369070297c6",
+      "planDigestPrefix": "b9ee53fdf78e859c",
       "deterministic": true,
       "fromVersion": {
         "shortVersion": "3.0.0",
@@ -57,7 +57,7 @@
         "build": "301"
       },
       "payloadEntryCount": 7,
-      "payloadTotalBytes": 95310,
+      "payloadTotalBytes": 130354,
       "warningCoverage": {
         "adHocOnly": true,
         "developerIdLimit": true,
@@ -113,16 +113,16 @@
       "ownerDataUnchanged": true,
       "noStagingLeftovers": true,
       "reapplyRefusalCode": "source_version_mismatch",
-      "updatedTreeDigest": "89f75cd6c569c4eb46c0db1a1260f7579bb1d4a53376dec72de5ec0d4fa55b61",
-      "originalTreeDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+      "updatedTreeDigest": "b8ba3cfc4bf137468cba0db42b79073b8bd7d31820c125262647d0434ac3a5b2",
+      "originalTreeDigest": "fce0482132c2d5b7944881293094603ebc868ba9f9ee227c6588e2f7a3014191"
     },
     {
       "name": "explicit-rollback",
       "ok": true,
       "applyOk": true,
-      "updatedDigest": "132edb0edcb91d3f6a36120614d2053323a54d118029749413aa21ff4582932b",
-      "restoreDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda",
-      "restoredOriginalDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda",
+      "updatedDigest": "c0550e677ddbf6962803ab2d12e8dbfe93e54e5d128efe8ba6d6cfd273c8c378",
+      "restoreDigest": "fce0482132c2d5b7944881293094603ebc868ba9f9ee227c6588e2f7a3014191",
+      "restoredOriginalDigest": "fce0482132c2d5b7944881293094603ebc868ba9f9ee227c6588e2f7a3014191",
       "restoredVersion": {
         "shortVersion": "3.0.0",
         "build": "300"
@@ -142,21 +142,21 @@
           "code": "post_swap_hook_failed",
           "rolledBack": true,
           "rollbackVerified": true,
-          "restoredDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+          "restoredDigest": "fce0482132c2d5b7944881293094603ebc868ba9f9ee227c6588e2f7a3014191"
         },
         {
           "scenario": "codesign fails (staged Info.plist removed after swap)",
           "code": "codesign_failed",
           "rolledBack": true,
           "rollbackVerified": true,
-          "restoredDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+          "restoredDigest": "fce0482132c2d5b7944881293094603ebc868ba9f9ee227c6588e2f7a3014191"
         },
         {
           "scenario": "post-sign tree differs from manifest (hook rewrites a staged file)",
           "code": "post_sign_verification_failed",
           "rolledBack": true,
           "rollbackVerified": true,
-          "restoredDigest": "3c3617134cae6366fb2ffa7756f6d13346b22289ae0d948e8718221fa08fbeda"
+          "restoredDigest": "fce0482132c2d5b7944881293094603ebc868ba9f9ee227c6588e2f7a3014191"
         }
       ]
     },
@@ -397,7 +397,7 @@
       "ok": true,
       "scriptSha256": "5d093957b18d0c10a117d24c45a34e578555cb5a1736b8272554504754ea2d8d",
       "scriptBytes": 61353,
-      "engineSha256": "00ae0807a04d5b1b48ef287fef5de7a588b67208078c765b06a7970e316d31a3",
+      "engineSha256": "abf4b2d5b99e2c93c49f3f22f2c5ff631de2138f84c99673a2c3cd9ec9564e47",
       "importsOnlyNodeBuiltins": true,
       "adHocIdentityOnly": true,
       "usesForceTimestampNoneSignMinus": true,
@@ -421,9 +421,9 @@
     },
     "test": {
       "path": "apps/local-runtime/test/v64-app-bundle-updater.test.js",
-      "sha256": "1bcaba5cd4b7bc094dbd9abe37f9b530ebe1479911374fb3d8a199cbaf40a84c"
+      "sha256": "62f983bc6fae4418bb8868d9727bc5dcefd3790d01d28a19c6921282172dfc21"
     },
-    "engineSha256": "00ae0807a04d5b1b48ef287fef5de7a588b67208078c765b06a7970e316d31a3",
+    "engineSha256": "abf4b2d5b99e2c93c49f3f22f2c5ff631de2138f84c99673a2c3cd9ec9564e47",
     "engineContainsUnsupportedAppBundle": true,
     "engineReferencesUpdaterModule": false,
     "scriptImportsOnlyNodeBuiltins": true

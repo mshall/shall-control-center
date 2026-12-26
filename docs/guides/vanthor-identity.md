@@ -146,7 +146,7 @@ resolved values to the child runtime under its unchanged legacy variable names
 | Other environment variables | all non-aliased `SHALL_*` names, including `SHALL_MARKETPLACE`, `SHALL_AGENT_ADAPTERS_FILE`, `SHALL_WORKTREE_ROOT` and the scheduler/resource variables |
 | Routes and API surface | all `/api/v1/...` routes; API request/response field names |
 | Data, storage and formats | `~/Library/Application Support/shall-control-center/`, `~/Library/Logs/Shall Control Center/`, `shall.v3.*` browser keys, `shall-handoff-v1`, `shall-context-package`, `shall-control-center.db` |
-| App and bundle identity | bundle id `com.shall.controlcenter.personal`, host `ShallHost`, `Shall.icns`, the currently installed `Shall Control Center.app` bundle name |
+| App and bundle identity | canonical install bundle names `Vanthor.app` / `Vanthor Dev.app` (legacy filename kept as migration alias only), bundle id `com.shall.controlcenter.personal`, host `ShallHost`, `Shall.icns` |
 | Repository, flags and skills | repository `mshall/shall-control-center`, the `SHALL_MARKETPLACE` feature flag, the installed skill id `shall-marketplace` (display name: Vanthor Marketplace) |
 | Runtime health identifier | the health `app` field: the CLI accepts canonical `Vanthor` and the legacy `Shall Control Center` channel value |
 
@@ -197,5 +197,9 @@ The deterministic guard is
 [`apps/local-runtime/test/vanthor-docs-identity.test.js`](../../apps/local-runtime/test/vanthor-docs-identity.test.js).
 It checks the canonical identity strings and Arabic code points, brand-contract
 links and files, the absence of unintended visible legacy names in owned
-current guides, and that the compatibility identifiers, legacy asset paths and
-historical records were not removed by a global replacement.
+current guides and in the active Help content (`docs/help/shall-help.v1.json`
+and the Help review README), and that the compatibility identifiers, legacy
+asset paths and historical records were not removed by a global replacement.
+It also checks that the Help review store and prep notes keep pinning the
+current Help source hashes and record no human decisions (`reviewed:false`,
+0 events, all articles pending).

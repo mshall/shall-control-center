@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310",
+    "v3ClientSha256": "9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -3188,6 +3188,88 @@
       "beforeLines": 39602,
       "lines": 39782,
       "summary": "w865 usageCoverage warning UI changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round251": {
+    "by": "w678-current-pins-round-251",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux-r251",
+    "worktree": ".worktrees/worker-678-r251-pins",
+    "baseCommit": "43b5aa44eba049fb375174f38befd2285023698d",
+    "asOf": "2026-12-26",
+    "reason": "Round 251 head 43b5aa44 Vanthor rebrand + Ops Center integration; w877 Operations Center UI and W876/W872/W873 app injection changed v3-client/v3-style; v3-client -> 40,767 lines / 3,343,773 bytes / f336ee93… (was 39,782 / 3,276,905 / 197f5d40…); v3-style -> 2,874 lines / 237,231 bytes / 73c14644…; app.js -> 14,962 / 932,740 / 7954a9b1…; goalPromptWorker unchanged 709 / 43,917 / 28d28190….",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310",
+      "afterSha256": "f336ee93a2444e6960ff8d3a6cb44b32ac612209f204412ae44113b75cbcfe3b",
+      "beforeBytes": 3276905,
+      "bytes": 3343773,
+      "beforeLines": 39782,
+      "lines": 40767,
+      "summary": "w877 Operations Center UI and R251 rebrand changed v3-client/v3-style; H08 inventory snapshot file/hash unchanged."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round251b": {
+    "by": "w678-current-pins-round-251b",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux-r251b",
+    "worktree": ".worktrees/worker-678-r251b-pins",
+    "baseCommit": "f5f211f873d06654241312df9db280d2028d1f98",
+    "asOf": "2026-12-26",
+    "reason": "Round 251b head f5f211f8 after W887 G1 regression test/fixture fixes and W886 Ops Center UI chrome restore/opsCenterReset guard edited v3-client to 40,788 lines / 3,345,176 bytes / 9d95591f… (was 40,767 / 3,343,773 / f336ee93…); app.js/Help/shell unchanged; pinned v3ClientSha256 updated.",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "f336ee93a2444e6960ff8d3a6cb44b32ac612209f204412ae44113b75cbcfe3b",
+      "afterSha256": "9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96",
+      "beforeBytes": 3343773,
+      "bytes": 3345176,
+      "beforeLines": 40767,
+      "lines": 40788,
+      "summary": "W886 Ops Center UI fixes changed v3-client; H08 inventory snapshot file/hash unchanged."
     },
     "unchangedInputs": [
       "helpSourceSha256",

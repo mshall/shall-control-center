@@ -56,6 +56,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { providerCliDestination, V7_EGRESS_STATE_KEY } from '../src/egressRuntime.js';
 import * as egressPolicy from '../../../packages/shall-product/src/egressPolicy.js';
 const {
@@ -123,7 +124,7 @@ async function withHarness(run) {
   const executionCalls = [];
   let runtime = null;
   try {
-    runtime = createApp({
+    runtime = createApp({ ...localAIAdmissionTestOptions(['w518-local']),
       dbPath, dataDir: dir, autoStartScheduler: false,
       v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
       v7BoundaryFacade: true,

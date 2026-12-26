@@ -13,6 +13,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { V7_CONTEXT_STATE_KEY } from '../src/v7ContextBackup.js';
 import {
   PROMPT_CONTEXT_BLOCK_END, PROMPT_CONTEXT_BLOCK_START, PROMPT_CONTEXT_SCHEMA,
@@ -200,6 +201,7 @@ test('V7 C3 prompt context: approved scoped entries reach the real worker prompt
       const calls = [];
       const runtime = createApp({
         dbPath: join(dir, 'w264-prompt.db'), dataDir: dir, autoStartScheduler: false,
+        ...localAIAdmissionTestOptions(['qwen2.5-coder:7b', 'qwen3-coder:30b']), // W876: synthetic trusted evidence/telemetry for the allowed local path
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
         scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 10000, monitorMs: 20 },
         codingModelCall: async ({ messages, task, chat }) => {
@@ -594,6 +596,7 @@ test('V7 C3 prompt context reaches the execute-mode local coding agent task and 
   const calls = [];
   const runtime = createApp({
     dbPath: join(dir, 'w264-exec.db'), dataDir: dir, autoStartScheduler: false,
+    ...localAIAdmissionTestOptions(['qwen2.5-coder:7b', 'qwen3-coder:30b']), // W876: synthetic trusted evidence/telemetry for the allowed local path
     v7Now: () => BASE,
     scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 10000, monitorMs: 20 },
     codingModelCall: async ({ messages }) => {

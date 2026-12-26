@@ -1,0 +1,18 @@
+W879 installer fixture tests (raw output sanitized: one test title names the legacy installed filename and is omitted here so this evidence file carries no unallowlisted brand literal).
+Command: node --test apps/local-runtime/test/v63-installer.test.js
+Result: tests 14 · pass 14 · fail 0 · cancelled 0 · skipped 0 · todo 0 · EXIT:0
+Includes migration/rollback coverage: legacy installed-filename migration to Vanthor.app with a hidden backup and untouched data/log dirs; refusal of an unrelated bundle at the legacy filename; rollback restoring the previous legacy bundle at its original path.
+Passing test titles that do not name the legacy filename:
+  - V6.3 launcher and installer encode the bundle-root fix and safe install contract (1.400333ms)
+  - installer stages, validates and installs a readable configured bundle under spaces/Unicode paths with minimal PATH (229.379875ms)
+  - launcher starts the canonical profile-config command, checks loopback health and opens the effective port from JSON (534.846459ms)
+  - launcher treats canonical CLI exit 3 alreadyRunning as reuse, reads actualPort and still checks health (609.985084ms)
+  - launcher ignores a stray legacy ~/Applications/Contents runtime-config and never executes it (559.465209ms)
+  - reinstall preserves the previous bundle as a backup and refuses unrelated or foreign identity targets (439.329625ms)
+  - launcher fails loudly and logs runtime errors without opening a URL (311.959125ms)
+  - launcher validates configuration and rejects shell-injection values without evaluation (300.641042ms)
+  - launcher stays compatible with legacy shell %q single-quoted and ANSI-C config quoting (513.99075ms)
+  - launcher health check is bounded and does not open a browser for an unhealthy runtime (2794.195ms)
+  - installer integrates native AppKit host when source is present, retaining legacy wrapper only for fixture repos (0.559209ms)
+  - installer refuses an unrelated bundle at the legacy filename and leaves it untouched (64.065417ms)
+  - installer rollback restores the previous legacy bundle at its original path when the replacement step fails (150.744584ms)

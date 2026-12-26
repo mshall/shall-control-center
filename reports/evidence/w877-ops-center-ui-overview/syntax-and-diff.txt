@@ -1,0 +1,13 @@
+=== node --check ===
+apps/local-runtime/src/v3-client.js: syntax OK
+apps/local-runtime/test/w877-ops-center-ui.test.js: syntax OK
+scripts/audit/w877-ops-center-ui-live.mjs: syntax OK
+=== git diff --check ===
+git diff --check: clean
+=== git status ===
+ M apps/local-runtime/src/v3-client.js
+ M apps/local-runtime/src/v3-style.css
+?? apps/local-runtime/test/w877-ops-center-ui.test.js
+?? docs/implementation/workstreams/w877-operations-center-ui.md
+?? reports/evidence/w877-ops-center-ui-overview/
+?? scripts/audit/w877-ops-center-ui-live.mjs

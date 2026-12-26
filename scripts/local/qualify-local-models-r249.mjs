@@ -1207,7 +1207,7 @@ export function parseArgs(argv) {
 
 function usage() {
   return [
-    'Shall bounded local-model qualification (r249, localhost-only, dependency-free)',
+    'Vanthor bounded local-model qualification (r249, localhost-only, dependency-free)',
     '',
     'Usage:',
     '  node scripts/local/qualify-local-models-r249.mjs --self-test',

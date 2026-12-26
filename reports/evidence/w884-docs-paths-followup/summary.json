@@ -1,0 +1,123 @@
+{
+  "schema": "w884.docs-paths-followup.v1",
+  "worker": "w884-docs-paths",
+  "task": "FOUNDER rebranding SWARM",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/vanthor-docs-paths-followup",
+  "worktree": ".worktrees/worker-884-docs-paths",
+  "baseHead": "c658fe2ebc20e8fd4d0dfe6b6a51765e457ab118",
+  "asOf": "2026-12-26",
+  "timezone": "Asia/Dubai",
+  "localOnly": true,
+  "scope": {
+    "modifiedGuides": [
+      "docs/guides/LOCAL_DEPLOYMENT.md",
+      "docs/guides/MACOS_APP.md",
+      "docs/guides/OWNER_QUICK_START.md"
+    ],
+    "newWorkstream": "docs/implementation/workstreams/w884-docs-paths-followup.md",
+    "newEvidenceDirectory": "reports/evidence/w884-docs-paths-followup/",
+    "notEdited": [
+      "other docs or tests or scripts",
+      "packaging source",
+      "scripts/branding/allowlist.json",
+      "existing pins / R01 evidence"
+    ]
+  },
+  "canonicalNaming": {
+    "stableInstalledApp": "~/Applications/Vanthor.app",
+    "developmentInstalledApp": "~/Applications/Vanthor Dev.app",
+    "stableTemplate": "packaging/macos/Vanthor.app",
+    "packagerEmits": ["Vanthor.app", "Vanthor Dev.app"],
+    "legacyInstalledFilenames": "migration aliases only; hidden timestamped same-directory backups, rollback restores original legacy path",
+    "stableIdentifiersUnchanged": [
+      "com.shall.controlcenter.personal",
+      "com.shall.controlcenter.dev",
+      "ShallHost",
+      "Shall",
+      "Shall.icns",
+      "data/log/database paths",
+      "ports 3995 and 3996",
+      "SHALL_* environment/security names"
+    ],
+    "noDataMigrationRequired": true
+  },
+  "liveInstallState": {
+    "claimed": false,
+    "statement": "W879 tooling behaviour and fixture coverage documented only; owner install migrates when Lead/owner runs guarded Development deploy or Stable installer; deployment pending at time of this change."
+  },
+  "preserved": {
+    "ownerCheckoutPathLine10Unchanged": true,
+    "v63DatedInstalledStateFactsPreserved": true,
+    "v63SnapshotLabelledHistoricalLegacy": true,
+    "legacyNamesOnlyInMigrationCompatibilityOrHistoryContexts": true,
+    "stableWorkspaceAndSymlinkCompatibilityNamesUnchanged": true
+  },
+  "newFilesRetiredBrandLiteralFindings": 0,
+  "tests": {
+    "vanthor-docs-identity": { "tests": 11, "pass": 11, "fail": 0, "exit": 0, "file": "tests-docs-identity.txt" },
+    "vanthor-packaging-migration": { "tests": 5, "pass": 5, "fail": 0, "exit": 0, "file": "tests-w879-packaging-migration.txt" },
+    "vanthor-brand-guard-self-test": { "tests": 7, "pass": 7, "fail": 0, "exit": 0, "file": "tests-vanthor-brand-guard.txt" },
+    "v63-installer": { "tests": 14, "pass": 14, "fail": 0, "exit": 0, "file": "tests-v63-installer.txt", "rawOutputSanitized": true },
+    "vanthor-historical-allowlist": { "failure": "pre-existing W879 BG-431 allowlist-path error in real-guard test; other tests pass", "rawOutputStored": false },
+    "v10-r01-real-source-manifest": { "tests": 6, "pass": 5, "fail": 1, "exit": 1, "expectedResidual": true, "file": "r01-known-residual.txt", "freshFileCount": 2608, "recordedFileCount": 2595 },
+    "notEvaluatedEnvironmentLimited": {
+      "files": ["apps/local-runtime/test/branding.test.js", "apps/local-runtime/test/vanthor-packaging-identity.test.js"],
+      "reason": "ERR_MODULE_NOT_FOUND: @shall/shall-marketplace from apps/local-runtime/src/marketplaceRoutes.js because this worktree has no node_modules workspace links"
+    }
+  },
+  "brandGuard": {
+    "reportOnly": true,
+    "allowlistEdited": false,
+    "baselineBeforeEdits": {
+      "filesListed": 5639,
+      "filesScanned": 4455,
+      "filesWithFindings": 655,
+      "filesWithUnallowedFindings": 1,
+      "findings": 4305,
+      "allowlisted": 4304,
+      "unallowed": 1,
+      "allowlistEntries": 659,
+      "allowlistMatchedEntries": 654,
+      "allowlistUnusedEntries": 5,
+      "allowlistErrors": 1
+    },
+    "afterEdits": {
+      "filesListed": 5651,
+      "filesScanned": 4467,
+      "filesWithFindings": 655,
+      "filesWithUnallowedFindings": 1,
+      "findings": 4334,
+      "allowlisted": 4333,
+      "unallowed": 1,
+      "allowlistEntries": 659,
+      "allowlistMatchedEntries": 654,
+      "allowlistUnusedEntries": 5,
+      "allowlistErrors": 1,
+      "exit": 2
+    },
+    "ownedGuidesAfterEdits": {
+      "docs/guides/LOCAL_DEPLOYMENT.md": { "allowlistId": "BG-377", "findings": 37, "allowlisted": 37 },
+      "docs/guides/MACOS_APP.md": { "allowlistId": "BG-379", "findings": 26, "allowlisted": 26 },
+      "docs/guides/OWNER_QUICK_START.md": { "allowlistId": "BG-382", "findings": 4, "allowlisted": 4 },
+      "docs/implementation/workstreams/w884-docs-paths-followup.md": { "findings": 0 },
+      "reports/evidence/w884-docs-paths-followup/": { "findings": 0 }
+    },
+    "preExistingResidual": {
+      "allowlistError": "BG-431 recorded packaging template path does not exist after W879 moved the template to packaging/macos/Vanthor.app",
+      "unallowedFindingPath": "packaging/macos/Vanthor.app/Contents/MacOS/Shall",
+      "unallowedFindingCount": 1,
+      "unusedAllowlistIds": ["BG-207", "BG-282", "BG-440", "BG-443", "BG-457"],
+      "sameAtBaseHead": true,
+      "owner": "Lead/w678"
+    }
+  },
+  "secretScan": { "exit": 0, "findings": 0, "trackedTextFiles": 4465, "file": "secret-scan.txt" },
+  "diffCheck": { "exit": 0, "file": "diff-check.txt" },
+  "reconciliation": {
+    "allowlist": "Lead/w678: re-review BG-377/BG-379/BG-382 reasons after guide edits; reconcile pre-existing W879 BG-431/unallowed/unused entries.",
+    "r01RealSourceManifest": "Lead/w678 refresh after integration; expected stale.",
+    "helpPins": "unaffected; no Help files touched.",
+    "deployment": "still pending; integration of docs does not install or verify the canonical app bundle."
+  }
+}

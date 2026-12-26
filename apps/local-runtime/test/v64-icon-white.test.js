@@ -16,7 +16,7 @@ const BRAND = join(ROOT, 'brand', 'shall-53B');
 const DERIVATIVES = join(BRAND, 'derivatives');
 const ICONSET = join(DERIVATIVES, 'macos', 'Shall.iconset');
 const ICNS_PATH = join(DERIVATIVES, 'macos', 'Shall.icns');
-const TEMPLATE_ICNS = join(ROOT, 'packaging', 'macos', 'Shall Control Center.app', 'Contents', 'Resources', 'Shall.icns');
+const TEMPLATE_ICNS = join(ROOT, 'packaging', 'macos', 'Vanthor.app', 'Contents', 'Resources', 'Shall.icns');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 const ICONSET_SIZES = Object.freeze({

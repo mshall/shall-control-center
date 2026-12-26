@@ -17,6 +17,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import {
   V7_EXECUTION_POLICY_STATE_KEY,
 } from '../src/executionPolicyRuntime.js';
@@ -172,7 +173,7 @@ async function withFacadeHarness(options, run) {
       const clock = { now: BASE };
       const executionCalls = [];
       const localCalls = [];
-      const runtime = createApp({
+      const runtime = createApp({ ...localAIAdmissionTestOptions(['w287-local']),
         dbPath: join(dir, 'w287-facade.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
         v7BoundaryFacade: options.facade === true,

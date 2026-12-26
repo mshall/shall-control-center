@@ -18,6 +18,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { V7_EXECUTION_POLICY_STATE_KEY } from '../src/executionPolicyRuntime.js';
 import { V7_EGRESS_STATE_KEY, providerCliDestination } from '../src/egressRuntime.js';
 import { V7_SPENDING_STATE_KEY } from '../src/spendingRuntime.js';
@@ -187,7 +188,7 @@ async function withMatrixHarness(options, run) {
       const executionCalls = [];
       const localCalls = [];
       const agentCalls = [];
-      const runtime = createApp({
+      const runtime = createApp({ ...localAIAdmissionTestOptions(['w374-local']),
         dbPath: join(dir, 'w374-matrix.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
         v7BoundaryFacade: true,

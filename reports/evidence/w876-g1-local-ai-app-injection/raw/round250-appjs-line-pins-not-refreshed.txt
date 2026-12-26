@@ -1,0 +1,76 @@
+✔ SW-409 helper: persisted entries use a strict content-free whitelist (no evidence/remedy/inputs/paths) (3.050709ms)
+✔ SW-409 helper: durable checkNumber is monotonic, entries are pruned to the bound, last recheck survives prune (2.452916ms)
+✔ SW-409 helper: hash/schema/sequence/entry tampering yields an explicit corruption code; record fails closed and never overwrites (4.704292ms)
+✔ SW-409 routes: checks 1->2->3 then restart continues at 4; recheck summary/time persisted; readiness response shape unchanged (328.939584ms)
+✔ SW-409 routes: history is bounded to the last 50 entries while checkNumber keeps increasing (649.919167ms)
+✔ SW-409 routes: tampered/malformed history fails closed (503), exposes corruption flag, never resets or overwrites (207.825792ms)
+✔ SW-409 owner-only: history endpoint is 401 signed-out and 403 non-owner; rejected requests never advance history (299.173792ms)
+✔ SW-409 content-free: a real prompt and targeted readiness checks never persist prompt text, ids or paths (267.233375ms)
+✖ SW-409 extraction: app.js only wires the new module (under 16,291 lines) and the helper owns persistence + integrity (3.197125ms)
+✔ S-01 pure: grid-run payload binds exact run + schedule snapshot; manual v1 hash never matches; every material change moves the hash; refusal matrix (2.735208ms)
+✔ S-01 grid approval: owner request for one queued grid run → approve → executor tick consumes once and executes once (default OFF, no network) (344.478ms)
+✔ S-01 grid approval withholding: rejected, expired and revoked approvals never execute; the queued run stays queued and a fresh declaration works (786.184ms)
+✔ S-01 grid approval reuse: run A approval executes only run A; a copied/injected registration for run B cannot reuse it (242.808334ms)
+✔ S-01 grid approval binding tamper: wrong decided_by, requested_by or scope_id withholds the run; restoring them allows the one valid execution (271.22075ms)
+✔ S-01 grid approval bypass attempts: injected requires_approval flag, manual v1 approval and manual run-now admission cannot bypass the grid per-run approval (391.030917ms)
+✔ S-01 grid approval concurrency: Promise.all request replay returns one approval; Promise.all and a raced executor tick claim/materialize/consume exactly once (238.415333ms)
+✔ S-01 grid approval restart: persisted approval/marker survive restart; recovery tick and scheduler execute exactly once and post-consumption revoke stays refused (264.194042ms)
+✔ S-01 grid approval stale rule: a recurrence edit cancels the stale queued approved grid run (ruleStaleCancelled) without a prompt/consumption (282.56375ms)
+✔ S-01 grid approval resume: pause/resume leaves the queued run queued; the pre-pause approval is stale and a fresh approval on the current revision executes once (192.840667ms)
+✔ S-01 grid approval retry: an approved external_write grid run that fails suppresses retry (no second run/prompt/consumption) (443.689875ms)
+✔ S-01 grid approval invalidation: editing instructions/title/action safety after approval makes the plan stale (never consumed); fresh approval runs the new plan (355.283334ms)
+✔ S-01 grid approval guards: strict HTTP bodies, run/schedule state refusals, non-owner service actors and zero writes on refusal (200.361791ms)
+✖ S-01 grid approval wiring: app.js stays 14782 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact (3.038709ms)
+✔ S-01 grid approval auth matrix: signed-out 401, non-owner 403/404 on request/revoke, admin decide 403 owner-only, owner request/approve/revoke work and the run executes once (311.961291ms)
+✔ S-01 grid approval archive gate: an archived destination defers the approved grid run without burning the approval; restoring executes it once (152.460917ms)
+✔ W753 regression restart re-arm: autoStartScheduler with a persisted sendNowNext marker boots without ReferenceError and executes the marked prompt (160.539208ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 24
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5028.466417
+
+✖ failing tests:
+
+test at apps/local-runtime/test/v7-p007-readiness-history.test.js:756:1
+✖ SW-409 extraction: app.js only wires the new module (under 16,291 lines) and the helper owns persistence + integrity (3.197125ms)
+  AssertionError [ERR_ASSERTION]: app.js must stay below the 16,291-line gate, got 14947
+      at TestContext.<anonymous> (file://./apps/local-runtime/test/v7-p007-readiness-history.test.js:763:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v7-schedule-grid-approval.test.js:1125:1
+✖ S-01 grid approval wiring: app.js stays 14782 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact (3.038709ms)
+  AssertionError [ERR_ASSERTION]: same-line additive app.js wiring keeps the exact recorded line budget
+
+  14947 !== 14782
+
+      at TestContext.<anonymous> (file://./apps/local-runtime/test/v7-schedule-grid-approval.test.js:1128:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 14947,
+    expected: 14782,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

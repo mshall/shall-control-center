@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 
 async function req(app, path, { method = 'GET', body } = {}) {
   const res = await app.request(path, { method, headers: body !== undefined ? { 'content-type': 'application/json' } : {}, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
@@ -13,6 +14,7 @@ test('approved scoped memory is injected into local conversation context without
   const calls = [];
   const runtime = createApp({
     dbPath: ':memory:', autoStartScheduler: false,
+    ...localAIAdmissionTestOptions(['qwen2.5-coder:7b']), // W876: allowed local-model path fixture
     codingModelCall: async ({ messages, task, chat }) => { calls.push({ messages, task, chat }); return chat ? 'Synthetic answer grounded in approved memory.' : '{}'; },
   });
   const { app, db, scheduler } = runtime;

@@ -78,7 +78,7 @@ test('branding routes, derivative dimensions, manifest, packaging and missing-so
   // technical filename; before w702 lands, the pre-rename derivative is the only source.
   const vanthorIcns = join(ROOT, 'brand', 'vanthor', 'app-icons', 'macos', 'Vanthor.icns');
   const icns = existsSync(vanthorIcns) ? readFileSync(vanthorIcns) : readFileSync(join(BRAND, 'derivatives/macos/Shall.icns')); assert.equal(icns.subarray(0,4).toString(), 'icns');
-  const plist = readFileSync(join(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Info.plist'), 'utf8'); assert.match(plist, /<key>CFBundleIconFile<\/key><string>Shall\.icns<\/string>/); assert.deepEqual(readFileSync(join(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns')), icns);
+  const plist = readFileSync(join(ROOT, 'packaging/macos/Vanthor.app/Contents/Info.plist'), 'utf8'); assert.match(plist, /<key>CFBundleIconFile<\/key><string>Shall\.icns<\/string>/); assert.deepEqual(readFileSync(join(ROOT, 'packaging/macos/Vanthor.app/Contents/Resources/Shall.icns')), icns);
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false }); try {
     const mark = await runtime.app.request('/icon.svg'); assert.match(mark.headers.get('content-type'), /^image\/svg\+xml/); assert.deepEqual(Buffer.from(await mark.arrayBuffer()), readFileSync(join(BRAND, 'shall-53B-mark.svg')));
     const logo = await runtime.app.request('/assets/brand/logo-dark.svg'); assert.deepEqual(Buffer.from(await logo.arrayBuffer()), readFileSync(join(BRAND, 'shall-53B-logo-dark.svg')));

@@ -107,9 +107,9 @@
       "lines": 33229
     },
     "appJs": {
-      "sha256": "0ac35a704d4bdc525f87393b054014a6a09814bd29610bc9aaca7add22ffc72a",
-      "bytes": 919915,
-      "lines": 14782
+      "sha256": "7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2",
+      "bytes": 932740,
+      "lines": 14962
     },
     "appJsUnchanged": true,
     "note": "Read-only owner GET /api/v1/v7/power-recovery/readiness route and Remote Control → Device Power & Recovery panel exist; GET on open, explicit Refresh, and current-view reload (project/workspace or route change, same-view re-entry), with no polling timer; facts server-injected only; absent input leaves all checks untested; no wake/power/lock/sleep/restart/shutdown action and no probe or real device/battery/relay/Intel execution."
@@ -631,5 +631,13 @@
     "worktree": ".worktrees/worker-678-current-pins",
     "baseCommit": "df76392a4c4b20b3d1b72cb7d0344d9760241b45",
     "reason": "Re-pinned only domHooks.appJs after df76392a (w872/w873) moved app.js to 14782 lines / 919915 bytes / 0ac35a70. Help source identity, H08 counts, review state, findings and verdict unchanged."
+  },
+  "reconcileW678Round251": {
+    "by": "w678-current-pins-round-251",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux-r251",
+    "worktree": ".worktrees/worker-678-r251-pins",
+    "baseCommit": "43b5aa44eba049fb375174f38befd2285023698d",
+    "reason": "Re-pinned only domHooks.appJs after 43b5aa44 moved app.js to 14962 lines / 932740 bytes / 7954a9b1. Help source identity, H08 counts, review state, findings and verdict unchanged."
   }
 }

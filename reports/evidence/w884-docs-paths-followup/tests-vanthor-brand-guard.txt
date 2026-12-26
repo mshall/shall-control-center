@@ -1,0 +1,15 @@
+✔ detects the six legacy identity variants, ignores founder and generic text, and emits deterministic JSON (571.412875ms)
+✔ reviewed allowlist covers explicit historical, migration, security and compatibility exceptions only (410.314041ms)
+✔ allowlist variant narrowing covers only the reviewed variant in an exact file (90.465833ms)
+✔ broad wildcards, directories, traversal and self-allowlisting are rejected and fail closed (328.002916ms)
+✔ missing review metadata, unknown fields, expiry and malformed allowlists fail closed (987.973875ms)
+✔ git ls-files mode scans tracked files only and ignores untracked files, .git and node_modules (175.642916ms)
+✔ non-git directory walk skips .git, node_modules, symlinks and binary content (95.101041ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2728.19275

@@ -33,6 +33,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { V7_EGRESS_STATE_KEY } from '../src/egressRuntime.js';
 import { EGRESS_OUTBOUND_CHANNELS } from '../../../packages/shall-product/src/egressPolicy.js';
 import { defineProviderFlow } from '../../../packages/shall-plugins/src/connection-lifecycle.js';
@@ -73,7 +74,7 @@ async function withAuditRuntime(run, options = {}) {
   const clock = { now: BASE };
   const executionCalls = [];
   const localCalls = [];
-  const runtime = createApp({
+  const runtime = createApp({ ...localAIAdmissionTestOptions(['w395-local']),
     dbPath: join(dir, 'w395-audit.db'),
     dataDir: dir,
     autoStartScheduler: false,

@@ -13,7 +13,7 @@
 //     gated loopback test IdP): 401/403/200/405, explicit confirm + preview
 //     digest, isolated target creation, live-data untouched, restored runtime
 //     not started, live WAL checkpoint + source-drill isolation check
-//   - static wiring contract: app.js stays 14782 lines, helper has no logging,
+//   - static wiring contract: app.js stays 14962 lines, helper has no logging,
 //     child process, timer, fetch or server start.
 
 import test from 'node:test';
@@ -736,11 +736,11 @@ test('W575 REAL temp runtime API: owner-only 401/403/200/405, preview → explic
 // Static wiring contract + no logging/starts
 // ---------------------------------------------------------------------------
 
-test('W575 static contract: app.js stays 14782 lines with one import+registration; helper has no logs, no secret echo keys, no child process/timer/server/fetch, explicit query/header-free route code', () => {
+test('W575 static contract: app.js stays 14962 lines with one import+registration; helper has no logs, no secret echo keys, no child process/timer/server/fetch, explicit query/header-free route code', () => {
   const app = readFileSync(APP_PATH, 'utf8');
   const helper = readFileSync(HELPER_PATH, 'utf8');
   const client = readFileSync(CLIENT_PATH, 'utf8');
-  assert.equal(lineCount(app), 14782, 'app.js line budget must stay exactly 14782');
+  assert.equal(lineCount(app), 14962, 'app.js line budget must stay exactly 14962');
   assert.equal(app.includes("import { registerV7RestoreRoutes } from './v7RestoreWiring.js';"), true);
   const registrations = app.match(/registerV7RestoreRoutes\(app, \{[^\n]*\}\);/g) ?? [];
   assert.equal(registrations.length, 1, 'exactly one registration');

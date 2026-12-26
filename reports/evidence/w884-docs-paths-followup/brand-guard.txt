@@ -1,0 +1,29 @@
+W884 report-only legacy-brand guard evidence
+As of: 2026-12-26 (Asia/Dubai) · branch swarm/vanthor-docs-paths-followup · worktree .worktrees/worker-884-docs-paths
+Command: node scripts/branding/check-legacy-branding.mjs --json (report-only; no allowlist edits)
+Guarded literal: retired three-part product name across spaced/pascal/kebab/snake/camel/upper-snake variants.
+
+Owned guides after edits (all findings allowlisted by existing entries):
+  docs/guides/LOCAL_DEPLOYMENT.md -> BG-377 : 37 findings, 37 allowlisted
+  docs/guides/MACOS_APP.md -> BG-379 : 26 findings, 26 allowlisted
+  docs/guides/OWNER_QUICK_START.md -> BG-382 : 4 findings, 4 allowlisted
+  docs/implementation/workstreams/w884-docs-paths-followup.md : 0 findings
+  reports/evidence/w884-docs-paths-followup/** : 0 findings
+
+Summary BEFORE w884 edits (clean base HEAD c658fe2e):
+  filesListed 5639 · filesScanned 4455 · filesWithFindings 655 · filesWithUnallowedFindings 1
+  findings 4305 · allowlisted 4304 · unallowed 1
+  allowlistEntries 659 · matched 654 · unused 5 · errors 1
+
+Summary AFTER w884 edits (post-commit tracked tree, all new files included):
+  filesListed 5651 · filesScanned 4467 · filesWithFindings 655 · filesWithUnallowedFindings 1
+  findings 4334 · allowlisted 4333 · unallowed 1
+  allowlistEntries 659 · matched 654 · unused 5 · errors 1
+
+Pre-existing residual, identical before w884 edits (not fixed by w884; Lead/w678 reconcile for W879):
+  - allowlist error BG-431: its recorded packaging template path does not exist after W879 moved the template bundle to packaging/macos/Vanthor.app.
+  - 1 unallowed finding in packaging/macos/Vanthor.app/Contents/MacOS/Shall (line 49, spaced variant) — the moved tracked template executable.
+  - 5 unused entries: BG-207, BG-282, BG-440, BG-443, BG-457.
+  - Exit code 2 because of the pre-existing error/unallowed finding above.
+
+Notes: w884 changed no allowlist, R01 or pin file. Adding the expanded migration notes increased allowlisted findings in the three guides only; every new w884 file has 0 findings.

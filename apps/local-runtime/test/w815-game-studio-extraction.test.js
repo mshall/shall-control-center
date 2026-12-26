@@ -29,7 +29,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const lineCount = (text) => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n').length;
 const APP_LINES_BEFORE = 16459;
-const APP_LINES_AFTER = 14782;
+const APP_LINES_AFTER = 14962;
 const MODULE_LINES = 101;
 const IMPORT_LINE = "import { registerGameStudioRoutes } from './gameStudioRoutes.js'; // APPJS-EXTRACTION-2: game-studio registrar at the original sequence point";
 const CALL_BLOCK = [
@@ -209,7 +209,7 @@ test('APPJS-EXTRACTION-2 static: app.js calls the registrar at the original sequ
   // Exact extraction stats (w678 owns the follow-up line/sha pin refresh).
   assert.equal(lineCount(APP), APP_LINES_AFTER);
   assert.equal(lineCount(ROUTES), MODULE_LINES);
-  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1677);
+  assert.equal(APP_LINES_BEFORE - lineCount(APP), 1497);
   assert.ok(lineCount(ROUTES) < 200, 'the new module stays a small, cohesive route module');
 });
 

@@ -499,13 +499,13 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 114146,
-      "sha256": "7acc730542a3c833dbe4345f4f38a5657e3fbd6362ff58e0b6a2046c1b8e6b97"
+      "bytes": 115197,
+      "sha256": "147874dbb251bae003612e8f15c9f3b91d07fcdc1a4f7a1d05a9f2577fb9c58b"
     },
     {
       "path": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
-      "bytes": 105622,
-      "sha256": "f1c3373628e1f37a5ecdf4ff89b0bc9ee950b52d053e77d86eb3ca5112dec0b6"
+      "bytes": 106587,
+      "sha256": "98283c2e5203e6c556fcfde0eebf6e3d285be7749cbf166e582ab5c1631803f8"
     }
   ],
   "verification": {
@@ -607,8 +607,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 114146,
-          "sha256": "7acc730542a3c833dbe4345f4f38a5657e3fbd6362ff58e0b6a2046c1b8e6b97"
+          "bytes": 115197,
+          "sha256": "147874dbb251bae003612e8f15c9f3b91d07fcdc1a4f7a1d05a9f2577fb9c58b"
         }
       },
       {
@@ -618,8 +618,8 @@
           "sha256": "36037ff7ca8df63798513e149415192a055f692f7662ccff57f1088e4384ce91"
         },
         "after": {
-          "bytes": 105622,
-          "sha256": "f1c3373628e1f37a5ecdf4ff89b0bc9ee950b52d053e77d86eb3ca5112dec0b6"
+          "bytes": 106587,
+          "sha256": "98283c2e5203e6c556fcfde0eebf6e3d285be7749cbf166e582ab5c1631803f8"
         }
       }
     ],
@@ -1273,6 +1273,20 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "df76392a4c4b20b3d1b72cb7d0344d9760241b45",
       "reason": "Re-pinned the current W617 refresh block in place after round 250 head df76392a (w872 G3 local token/cost capture; w873 G1 local-AI runtime admission; w874 remote heartbeat identity recovery) moved app.js to 14782 lines / 919915 bytes / 0ac35a70… (was 14737 / 916402 / d064b2e7…), then cascaded through R05 tests/evidence; v3-client/style unchanged. Earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Round251": {
+      "by": "w678-current-pins-round-251",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux-r251",
+      "worktree": ".worktrees/worker-678-r251-pins",
+      "baseCommit": "43b5aa44eba049fb375174f38befd2285023698d",
+      "reason": "Re-pinned the current W617 refresh block in place after round 251 head 43b5aa44 (Vanthor rebrand + Ops Center integration; w877 Ops Center UI, w876/W872/W873 app injection, W879 packaging rename, W885 audit) moved app.js to 14962 lines / 932740 bytes / 7954a9b1… and v3-client to 40767 / 3343773 / f336ee93…, v3-style to 2874 / 237231 / 73c14644…, then cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",

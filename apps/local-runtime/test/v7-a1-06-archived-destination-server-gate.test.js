@@ -51,7 +51,7 @@ async function post(app, path, body) {
 function makeRuntime(t, { scheduleNow = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'shall-w595-archive-gate-'));
   const workerCalls = [];
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, 'runtime.sqlite'),
     dataDir: dir,
     autoStartScheduler: false,

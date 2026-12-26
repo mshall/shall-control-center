@@ -1,0 +1,96 @@
+{
+  "capturedAt": "2026-12-26T12:20:59.365Z",
+  "runtime": "Dev runtime already running on 127.0.0.1:3996 (read-only loopback GETs; no cookies, no credentials, no writes)",
+  "endpoints": {
+    "health": {
+      "status": 200,
+      "value": {
+        "status": "ok",
+        "app": "Vanthor Dev",
+        "version": "0.1.0",
+        "time": "2026-12-26T12:20:59.395Z"
+      }
+    },
+    "computeNodes": {
+      "status": 200,
+      "total": 1,
+      "enrolled": 1,
+      "online": 1,
+      "degraded": 0,
+      "offline": 0,
+      "unknown": 0,
+      "paused": 0,
+      "revoked": 0,
+      "nodes": [
+        {
+          "name": "vanthor-intel-worker",
+          "status": "enrolled",
+          "networkHealth": "online",
+          "heartbeatStatus": "fresh",
+          "heartbeatAgeMs": 50226,
+          "lastHeartbeatAt": "2026-12-26T12:20:09.176Z",
+          "heartbeatStale": false
+        }
+      ]
+    },
+    "storageAdmission": {
+      "status": 200,
+      "schema": "shall.storageAdmission.v1",
+      "pressure": "warn",
+      "reasons": [
+        "warn-free-bytes"
+      ],
+      "freeBytes": 130045722624,
+      "totalBytes": 994610155520,
+      "generatedAt": "2026-12-26T12:20:59.405Z"
+    },
+    "models": {
+      "status": 200,
+      "total": 4,
+      "localAdmitted": 4,
+      "localOther": 0,
+      "otherSource": 0,
+      "lifecycles": {
+        "ollama:active": 4
+      }
+    },
+    "missionControl": {
+      "status": 200,
+      "schema": "shall.missionControl.v1",
+      "rowCount": 0,
+      "byState": {
+        "draft": 0,
+        "active": 0,
+        "pausing": 0,
+        "paused": 0,
+        "waiting": 0,
+        "blocked": 0,
+        "needs_action": 0,
+        "verifying": 0,
+        "completed": 0,
+        "cancelled": 0,
+        "archived": 0,
+        "failed": 0
+      },
+      "runningPromptRuns": 0,
+      "rowsNeedingAction": 0,
+      "completedGoals": 0,
+      "generatedAt": "2026-12-26T12:20:59.609Z"
+    },
+    "governance": {
+      "status": 200,
+      "schema": "shall.governance.diagnostics.v1",
+      "statusValue": "nominal",
+      "findingCount": 0,
+      "bySeverity": {
+        "critical": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "pendingEffectiveApprovalCount": 0,
+      "activeEmergencyStopCount": 0,
+      "stopControlDisplay": "active",
+      "asOf": "2026-12-26T12:20:59.612Z"
+    }
+  }
+}

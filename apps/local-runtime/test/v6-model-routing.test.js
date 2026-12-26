@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 
 async function request(app, path, method = 'GET', body = undefined) {
   const res = await app.request(`http://localhost${path}`, { method, headers: body !== undefined ? { 'content-type': 'application/json' } : {}, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
@@ -12,7 +13,7 @@ async function waitFor(runtime, id, statuses, timeout = 5000) {
   throw new Error(`prompt ${id} did not reach ${statuses.join('/')}: ${row?.status}: ${row?.error ?? ''}`);
 }
 function setup(codingModelCall) {
-  return createApp({ dbPath: ':memory:', autoStartScheduler: true, scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 5000, monitorMs: 20 }, codingModelCall });
+  return createApp({ dbPath: ':memory:', autoStartScheduler: true, ...localAIAdmissionTestOptions(['b-good-model', 'a-bad-model', 'z-discovered-model']), scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 5000, monitorMs: 20 }, codingModelCall });
 }
 function models(runtime) {
   runtime.db.prepare("INSERT INTO models (id, source, identifier, lifecycle) VALUES ('m_good','ollama','b-good-model','qualified')").run();

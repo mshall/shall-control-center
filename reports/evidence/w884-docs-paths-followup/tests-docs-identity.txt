@@ -1,0 +1,19 @@
+✔ canonical Vanthor identity strings are present in README, identity guide and branding guide (1.717375ms)
+✔ Arabic product name is exactly فانثور with the approved code points and RTL usage is documented (0.957459ms)
+✔ brand/vanthor contract references match the approved paths and every contract file exists (0.652708ms)
+✔ every relative Markdown/HTML link in the owned docs resolves to a file or directory inside the repository (12.495125ms)
+✔ owned current docs use Vanthor; visible legacy names appear only in compatibility or migration contexts (10.34625ms)
+✔ active Help content uses Vanthor and human review stays pending with zero decisions (19.606167ms)
+✔ compatibility section keeps legacy names as aliases only and stable security identifiers unchanged (0.834541ms)
+✔ CLI identity documents canonical vanthor command and VANTHOR_* config vars with legacy fallback (5.5545ms)
+✔ Operations CLI documents the explicit opt-in migrate-data contract and unchanged defaults (1.151958ms)
+✔ no destructive global replacement: stable identifiers, legacy assets and historical records survive (6.706375ms)
+✔ global-replacement exception is exact: other com.vanthor.<stable> replacements still fail (0.289208ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 147.959917

@@ -43,7 +43,7 @@ export const EXIT_OK = 0;
 export const EXIT_REFUSED = 1;
 export const EXIT_USAGE = 2;
 
-const HELP_TEXT = `Shall app-bundle update — EXPLICIT manual CLI around the V6.4 D08 prototype (macOS only)
+const HELP_TEXT = `Vanthor app-bundle update — EXPLICIT manual CLI around the V6.4 D08 prototype (macOS only)
 
 Usage:
   node scripts/shall-app-bundle-update.mjs status --app <path.app>

@@ -7,7 +7,7 @@ process.env.SHALL_GOAL_EVIDENCE_GATE_MODE = 'compat';
 // These tests record the CURRENT observable behaviour of the 21 prompt routes
 // and 22 Goal routes before they are extracted out of app.js. They intentionally
 // use only public HTTP responses, persisted SQLite rows and the documented
-// scheduler seam (createApp({ scheduler: { worker } })). No helper, closure or
+// scheduler seam (createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */ scheduler: { worker } })). No helper, closure or
 // private function inside app.js is imported or asserted, so the same suite
 // must pass unchanged after the use-case extraction.
 //
@@ -213,7 +213,7 @@ async function withAuthRuntime(run, options = {}) {
       const control = controlledWorker();
       let runtime = null;
       try {
-        runtime = createApp({
+        runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
           dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false, authTestIdp: provider,
           pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0, queueUndoWindowMs: 120_000,
           queueCancelAckTimeoutMs: 250,
@@ -1180,7 +1180,7 @@ test('V7.1 P0-01 Queue↔Goals characterization: pause/resume/detach holds, arch
 
 test('V7.1 P0-01 Draft/queue restart persistence: edited queue revision, command ledger, tombstone Undo, Draft goal and Paused goal survive reopening the same SQLite file', async () => {
   await withAuthEnvironment(async ({ provider, temp }) => {
-    const createRuntime = () => createApp({
+    const createRuntime = () => createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false, authTestIdp: provider,
       pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0, queueUndoWindowMs: 600_000,
       scheduler: {

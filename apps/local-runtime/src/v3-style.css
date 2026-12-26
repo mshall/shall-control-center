@@ -2797,3 +2797,78 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 @media (max-width: 380px) {
   .oe-uc-stats { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   W877 — Operations Center (Wave 1): global read-only Executive Overview.
+   Theme tokens only; logical properties for RTL; text labels (never colour
+   alone); responsive cards that stack at phone width without overflow.
+   ========================================================================== */
+.ops-center { display: flex; flex-direction: column; gap: var(--shall-space-3); max-width: 1200px; min-width: 0; padding-block-end: var(--shall-space-8); overflow-wrap: anywhere; }
+.ops-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--shall-space-3); padding-block: var(--shall-space-5) var(--shall-space-1); min-width: 0; }
+.ops-hero-main { flex: 1 1 320px; min-width: 0; }
+.ops-kicker { font-size: var(--shall-typography-micro-font-size); font-weight: var(--shall-typography-micro-font-weight); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ops-hero h2 { margin: 4px 0 0; font-family: Georgia, "Times New Roman", serif; font-size: var(--shall-typography-heading-font-size); font-weight: var(--shall-typography-heading-font-weight); line-height: var(--shall-typography-heading-line-height); letter-spacing: var(--shall-typography-heading-letter-spacing); overflow-wrap: anywhere; }
+.ops-hero h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--shall-radius-sm); }
+.ops-intro { margin: 6px 0 0; max-width: 76ch; color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.ops-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--shall-space-2); min-width: 0; }
+.ops-hero-actions .btn { max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.ops-center .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ops-status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: var(--shall-radius-md); background: var(--surface); color: var(--text); font-size: 12.5px; line-height: 1.5; box-shadow: var(--shadow-sm); }
+.ops-status-strip[data-ops-tone="ok"] { border-inline-start-color: var(--green); }
+.ops-status-strip[data-ops-tone="warn"] { border-inline-start-color: var(--orange); }
+.ops-status-strip[data-ops-tone="bad"] { border-inline-start-color: var(--red); }
+.ops-status-symbol { flex: none; font-weight: 700; }
+.ops-status-note { color: var(--muted); font-size: 11.5px; }
+.ops-section-title { margin: var(--shall-space-2) 0 0; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--text); }
+.ops-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--shall-space-3); align-items: stretch; min-width: 0; }
+.ops-metrics-grid > * { min-width: 0; }
+.ops-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: var(--shall-space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--shall-radius-lg); box-shadow: var(--shadow-sm); overflow-wrap: anywhere; }
+.ops-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.ops-card-icon { flex: none; display: inline-grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 9px; background: var(--accent-soft); color: var(--text); font-size: 14px; line-height: 1; }
+.ops-card-title { flex: 1 1 auto; margin: 0; min-width: 0; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: 0; color: var(--text); overflow-wrap: anywhere; }
+.ops-card-head .badge { flex: none; }
+.ops-card-value { font-size: clamp(20px, 2.3vw, 25px); font-weight: 650; line-height: 1.22; letter-spacing: -0.01em; color: var(--text); overflow-wrap: anywhere; }
+.ops-card[data-ops-state="unavailable"] .ops-card-value { color: var(--muted); font-size: 19px; }
+.ops-card[data-ops-state="loading"] .ops-card-value { color: var(--muted); }
+.ops-card[data-ops-state="not_reported"] .ops-card-value { color: var(--muted); font-size: 19px; }
+.ops-card-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; min-width: 0; font-size: 12px; line-height: 1.45; color: var(--text); }
+.ops-card-detail > .muted.small { flex-basis: 100%; min-width: 0; }
+.ops-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--shall-radius-full); background: var(--bg); color: var(--text); font-size: 11.5px; font-weight: 600; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.ops-chip--ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 32%, var(--line)); }
+.ops-chip--warn { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 36%, var(--line)); }
+.ops-chip--bad { color: var(--red); border-color: color-mix(in srgb, var(--red) 36%, var(--line)); }
+.ops-chip--info { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 32%, var(--line)); }
+.ops-num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.ops-error { min-width: 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--red) 34%, var(--line)); border-radius: var(--shall-radius-md); background: color-mix(in srgb, var(--red) 7%, var(--surface)); color: var(--text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.ops-error strong { display: block; }
+.ops-error code { font-family: var(--shall-typography-family-mono); font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
+.ops-meta { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 3px 10px; margin: 0; padding-block-start: 8px; border-block-start: 1px dashed var(--line); font-size: 11.5px; line-height: 1.5; min-width: 0; }
+.ops-meta dt { color: var(--muted); font-weight: 700; }
+.ops-meta dd { margin: 0; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.ops-meta code { font-family: var(--shall-typography-family-mono); font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
+.ops-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: auto; padding-block-start: 4px; min-width: 0; }
+.ops-card-actions .btn { max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.ops-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--shall-space-3); align-items: stretch; min-width: 0; }
+.ops-notes > * { min-width: 0; }
+.ops-note-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: var(--shall-space-4); overflow-wrap: anywhere; }
+.ops-note-list { display: grid; gap: 5px; margin: 0; padding-inline-start: 18px; font-size: 12px; line-height: 1.5; color: var(--text); min-width: 0; }
+.ops-note-list li { overflow-wrap: anywhere; }
+.ops-footnote { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.ops-blocked { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: var(--shall-space-4); border: 1px solid color-mix(in srgb, var(--orange) 42%, var(--line)); border-radius: var(--shall-radius-lg); background: color-mix(in srgb, var(--orange) 7%, var(--surface)); overflow-wrap: anywhere; }
+.ops-blocked-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ops-blocked h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+.ops-blocked p { margin: 0; font-size: 13px; line-height: 1.55; }
+html[lang="ar"] .ops-kicker { letter-spacing: 0; }
+html[lang="ar"] .ops-meta code, html[lang="ar"] .ops-error code, html[lang="ar"] .ops-card-detail code { direction: ltr; unicode-bidi: isolate; }
+@media (max-width: 640px) {
+  .ops-hero { padding-block-start: var(--shall-space-3); }
+  .ops-hero-actions { inline-size: 100%; }
+  .ops-card, .ops-note-card { padding: 13px 13px; }
+  .ops-card-value { font-size: 21px; }
+  .ops-meta { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .ops-meta dt { margin-block-start: 5px; }
+  .ops-status-note { flex-basis: 100%; }
+}
+@media (max-width: 380px) {
+  .ops-metrics-grid, .ops-notes { grid-template-columns: minmax(0, 1fr); }
+}

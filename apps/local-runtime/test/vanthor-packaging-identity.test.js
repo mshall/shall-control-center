@@ -18,9 +18,10 @@ const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const exists = (rel) => existsSync(join(ROOT, rel));
 
-const PLIST = 'packaging/macos/Shall Control Center.app/Contents/Info.plist';
-const MAC_LAUNCHER = 'packaging/macos/Shall Control Center.app/Contents/MacOS/Shall';
-const MAC_ICON = 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns';
+const TEMPLATE_DIR = 'packaging/macos/Vanthor.app';
+const PLIST = `${TEMPLATE_DIR}/Contents/Info.plist`;
+const MAC_LAUNCHER = `${TEMPLATE_DIR}/Contents/MacOS/Shall`;
+const MAC_ICON = `${TEMPLATE_DIR}/Contents/Resources/Shall.icns`;
 const SWIFT = 'packaging/macos/native/ShallHost.swift';
 const REMOTE = 'apps/local-runtime/src/remote-mobile';
 
@@ -190,6 +191,8 @@ test('Vanthor Remote manifest, page and service worker expose the approved PWA i
 });
 
 test('macOS template presents Vanthor while stable bundle, executable and icon identifiers stay compatible', () => {
+  assert.ok(exists(PLIST), 'canonical Vanthor.app template exists');
+  assert.equal(exists('packaging/macos/Shall Control Center.app'), false, 'legacy template directory is retired (installed copies migrate through scripts)');
   const plist = read(PLIST);
   const plistValue = (key) => plist.match(new RegExp(`<key>${key}</key><string>([^<]*)</string>`))?.[1];
   assert.equal(plistValue('CFBundleDisplayName'), 'Vanthor');
@@ -335,10 +338,14 @@ test('owned identity surfaces contain no legacy visible brand outside the docume
   }
   const macReadme = read('packaging/macos/README.md');
   assert.match(macReadme, /Compatibility path/);
+  assert.match(macReadme, /~\/Applications\/Vanthor\.app/);
+  assert.match(macReadme, /Vanthor Dev\.app/);
   assert.doesNotMatch(macReadme, /Shall Remote|53B/);
   for (const line of macReadme.split('\n').filter((entry) => entry.includes('Shall Control Center'))) {
-    assert.match(line, /Shall Control Center\.app|Shall Control Center\/Logs/,
-      'macOS README may mention the old words only as a stable technical path');
+    assert.match(line, /Shall Control Center(?:\.app| Dev\.app|\*|\/Logs)/,
+      'macOS README may mention the old words only as a legacy installed filename, backup, or stable log path');
+    assert.match(line, /legacy|migration|compatibility|backup/i,
+      'every legacy README mention must be labelled as compatibility/migration/log guidance');
   }
 
   // Remote-mobile surfaces may keep only the device-pairing URI scheme and the

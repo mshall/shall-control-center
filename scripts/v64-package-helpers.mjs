@@ -44,8 +44,10 @@ export const CHANNELS = Object.freeze({
     bundleId: 'com.shall.controlcenter.personal',
     profileName: 'shall-control-center',
     defaultPort: STAGING_PORT_BASE,
-    // Stable technical bundle path (Option 3-safe); the visible app name is Vanthor.
-    appFileName: 'Shall Control Center.app',
+    // Canonical product bundle path; the legacy installed bundle filename is a
+    // migration alias handled by installers/deploy (never emitted for new builds).
+    appFileName: 'Vanthor.app',
+    legacyAppFileName: 'Shall Control Center.app',
     // Stable on-disk native-host log directory — preserved so existing logs stay readable.
     hostLogDirName: 'Shall Control Center',
     volumeName: 'Vanthor',
@@ -58,7 +60,8 @@ export const CHANNELS = Object.freeze({
     bundleId: 'com.shall.controlcenter.dev',
     profileName: 'shall-control-center-dev',
     defaultPort: STAGING_PORT_BASE + 1,
-    appFileName: 'Shall Control Center Dev.app',
+    appFileName: 'Vanthor Dev.app',
+    legacyAppFileName: 'Shall Control Center Dev.app',
     hostLogDirName: 'Shall Control Center Dev',
     volumeName: 'Vanthor Dev',
     dmgBaseName: 'Vanthor-Dev',
@@ -271,6 +274,7 @@ export function channelPlan(channel, { version, build = '301', port } = {}) {
     build: String(build),
     port: resolvedPort,
     appFileName: definition.appFileName,
+    legacyAppFileName: definition.legacyAppFileName,
     windowTitle: definition.appName,
     healthAppName: definition.appName,
     dmgFileName: `${definition.dmgBaseName}-${resolvedVersion}.dmg`,
@@ -334,12 +338,12 @@ function prepareHost(options) {
   rmSync(builder, { recursive: true, force: true });
   mkdirSync(join(builder, 'scripts'), { recursive: true });
   mkdirSync(join(builder, 'packaging/macos/native'), { recursive: true });
-  mkdirSync(join(builder, 'packaging/macos/Shall Control Center.app/Contents/Resources'), { recursive: true });
+  mkdirSync(join(builder, 'packaging/macos/Vanthor.app/Contents/Resources'), { recursive: true });
   mkdirSync(join(builder, 'brand/vanthor/app-icons/macos'), { recursive: true });
 
   const buildScriptSource = join(REPO_ROOT, 'scripts/build-macos-native-host.sh');
   const swiftSource = join(REPO_ROOT, 'packaging/macos/native/ShallHost.swift');
-  const templateIcon = join(REPO_ROOT, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns');
+  const templateIcon = join(REPO_ROOT, 'packaging/macos/Vanthor.app/Contents/Resources/Shall.icns');
   const canonicalBrandIcon = join(REPO_ROOT, 'brand/vanthor/app-icons/macos/Vanthor.icns');
   // Transitional fallback only while the approved w702 master is not present.
   const brandIcon = existsSync(canonicalBrandIcon)
@@ -354,7 +358,7 @@ function prepareHost(options) {
   copyFileSync(buildScriptSource, builderScript);
   chmodSync(builderScript, 0o755);
   writeFileSync(join(builder, 'packaging/macos/native/ShallHost.swift'), transform.text, { mode: 0o644 });
-  copyFileSync(templateIcon, join(builder, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns'));
+  copyFileSync(templateIcon, join(builder, 'packaging/macos/Vanthor.app/Contents/Resources/Shall.icns'));
   copyFileSync(brandIcon, join(builder, 'brand/vanthor/app-icons/macos/Vanthor.icns'));
 
   const outputDir = join(work, 'host-build');
@@ -363,7 +367,7 @@ function prepareHost(options) {
   if (built.stderr) process.stderr.write(built.stderr);
   if (built.status !== 0) fail(`native host build failed (status ${built.status})`);
 
-  const builtApp = join(outputDir, 'Shall Control Center.app');
+  const builtApp = join(outputDir, 'Vanthor.app');
   if (!existsSync(join(builtApp, 'Contents/MacOS/ShallHost'))) fail(`native host build did not produce ${builtApp}`);
   mustRun('/usr/bin/plutil', ['-lint', join(builtApp, 'Contents/Info.plist')]);
   mustRun('/usr/bin/codesign', ['--verify', '--deep', '--strict', '--verbose=2', builtApp]);

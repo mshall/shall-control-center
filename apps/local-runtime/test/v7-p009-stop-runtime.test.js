@@ -62,7 +62,7 @@ function createGatedWorker() {
 }
 
 function makeRuntime({ dir, dbPath = null, clock, gated, authTestIdp = null, appOptions = {} }) {
-  return createApp({
+  return createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: dbPath ?? join(dir, 'stop-control.db'),
     dataDir: dir,
     autoStartScheduler: false,

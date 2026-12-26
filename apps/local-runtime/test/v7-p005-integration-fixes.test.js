@@ -29,6 +29,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W887: synthetic trusted evidence/telemetry for the allowed local coding fixture path
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import { integrationQueueDigest } from '../../../packages/shall-product/src/integrationQueue.js';
@@ -262,6 +263,7 @@ function openRuntime({ dir, provider, model, extra = {}, now = () => Date.now() 
     authTestIdp: provider, v7LifecycleLeaseMs: 10 * 60 * 1000, v7IntegrationLeaseMs: 10 * 60 * 1000,
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 10000, monitorMs: 20 },
     codingModelCall: model,
+    ...localAIAdmissionTestOptions(['qwen3-coder:30b']), // W887: scripted local coding fixture runs through governed admission with synthetic trusted evidence/telemetry
     ...extra,
   });
   runtime.db.prepare("INSERT OR IGNORE INTO models (id, source, identifier, publisher, lifecycle) VALUES ('m_w359_local','ollama','qwen3-coder:30b','Qwen','active')").run();

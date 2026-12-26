@@ -56,6 +56,7 @@ function makeRuntime({
     return { status: 'completed', costMinor: 0 };
   };
   const runtime = createApp({
+    localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
     dbPath: effectiveDbPath,
     dataDir: effectiveDir,
     autoStartScheduler,

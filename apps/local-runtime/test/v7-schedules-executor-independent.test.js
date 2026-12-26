@@ -52,6 +52,7 @@ function makeRuntime({
     return { status: 'completed', output: 'SW-362 independent synthetic output' };
   };
   const runtime = createApp({
+    localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
     dbPath: effectiveDbPath,
     dataDir: effectiveDir,
     autoStartScheduler,
@@ -585,6 +586,7 @@ test('SW-362 independent: SHALL_SCHEDULE_EXECUTOR OFF leaves a queued run queued
     const offClock = { now: T(DUE) };
     const offWorker = { calls: [] };
     const off = createApp({
+      localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
       dbPath: seeded.dbPath, dataDir: dir, autoStartScheduler: true, scheduleNow: () => offClock.now,
       scheduleLateGraceMs: 60_000, scheduleTickMs: 60_000,
       proactiveScanIntervalMs: 0, v7WatchdogTickMs: 0,
@@ -622,6 +624,7 @@ test('SW-362 independent: SHALL_SCHEDULE_EXECUTOR OFF leaves a queued run queued
     const onClock = { now: T(DUE) };
     const onWorker = { calls: [] };
     const on = createApp({
+      localAIAdmissionMode: 'off', /* W887: this suite injects a deterministic stub prompt worker and makes no local-model call; local-AI admission is out of scope */
       dbPath: seeded.dbPath, dataDir: dir, autoStartScheduler: true, scheduleNow: () => onClock.now,
       scheduleLateGraceMs: 60_000, scheduleTickMs: 60_000,
       proactiveScanIntervalMs: 0, v7WatchdogTickMs: 0,

@@ -25,6 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import { observeArtifact } from '../src/lifecycleEvidence.js';
@@ -234,6 +235,7 @@ function makeScriptedModel({ calls = [], scenarios }) {
 function openRuntime({ dir, provider, model, extra = {} }) {
   const runtime = createApp({
     dbPath: join(dir, 'lifecycle.db'), dataDir: dir, autoStartScheduler: false,
+    ...localAIAdmissionTestOptions(['qwen3-coder:30b']), // W876: synthetic trusted evidence/telemetry for the allowed local coding fixture
     v7Now: () => Date.now(), v7HostResourceFacts: () => ({}),
     authTestIdp: provider, v7LifecycleLeaseMs: 10 * 60 * 1000,
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 10000, monitorMs: 20 },

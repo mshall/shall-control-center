@@ -2990,3 +2990,168 @@ localAIRuntimeAdmission.js references, and its goalPromptWorker line anchors (27
 moved with w873. This is a stale w868-audit script after w873, not a pin regression; left
 unchanged as out of pin-refresh scope and reported for the lead. No test-suite failures remain.
 R01 regenerated once from this candidate. No push.
+
+## 69. Round 251 — Vanthor rebrand + Operations Center integration pins
+
+Fresh worktree `.worktrees/worker-678-r251-pins`, branch `swarm/current-validation-pins-ux-r251`,
+lead head `43b5aa44eba049fb375174f38befd2285023698d` (w874 heartbeat recovery, w875/w877
+Operations Center, w876/W872/W873 app.js injection, W879 canonical `Vanthor.app` packaging,
+W880–W885 rebrand edits/evidence/audit, README/identity copy fixes). Pins:
+- **app.js -> 14,962 lines / 932,740 bytes / `7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2`**
+- `localAIAppInjection.js` 823 lines / 39,941 bytes / `207e135a034a64ac021959fd9bc4515e3e60752a93726b960b3d459c471c03f2`
+- **v3-client -> 40,767 lines / 3,343,773 bytes / `f336ee93a2444e6960ff8d3a6cb44b32ac612209f204412ae44113b75cbcfe3b`**
+- **v3-style.css -> 2,874 lines / 237,231 bytes / `73c14644dc3343b52c333039095b333068abea76ecb6f64d01d7e22e76c0798f`**
+- goalPromptWorker.js unchanged 709 / 43,917 / `28d28190…`; Help source 624,421 / `0258c2a9…`;
+  shell 199,742 / `c6846d53…`.
+
+Refresh: app line pins 14782→14962 and gates 14783→14963; bytes/sha across 54 modified tests.
+v3-client lines/bytes/sha across Help/QA/H08 tests; H08 `pinnedInputs.v3ClientSha256` →
+`f336ee93…` (39,782/3,276,905 → 40,767/3,343,773) with new `pinRefreshW678Round251` block
+(round248 kept historical) in H08/triggers/QA-faultlab/QA-permission. Style-token counts:
+UX @media 10→12 in three tests; token audit logical margin/padding mentions 69→76. Extraction
+deltas after +180 app lines: w822 1370, w817 1419, w815 1497, w801 1536; all extraction/routing
+32/32. w683 doc line →14962. Docs-identity test now checks canonical `Vanthor.app` /
+`Vanthor Dev.app` names plus the migration-alias-only note (the docs intentionally no longer
+present the retired filename as a stable token); rebrand-security audit reads the plist from
+`packaging/macos/Vanthor.app/Contents/MacOS/Shall` instead of the moved template. No product
+source edit; app/W876/W877 behavior/audits not altered.
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS reconciled via
+`reconciledByW678Round251`; ledger `inputPinRefreshW678Round251`; build-observation
+appJsBytes 932740/appJsLines 14962 + test sha; graph digest; v146 domHooks.appJs refreshed.
+
+**Updater evidence refresh:** running the real `v64-app-bundle-updater` suite after W879 now
+regenerates `reports/evidence/v64-app-bundle-updater-2026-12-22.json` against the canonical
+`packaging/macos/Vanthor.app` template (17 changed lines: timestamps/template path/digests/payload
+bytes). That refreshed output no longer contains any retired-brand hit, so **BG-150** was pruned
+and the refreshed evidence is included; otherwise every full run makes BG-150 unused and the
+allowlist policy tests fail mid-run. This is the only scope beyond the six requested prunes.
+
+Allowlist at 43b5aa44 before edits: guard exit 2, 4,335 findings / 4,327 allowlisted / 8
+unallowed in 5 files / 659 entries / 653 matched / 6 unused / 1 error (BG-431 recorded the
+moved template launcher path). Reconcile: **BG-431 repointed** to
+`packaging/macos/Vanthor.app/Contents/MacOS/Shall` (JSON-escaped final token; covers the launcher
+line 49 finding). **BG-661..BG-664** added: BG-661 w876 brand-followups test and BG-662 w877
+Ops Center UI test as `compatibility-fixture`; BG-663 w876 G1 injection workstream and BG-664
+w877 live-run evidence as `historical-evidence`. Pruned **BG-207, BG-282, BG-376, BG-440,
+BG-443, BG-457** (unused) plus **BG-150** (unused after updater evidence refresh) and
+**BG-141** (unused after the post-candidate R01 evidence refresh dropped 3 manifest hits). Policy tests
+updated: compatibility block 155→153 (minus BG-207/282), baseline 111→107 (minus BG-376/440/443/457),
+original historical block 198→196 (minus BG-150 and BG-141), bounded round-250 filters and new
+round-251 block test. Final guard exit 0 (after R01 refresh): **4,329 findings / 4,329
+allowlisted / 0 unallowed / 656 entries / 656 matched / 0 unused / 0 errors / 0 expired**;
+categories historical-evidence 398, migration 95, compatibility-fixture 162, guard-self-test 1. Policy tests 66/66. W878 inventory test
+validates the committed historical snapshot at 7e4c4a4e and still passes unchanged; no audit
+report was edited.
+
+### Verification at 43b5aa44 + pins (targeted)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 433 tests · 406 pass · **21 fail** · 6 skip (pre-existing, see residual) |
+| Help + H08 + H03 | 170 tests · 161 pass · **1 fail** · 8 skip (pre-existing help-pwr assertion) |
+| Round-251 new/rebrand/OpsCenter suite (12 files) | 93 tests · 93 pass |
+| Rebrand security independent audit | 18 tests · 18 pass |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| Ledger | 17 tests · 17 pass |
+| UI token/UX/visual a11y group | 116 tests · 109 pass · 0 fail · 7 skip |
+| UX only | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| extraction / routing baseline / strict gate | 32 tests · 32 pass |
+| packaging/updater/native/app-bundle/game/relay relevant (local) | 189 tests · 182 pass · 0 fail · 7 skip |
+| remote-relay suite | 29 tests · 29 pass |
+| shall-inference + shall-product package suites | 2,717 tests · 2,717 pass |
+| allowlist policy tests | 66 tests · 66 pass |
+| legacy-brand guard | exit 0 · 4,329 findings all allowlisted · 656 entries, 0 unused/errors |
+
+Focused pin work is clean. The full local-runtime suite still has **pre-existing failures at the
+lead head** (reproduced on a clean temporary baseline worktree at 43b5aa44, not caused by pin
+edits; the pin sweep fixed the stale line/sha assertions in this set):
+- `v10-help-pwr-v145-independent.test.js` 1: exact source string for same-view reload now has
+  the new `!result.opsClosed` guard (F3 behavior assertion).
+- `v65-resource-wire.test.js` 1: app-installed balanced profile caps not reached in 4000ms;
+  `v65-tool-restrictions.test.js` 1: `opsCenterReset is not defined`.
+- `v7-p001-real-evidence.test.js` 4, `v7-p005-integration-fixes.test.js` 3, plus schedule/
+  night-shift families are blocked by the new governed local-AI admission default
+  (`model_qualification_unknown (model_digest_unknown)`) or time out waiting for workers:
+  `v7-nightshift-execution` 10, `v7-schedule-retry-backoff` 2, `v7-schedules-defect-fixes` 6,
+  `v7-schedules-executor-independent` 19, `v7-schedule-run-now` 1, `v7-schedule-run-now-approval` 1.
+- These are outside pin/allowlist scope and untouched. Focused suites without those files are
+  green. Full local-runtime Node summary before final R01 refresh: **4,609 tests / 4,430 pass /
+  51 fail / 128 skip** (51 = 50 above + stale R01; R01 regenerated once after this candidate).
+  Full run rewrites the refreshed v64 updater evidence timestamps; reconciled with `git checkout`.
+  No push.
+
+## 70. Round 251b — W887 G1 regression fixes + W886 Ops UI fixes v3-client pin refresh
+
+Fresh worktree `.worktrees/worker-678-r251b-pins`, branch `swarm/current-validation-pins-ux-r251b`,
+head `f5f211f873d06654241312df9db280d2028d1f98` (includes round 251 final 57f80f17).
+Pins:
+- app.js unchanged 14,962 / 932,740 / `7954a9b1…`; v3-style unchanged 2,874 / 237,231 / `73c14644…`;
+  goalPromptWorker 709 / 43,917 / `28d28190…`; Help source 624,421 / `0258c2a9…`; shell unchanged.
+- **v3-client -> 40,788 lines / 3,345,176 bytes / `9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96`**
+  (was 40,767 / 3,343,773 / `f336ee93…`; W886 Ops Center chrome restore + `opsCenterReset` guard;
+  W887 only adds tests/fixtures, no production change).
+
+Refresh: v3-client lines/bytes/sha across eight test files (H08 validation, Help triggers,
+help-pwr-v145 AUDIT-01/AUDIT-09, QA-faultlab/QA-permission, v7-help-pwr-v144, w873 worker and
+runtime admission tests). H08 `pinnedInputs.v3ClientSha256` → `9d95591f…` and new
+`pinRefreshW678Round251b` block (round251 kept historical) in H08/triggers/QA-faultlab/
+QA-permission. app unchanged, so app line/bytes pins, R05 (108/105/3), ledger (17/17),
+build-observation, graph, v146 and H08 inventory counts required no evidence edits and pass.
+Guard unchanged: exit 0, 4,329 findings / 4,329 allowlisted / 0 unallowed / 656 entries /
+656 matched / 0 unused/errors, categories historical 398 / migration 95 / compatibility 162 /
+guard-self-test 1; no allowlist edit.
+
+**Test-only slice repair (needed for full green):** W886's new inline guard
+`if (typeof opsCenterReset === 'function') opsCenterReset();` inside `resetWorkspaceMemory`
+made `v64-switch-live-e2e.test.js` find the `'function '` string literal as the next function
+boundary, truncating the reset slice before `state.messages = []`. Changed the boundary to the
+next top-level `\nfunction ` declaration; product code untouched; `v64-switch-live-e2e` now
+2 tests / 1 pass / 1 skip.
+
+### Verification at f5f211f8 + pins
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 433 tests · 427 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| R05 | 108 tests · 105 pass · 0 fail · 3 skip |
+| Ledger | 17 tests · 17 pass |
+| build-observation / graph / help-pwr-v145 | 33 tests · 33 pass |
+| `v64-switch-live-e2e` | 2 tests · 1 pass · 1 skip |
+| `v65-playwright-live` alone | 4 tests · 4 pass |
+| legacy-brand guard | exit 0 · 4,329 findings all allowlisted · 656 entries, 0 unused/errors |
+
+Full local-runtime pre-commit run: 4,615 tests / 4,484 pass / 3 fail / 128 skip. The three were
+(a) the expected stale R01 evidence test, (b) the pre-existing test-slice bug above (fixed),
+and (c) `v65-playwright-live` timing out at 30,000 ms under full-suite load (passes 4/4 alone
+in 1.3 s). Final run after R01 refresh recorded in the handoff; R01 regenerated once from this
+commit. No product source edit; no push.
+
+## 71. Round 251c — W888 deploy migration PID fix R01 refresh
+
+Fresh worktree `.worktrees/worker-678-r251c-pins`, branch `swarm/current-validation-pins-ux-r251c`.
+The pre-created branch pointed at stale `746928e1`; since it was clean and that tip is an ancestor
+of the assigned head, fast-forwarded it to **d87456af77a9be160755f729219c49c6b5ec0b50**
+(contains 16f5e114 + W888 af12ac0e). No source edits from this worker.
+
+W888 changed only deployment/install scripts and their tests (`scripts/deploy-macos-dev.sh`
+806 / 43,171 / `91d6bfc8…`; `scripts/local/deploy-macos-dev-helpers.mjs` 1,109 / 48,969 /
+`50a89d36…`; `scripts/install-macos-app.sh` 327 / 15,074 / `e8ee2576…`; new
+`vanthor-run-pid-migration.test.js`; modified `vanthor-about-deploy.test.js` and
+`v63-installer.test.js`). Pins unchanged: app.js 14,962 / 932,740 / `7954a9b1…`; v3-client
+40,788 / 3,345,176 / `9d95591f…`; v3-style 2,874 / 237,231 / `73c14644…`; goalPromptWorker
+709 / 43,917 / `28d28190…`; Help 624,421 / `0258c2a9…`; shell 199,742 / `c6846d53…`.
+
+Validation: affected W888 tests 40/40 pass (PID migration, about-deploy, v63 installer). Full
+local-runtime at head before R01 refresh: 4,628 tests / 4,499 pass / 1 fail / 128 skip; the only
+failure was the expected stale R01 manifest. No app/R05/HISTORICAL/test pin changes needed.
+Guard unchanged exit0: 4,329 findings / 4,329 allowlisted / 0 unallowed / 656 entries / 656
+matched / 0 unused/errors/expired. R01 regenerated once from this documentation commit and
+committed reports-only; full run's timestamp-only rewrite of refreshed v64 updater evidence was
+reverted. No product source edit; no push.

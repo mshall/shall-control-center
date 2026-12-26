@@ -105,7 +105,7 @@ try {
       const recorded = manifest.derivatives?.files?.[name];
       if (!recorded || recorded.bytes !== asset.bytes || recorded.sha256 !== asset.sha256) throw new Error(`Brand derivative out of date: ${name} — run node scripts/build-brand-assets.mjs`);
     }
-    const templateIcon = join(ROOT, 'packaging', 'macos', 'Shall Control Center.app', 'Contents', 'Resources', 'Shall.icns');
+    const templateIcon = join(ROOT, 'packaging', 'macos', 'Vanthor.app', 'Contents', 'Resources', 'Shall.icns');
     const vanthorIcon = join(ROOT, 'brand', 'vanthor', 'app-icons', 'macos', 'Vanthor.icns');
     if (!existsSync(vanthorIcon) || !readFileSync(templateIcon).equals(readFileSync(vanthorIcon))) {
       throw new Error('macOS app-template Shall.icns does not match the approved VANTHOR master brand/vanthor/app-icons/macos/Vanthor.icns');

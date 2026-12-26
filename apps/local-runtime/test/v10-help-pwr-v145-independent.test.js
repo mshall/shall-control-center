@@ -93,11 +93,11 @@ const SOURCE_SEMANTIC = 'dd7342f607b9070cba8fb2b2e9fd8b2b3943d5df982e830592a76cf
 const CURRENT_SOURCE_BYTES = 624421;
 const CURRENT_SOURCE_SHA = '0258c2a914bdf58a02e901e68b3069e568ca211ffe961d13bb095198418cff7f';
 const CURRENT_SOURCE_SEMANTIC = 'd6a558770c9cfb938c91cb6249436e29933f7ad33469ec823da8b3a21297f204';
-const V3_SHA = '197f5d4059ad390dc0c71437cebbe350ada44bb8838d401406500f648fe1a310';
-const V3_BYTES = 3276905;
-const V3_LINES = 39782;
+const V3_SHA = '9d95591fe8abcbf596a059f33bfd924b18361e7d9ff515356ff545e1884e7c96';
+const V3_BYTES = 3345176;
+const V3_LINES = 40788;
 const V146_V3_SHA = '6c3bc6b6732c7b780fd0ec83a10387a33f8029efbf98bb74f1a001255bf61c9e';
-const APP_SHA = '0ac35a704d4bdc525f87393b054014a6a09814bd29610bc9aaca7add22ffc72a';
+const APP_SHA = '7954a9b19ecf38b02f8c10433bc6c3ad7d496de6cd469cd1329497e31db6b7e2';
 const H08_INVENTORY_SHA = '5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c';
 const H08_TOTAL = 1039;
 const H08_HOOKED = 997;
@@ -261,7 +261,7 @@ test('AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash a
   assert.equal(lineCount(CLIENT), V3_LINES);
   assert.equal(sha256(CLIENT), V3_SHA);
   assert.equal(sha256(APP), APP_SHA);
-  assert.equal(lineCount(APP), 14782);
+  assert.equal(lineCount(APP), 14962);
   assert.equal(APP.includes('powerRecoveryInput = null,'), true);
   assert.equal((APP.match(/registerV7PowerRecoveryRoute\(app/g) ?? []).length, 1);
 });
@@ -1000,7 +1000,30 @@ test('FINDING F3 FIXED in v1.4.6 (Low, absolute wording): GET on open, explicit 
   const applyBody = CLIENT.slice(applyStart, CLIENT.indexOf('async function navigateAction(action)', applyStart));
   assert.ok(applyBody.includes('await loadCurrentView();'), 'applyRouteChange reloads the view');
   assert.ok(CLIENT.includes('async function navigateAction(action) {'));
-  assert.ok(CLIENT.includes('if (result && !result.changed) await loadCurrentView();'), 're-entering the same view reloads it');
+  // W877 added the Operations Center overlay on top of the route. Re-entering
+  // the same route still reloads the current view exactly once: when the
+  // overlay was open, navigateAction's routesEqual branch closes it, re-reads
+  // the underlying view itself and returns { changed: false, opsClosed: true }
+  // so setView must not issue a second duplicate read. No polling is added.
+  const navStart = CLIENT.indexOf('async function navigateAction(action) {');
+  const navBody = CLIENT.slice(navStart, CLIENT.indexOf('// Browser Back/Forward:', navStart));
+  assert.ok(
+    navBody.includes('await loadCurrentView();\n      return { changed: false, opsClosed: true };'),
+    'closing the Operations Center overlay on a same-route navigation re-reads the underlying view once',
+  );
+  const setViewStart = CLIENT.indexOf('async function setView(view, { keepSidebar = false } = {}) {');
+  assert.ok(setViewStart > 0, 'setView is present');
+  const setViewBody = CLIENT.slice(setViewStart, CLIENT.indexOf('function writeRouteUrl(', setViewStart));
+  assert.equal(
+    (setViewBody.match(/\bif \(result && !result\.changed && !result\.opsClosed\) await loadCurrentView\(\);/g) ?? []).length,
+    1,
+    're-entering the same view reloads it once (skipping only the reload navigateAction already performed for an Operations Center close)',
+  );
+  assert.equal(
+    setViewBody.includes('if (result && !result.changed) await loadCurrentView();'),
+    false,
+    'the pre-W877 unconditional reload is gone (it would double-read after an Operations Center close)',
+  );
   assert.ok(CLIENT.includes('await applyRouteChange(before.route, next.route);'), 'route changes go through applyRouteChange');
   assert.ok(CLIENT.includes("else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }"));
   // Still no polling timer: only the load-on-open branch and explicit Refresh call loadPowerRecovery.
