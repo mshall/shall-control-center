@@ -3132,3 +3132,26 @@ Full local-runtime pre-commit run: 4,615 tests / 4,484 pass / 3 fail / 128 skip.
 and (c) `v65-playwright-live` timing out at 30,000 ms under full-suite load (passes 4/4 alone
 in 1.3 s). Final run after R01 refresh recorded in the handoff; R01 regenerated once from this
 commit. No product source edit; no push.
+
+## 71. Round 251c — W888 deploy migration PID fix R01 refresh
+
+Fresh worktree `.worktrees/worker-678-r251c-pins`, branch `swarm/current-validation-pins-ux-r251c`.
+The pre-created branch pointed at stale `746928e1`; since it was clean and that tip is an ancestor
+of the assigned head, fast-forwarded it to **d87456af77a9be160755f729219c49c6b5ec0b50**
+(contains 16f5e114 + W888 af12ac0e). No source edits from this worker.
+
+W888 changed only deployment/install scripts and their tests (`scripts/deploy-macos-dev.sh`
+806 / 43,171 / `91d6bfc8…`; `scripts/local/deploy-macos-dev-helpers.mjs` 1,109 / 48,969 /
+`50a89d36…`; `scripts/install-macos-app.sh` 327 / 15,074 / `e8ee2576…`; new
+`vanthor-run-pid-migration.test.js`; modified `vanthor-about-deploy.test.js` and
+`v63-installer.test.js`). Pins unchanged: app.js 14,962 / 932,740 / `7954a9b1…`; v3-client
+40,788 / 3,345,176 / `9d95591f…`; v3-style 2,874 / 237,231 / `73c14644…`; goalPromptWorker
+709 / 43,917 / `28d28190…`; Help 624,421 / `0258c2a9…`; shell 199,742 / `c6846d53…`.
+
+Validation: affected W888 tests 40/40 pass (PID migration, about-deploy, v63 installer). Full
+local-runtime at head before R01 refresh: 4,628 tests / 4,499 pass / 1 fail / 128 skip; the only
+failure was the expected stale R01 manifest. No app/R05/HISTORICAL/test pin changes needed.
+Guard unchanged exit0: 4,329 findings / 4,329 allowlisted / 0 unallowed / 656 entries / 656
+matched / 0 unused/errors/expired. R01 regenerated once from this documentation commit and
+committed reports-only; full run's timestamp-only rewrite of refreshed v64 updater evidence was
+reverted. No product source edit; no push.
