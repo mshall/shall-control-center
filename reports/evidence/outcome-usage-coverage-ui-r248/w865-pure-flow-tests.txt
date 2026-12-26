@@ -1,0 +1,25 @@
+✔ W865 pure: clean coverage, missing coverage and malformed values produce no notice (0.676458ms)
+✔ W865 pure: partial invalidRows coverage renders counts, flags, exclusion note and one deduplicated warning (7.710709ms)
+✔ W865 pure: invalidRows>0 alone triggers the notice even when partial=false (server inconsistency is surfaced) (0.15725ms)
+✔ W865 pure: truncated-only coverage shows included/usable/maxRows and the truncation note without invalid noise (0.118542ms)
+✔ W865 pure: zero counts are shown as 0; missing/malformed counts are not reported and never guessed (0.244458ms)
+✔ W865 pure: analytics dataLimitations.invalidUsageRows/usageRowsTruncated trigger a notice without usageCoverage (0.14125ms)
+✔ W865 pure: hostile warnings are escaped and the warning list is bounded to four with a remainder count (0.227292ms)
+✔ W865 pure: hostile non-warning fields cannot inject HTML or undefined output (0.108458ms)
+✔ W865 pure: Arabic locale renders RTL labels with LTR numeric/code tokens, English locale stays LTR (0.173042ms)
+✔ W865 pure: dataLimitations.note keeps its baseline text and drops only the duplicate partial sentences when the notice is shown (0.143125ms)
+✔ W865 wiring: the notice is inserted into the existing Outcome Economics view and uses the shared renderer (1.3745ms)
+✔ W865 flow: analytics+usage usageCoverage partial renders a warning and leaves existing Outcome Economics values untouched (35.135458ms)
+✔ W865 flow: clean or missing coverage keeps the legacy Outcome Economics layout and shows no notice (7.11375ms)
+✔ W865 flow: partial usageCoverage on /usage alone (analytics coverage absent) still renders the notice (5.393792ms)
+✔ W865 flow: analytics dataLimitations flags render when usageCoverage is missing (5.928666ms)
+✔ W865 flow: hostile warnings and note content are escaped in the real view; warnings stay bounded (5.046625ms)
+✔ W865 flow: Arabic locale renders the notice RTL with Arabic labels and LTR numbers inside the real Outcome Economics view (6.3125ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.939542
