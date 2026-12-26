@@ -24,7 +24,8 @@
       "packages/shall-providers/src/index.js"
     ],
     "testsModified": [
-      "apps/local-runtime/test/v6-owner-report.test.js"
+      "apps/local-runtime/test/v6-owner-report.test.js",
+      "apps/local-runtime/test/vanthor-data-compat.test.js"
     ],
     "testsAdded": [
       "apps/local-runtime/test/w881-runtime-cli-rebrand.test.js"
@@ -48,8 +49,8 @@
       "allowlistErrors": 0
     },
     "after": {
-      "findings": 4318,
-      "allowlisted": 4318,
+      "findings": 4316,
+      "allowlisted": 4316,
       "unallowed": 0,
       "filesWithUnallowedFindings": 0,
       "allowlistEntries": 660,
@@ -58,7 +59,7 @@
     },
     "inScopeFindingsBefore": 62,
     "inScopeFindingsAfter": 60,
-    "findingsRemoved": 2,
+    "findingsRemoved": 4,
     "removedFindings": [
       {
         "path": "apps/local-runtime/src/integrations.js",
@@ -71,11 +72,32 @@
         "line": 1477,
         "variant": "spaced",
         "reason": "macOS template surface path moved to packaging/macos/Vanthor.app per w879 interface; bundle identifier unchanged"
+      },
+      {
+        "path": "apps/local-runtime/test/vanthor-data-compat.test.js",
+        "line": 209,
+        "variant": "spaced",
+        "reason": "read-only exception-map check now reads packaging/macos/Vanthor.app/Contents/Info.plist per w879 rename"
+      },
+      {
+        "path": "apps/local-runtime/test/vanthor-data-compat.test.js",
+        "line": 224,
+        "variant": "spaced",
+        "reason": "plist read in exception-map check now reads packaging/macos/Vanthor.app/Contents/Info.plist per w879 rename"
       }
     ],
     "newTestFindings": 0,
     "allowlistEdited": false,
-    "allowlistEntriesStillAllMatched": true
+    "allowlistEntriesStillAllMatched": true,
+    "afterInitialCommit": {
+      "findings": 4318,
+      "allowlisted": 4318,
+      "unallowed": 0,
+      "filesWithUnallowedFindings": 0,
+      "allowlistEntries": 660,
+      "allowlistUnusedEntries": 0,
+      "allowlistErrors": 0
+    }
   },
   "remainingInScopeLegacyLiteralLines": [
     {
@@ -265,7 +287,7 @@
   "secretScan": {
     "command": "node scripts/secret-scan.mjs",
     "exitCode": 0,
-    "result": "passed, 0 findings including new docs/evidence/test files"
+    "result": "passed, 4427 tracked text files, 0 findings (post-follow-up tracked tree)"
   },
   "protocol": {
     "push": false,
@@ -277,5 +299,22 @@
     "fullL4": false,
     "allowlistEdited": false,
     "pinsR01Edited": false
+  },
+  "postFollowUpVerification": {
+    "file": "apps/local-runtime/test/vanthor-data-compat.test.js",
+    "change": "lines 209 and 224 template path reads updated to packaging/macos/Vanthor.app/Contents/Info.plist per w879 interface; assertion values unchanged (bundle id stable)",
+    "withoutW879Template": {
+      "tests": 33,
+      "pass": 32,
+      "fail": 1,
+      "note": "only the exception-map path-read assertion fails because packaging/macos/Vanthor.app is not present on this branch until w879 merges"
+    },
+    "withW879TemplateSimulated": {
+      "tests": 33,
+      "pass": 33,
+      "fail": 0,
+      "note": "temporary untracked symlink packaging/macos/Vanthor.app -> existing legacy template created only for the test run, then removed; git status showed only the intended test edit"
+    },
+    "mergeOrderDependency": "w879 packaging template rename to packaging/macos/Vanthor.app must be present in the integrated tree for the strict path assertion to pass"
   }
 }
