@@ -217,6 +217,12 @@ Before this wave (HEAD `9759b620`): v3-client **37,728 lines / 3,130,037 B /**
   Residual rerun: seed a real legacy/unified budget + measured usage in a temp runtime and repeat
   the Chromium smoke with no route interception (W842's own contract tests already cover the view
   shape end to end). This is a coverage residual, not a known defect.
+  **Residual closed by W846** (`w846-budget-forecast-ui-live-real.md`, evidence
+  `reports/evidence/budget-forecast-ui-live-real-r243/`): real legacy AND unified
+  SpendingAuthority budgets + measured usage seeded through the real services; OK / AR / mobile /
+  empty / gates / 404 negative-control run through real Chromium with NO Playwright route for
+  `/api/v1/v7/budget/forecast`; page GETs == server hits (5 = 5) and the direct owner probe view
+  is deep-equal to the page response view.
 - No full L4; no push/PR/fetch/gh; no production data, credentials, provider call or pricing/FX
   lookup. No mutation endpoint is called by this card.
 - Limits inherited from W842: only the active authority is shown (legacy ledger or unified
