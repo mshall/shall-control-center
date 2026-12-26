@@ -1,0 +1,36 @@
+recordedAt=2026-12-26T00:19:47Z
+workerHead=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+workerBranch=swarm/device-b-ci-cache-policy-gate
+gatedRef=refs/heads/swarm/device-b-ci-cache-policy-gated
+gatedRefSha=b294191a4555944f57e6d35d3b4af67ae066b571
+gatedRefTree=023d434538984d0fcecf00c1648586c6d509f1d0
+gatedRefParent=788633a252c7267647997dde94e6c408f84180e1
+gatedRefGrandparent=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+candidateBranch=refs/heads/swarm/device-b-ci-cache-policy
+candidateBranchSha=fb87e4a3a61b169627b955ee7709c4b065827ebf
+verifyRefSha=b294191a4555944f57e6d35d3b4af67ae066b571
+leadWorktreeHead=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+leadWorktreeBranch=local-first/2026-12-24-steer
+--- gated commit ---
+b294191a4555944f57e6d35d3b4af67ae066b571
+023d434538984d0fcecf00c1648586c6d509f1d0
+788633a252c7267647997dde94e6c408f84180e1
+2026-12-26T04:14:26+04:00
+2026-12-26T04:14:26+04:00
+test(ci): use allowlisted synthetic private-key fixture
+--- replica ---
+replicaHead=b294191a4555944f57e6d35d3b4af67ae066b571
+replicaTree=023d434538984d0fcecf00c1648586c6d509f1d0
+replicaWorktreeClean=yes (porcelain lines: 0)
+replicaRemotes=0
+--- candidate object ---
+candidateSha=b294191a4555944f57e6d35d3b4af67ae066b571
+candidateTree=023d434538984d0fcecf00c1648586c6d509f1d0
+candidateParent=788633a252c7267647997dde94e6c408f84180e1
+candidateGrandparent=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+--- diff names vs base ---
+A	packages/shall-product/src/ciCachePolicy.js
+A	packages/shall-product/test/ciCachePolicy.test.js
+--- diff numstat vs base ---
+1319	0	packages/shall-product/src/ciCachePolicy.js
+1175	0	packages/shall-product/test/ciCachePolicy.test.js
