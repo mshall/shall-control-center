@@ -1,0 +1,20 @@
+{
+  "model": "gpt-oss:20b",
+  "runAt": {
+    "startedAt": "2026-12-26T14:28:56.655Z",
+    "endedAt": "2026-12-26T14:29:06.200Z",
+    "durationMs": 9545,
+    "budgetMs": 1800000
+  },
+  "rawOutputs": [
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-01",
+      "file": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-01.txt",
+      "chars": 291,
+      "sha256": "4aefca78f7e92dba6d0f3ae0769ae48d39f4aded3951ec6dd4db6a521b9fae89",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-01.thinking.txt",
+      "thinkingChars": 13,
+      "thinkingSha256": "cf206cbcf89eb1443bf4dba8b8d02d60957b87412098ec45ceb8ef6a92f11216"
+    }
+  ]
+}

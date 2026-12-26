@@ -1,0 +1,166 @@
+{
+  "sampleId": "r252-a3-docs_prep-documentation-03",
+  "ordinal": 3,
+  "classSampleIndex": 3,
+  "attempt": 1,
+  "attemptTag": "a3",
+  "taskClass": "docs_prep",
+  "riskTier": "low",
+  "evidenceTier": "low",
+  "taskId": "documentation",
+  "taskType": "documentation",
+  "extension": false,
+  "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+  "edgeCase": "Must not document unrelated exports; word cap enforced.",
+  "seed": 797,
+  "promptText": "Write API reference documentation in Markdown for the exported function below. Maximum 130 words. It must state: the signature, what a valid prefix looks like, the fallback value, and the maximum length. Include one valid example and one invalid example as inline code showing the return value. Do not document any other function. Output only the Markdown and do not wrap it in a code fence.\n\n```js\nconst DEFAULT_PREFIX = 'rich';\nconst PREFIX_RE = /^[A-Za-z][A-Za-z0-9_-]{0,47}$/;\n\n/** Normalise an id scope prefix; invalid values fall back to `rich`. */\nexport function normalizeBlockIdPrefix(prefix) {\n  return typeof prefix === 'string' && PREFIX_RE.test(prefix) ? prefix : DEFAULT_PREFIX;\n}\n```",
+  "promptChars": 698,
+  "promptSha256": "3ee81ba7cbacc06e79c2689d27d2082f522e2e7e7fb8714ed35e0c6112a3c486",
+  "maxPredictTokens": 350,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:34:24.518Z",
+  "timeoutMs": 135000,
+  "plannedTimeoutMs": 135000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 5988.7,
+      "ttftMs": 2096,
+      "firstThinkingMs": 1554.5,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 253,
+      "outputTokens": 199,
+      "tokensPerSecond": 44.4,
+      "apiTotalMs": 5986.1,
+      "loadDurationMs": 1317.6,
+      "promptEvalDurationMs": 180.6,
+      "evalDurationMs": 4482.3,
+      "chunks": 190,
+      "contentChars": 583,
+      "thinkingChars": 116,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 229
+  },
+  "metrics": {
+    "ttftMs": 2096,
+    "wallMs": 5988.7,
+    "promptTokens": 253,
+    "outputTokens": 199,
+    "tokensPerSecond": 44.4,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 5988.7,
+        "ttftMs": 2096,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 253,
+        "outputTokens": 199,
+        "tokensPerSecond": 44.4,
+        "loadDurationMs": 1317.6,
+        "thinkingChars": 116,
+        "contentChars": 583,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 5988.7,
+  "toolCalls": [],
+  "responseChars": 583,
+  "responseSha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+  "thinkingChars": 116,
+  "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:34:30.834Z",
+  "recordedAt": "2026-12-26T14:34:30.834Z",
+  "resources": {
+    "rssSampleCount": 10,
+    "memorySampleCount": 4,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 86867968,
+    "peakOllamaRssBytes": 14218051584,
+    "deltaRssBytes": 14131183616,
+    "peakProcess": {
+      "pid": 1695,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14131167232
+    },
+    "harnessPeakRssBytes": 115326976,
+    "harnessDeltaRssBytes": 4243456,
+    "load1Min": 13.88,
+    "load1Max": 14.22,
+    "cpuSumPercentMax": 94.8,
+    "minAvailableMemoryGiB": 15.43,
+    "minPressureFreePercent": 48,
+    "peakCompressorGiB": 13.09,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:34:29.623875+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 7,
+    "total": 7,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "mentions_function",
+      "passed": true
+    },
+    {
+      "name": "word_limit",
+      "passed": true
+    },
+    {
+      "name": "fallback_rich",
+      "passed": true
+    },
+    {
+      "name": "max_length_48",
+      "passed": true
+    },
+    {
+      "name": "first_char_letter_rule",
+      "passed": true
+    },
+    {
+      "name": "two_call_examples",
+      "passed": true
+    },
+    {
+      "name": "no_unrelated_exports",
+      "passed": true
+    }
+  ],
+  "checksPassed": 7,
+  "checksTotal": 7,
+  "durationMs": 6316,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-03.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-03.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/samples/r252-a3-docs_prep-documentation-03.json"
+}

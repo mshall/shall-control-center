@@ -1,0 +1,28 @@
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { slugify } from './slug.js';
+
+test('multi-word phrase becomes lowercase hyphenated slug', () => {
+  assert.strictEqual(slugify('Hello World Test'), 'hello-world-test');
+});
+
+test('accented characters are normalised to ASCII', () => {
+  assert.strictEqual(slugify('Café'), 'cafe');
+  assert.strictEqual(slugify('naïve'), 'naive');
+});
+
+test('leading/trailing punctuation or spaces do not leave stray hyphens', () => {
+  assert.strictEqual(slugify('  Leading and trailing  '), 'leading-and-trailing');
+  assert.strictEqual(slugify('!!!Surrounded!!!'), 'surrounded');
+  assert.strictEqual(slugify('---Mixed---'), 'mixed');
+});
+
+test('non-string input returns an empty string', () => {
+  assert.strictEqual(slugify(null), '');
+  assert.strictEqual(slugify(undefined), '');
+  assert.strictEqual(slugify(12345), '');
+  assert.strictEqual(slugify({}), '');
+  assert.strictEqual(slugify([]), '');
+});
+```

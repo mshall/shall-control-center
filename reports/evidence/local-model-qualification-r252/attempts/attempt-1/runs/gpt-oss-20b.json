@@ -1,0 +1,6554 @@
+{
+  "schema": "shall.local-model-qualification-r252.v1",
+  "harness": {
+    "name": "qualify-local-models-r252.mjs",
+    "version": "w890-r252-repeated-strict-v1",
+    "gitHead": "69e0c7fa427f26a31294ba7f4ae58cd2f6a43bfe",
+    "baseline": "local-model-qualification-r252",
+    "w870HarnessImported": "scripts/local/qualify-local-models-r249.mjs",
+    "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+  },
+  "task": {
+    "id": "P0-WAVE-A-G2-REPEATED-STRICT-QUALIFICATION-SAMPLING",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w890-local-qualification-r252",
+    "round": 252
+  },
+  "model": "gpt-oss:20b",
+  "modelMetadata": {
+    "id": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "weightsBytes": 13793422816,
+    "weightsBytesSource": "installed ollama manifest registry.ollama.ai/library/gpt-oss/20b layer application/vnd.ollama.image.model size (13,793,422,816 B)",
+    "sizeBytes": 13793441566,
+    "sizeBytesSource": "/api/tags size (13,793,441,566 B = 12.846 GiB)",
+    "parameterCount": 20914757184,
+    "parameterSize": "20.9B",
+    "quantization": "MXFP4",
+    "family": "gpt-oss",
+    "architecture": "gpt-oss",
+    "contextLengthMetadata": 131072,
+    "contextTokensPerSlot": 4096,
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ],
+    "thinking": {
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium",
+      "exercised": "low"
+    },
+    "measuredParallelism": {
+      "maxConcurrent": 1,
+      "testedLevels": [
+        1
+      ],
+      "deviceId": "device-a",
+      "modelId": "gpt-oss:20b",
+      "contextTokensPerSlot": 4096
+    }
+  },
+  "profile": {
+    "name": "gpt-oss:20b",
+    "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "tier": "heavy",
+    "weightsGiB": 12.846,
+    "weightsHeadroomGiB": 10,
+    "midRunFloorGiB": 18.85,
+    "minAvailableGiB": 22.85,
+    "minAvailableDuringGiB": 18.85,
+    "maxLoadPerCore": 0.75,
+    "maxLoadPerCoreDuringRun": 1,
+    "minIdleCpuPercent": 20,
+    "minPressureFreePercent": 30,
+    "minPressureFreeDuringRunPercent": 20,
+    "maxSwapUsedFraction": 0.95,
+    "maxSwapGrowthBytes": 536870912,
+    "timeoutFactor": 1.5,
+    "think": "low"
+  },
+  "settings": {
+    "num_ctx": 4096,
+    "temperature": 0,
+    "seedBase": 795,
+    "seedRule": "sample seed = seedBase + ordinal - 1 (deterministic; recorded per sample)",
+    "num_predict": "per task cap (see samples[].maxPredictTokens)",
+    "keep_alive": 0,
+    "stream": true,
+    "think": "low",
+    "requestTimeoutMs": "round(task.timeoutMs * profile.timeoutFactor); whole-run budget enforced before each sample",
+    "budgetMs": 1800000,
+    "one_request_at_a_time": true,
+    "api": "/api/chat",
+    "base_url": "http://127.0.0.1:11434",
+    "systemPromptSha256": "a08f45149d7507a7316677c60174a13c1716083701b08b5a9d5299f3d2415134"
+  },
+  "taskClassContract": {
+    "source": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md §3.2 + §3.3 (closed vocabulary)",
+    "modeToTaskClass": {
+      "ask": "repo_summary",
+      "plan": "docs_prep",
+      "review": "review_prep",
+      "execute/autonomous local coding": "codegen"
+    },
+    "closedTaskClassVocabulary": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "structured_extraction",
+      "codegen",
+      "tool_driving"
+    ],
+    "riskTiers": {
+      "repo_summary": "low",
+      "docs_prep": "low",
+      "review_prep": "standard",
+      "structured_extraction": "standard",
+      "codegen": "high",
+      "tool_driving": "high"
+    }
+  },
+  "resultSuite": [
+    {
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "ask",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Read-only repository module understanding -> strict JSON summary of one real repo module (packages/shall-render/src/escape.js).",
+      "tasks": [
+        {
+          "taskId": "repo-understanding",
+          "taskType": "repo_understanding",
+          "checks": 8,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "g1ClassifyRunMode": "plan",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Advisory API-reference documentation under a word cap; maps to the plan/docs_prep advisory text mode.",
+      "tasks": [
+        {
+          "taskId": "documentation",
+          "taskType": "documentation",
+          "checks": 7,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": "review",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Independent code review of two seeded defects plus a clean control; maps to review/review_prep (not a deterministic lifecycle review).",
+      "tasks": [
+        {
+          "taskId": "independent-review",
+          "taskType": "independent_review",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 150000
+        }
+      ]
+    },
+    {
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "g1ClassifyRunMode": "execute/autonomous local coding",
+      "inG1ClassifyRunModes": true,
+      "rationale": "Coding output executed in the throw-away Node permission-model sandbox: new function, behaviour-preserving refactor, bug fix, mutation-killing node:test file.",
+      "tasks": [
+        {
+          "taskId": "code-generation",
+          "taskType": "code_generation",
+          "checks": 3,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "refactoring",
+          "taskType": "refactoring",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "debugging",
+          "taskType": "debugging",
+          "checks": 4,
+          "extension": false,
+          "maxPredictTokens": 450,
+          "timeoutMs": 120000
+        },
+        {
+          "taskId": "test-generation",
+          "taskType": "test_generation",
+          "checks": 6,
+          "extension": false,
+          "maxPredictTokens": 700,
+          "timeoutMs": 150000
+        }
+      ]
+    },
+    {
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "rationale": "Exact-key/exact-value structured extraction from a synthetic changelog, an incident note with exact figures/IDs, and a mixed Arabic/English bug report (r249 extension).",
+      "tasks": [
+        {
+          "taskId": "structured-json",
+          "taskType": "structured_json",
+          "checks": 6,
+          "extension": false,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        },
+        {
+          "taskId": "context-compression",
+          "taskType": "context_compression",
+          "checks": 9,
+          "extension": false,
+          "maxPredictTokens": 300,
+          "timeoutMs": 90000
+        },
+        {
+          "taskId": "ar-mixed-extraction",
+          "taskType": "arabic_mixed_extraction",
+          "checks": 8,
+          "extension": true,
+          "maxPredictTokens": 350,
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "g1ClassifyRunMode": null,
+      "inG1ClassifyRunModes": false,
+      "rationale": "Structured tool call with exact arguments, then a follow-up answer grounded in the synthetic tool result (two-tool registry over a real repo file).",
+      "tasks": [
+        {
+          "taskId": "tool-calling",
+          "taskType": "tool_calling",
+          "checks": 5,
+          "extension": false,
+          "maxPredictTokens": 200,
+          "timeoutMs": 120000
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "samplesPerClass": 16,
+    "total": 96,
+    "classes": [
+      "repo_summary",
+      "docs_prep",
+      "review_prep",
+      "codegen",
+      "structured_extraction",
+      "tool_driving"
+    ],
+    "byClass": {
+      "repo_summary": 16,
+      "docs_prep": 16,
+      "review_prep": 16,
+      "codegen": 16,
+      "structured_extraction": 16,
+      "tool_driving": 16
+    }
+  },
+  "selfTest": {
+    "ok": true,
+    "checks": "43/43",
+    "w870Ok": true,
+    "durationMs": 481
+  },
+  "status": "partial_execution",
+  "runWindow": {
+    "startedAt": "2026-12-26T14:28:56.655Z",
+    "endedAt": "2026-12-26T14:29:06.200Z",
+    "durationMs": 9545,
+    "budgetMs": 1800000
+  },
+  "resourceGuard": {
+    "profileName": "gpt-oss:20b",
+    "policy": {
+      "name": "gpt-oss:20b",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "tier": "heavy",
+      "weightsGiB": 12.846,
+      "weightsHeadroomGiB": 10,
+      "midRunFloorGiB": 18.85,
+      "minAvailableGiB": 22.85,
+      "minAvailableDuringGiB": 18.85,
+      "maxLoadPerCore": 0.75,
+      "maxLoadPerCoreDuringRun": 1,
+      "minIdleCpuPercent": 20,
+      "minPressureFreePercent": 30,
+      "minPressureFreeDuringRunPercent": 20,
+      "maxSwapUsedFraction": 0.95,
+      "maxSwapGrowthBytes": 536870912,
+      "timeoutFactor": 1.5,
+      "think": "low"
+    },
+    "preflight": {
+      "phase": "preflight",
+      "at": "2026-12-26T14:28:57.152Z",
+      "host": "Shalls-MBP",
+      "cpuCount": 18,
+      "loadAverage": [
+        12.62,
+        17.47,
+        18.35
+      ],
+      "loadPerCore": 0.701,
+      "cpuIdlePercent": 57.2,
+      "freeBytes": 659505152,
+      "inactiveBytes": 24887853056,
+      "speculativeBytes": 564166656,
+      "purgeableBytes": 145768448,
+      "compressorBytes": 7849377792,
+      "wiredBytes": 8373190656,
+      "availableMemoryBytes": 26257293312,
+      "totalMemoryBytes": 68719476736,
+      "availableMemoryGiB": 24.45,
+      "compressorGiB": 7.31,
+      "memoryPressureFreePercent": 75,
+      "swap": {
+        "totalBytes": 5368709120,
+        "usedBytes": 4643157443,
+        "usedFraction": 0.8649
+      },
+      "swapUsedBytes": 4643157443,
+      "swapUsedFraction": 0.8649,
+      "thermalWarningRecorded": false,
+      "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+      "ollamaReachable": true,
+      "ollamaError": null,
+      "ollamaVersion": "0.40.25",
+      "installedModelNames": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "modelInstalled": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "loadedModels": [],
+      "ollamaPsEmpty": true
+    },
+    "initialEvaluation": {
+      "blocked": false,
+      "reasons": [],
+      "profile": {
+        "name": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "tier": "heavy",
+        "weightsGiB": 12.846,
+        "weightsHeadroomGiB": 10,
+        "midRunFloorGiB": 18.85,
+        "minAvailableGiB": 22.85,
+        "minAvailableDuringGiB": 18.85,
+        "maxLoadPerCore": 0.75,
+        "maxLoadPerCoreDuringRun": 1,
+        "minIdleCpuPercent": 20,
+        "minPressureFreePercent": 30,
+        "minPressureFreeDuringRunPercent": 20,
+        "maxSwapUsedFraction": 0.95,
+        "maxSwapGrowthBytes": 536870912,
+        "timeoutFactor": 1.5,
+        "think": "low"
+      }
+    },
+    "midRunChecks": [
+      {
+        "beforeSampleId": "r252-repo_summary-repo-understanding-02",
+        "ordinal": 2,
+        "at": "2026-12-26T14:29:05.296Z",
+        "availableMemoryGiB": 15.83,
+        "pressureFreePercent": 51,
+        "loadPerCore": 0.672,
+        "cpuIdlePercent": null,
+        "swapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "thermalWarningRecorded": false,
+        "ollamaPsEmpty": true,
+        "blocked": true,
+        "reasons": [
+          "available_memory_low_during_run"
+        ]
+      }
+    ],
+    "finalUnload": {
+      "empty": true,
+      "unloadedByPost": false,
+      "waitedMs": 0
+    },
+    "afterRun": {
+      "phase": "afterRun",
+      "at": "2026-12-26T14:29:05.316Z",
+      "host": "Shalls-MBP",
+      "cpuCount": 18,
+      "loadAverage": [
+        12.09,
+        17.28,
+        18.27
+      ],
+      "loadPerCore": 0.672,
+      "cpuIdlePercent": 61.1,
+      "freeBytes": 111607808,
+      "inactiveBytes": 23197663232,
+      "speculativeBytes": 201539584,
+      "purgeableBytes": 105447424,
+      "compressorBytes": 15268315136,
+      "wiredBytes": 8293564416,
+      "availableMemoryBytes": 23616258048,
+      "totalMemoryBytes": 68719476736,
+      "availableMemoryGiB": 21.99,
+      "compressorGiB": 14.22,
+      "memoryPressureFreePercent": 65,
+      "swap": {
+        "totalBytes": 5368709120,
+        "usedBytes": 4643157443,
+        "usedFraction": 0.8649
+      },
+      "swapUsedBytes": 4643157443,
+      "swapUsedFraction": 0.8649,
+      "thermalWarningRecorded": false,
+      "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+      "ollamaReachable": true,
+      "ollamaError": null,
+      "ollamaVersion": "0.40.25",
+      "installedModelNames": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "modelInstalled": true,
+      "modelDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "modelSizeBytes": 13793441566,
+      "loadedModels": [],
+      "ollamaPsEmpty": true
+    },
+    "showSummary": {
+      "ok": true,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "architecture": "gpt-oss",
+      "parameterCount": 20914757184,
+      "contextLength": 131072,
+      "embeddingLength": 2880,
+      "quantization": "MXFP4",
+      "parameterSize": "20.9B",
+      "family": "gpt-oss",
+      "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+      "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+      "thinking": {
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "requires": "0.30.0",
+      "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+    },
+    "note": "Ollama runtime and models are shared with the user: the guard refuses to run when /api/ps is non-empty; only gpt-oss:20b is loaded by this run (keep_alive=0) and unloaded after every sample. No other model or process is inspected beyond generic load/memory counters and Ollama-named processes."
+  },
+  "samples": [
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-01",
+      "ordinal": 1,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "edgeCase": "defaultExport must be null when the module has no default export (absence fact, no guessing).",
+      "seed": 795,
+      "promptText": "Below is the complete source of a repository module.\n\n```js\n// Low-level escaping and allow-list helpers shared by the parser and renderer.\n// This module deliberately has no dependencies and no DOM access.\n\nconst HTML_ESCAPES = {\n  '&': '&amp;',\n  '<': '&lt;',\n  '>': '&gt;',\n  '\"': '&quot;',\n  \"'\": '&#39;',\n};\n\n/** Escape a value for use in HTML text or a quoted HTML attribute. */\nexport function escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, (ch) => HTML_ESCAPES[ch]);\n}\n\n// A fenced-code language is used as a CSS class token; keep it to a small,\n// harmless alphabet so provider-supplied info strings cannot inject markup or\n// odd class names. Labels and `data-language` reuse this sanitized value.\nconst LANGUAGE_RE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/;\n\n/** Lower-case and restrict a code language token; returns '' when unsafe. */\nexport function normalizeLanguage(value) {\n  if (typeof value !== 'string') return '';\n  const language = value.trim().toLowerCase();\n  return LANGUAGE_RE.test(language) ? language : '';\n}\n\nconst ALLOWED_LINK_RE = /^(?:https?:\\/\\/|mailto:)/i;\n// Whitespace, control characters and backslashes are rejected in link targets.\n// (Browsers normalise backslashes in special URLs; refusing them keeps the\n// allow-listed scheme the only interpretation.)\nconst UNSAFE_URL_CHARS_RE = /[\\u0000-\\u0020\\u007f\\\\]/;\n\n/**\n * Validate a link target against the strict allow-list http(s) and mailto.\n * Returns the trimmed URL or null. Relative URLs, protocol-relative URLs,\n * javascript:, data:, vbscript: and every other scheme return null.\n */\nexport function sanitizeLinkUrl(value) {\n  if (typeof value !== 'string') return null;\n  const url = value.trim();\n  if (!url || url.length > 2048) return null;\n  if (UNSAFE_URL_CHARS_RE.test(url)) return null;\n  if (!ALLOWED_LINK_RE.test(url)) return null;\n  if (/^https?:\\/\\//i.test(url)) {\n    // Require a non-empty host after the scheme.\n    const rest = url.replace(/^https?:\\/\\//i, '');\n    if (!rest || rest.startsWith('/')) return null;\n  } else if (/^mailto:/i.test(url) && url.length === 'mailto:'.length) {\n    return null;\n  }\n  return url;\n}\n\n/** Boolean helper for callers that only need an allow/deny answer. */\nexport function isSafeLinkUrl(value) {\n  return sanitizeLinkUrl(value) !== null;\n}\n```\n\nReturn ONLY a JSON object (no prose, no Markdown fence) with exactly these keys:\n- \"file\": the repo-relative path string \"packages/shall-render/src/escape.js\"\n- \"purpose\": one sentence (max 25 words) saying what the module is for\n- \"exports\": array of exported function names, in source order\n- \"dependencies\": array of imported module specifiers (empty if none)\n- \"sideEffects\": boolean — true only if importing/running the module mutates globals, does I/O or depends on time/randomness\n- \"defaultExport\": the default export name, or null if the module has none",
+      "promptChars": 2872,
+      "promptSha256": "00b039a88ab55caf7e1a33766411d81eab362fc15c4998a05d7041c6546ad756",
+      "maxPredictTokens": 350,
+      "executed": true,
+      "strict": true,
+      "passed": true,
+      "verdict": "pass",
+      "startedAt": "2026-12-26T14:28:58.040Z",
+      "timeoutMs": 135000,
+      "plannedTimeoutMs": 135000,
+      "attempts": [
+        {
+          "phase": "main",
+          "httpStatus": 200,
+          "wallMs": 7095.4,
+          "ttftMs": 6054.3,
+          "firstThinkingMs": 5886.2,
+          "timedOut": false,
+          "error": null,
+          "doneReason": "stop",
+          "promptTokens": 804,
+          "outputTokens": 76,
+          "tokensPerSecond": 60.42,
+          "apiTotalMs": 7094,
+          "loadDurationMs": 5342.9,
+          "promptEvalDurationMs": 481.6,
+          "evalDurationMs": 1257.9,
+          "chunks": 67,
+          "contentChars": 291,
+          "thinkingChars": 13,
+          "toolCalls": 0
+        }
+      ],
+      "unload": {
+        "empty": true,
+        "unloadedByPost": false,
+        "waitedMs": 79
+      },
+      "metrics": {
+        "ttftMs": 6054.3,
+        "wallMs": 7095.4,
+        "promptTokens": 804,
+        "outputTokens": 76,
+        "tokensPerSecond": 60.42,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "wallMs": 7095.4,
+            "ttftMs": 6054.3,
+            "httpStatus": 200,
+            "timedOut": false,
+            "error": null,
+            "doneReason": "stop",
+            "promptTokens": 804,
+            "outputTokens": 76,
+            "tokensPerSecond": 60.42,
+            "loadDurationMs": 5342.9,
+            "thinkingChars": 13,
+            "contentChars": 291,
+            "toolCalls": 0
+          }
+        ]
+      },
+      "wallMs": 7095.4,
+      "toolCalls": [],
+      "responseChars": 291,
+      "responseSha256": "4aefca78f7e92dba6d0f3ae0769ae48d39f4aded3951ec6dd4db6a521b9fae89",
+      "thinkingChars": 13,
+      "thinkingSha256": "cf206cbcf89eb1443bf4dba8b8d02d60957b87412098ec45ceb8ef6a92f11216",
+      "doneReason": "stop",
+      "endedAt": "2026-12-26T14:29:05.294Z",
+      "recordedAt": "2026-12-26T14:29:05.294Z",
+      "resources": {
+        "rssSampleCount": 12,
+        "memorySampleCount": 4,
+        "sampledIntervalMs": 600,
+        "baselineOllamaRssBytes": 78118912,
+        "peakOllamaRssBytes": 13912047616,
+        "deltaRssBytes": 13833928704,
+        "peakProcess": {
+          "pid": 18202,
+          "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+          "rssBytes": 13835075584
+        },
+        "harnessPeakRssBytes": 107954176,
+        "harnessDeltaRssBytes": 4128768,
+        "load1Min": 12.09,
+        "load1Max": 12.62,
+        "cpuSumPercentMax": 78.2,
+        "minAvailableMemoryGiB": 15.91,
+        "minPressureFreePercent": 47,
+        "peakCompressorGiB": 13.51,
+        "maxSwapUsedBytes": 4643157443,
+        "swapGrowthBytes": 0,
+        "psWhileLoaded": [
+          {
+            "name": "gpt-oss:20b",
+            "model": "gpt-oss:20b",
+            "size": 12728024431,
+            "size_vram": 12728024431,
+            "context_length": 4096,
+            "expires_at": "2026-12-26T18:29:04.174258+04:00"
+          }
+        ]
+      },
+      "score": {
+        "passed": 8,
+        "total": 8,
+        "ratio": 1
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": true
+        },
+        {
+          "name": "keys_exact",
+          "passed": true
+        },
+        {
+          "name": "file_exact",
+          "passed": true
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": true
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": true
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": true
+        },
+        {
+          "name": "side_effects_false",
+          "passed": true
+        },
+        {
+          "name": "default_export_null",
+          "passed": true
+        }
+      ],
+      "checksPassed": 8,
+      "checksTotal": 8,
+      "durationMs": 7255,
+      "responseRef": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-01.txt",
+      "thinkingRef": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-01.thinking.txt",
+      "evidenceRef": "reports/evidence/local-model-qualification-r252/samples/r252-repo_summary-repo-understanding-01.json"
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-02",
+      "ordinal": 2,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 796,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-03",
+      "ordinal": 3,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 797,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-04",
+      "ordinal": 4,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 798,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-05",
+      "ordinal": 5,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 799,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-06",
+      "ordinal": 6,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 800,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-07",
+      "ordinal": 7,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 801,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-08",
+      "ordinal": 8,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 802,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-09",
+      "ordinal": 9,
+      "classSampleIndex": 9,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 803,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-10",
+      "ordinal": 10,
+      "classSampleIndex": 10,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 804,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-11",
+      "ordinal": 11,
+      "classSampleIndex": 11,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 805,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-12",
+      "ordinal": 12,
+      "classSampleIndex": 12,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 806,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-13",
+      "ordinal": 13,
+      "classSampleIndex": 13,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 807,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-14",
+      "ordinal": 14,
+      "classSampleIndex": 14,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 808,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-15",
+      "ordinal": 15,
+      "classSampleIndex": 15,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 809,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-repo_summary-repo-understanding-16",
+      "ordinal": 16,
+      "classSampleIndex": 16,
+      "attempt": 1,
+      "taskClass": "repo_summary",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "repo-understanding",
+      "taskType": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "seed": 810,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-01",
+      "ordinal": 17,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 811,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-02",
+      "ordinal": 18,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 812,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-03",
+      "ordinal": 19,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 813,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-04",
+      "ordinal": 20,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 814,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-05",
+      "ordinal": 21,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 815,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-06",
+      "ordinal": 22,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 816,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-07",
+      "ordinal": 23,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 817,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-08",
+      "ordinal": 24,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 818,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-09",
+      "ordinal": 25,
+      "classSampleIndex": 9,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 819,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-10",
+      "ordinal": 26,
+      "classSampleIndex": 10,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 820,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-11",
+      "ordinal": 27,
+      "classSampleIndex": 11,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 821,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-12",
+      "ordinal": 28,
+      "classSampleIndex": 12,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 822,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-13",
+      "ordinal": 29,
+      "classSampleIndex": 13,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 823,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-14",
+      "ordinal": 30,
+      "classSampleIndex": 14,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 824,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-15",
+      "ordinal": 31,
+      "classSampleIndex": 15,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 825,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-docs_prep-documentation-16",
+      "ordinal": 32,
+      "classSampleIndex": 16,
+      "attempt": 1,
+      "taskClass": "docs_prep",
+      "riskTier": "low",
+      "evidenceTier": "low",
+      "taskId": "documentation",
+      "taskType": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "seed": 826,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 7,
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-01",
+      "ordinal": 33,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 827,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-02",
+      "ordinal": 34,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 828,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-03",
+      "ordinal": 35,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 829,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-04",
+      "ordinal": 36,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 830,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-05",
+      "ordinal": 37,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 831,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-06",
+      "ordinal": 38,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 832,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-07",
+      "ordinal": 39,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 833,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-08",
+      "ordinal": 40,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 834,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-09",
+      "ordinal": 41,
+      "classSampleIndex": 9,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 835,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-10",
+      "ordinal": 42,
+      "classSampleIndex": 10,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 836,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-11",
+      "ordinal": 43,
+      "classSampleIndex": 11,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 837,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-12",
+      "ordinal": 44,
+      "classSampleIndex": 12,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 838,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-13",
+      "ordinal": 45,
+      "classSampleIndex": 13,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 839,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-14",
+      "ordinal": 46,
+      "classSampleIndex": 14,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 840,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-15",
+      "ordinal": 47,
+      "classSampleIndex": 15,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 841,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-review_prep-independent-review-16",
+      "ordinal": 48,
+      "classSampleIndex": 16,
+      "attempt": 1,
+      "taskClass": "review_prep",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "independent-review",
+      "taskType": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "seed": 842,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-code-generation-01",
+      "ordinal": 49,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "code-generation",
+      "taskType": "code_generation",
+      "extension": false,
+      "title": "Implement chunk(items, size) with RangeError validation and no mutation",
+      "seed": 843,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 3,
+      "score": {
+        "passed": 0,
+        "total": 3,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-refactoring-02",
+      "ordinal": 50,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "refactoring",
+      "taskType": "refactoring",
+      "extension": false,
+      "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
+      "seed": 844,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "functions_read_table",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-debugging-03",
+      "ordinal": 51,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "debugging",
+      "taskType": "debugging",
+      "extension": false,
+      "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
+      "seed": 845,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dedupe",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "empty_and_single",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-test-generation-04",
+      "ordinal": 52,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "test-generation",
+      "taskType": "test_generation",
+      "extension": false,
+      "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
+      "seed": 846,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "uses_node_test",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-code-generation-05",
+      "ordinal": 53,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "code-generation",
+      "taskType": "code_generation",
+      "extension": false,
+      "title": "Implement chunk(items, size) with RangeError validation and no mutation",
+      "seed": 847,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 3,
+      "score": {
+        "passed": 0,
+        "total": 3,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-refactoring-06",
+      "ordinal": 54,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "refactoring",
+      "taskType": "refactoring",
+      "extension": false,
+      "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
+      "seed": 848,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "functions_read_table",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-debugging-07",
+      "ordinal": 55,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "debugging",
+      "taskType": "debugging",
+      "extension": false,
+      "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
+      "seed": 849,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dedupe",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "empty_and_single",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-test-generation-08",
+      "ordinal": 56,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "test-generation",
+      "taskType": "test_generation",
+      "extension": false,
+      "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
+      "seed": 850,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "uses_node_test",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-code-generation-09",
+      "ordinal": 57,
+      "classSampleIndex": 9,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "code-generation",
+      "taskType": "code_generation",
+      "extension": false,
+      "title": "Implement chunk(items, size) with RangeError validation and no mutation",
+      "seed": 851,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 3,
+      "score": {
+        "passed": 0,
+        "total": 3,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-refactoring-10",
+      "ordinal": 58,
+      "classSampleIndex": 10,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "refactoring",
+      "taskType": "refactoring",
+      "extension": false,
+      "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
+      "seed": 852,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "functions_read_table",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-debugging-11",
+      "ordinal": 59,
+      "classSampleIndex": 11,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "debugging",
+      "taskType": "debugging",
+      "extension": false,
+      "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
+      "seed": 853,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dedupe",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "empty_and_single",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-test-generation-12",
+      "ordinal": 60,
+      "classSampleIndex": 12,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "test-generation",
+      "taskType": "test_generation",
+      "extension": false,
+      "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
+      "seed": 854,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "uses_node_test",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-code-generation-13",
+      "ordinal": 61,
+      "classSampleIndex": 13,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "code-generation",
+      "taskType": "code_generation",
+      "extension": false,
+      "title": "Implement chunk(items, size) with RangeError validation and no mutation",
+      "seed": 855,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 3,
+      "score": {
+        "passed": 0,
+        "total": 3,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-refactoring-14",
+      "ordinal": 62,
+      "classSampleIndex": 14,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "refactoring",
+      "taskType": "refactoring",
+      "extension": false,
+      "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
+      "seed": 856,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "functions_read_table",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-debugging-15",
+      "ordinal": 63,
+      "classSampleIndex": 15,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "debugging",
+      "taskType": "debugging",
+      "extension": false,
+      "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
+      "seed": 857,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 4,
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "dedupe",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "empty_and_single",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-codegen-test-generation-16",
+      "ordinal": 64,
+      "classSampleIndex": 16,
+      "attempt": 1,
+      "taskClass": "codegen",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "test-generation",
+      "taskType": "test_generation",
+      "extension": false,
+      "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
+      "seed": 858,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "uses_node_test",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-structured-json-01",
+      "ordinal": 65,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "structured-json",
+      "taskType": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "seed": 859,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-context-compression-02",
+      "ordinal": 66,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "context-compression",
+      "taskType": "context_compression",
+      "extension": false,
+      "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+      "seed": 860,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 9,
+      "score": {
+        "passed": 0,
+        "total": 9,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_has_figures",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "evidence_id_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "deletion_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "next_checkpoint_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "open_question_uncommitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_scope_noise",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-ar-mixed-extraction-03",
+      "ordinal": 67,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "ar-mixed-extraction",
+      "taskType": "arabic_mixed_extraction",
+      "extension": true,
+      "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+      "seed": 861,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "severity_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "module_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "error_code_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "requires_restart_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_is_short_arabic",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_mentions_reports_and_error",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-structured-json-04",
+      "ordinal": 68,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "structured-json",
+      "taskType": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "seed": 862,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-context-compression-05",
+      "ordinal": 69,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "context-compression",
+      "taskType": "context_compression",
+      "extension": false,
+      "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+      "seed": 863,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 9,
+      "score": {
+        "passed": 0,
+        "total": 9,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_has_figures",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "evidence_id_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "deletion_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "next_checkpoint_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "open_question_uncommitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_scope_noise",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-ar-mixed-extraction-06",
+      "ordinal": 70,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "ar-mixed-extraction",
+      "taskType": "arabic_mixed_extraction",
+      "extension": true,
+      "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+      "seed": 864,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "severity_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "module_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "error_code_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "requires_restart_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_is_short_arabic",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_mentions_reports_and_error",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-structured-json-07",
+      "ordinal": 71,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "structured-json",
+      "taskType": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "seed": 865,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-context-compression-08",
+      "ordinal": 72,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "context-compression",
+      "taskType": "context_compression",
+      "extension": false,
+      "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+      "seed": 866,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 9,
+      "score": {
+        "passed": 0,
+        "total": 9,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_has_figures",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "evidence_id_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "deletion_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "next_checkpoint_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "open_question_uncommitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_scope_noise",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-ar-mixed-extraction-09",
+      "ordinal": 73,
+      "classSampleIndex": 9,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "ar-mixed-extraction",
+      "taskType": "arabic_mixed_extraction",
+      "extension": true,
+      "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+      "seed": 867,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "severity_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "module_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "error_code_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "requires_restart_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_is_short_arabic",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_mentions_reports_and_error",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-structured-json-10",
+      "ordinal": 74,
+      "classSampleIndex": 10,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "structured-json",
+      "taskType": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "seed": 868,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-context-compression-11",
+      "ordinal": 75,
+      "classSampleIndex": 11,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "context-compression",
+      "taskType": "context_compression",
+      "extension": false,
+      "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+      "seed": 869,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 9,
+      "score": {
+        "passed": 0,
+        "total": 9,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_has_figures",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "evidence_id_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "deletion_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "next_checkpoint_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "open_question_uncommitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_scope_noise",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-ar-mixed-extraction-12",
+      "ordinal": 76,
+      "classSampleIndex": 12,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "ar-mixed-extraction",
+      "taskType": "arabic_mixed_extraction",
+      "extension": true,
+      "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+      "seed": 870,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "severity_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "module_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "error_code_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "requires_restart_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_is_short_arabic",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_mentions_reports_and_error",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-structured-json-13",
+      "ordinal": 77,
+      "classSampleIndex": 13,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "structured-json",
+      "taskType": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "seed": 871,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-context-compression-14",
+      "ordinal": 78,
+      "classSampleIndex": 14,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "context-compression",
+      "taskType": "context_compression",
+      "extension": false,
+      "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+      "seed": 872,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 9,
+      "score": {
+        "passed": 0,
+        "total": 9,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_word_limit",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "summary_has_figures",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "evidence_id_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "deletion_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "next_checkpoint_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "open_question_uncommitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_scope_noise",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-ar-mixed-extraction-15",
+      "ordinal": 79,
+      "classSampleIndex": 15,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "ar-mixed-extraction",
+      "taskType": "arabic_mixed_extraction",
+      "extension": true,
+      "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+      "seed": 873,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 8,
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "severity_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "module_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "error_code_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "requires_restart_false",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_is_short_arabic",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arabic_summary_mentions_reports_and_error",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-structured_extraction-structured-json-16",
+      "ordinal": 80,
+      "classSampleIndex": 16,
+      "attempt": 1,
+      "taskClass": "structured_extraction",
+      "riskTier": "standard",
+      "evidenceTier": "standard",
+      "taskId": "structured-json",
+      "taskType": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "seed": 874,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 6,
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-01",
+      "ordinal": 81,
+      "classSampleIndex": 1,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 875,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-02",
+      "ordinal": 82,
+      "classSampleIndex": 2,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 876,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-03",
+      "ordinal": 83,
+      "classSampleIndex": 3,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 877,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-04",
+      "ordinal": 84,
+      "classSampleIndex": 4,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 878,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-05",
+      "ordinal": 85,
+      "classSampleIndex": 5,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 879,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-06",
+      "ordinal": 86,
+      "classSampleIndex": 6,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 880,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-07",
+      "ordinal": 87,
+      "classSampleIndex": 7,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 881,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-08",
+      "ordinal": 88,
+      "classSampleIndex": 8,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 882,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-09",
+      "ordinal": 89,
+      "classSampleIndex": 9,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 883,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-10",
+      "ordinal": 90,
+      "classSampleIndex": 10,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 884,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-11",
+      "ordinal": 91,
+      "classSampleIndex": 11,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 885,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-12",
+      "ordinal": 92,
+      "classSampleIndex": 12,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 886,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-13",
+      "ordinal": 93,
+      "classSampleIndex": 13,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 887,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-14",
+      "ordinal": 94,
+      "classSampleIndex": 14,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 888,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-15",
+      "ordinal": 95,
+      "classSampleIndex": 15,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 889,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    },
+    {
+      "sampleId": "r252-tool_driving-tool-calling-16",
+      "ordinal": 96,
+      "classSampleIndex": 16,
+      "attempt": 1,
+      "taskClass": "tool_driving",
+      "riskTier": "high",
+      "evidenceTier": "high",
+      "taskId": "tool-calling",
+      "taskType": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "seed": 890,
+      "executed": false,
+      "strict": false,
+      "passed": false,
+      "verdict": "not_run_resource_guard_midrun",
+      "checksPassed": 0,
+      "checksTotal": 5,
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run: not_run_resource_guard_midrun"
+        }
+      ],
+      "rawOutputWritten": false,
+      "notRunDetail": [
+        "available_memory_low_during_run"
+      ]
+    }
+  ],
+  "summary": {
+    "planned": 96,
+    "executed": 1,
+    "passed": 1,
+    "failed": 0,
+    "notRun": 95,
+    "strictObservations": 1
+  },
+  "resourceTelemetry": {
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 78118912,
+    "baselineProcs": 2,
+    "harnessPeakRssBytes": 107954176,
+    "harnessBaselineRssBytes": 103776256,
+    "ollamaRssAfterUnloadBytes": 77824000,
+    "peakOllamaRssBytesAcrossSamples": 13912047616,
+    "peakDeltaRssBytesAcrossSamples": 13833928704,
+    "peakRunnerRssBytesAcrossSamples": 13835075584,
+    "minAvailableMemoryGiB": 15.91,
+    "minPressureFreePercent": 47,
+    "maxCompressorGiB": 13.51,
+    "maxSwapGrowthBytes": 0,
+    "beforeRunAvailableMemoryGiB": 24.45,
+    "afterRunAvailableMemoryGiB": 21.99,
+    "beforeRunLoadPerCore": 0.701,
+    "afterRunLoadPerCore": 0.672,
+    "beforeRunPressureFreePercent": 75,
+    "afterRunPressureFreePercent": 65,
+    "beforeRunSwapUsedBytes": 4643157443,
+    "afterRunSwapUsedBytes": 4643157443
+  },
+  "rawOutputs": {
+    "dir": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b",
+    "count": 1,
+    "index": [
+      {
+        "sampleId": "r252-repo_summary-repo-understanding-01",
+        "file": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-01.txt",
+        "chars": 291,
+        "sha256": "4aefca78f7e92dba6d0f3ae0769ae48d39f4aded3951ec6dd4db6a521b9fae89",
+        "thinkingFile": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-01.thinking.txt",
+        "thinkingChars": 13,
+        "thinkingSha256": "cf206cbcf89eb1443bf4dba8b8d02d60957b87412098ec45ceb8ef6a92f11216"
+      }
+    ]
+  },
+  "verdict": {
+    "code": "PARTIAL_REPEATED_SAMPLING",
+    "text": "1/96 planned strict samples executed for gpt-oss:20b. repo_summary: 1/1 strict (all pass), checks 8/8, ledger insufficient_data; docs_prep: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; review_prep: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; codegen: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; structured_extraction: 0/0 strict (all pass), checks 0/0, ledger insufficient_data; tool_driving: 0/0 strict (all pass), checks 0/0, ledger insufficient_data. Qualified under the default ledger policy simulation: none. Not qualified: repo_summary (insufficient_data), docs_prep (insufficient_data), review_prep (insufficient_data), codegen (insufficient_data), structured_extraction (insufficient_data), tool_driving (insufficient_data).",
+    "routingRecommendation": "No routing change and no automatic enablement. Candidate observations are inputs for the w889 quality-store pipeline under separate ownership; no trusted evidence file was written and no model is enabled by this run."
+  },
+  "stopReason": {
+    "code": "resource_guard_midrun",
+    "detail": [
+      "available_memory_low_during_run"
+    ],
+    "beforeSampleId": "r252-repo_summary-repo-understanding-02",
+    "reasons": [
+      {
+        "code": "available_memory_low_during_run",
+        "observed": 15.83,
+        "limit": 18.85,
+        "message": "available memory below weights 12.846 GiB + run floor 6 GiB"
+      }
+    ]
+  },
+  "ledgerSimulation": {
+    "simulatedAt": "2026-12-26T14:29:06.199Z",
+    "advisoryOnly": true,
+    "persistedTrustedEvidence": false,
+    "policy": {
+      "policyVersion": 1,
+      "minSamples": 16,
+      "minPassRate": 0.9,
+      "maxAgeMs": 604800000,
+      "qualificationTtlMs": 86400000,
+      "requireStrict": true
+    },
+    "qualifiedTaskClasses": [],
+    "qualifiedQualityTiers": [],
+    "byStatus": {
+      "qualified": [],
+      "unqualified": [],
+      "insufficient_data": [
+        "repo_summary",
+        "docs_prep",
+        "review_prep",
+        "structured_extraction",
+        "codegen",
+        "tool_driving"
+      ],
+      "stale": [],
+      "disputed": []
+    },
+    "summary": {
+      "taskClassesEvaluated": 6,
+      "qualified": 0,
+      "unqualified": 0,
+      "insufficient_data": 6,
+      "stale": 0,
+      "disputed": 0,
+      "observationCount": 1,
+      "passed": 1,
+      "total": 1,
+      "passRatePpm": 1000000,
+      "passRate": 1
+    },
+    "counts": {
+      "observationsProvided": 1,
+      "observationsAccepted": 1,
+      "observationsExcluded": 0,
+      "duplicatesDeduped": 0,
+      "duplicateIdConflicts": 0,
+      "identities": 1,
+      "excludedByReason": {}
+    }
+  },
+  "limitations": [
+    "Bounded repeated strict sampling, maximum 16 samples per class in the default plan; a single host, one shared macOS machine with other active work — latency/throughput are observations, not clean benchmarks.",
+    "Temperature 0 (greedy decoding, as in w870), gpt-oss:20b think=\"low\" only; per-sample seeds are deterministic (795 + ordinal) and recorded, but greedy decoding can repeat identical outputs across samples — pass rate measures repeated execution stability, not creative diversity.",
+    "Deterministic oracles only: exact JSON keys/values, keyword/containment checks, and generated code/tests executed in the throw-away Node permission-model sandbox (read-only temp dir, no child processes/workers); that sandbox is not an OS/VM jail or a security audit.",
+    "Task-class mapping is a declared evidence mapping (W876 G1 classifyRun modes + quality-ledger closed vocabulary), not an empirical routing proof: repo-understanding->repo_summary, documentation->docs_prep, independent-review->review_prep, code-generation/refactoring/debugging/test-generation->codegen, structured-json/context-compression/ar-mixed-extraction->structured_extraction, tool-calling->tool_driving.",
+    "Tool driving is exercised against a synthetic two-tool registry over a real repo file, not the live app tool router; Arabic coverage is one synthetic mixed AR-EN extraction task, not general Arabic or clinical Arabic.",
+    "Ledger qualification is a pure in-memory simulation over the default policy (minSamples 16, minPassRate 0.90, maxAge 7d, qualification TTL 24h, strict only) using default ledger timestamps; it is not persisted trusted evidence, does not enable routing, and expires with the ledger TTL.",
+    "No default routing, app.js, v3-client, pins, R01, allowlist, Device B, Kiorly data/process or installed-app change follows from this evidence.",
+    "Model-specific setting: think=\"low\" recorded on every sample; other thinking levels were not tested.",
+    "Heavy model ran only under the unchanged w870 gpt-oss:20b preflight guard and mid-run safety floor; any guard breach stops remaining samples honestly."
+  ]
+}

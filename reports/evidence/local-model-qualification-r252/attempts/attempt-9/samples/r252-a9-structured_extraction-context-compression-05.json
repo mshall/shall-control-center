@@ -1,0 +1,174 @@
+{
+  "sampleId": "r252-a9-structured_extraction-context-compression-05",
+  "ordinal": 5,
+  "classSampleIndex": 5,
+  "attempt": 1,
+  "attemptTag": "a9",
+  "taskClass": "structured_extraction",
+  "riskTier": "standard",
+  "evidenceTier": "standard",
+  "taskId": "context-compression",
+  "taskType": "context_compression",
+  "extension": false,
+  "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+  "edgeCase": "<=35-word summary with 81.4 and 12; out-of-scope build-cache detail must be dropped.",
+  "seed": 799,
+  "promptText": "Compress the incident note below into ONE JSON object and nothing else. Use exactly these keys and no others:\n{\n  \"summary\": string,            // <= 35 words; must include the free-space figure and the worktree count (12)\n  \"decision\": string,           // what was decided\n  \"evidenceId\": string,         // copied exactly\n  \"deletionPerformed\": boolean,\n  \"openQuestion\": string,\n  \"nextCheckpoint\": string      // copied exactly\n}\nDo not add facts that are not in the note. Drop the build-cache aside.\n\nNote: Incident note — storage pressure, 2026-12-25.\nAt 18:20 UTC the M5 host reported 81.4 GiB free on /System/Volumes/Data (93% used). A read-only inventory found 12 git worktrees; 9 of them are merged and clean. No deletions were performed. Decision: inventory and classify only; any deletion waits for an owner-approved cleanup slice. Evidence: storage-pressure-inventory-2026-12-25. Open question: do the three long-lived worktrees hold uncommitted user edits? The build cache grew by 2.1 GiB after the macOS 27 update, which is out of scope. Owner: platform-ops. Next checkpoint: 2026-12-26 09:00 UTC.",
+  "promptChars": 1113,
+  "promptSha256": "ad118b311ac31a5bc94f4726c656e5178e8d082d4faf8f95f35f99cc42718b1b",
+  "maxPredictTokens": 300,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:47:44.689Z",
+  "timeoutMs": 135000,
+  "plannedTimeoutMs": 135000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 7439.7,
+      "ttftMs": 4861.4,
+      "firstThinkingMs": 2121.9,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 380,
+      "outputTokens": 232,
+      "tokensPerSecond": 43.21,
+      "apiTotalMs": 7439.2,
+      "loadDurationMs": 1818.5,
+      "promptEvalDurationMs": 245.5,
+      "evalDurationMs": 5368.7,
+      "chunks": 223,
+      "contentChars": 378,
+      "thinkingChars": 503,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 191
+  },
+  "metrics": {
+    "ttftMs": 4861.4,
+    "wallMs": 7439.7,
+    "promptTokens": 380,
+    "outputTokens": 232,
+    "tokensPerSecond": 43.21,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 7439.7,
+        "ttftMs": 4861.4,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 380,
+        "outputTokens": 232,
+        "tokensPerSecond": 43.21,
+        "loadDurationMs": 1818.5,
+        "thinkingChars": 503,
+        "contentChars": 378,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 7439.7,
+  "toolCalls": [],
+  "responseChars": 378,
+  "responseSha256": "41eccec33adf0a8dc382d7251571e30305f7e5db577c9419315aef0d5af4cf69",
+  "thinkingChars": 503,
+  "thinkingSha256": "59fc9155ebdeaa2a69531a13e3cbadb41ad482007aa93b0b749e97962bddc7a4",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:47:52.433Z",
+  "recordedAt": "2026-12-26T14:47:52.433Z",
+  "resources": {
+    "rssSampleCount": 13,
+    "memorySampleCount": 5,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 95666176,
+    "peakOllamaRssBytes": 14232977408,
+    "deltaRssBytes": 14137311232,
+    "peakProcess": {
+      "pid": 91627,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14137311232
+    },
+    "harnessPeakRssBytes": 118915072,
+    "harnessDeltaRssBytes": 3473408,
+    "load1Min": 8.47,
+    "load1Max": 10.27,
+    "cpuSumPercentMax": 93.8,
+    "minAvailableMemoryGiB": 16.23,
+    "minPressureFreePercent": 51,
+    "peakCompressorGiB": 12.82,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:47:52.084174+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 9,
+    "total": 9,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "json_object",
+      "passed": true
+    },
+    {
+      "name": "keys_exact",
+      "passed": true
+    },
+    {
+      "name": "summary_word_limit",
+      "passed": true
+    },
+    {
+      "name": "summary_has_figures",
+      "passed": true
+    },
+    {
+      "name": "evidence_id_exact",
+      "passed": true
+    },
+    {
+      "name": "deletion_false",
+      "passed": true
+    },
+    {
+      "name": "next_checkpoint_exact",
+      "passed": true
+    },
+    {
+      "name": "open_question_uncommitted",
+      "passed": true
+    },
+    {
+      "name": "no_scope_noise",
+      "passed": true
+    }
+  ],
+  "checksPassed": 9,
+  "checksTotal": 9,
+  "durationMs": 7744,
+  "responseRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-05.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/raw/gpt-oss-20b/r252-a9-structured_extraction-context-compression-05.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/attempts/attempt-9/samples/r252-a9-structured_extraction-context-compression-05.json"
+}

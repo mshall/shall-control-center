@@ -1,0 +1,8 @@
+Need to avoid mutating input: use [...values] or values.slice(). Also sort without comparator sorts lexicographically; need numeric comparator. Also filter uniqueness: use Set. So:
+
+export function uniqueSorted(values) {
+  const sorted = [...values].sort((a,b)=>a-b);
+  return [...new Set(sorted)];
+}
+
+Return code block.

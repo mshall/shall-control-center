@@ -1,0 +1,83 @@
+{
+  "model": "gpt-oss:20b",
+  "runAt": {
+    "startedAt": "2026-12-26T14:42:25.284Z",
+    "endedAt": "2026-12-26T14:43:16.368Z",
+    "durationMs": 51084,
+    "budgetMs": 1800000
+  },
+  "rawOutputs": [
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-01",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-01.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-01.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-02",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-02.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-02.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-03",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-03.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-03.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-04",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-04.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-04.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-05",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-05.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-05.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-06",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-06.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-06.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-07",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-07.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-07.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    },
+    {
+      "sampleId": "r252-a6-review_prep-independent-review-08",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-08.txt",
+      "chars": 440,
+      "sha256": "a8fcc606a86283ce3d0613f5eab75f6abdf031403ffe0b400c0236984e729e7e",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-6/raw/gpt-oss-20b/r252-a6-review_prep-independent-review-08.thinking.txt",
+      "thinkingChars": 207,
+      "thinkingSha256": "af40afc0bc5eb696ea5980587fea9ffc289b42acd1a4479bbdc6833eb19f48ba"
+    }
+  ]
+}

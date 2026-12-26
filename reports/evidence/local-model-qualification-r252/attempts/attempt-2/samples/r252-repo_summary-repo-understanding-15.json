@@ -1,0 +1,169 @@
+{
+  "sampleId": "r252-repo_summary-repo-understanding-15",
+  "ordinal": 15,
+  "classSampleIndex": 15,
+  "attempt": 1,
+  "taskClass": "repo_summary",
+  "riskTier": "low",
+  "evidenceTier": "low",
+  "taskId": "repo-understanding",
+  "taskType": "repo_understanding",
+  "extension": false,
+  "title": "Read a real repo module and return a schema-exact structured summary",
+  "edgeCase": "defaultExport must be null when the module has no default export (absence fact, no guessing).",
+  "seed": 809,
+  "promptText": "Below is the complete source of a repository module.\n\n```js\n// Low-level escaping and allow-list helpers shared by the parser and renderer.\n// This module deliberately has no dependencies and no DOM access.\n\nconst HTML_ESCAPES = {\n  '&': '&amp;',\n  '<': '&lt;',\n  '>': '&gt;',\n  '\"': '&quot;',\n  \"'\": '&#39;',\n};\n\n/** Escape a value for use in HTML text or a quoted HTML attribute. */\nexport function escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, (ch) => HTML_ESCAPES[ch]);\n}\n\n// A fenced-code language is used as a CSS class token; keep it to a small,\n// harmless alphabet so provider-supplied info strings cannot inject markup or\n// odd class names. Labels and `data-language` reuse this sanitized value.\nconst LANGUAGE_RE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/;\n\n/** Lower-case and restrict a code language token; returns '' when unsafe. */\nexport function normalizeLanguage(value) {\n  if (typeof value !== 'string') return '';\n  const language = value.trim().toLowerCase();\n  return LANGUAGE_RE.test(language) ? language : '';\n}\n\nconst ALLOWED_LINK_RE = /^(?:https?:\\/\\/|mailto:)/i;\n// Whitespace, control characters and backslashes are rejected in link targets.\n// (Browsers normalise backslashes in special URLs; refusing them keeps the\n// allow-listed scheme the only interpretation.)\nconst UNSAFE_URL_CHARS_RE = /[\\u0000-\\u0020\\u007f\\\\]/;\n\n/**\n * Validate a link target against the strict allow-list http(s) and mailto.\n * Returns the trimmed URL or null. Relative URLs, protocol-relative URLs,\n * javascript:, data:, vbscript: and every other scheme return null.\n */\nexport function sanitizeLinkUrl(value) {\n  if (typeof value !== 'string') return null;\n  const url = value.trim();\n  if (!url || url.length > 2048) return null;\n  if (UNSAFE_URL_CHARS_RE.test(url)) return null;\n  if (!ALLOWED_LINK_RE.test(url)) return null;\n  if (/^https?:\\/\\//i.test(url)) {\n    // Require a non-empty host after the scheme.\n    const rest = url.replace(/^https?:\\/\\//i, '');\n    if (!rest || rest.startsWith('/')) return null;\n  } else if (/^mailto:/i.test(url) && url.length === 'mailto:'.length) {\n    return null;\n  }\n  return url;\n}\n\n/** Boolean helper for callers that only need an allow/deny answer. */\nexport function isSafeLinkUrl(value) {\n  return sanitizeLinkUrl(value) !== null;\n}\n```\n\nReturn ONLY a JSON object (no prose, no Markdown fence) with exactly these keys:\n- \"file\": the repo-relative path string \"packages/shall-render/src/escape.js\"\n- \"purpose\": one sentence (max 25 words) saying what the module is for\n- \"exports\": array of exported function names, in source order\n- \"dependencies\": array of imported module specifiers (empty if none)\n- \"sideEffects\": boolean — true only if importing/running the module mutates globals, does I/O or depends on time/randomness\n- \"defaultExport\": the default export name, or null if the module has none",
+  "promptChars": 2872,
+  "promptSha256": "00b039a88ab55caf7e1a33766411d81eab362fc15c4998a05d7041c6546ad756",
+  "maxPredictTokens": 350,
+  "executed": true,
+  "strict": true,
+  "passed": true,
+  "verdict": "pass",
+  "startedAt": "2026-12-26T14:31:17.911Z",
+  "timeoutMs": 135000,
+  "plannedTimeoutMs": 135000,
+  "attempts": [
+    {
+      "phase": "main",
+      "httpStatus": 200,
+      "wallMs": 4167.7,
+      "ttftMs": 2870.3,
+      "firstThinkingMs": 2679.1,
+      "timedOut": false,
+      "error": null,
+      "doneReason": "stop",
+      "promptTokens": 804,
+      "outputTokens": 76,
+      "tokensPerSecond": 49.08,
+      "apiTotalMs": 4166.4,
+      "loadDurationMs": 2079,
+      "promptEvalDurationMs": 528.9,
+      "evalDurationMs": 1548.4,
+      "chunks": 67,
+      "contentChars": 291,
+      "thinkingChars": 13,
+      "toolCalls": 0
+    }
+  ],
+  "unload": {
+    "empty": true,
+    "unloadedByPost": false,
+    "waitedMs": 294
+  },
+  "metrics": {
+    "ttftMs": 2870.3,
+    "wallMs": 4167.7,
+    "promptTokens": 804,
+    "outputTokens": 76,
+    "tokensPerSecond": 49.08,
+    "timedOut": false,
+    "error": null,
+    "doneReason": "stop",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "wallMs": 4167.7,
+        "ttftMs": 2870.3,
+        "httpStatus": 200,
+        "timedOut": false,
+        "error": null,
+        "doneReason": "stop",
+        "promptTokens": 804,
+        "outputTokens": 76,
+        "tokensPerSecond": 49.08,
+        "loadDurationMs": 2079,
+        "thinkingChars": 13,
+        "contentChars": 291,
+        "toolCalls": 0
+      }
+    ]
+  },
+  "wallMs": 4167.7,
+  "toolCalls": [],
+  "responseChars": 291,
+  "responseSha256": "4aefca78f7e92dba6d0f3ae0769ae48d39f4aded3951ec6dd4db6a521b9fae89",
+  "thinkingChars": 13,
+  "thinkingSha256": "cf206cbcf89eb1443bf4dba8b8d02d60957b87412098ec45ceb8ef6a92f11216",
+  "doneReason": "stop",
+  "endedAt": "2026-12-26T14:31:22.508Z",
+  "recordedAt": "2026-12-26T14:31:22.508Z",
+  "resources": {
+    "rssSampleCount": 7,
+    "memorySampleCount": 3,
+    "sampledIntervalMs": 600,
+    "baselineOllamaRssBytes": 86441984,
+    "peakOllamaRssBytes": 14246952960,
+    "deltaRssBytes": 14160510976,
+    "peakProcess": {
+      "pid": 38790,
+      "comm": "/Applications/Ollama.app/Contents/Resources/llama-server",
+      "rssBytes": 14160592896
+    },
+    "harnessPeakRssBytes": 89440256,
+    "harnessDeltaRssBytes": 835584,
+    "load1Min": 10.01,
+    "load1Max": 10.01,
+    "cpuSumPercentMax": 95.3,
+    "minAvailableMemoryGiB": 13.99,
+    "minPressureFreePercent": 43,
+    "peakCompressorGiB": 15.61,
+    "maxSwapUsedBytes": 4643157443,
+    "swapGrowthBytes": 0,
+    "psWhileLoaded": [
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 12728024431,
+        "size_vram": 12728024431,
+        "context_length": 4096,
+        "expires_at": "2026-12-26T18:31:21.766715+04:00"
+      }
+    ]
+  },
+  "score": {
+    "passed": 8,
+    "total": 8,
+    "ratio": 1
+  },
+  "checks": [
+    {
+      "name": "json_object",
+      "passed": true
+    },
+    {
+      "name": "keys_exact",
+      "passed": true
+    },
+    {
+      "name": "file_exact",
+      "passed": true
+    },
+    {
+      "name": "purpose_mentions_escaping_and_links",
+      "passed": true
+    },
+    {
+      "name": "exports_exact_source_order",
+      "passed": true
+    },
+    {
+      "name": "dependencies_empty",
+      "passed": true
+    },
+    {
+      "name": "side_effects_false",
+      "passed": true
+    },
+    {
+      "name": "default_export_null",
+      "passed": true
+    }
+  ],
+  "checksPassed": 8,
+  "checksTotal": 8,
+  "durationMs": 4598,
+  "responseRef": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-15.txt",
+  "thinkingRef": "reports/evidence/local-model-qualification-r252/raw/gpt-oss-20b/r252-repo_summary-repo-understanding-15.thinking.txt",
+  "evidenceRef": "reports/evidence/local-model-qualification-r252/samples/r252-repo_summary-repo-understanding-15.json"
+}

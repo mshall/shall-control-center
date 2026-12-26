@@ -1,0 +1,110 @@
+{
+  "model": "gpt-oss:20b",
+  "runAt": {
+    "startedAt": "2026-12-26T14:34:06.476Z",
+    "endedAt": "2026-12-26T14:35:29.192Z",
+    "durationMs": 82716,
+    "budgetMs": 1800000
+  },
+  "rawOutputs": [
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-01",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-01.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-01.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-02",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-02.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-02.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-03",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-03.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-03.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-04",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-04.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-04.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-05",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-05.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-05.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-06",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-06.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-06.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-07",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-07.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-07.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-08",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-08.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-08.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-09",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-09.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-09.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-10",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-10.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-10.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    },
+    {
+      "sampleId": "r252-a3-docs_prep-documentation-11",
+      "file": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-11.txt",
+      "chars": 583,
+      "sha256": "88f7e656d1d8a8963a4ad345b2d92a2a2be1fe15e5619162e804ef3a5dd09201",
+      "thinkingFile": "reports/evidence/local-model-qualification-r252/attempts/attempt-3/raw/gpt-oss-20b/r252-a3-docs_prep-documentation-11.thinking.txt",
+      "thinkingChars": 116,
+      "thinkingSha256": "be0fca9136bad4b644a09cd3f3fae8f5ec1fc680e75096425543307a18afd2f3"
+    }
+  ]
+}
