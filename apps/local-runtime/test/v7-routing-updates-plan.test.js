@@ -676,7 +676,9 @@ test('update plan module static contract: only the pure providerUpdates import, 
   assert.equal((routeSource.match(/explainUpdatePlan/g) ?? []).length, 1);
   assert.equal((appSource.match(/explainUpdatePlan/g) ?? []).length, 0);
   assert.equal((appSource.match(/\bregisterV7RoutingTeamRoutes\(app, \{ v7RoutingTeam, v7JsonBody, v7BadBody \}\);/g) ?? []).length, 1);
-  assert.ok(appSource.includes(
+  // APPJS-EXTRACTION-5 moved the gate body to requestAuthGate.js.
+  const gateSource = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
+  assert.ok(gateSource.includes(
     "authGateDeny(c, 403, 'authz/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired')",
   ));
 

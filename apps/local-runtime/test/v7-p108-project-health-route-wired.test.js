@@ -621,18 +621,20 @@ test('W445 the wired file reader opens SQLite read-only: repeated helper reads l
 // ===========================================================================
 test('W445 wiring is minimal and additive: app.js stays under the 16,291-line budget, registers once, and reads no request-selected input', () => {
   const appSource = readFileSync(join(HERE, '../src/app.js'), 'utf8');
+  // APPJS-EXTRACTION-5: the central auth gate body moved to requestAuthGate.js.
+  const gateSource = readFileSync(join(HERE, '../src/requestAuthGate.js'), 'utf8');
   const lines = appSource.split('\n').length - (appSource.endsWith('\n') ? 1 : 0);
   assert.ok(lines < 16149, `app.js line budget: ${lines} < 16149`);
   assert.equal((appSource.match(/registerV7ProjectHealthRoute\(app/g) ?? []).length, 1,
     'the project health route is registered exactly once');
-  assert.equal((appSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
-    'the central auth gate has one explicit project health branch');
+  assert.equal((gateSource.match(/authorizeProjectHealthGate\(c, ctx, authzRequire\)/g) ?? []).length, 1,
+    'requestAuthGate.js has one explicit project health branch');
   assert.ok(appSource.includes("from './v7ProjectHealthWiring.js'"));
   assert.ok(appSource.includes('registerV7ProjectHealthRoute(app, { databasePath, db, now: v7NowFn, principalAuthz })'));
   assert.ok(appSource.indexOf('const v7NowFn =') < appSource.indexOf('registerV7ProjectHealthRoute(app'),
     'registration happens after the injected v7 clock exists');
-  const gateIndex = appSource.indexOf('authorizeProjectHealthGate(c, ctx, authzRequire)');
-  const fallthroughIndex = appSource.lastIndexOf(
+  const gateIndex = gateSource.indexOf('authorizeProjectHealthGate(c, ctx, authzRequire)');
+  const fallthroughIndex = gateSource.lastIndexOf(
     'this route is restricted to the instance owner until per-principal authorization is wired');
   assert.ok(gateIndex > 0 && gateIndex < fallthroughIndex, 'gate branch precedes the owner fallthrough');
 

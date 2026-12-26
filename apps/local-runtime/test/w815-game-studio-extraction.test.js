@@ -23,6 +23,7 @@ import { registerGameStudioRoutes } from '../src/gameStudioRoutes.js';
 import { createApp } from '../src/app.js';
 
 const APP = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const GATE = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
 const ROUTES = readFileSync(new URL('../src/gameStudioRoutes.js', import.meta.url), 'utf8');
 const count = (text, needle) => text.split(needle).length - 1;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -181,13 +182,14 @@ test('APPJS-EXTRACTION-2 static: app.js calls the registrar at the original sequ
   assert.deepEqual([previous.method, previous.path], ['post', '/api/v1/permission-proposals/:id/decide']);
   assert.deepEqual([next.method, next.path], ['get', '/api/v1/intelligence/scan/status']);
 
-  // The global central auth middleware (app.use('*')) and its game-studio
-  // authorization branches still live in app.js before this composition point.
+  // The global central auth middleware (app.use('*')) stays in app.js before
+  // this composition point; its game-studio authorization branches moved with
+  // the gate body to requestAuthGate.js (APPJS-EXTRACTION-5).
   const gateAt = APP.indexOf("app.use('*', async (c, next) => {");
   assert.ok(gateAt > 0 && gateAt < callAt);
-  assert.ok(APP.indexOf('const authGateAuthorizeRequest = async (c, ctx) => {') < callAt);
-  assert.equal(count(APP, "path === '/api/v1/game-studio/engines'"), 1);
-  assert.equal(count(APP, "path === '/api/v1/game-studio/creative-providers'"), 1);
+  assert.ok(APP.indexOf('const authGateAuthorizeRequest = createRequestAuthGate({') < callAt);
+  assert.equal(count(GATE, "path === '/api/v1/game-studio/engines'"), 1);
+  assert.equal(count(GATE, "path === '/api/v1/game-studio/creative-providers'"), 1);
 
   // Expand the registrar's 39 routes back in at the call line: the effective
   // 795-route table, method counts and order-sensitive digest equal baseline.

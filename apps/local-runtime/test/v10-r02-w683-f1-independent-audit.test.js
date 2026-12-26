@@ -526,9 +526,11 @@ test('AUDIT R02-W683-F1: with auth configured the schedule mutation stays behind
     // default owner-only deny rather than reaching this handler. Pin that code
     // shape so a later allow-list/route change is visible to reviewers.
     const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+    // APPJS-EXTRACTION-5: the auth-gate body lives in requestAuthGate.js.
+    const gateSource = readFileSync(new URL('../src/requestAuthGate.js', import.meta.url), 'utf8');
     assert.doesNotMatch(appSource, /authPublic(?:Api)?Paths[\s\S]{0,4000}intelligence\/scan\/schedule/,
       'the schedule route is not added to the public auth path allow-list');
-    assert.match(appSource, /if \(authIsInstanceOwner\(ctx\)\) return null;\s*\n\s*return authGateDeny\(c, 403, 'authz\/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired'\);/,
+    assert.match(gateSource, /if \(authIsInstanceOwner\(ctx\)\) return null;\s*\n\s*return authGateDeny\(c, 403, 'authz\/route-not-wired', 'this route is restricted to the instance owner until per-principal authorization is wired'\);/,
       'auth gate still ends with the owner-only default deny');
   } finally {
     await close(runtime);
