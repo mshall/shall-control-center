@@ -31,17 +31,17 @@
   },
   "underTest": {
     "evidenceFile": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
-    "evidenceFileSha256": "60be44d4b4ec20090ede607dd868fe9477b86477b904e0a50a7dca3749762c26",
+    "evidenceFileSha256": "eaa09747eb3fadc268b87bba6bcf6468e765d1a7aa096eca977027ccef36c7f5",
     "files": [
       {
         "path": "reports/evidence/v10-r05-strict-nine-scenario-validation-2026-12-23.json",
         "bytes": 170458,
-        "sha256": "60be44d4b4ec20090ede607dd868fe9477b86477b904e0a50a7dca3749762c26"
+        "sha256": "eaa09747eb3fadc268b87bba6bcf6468e765d1a7aa096eca977027ccef36c7f5"
       },
       {
         "path": "apps/local-runtime/test/v10-r05-strict-nine-scenario-validation.test.js",
         "bytes": 43154,
-        "sha256": "9d70c27c2dbeb842e691c97a5bfabfb46f89397d1e2333955727cadd10ae4e1b"
+        "sha256": "1a9ec16d36f2443f56649c650ed9381f15fe957a924bbcee94e0d71db5ef57b2"
       },
       {
         "path": "docs/implementation/workstreams/v10-r05-strict-nine-scenario-report.md",
@@ -224,8 +224,8 @@
       "key": "w417",
       "file": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
       "task": "SW-417/R05",
-      "bytes": 103143,
-      "sha256": "b85ea53fd357660ea95119ad1525eb202eed4d743ee970fc6f508958007555c3",
+      "bytes": 104158,
+      "sha256": "9f11ae1b8034905739aab47eeb206df1f69a58ff6ce60fd422c31130e1d2de7f",
       "planDigest": "sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac",
       "reportDigest": "sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c",
       "counts": {
@@ -256,8 +256,8 @@
       "key": "w436",
       "file": "reports/evidence/v10-r05-remaining-fault-scenarios-2026-12-23.json",
       "task": "SW-436/R05",
-      "bytes": 95565,
-      "sha256": "bf230adc8dcddb560ed793dc70f7e29036df530ac442ce22047f1fb0ee178d44",
+      "bytes": 96494,
+      "sha256": "be3200d7797f029b8f466a5b774c620ceefa7b61c2afd52c5de01b7d6ce4dae3",
       "planDigest": "sha256:4613ef25aefe13debc8d32cce644bc962bfd55fd319ba1b7d78edf721e082011",
       "reportDigest": "sha256:8f663e2b206df9caf6a899b8ab2341b6690ff2edf0852860e4499d0a37df8455",
       "counts": {
@@ -288,8 +288,8 @@
       "key": "w560",
       "file": "reports/evidence/v10-r05-watchdog-stall-exhaustion-evidence-2026-12-23.json",
       "task": "SW-560/R05/P0",
-      "bytes": 62442,
-      "sha256": "476c4fb8eff7ee543826ab88d6450e73783ab0aa37c3028ad2caa29edb180b2a",
+      "bytes": 63533,
+      "sha256": "e9a479fabf164e4ac773c5a18fe968363f60c605234a4878c4f273bcbd456da6",
       "planDigest": "sha256:dfb103c4be8c6f433c718dbc2966c109bb1af3e3066e40a1437499debeadbd96",
       "reportDigest": "sha256:9bee87f256914a65baf3a3a6168dc28b4da80538f082b7fc3049c0d02c9e00c0",
       "counts": {

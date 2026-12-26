@@ -1,0 +1,104 @@
+{
+  "schema": "w828.distributed-ci.idempotency-check.v1",
+  "checkedAt": "2026-12-26T02:06:35.150Z",
+  "jobId": "w828-distributed-ci-e3d06c62-r237",
+  "commitSha": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "treeHash": "4fddf5ba3615887526c20c24a9093817c01a3a2d",
+  "note": "Second invocation of the same jobId + commit + suite against a throwaway evidence dir; the sealed record in this directory is from the first real run and was not overwritten.",
+  "throwawayEvidenceDir": "/tmp/w828-idem-evidence",
+  "canonicalEvidenceDigest": "sha256:dfa1f5575436cc3ada4107ecc3dd20ed9f409bab2d7cbddea1489cb7f9aadb04",
+  "rerunEvidenceDigest": "sha256:3418ca8445b5f5e46cc49393e76d3ca087b59012e698a07a0784fa745f3c85e4",
+  "rerunDigestDifference": "The rerun evidence digest differs because controller-side local baseline + telemetry were re-measured on the second invocation. The adopted remote result, raw logs, attempt record and launch timestamps are byte-identical (rawLogIdentity below).",
+  "driver": {
+    "starts": 0,
+    "adoptedExisting": true,
+    "firstRunStarts": 1,
+    "firstRunAdoptedExisting": false
+  },
+  "events": [
+    {
+      "at": "2026-12-26T02:06:17.238Z",
+      "kind": "terminal",
+      "state": "completed",
+      "attempt": 1
+    }
+  ],
+  "result": {
+    "status": "completed",
+    "exitCode": 0,
+    "startedAt": "2026-12-26T02:06:02.189Z",
+    "finishedAt": "2026-12-26T02:06:02.573Z",
+    "durationMs": 383.867,
+    "attempt": 1,
+    "tests": 385,
+    "pass": 385,
+    "fail": 0,
+    "skipped": 0,
+    "tapDurationMs": 274.66878
+  },
+  "resultTimestampsEqualFirstRun": true,
+  "remoteAttemptsAfterRerun": {
+    "lines": 2,
+    "events": [
+      {
+        "event": "started",
+        "attempt": 1,
+        "at": "2026-12-26T02:06:02.101Z",
+        "pid": 74210,
+        "state": null,
+        "exitCode": null
+      },
+      {
+        "event": "finished",
+        "attempt": 1,
+        "at": "2026-12-26T02:06:02.573Z",
+        "pid": null,
+        "state": "completed",
+        "exitCode": 0
+      }
+    ],
+    "unchanged": true
+  },
+  "sourceReuse": {
+    "reused": true,
+    "created": false,
+    "bundleCreatedOnRerun": false
+  },
+  "rawLogIdentity": {
+    "raw/stdout.tap": {
+      "canonicalSha256": "a01f59d6003a732ff4e0be97bf30dda057bb3de74a014530617d56da0a519d38",
+      "rerunSha256": "a01f59d6003a732ff4e0be97bf30dda057bb3de74a014530617d56da0a519d38",
+      "identical": true
+    },
+    "raw/stderr.txt": {
+      "canonicalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rerunSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "identical": true
+    },
+    "raw/combined.log": {
+      "canonicalSha256": "cf2e5f552fc5e14dc0fd63221abc7f9bb88d2ac585309e881a08e8b97edb33c7",
+      "rerunSha256": "cf2e5f552fc5e14dc0fd63221abc7f9bb88d2ac585309e881a08e8b97edb33c7",
+      "identical": true
+    },
+    "raw/result.json": {
+      "canonicalSha256": "4d0d470013ab9a80a3d9d4ed9af34030fdb4a52a8510dd694b669c0e35875323",
+      "rerunSha256": "4d0d470013ab9a80a3d9d4ed9af34030fdb4a52a8510dd694b669c0e35875323",
+      "identical": true
+    },
+    "raw/request.json": {
+      "canonicalSha256": "9428b8961fac6f8a6eb63795eda27e8b9d27edaeeaf486b9a14355c50673ef31",
+      "rerunSha256": "9428b8961fac6f8a6eb63795eda27e8b9d27edaeeaf486b9a14355c50673ef31",
+      "identical": true
+    },
+    "raw/marker.json": {
+      "canonicalSha256": "78ca323697cb576b7ad71c8a7d6189d16bca18e7bbd9455e091a6d367ba12b30",
+      "rerunSha256": "78ca323697cb576b7ad71c8a7d6189d16bca18e7bbd9455e091a6d367ba12b30",
+      "identical": true
+    },
+    "raw/attempts.ndjson": {
+      "canonicalSha256": "2530d61a0b33d6813b11336c852469b462921bb59bf42cad1bb23a1f269d85e4",
+      "rerunSha256": "2530d61a0b33d6813b11336c852469b462921bb59bf42cad1bb23a1f269d85e4",
+      "identical": true
+    }
+  }
+}

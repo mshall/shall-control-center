@@ -37,7 +37,7 @@ const BEFORE_CSS_SHA256 = '4d5da520f5ca8df32b133450a5af72a19a58b4eae53197ea468f9
 // inserted after the theme block, so `css` is no longer a literal prefix of the
 // historical 11f90 base. This hashes the rebranded prefix that comes before the
 // still-exact trailing V10 UX-responsive block.
-const VANTHOR_CSS_PREFIX_SHA256 = '9b77c0401d9eb42d81fea8546c4bc8e942388da5e1be9c15fdf22f97536247ea';
+const VANTHOR_CSS_PREFIX_SHA256 = 'e2d66e2505bf72942eb3d8e7b2764ebb1bd05bae166ab574429c193e1a694109';
 const BRIDGE_SHA256 = '09737c8619cad20f4d87e4b3e86bbb8d02a818807d942e7659148504c3a87b19';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');

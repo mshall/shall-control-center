@@ -1,0 +1,27 @@
+{
+  "schema": "shall.remote-worker.job-request.v1",
+  "op": "start",
+  "jobId": "w828-distributed-ci-e3d06c62-r237",
+  "commit": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "idempotencyKey": "w828-distributed-ci-e3d06c62-r237-idem-1",
+  "sourceDir": "/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "evidenceRoot": "/Users/shall/vanthor/evidence/worker-jobs",
+  "workload": {
+    "kind": "node-test-files",
+    "files": [
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js"
+    ],
+    "nodeBin": "/usr/local/bin/node",
+    "timeoutMs": 120000,
+    "name": "distributed-ci-expanded-pure-suite"
+  },
+  "attempt": 1,
+  "suiteId": "distributed-ci-expanded-pure-suite",
+  "treeHash": "4fddf5ba3615887526c20c24a9093817c01a3a2d",
+  "fingerprint": "w819-ci:5257b8ce22dcac55f68eb5c1f0db1f5bbd2aba3403268c276cbda8656d157d5e"
+}

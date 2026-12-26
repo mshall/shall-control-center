@@ -79,6 +79,11 @@ import {
   deliveryEvidenceAuthorizationBlockers,
   buildAttemptDeliveryEvidence,
 } from './mergeTrainDeliveryEvidence.js';
+import {
+  buildMergeTrainMissionView,
+  MERGE_TRAIN_MISSION_VIEW_SCHEMA,
+  MERGE_TRAIN_MISSION_VIEW_LIMITS,
+} from '../../../packages/shall-product/src/mergeTrainMissionView.js';
 
 export const V7_INTEGRATION_STATE_SCHEMA = 'shall.v7Lifecycle.integration.state.v1';
 export const V7_INTEGRATION_STATE_VERSION = 1;
@@ -1943,6 +1948,133 @@ export function createV7LifecycleIntegration({
     };
   };
 
+  // ---- W826 read-only Mission Control view ---------------------------------
+  // Server-side composition of the pure W823 projection. The status payload is
+  // unchanged; this read only adds the safe, server-derived inputs that the
+  // GET status does not expose today:
+  //   * structural pending-seal metadata from doc.mergeTrainDeliveryPendingSeals
+  //     (never options/checks/criterionChecks/authorization ids/actor ids);
+  //   * the persisted lifecycle source branch for a queued candidate;
+  //   * the persisted evidenceGate verdict of lifecycle runs referenced by
+  //     lastRun (merged/isolated candidate runs, delivered, deliveryPending).
+  // No write, no fetch, no clock read outside the injected clock. When a source
+  // is absent the pure projection keeps pendingSeals/evidenceGate unavailable.
+  const mergeTrainMissionViewPendingSeals = (doc) => {
+    if (!Array.isArray(doc.mergeTrainDeliveryPendingSeals)) return null;
+    return doc.mergeTrainDeliveryPendingSeals.map((raw) => {
+      if (!isRecord(raw)) return null;
+      // Explicit whitelist: structural binding + capture-time facts only.
+      return {
+        schema: raw.schema,
+        pendingId: raw.pendingId,
+        status: raw.status,
+        trainId: raw.trainId,
+        round: raw.round,
+        candidateId: raw.candidateId,
+        runId: raw.runId,
+        appliedCommitSha: raw.appliedCommitSha,
+        appliedTreeHash: raw.appliedTreeHash,
+        parentSha: raw.parentSha,
+        sourceCommitSha: raw.sourceCommitSha,
+        sourceTreeHash: raw.sourceTreeHash,
+        queueDigestBefore: raw.queueDigestBefore,
+        gateCapturedAt: raw.gateCapturedAt,
+        authorizationExpiresAt: raw.authorizationExpiresAt,
+        authorizationApprovedAt: raw.authorizationApprovedAt,
+      };
+    });
+  };
+
+  const mergeTrainMissionViewBranch = (doc, status) => {
+    const boundRuns = new Map();
+    if (isRecord(doc.bindings)) {
+      for (const [runId, binding] of Object.entries(doc.bindings)) {
+        if (!isRecord(binding) || typeof binding.candidateId !== 'string') continue;
+        boundRuns.set(binding.candidateId, {
+          runId, repository: binding.repository, targetBranch: binding.targetBranch,
+        });
+      }
+    }
+    if (boundRuns.size === 0) return status;
+    const branches = new Map();
+    const branchForRun = (runId) => {
+      if (branches.has(runId)) return branches.get(runId);
+      let branch = null;
+      try {
+        const run = lifecycle.getRun(runId);
+        const persisted = run?.prDraft?.branch ?? run?.execution?.branch ?? null;
+        branch = typeof persisted === 'string' && persisted.trim() ? persisted.trim() : null;
+      } catch { branch = null; }
+      branches.set(runId, branch);
+      return branch;
+    };
+    return {
+      ...status,
+      queues: (Array.isArray(status.queues) ? status.queues : []).map((queue) => {
+        const target = isRecord(queue?.target) ? queue.target : {};
+        const candidates = Array.isArray(queue?.candidates) ? queue.candidates.map((candidate) => {
+          if (!isRecord(candidate) || typeof candidate.candidateId !== 'string') return candidate;
+          const bound = boundRuns.get(candidate.candidateId);
+          if (!bound || bound.repository !== target.repository || bound.targetBranch !== target.targetBranch) {
+            return candidate;
+          }
+          const branch = branchForRun(bound.runId);
+          return branch ? { ...candidate, branch } : candidate;
+        }) : queue?.candidates;
+        return { ...queue, candidates };
+      }),
+    };
+  };
+
+  const mergeTrainMissionViewRunSummaries = (lastRun) => {
+    if (!isRecord(lastRun)) return null;
+    const runIds = new Set();
+    const addRunId = (value) => {
+      if (typeof value === 'string' && value.length > 0 && value.length <= 120) runIds.add(value);
+    };
+    for (const candidate of (Array.isArray(lastRun.candidates) ? lastRun.candidates : [])) {
+      if (!isRecord(candidate)) continue;
+      if (candidate.disposition !== 'merged' && candidate.disposition !== 'isolated') continue;
+      addRunId(candidate.runId);
+    }
+    for (const field of ['delivered', 'deliveryPending']) {
+      if (!Array.isArray(lastRun[field])) continue;
+      for (const entry of lastRun[field]) if (isRecord(entry)) addRunId(entry.runId);
+    }
+    if (runIds.size === 0) return null;
+    const ordered = [...runIds].sort().slice(0, MERGE_TRAIN_MISSION_VIEW_LIMITS.maxRunSummaries);
+    const summaries = [];
+    for (const runId of ordered) {
+      let run;
+      try { run = lifecycle.getRun(runId); } catch { continue; }
+      let verdict = null;
+      try {
+        const raw = isRecord(run?.evidenceGate) ? run.evidenceGate.verdict : null;
+        if (typeof raw === 'string' && raw.length <= 64 && /^[a-z][a-z0-9_-]*$/.test(raw)) verdict = raw;
+      } catch { verdict = null; }
+      summaries.push({ runId, evidenceGate: verdict === null ? null : { verdict } });
+    }
+    // No readable persisted lifecycle doc => nothing was supplied: the pure
+    // projection keeps evidenceGate.state 'unavailable' (never a claimed pass).
+    return summaries.length === 0 ? null : summaries;
+  };
+
+  const mergeTrainMissionView = ({ actor } = {}) => {
+    if (!ownerUserId) fail('integration/owner-unconfigured', 'the integration runtime has no configured instance owner', 500);
+    if (!actor || typeof actor.userId !== 'string' || actor.userId !== ownerUserId) {
+      fail('integration/owner-required', 'only the authenticated instance owner may read the merge-train mission view', 403);
+    }
+    const status = mergeTrainStatus({ actor });
+    const doc = loadDoc();
+    const options = { now: nowIso() };
+    const pendingSeals = mergeTrainMissionViewPendingSeals(doc);
+    if (pendingSeals !== null) options.pendingSeals = pendingSeals;
+    const runSummaries = mergeTrainMissionViewRunSummaries(doc.mergeTrain);
+    if (runSummaries !== null) options.runSummaries = runSummaries;
+    const view = buildMergeTrainMissionView(mergeTrainMissionViewBranch(doc, status), options);
+    return { ok: true, schema: MERGE_TRAIN_MISSION_VIEW_SCHEMA, view };
+  };
+
   // ---- W813 governed composed-delivery evidence -----------------------------
   // The lifecycle delivery evidence gate needs, for every merged train
   // candidate, the composed candidateSha/baseSha, the exact criterion check
@@ -3520,7 +3652,7 @@ export function createV7LifecycleIntegration({
     approvalRequired, approvalDigestFor: (input) => computeApprovalDigest(input),
     localCIMergeGateMode: resolvedLocalCIGateMode,
     status, enqueue, integrate, approve, lease, releaseResources, requeue, reject, snapshot,
-    runLocalMergeTrain, mergeTrainStatus, reviewMergeTrain, submitDeliveryEvidence,
+    runLocalMergeTrain, mergeTrainStatus, mergeTrainMissionView, reviewMergeTrain, submitDeliveryEvidence,
     _loadDoc: loadDoc,
   };
 }

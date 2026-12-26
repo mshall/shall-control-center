@@ -1,0 +1,73 @@
+{
+  "schema": "shall.remote-worker.result.v1",
+  "jobId": "w828-distributed-ci-e3d06c62-r237",
+  "idempotencyKey": "w828-distributed-ci-e3d06c62-r237-idem-1",
+  "commit": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "attempt": 1,
+  "status": "completed",
+  "startedAt": "2026-12-26T02:06:02.189Z",
+  "finishedAt": "2026-12-26T02:06:02.573Z",
+  "durationMs": 383.867,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "spawnError": null,
+  "failureReasons": [],
+  "summary": {
+    "tests": 385,
+    "suites": 0,
+    "pass": 385,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 274.66878,
+    "passed": true
+  },
+  "config": {
+    "nodeBin": "/usr/local/bin/node",
+    "args": [
+      "--test",
+      "--test-reporter=tap",
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js"
+    ],
+    "files": [
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js"
+    ],
+    "timeoutMs": 120000,
+    "cwd": "/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+    "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  },
+  "sourceCommitObserved": "e3d06c629471899d19cf2804aa5cd6487b01ecf5",
+  "sourceCommitMatches": true,
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "nodeExecPath": "/usr/local/bin/node",
+    "runnerVersion": "1.0.0"
+  },
+  "logDigests": {
+    "stdoutSha256": "a01f59d6003a732ff4e0be97bf30dda057bb3de74a014530617d56da0a519d38",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "combinedSha256": "cf2e5f552fc5e14dc0fd63221abc7f9bb88d2ac585309e881a08e8b97edb33c7"
+  },
+  "logs": {
+    "stdoutFile": "stdout.tap",
+    "stderrFile": "stderr.txt",
+    "stdoutBytes": 82901,
+    "stderrBytes": 0
+  }
+}

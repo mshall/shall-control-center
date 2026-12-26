@@ -1,0 +1,106 @@
+{
+  "schema": "w819.distributed-ci.remote-host-probe.v1",
+  "collectedAt": "2026-12-26T02:05:50.273Z",
+  "hostname": "Mohameds-MBP",
+  "arch": "x64",
+  "platform": "darwin",
+  "release": "25.5.0",
+  "osVersion": "26.5.2",
+  "nodeVersion": "v24.15.0",
+  "nodeExecPath": "/usr/local/bin/node",
+  "gitVersion": "2.50.1",
+  "home": "/Users/shall",
+  "cpuCores": 12,
+  "totalMemoryBytes": 17179869184,
+  "freeMemoryBytes": 167182336,
+  "loadAvg": [
+    2.1630859375,
+    1.984375,
+    1.9375
+  ],
+  "uptimeSec": 2258400,
+  "disk": {
+    "path": "/Users/shall",
+    "bsize": 4096,
+    "blocks": 122061322,
+    "bfree": 72185584,
+    "bavail": 72185584
+  },
+  "tools": {
+    "pmsetTherm": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\n2026-12-26 06:05:50 +0400 CPU Power notify\n\tCPU_Scheduler_Limit \t= 100\n\tCPU_Available_CPUs \t= 12\n\tCPU_Speed_Limit \t= 100\n",
+      "stderr": ""
+    },
+    "pmsetBatt": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=7340131)\t100%; charged; 0:00 remaining present: true\n",
+      "stderr": ""
+    },
+    "memoryPressure": {
+      "ok": true,
+      "status": 0,
+      "stdout": "The system has 17179869184 (4194304 pages with a page size of 4096).\nSystem-wide memory free percentage: 69%\n",
+      "stderr": ""
+    },
+    "vmStat": {
+      "ok": true,
+      "status": 0,
+      "stdout": "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free:                                    32040.\nPages active:                                1451076.\nPages inactive:                              1441536.\nPages speculative:                              9036.\nPages throttled:                                   0.\nPages wired down:                             894429.\nPages purgeable:                               38066.\n\"Translation faults\":                     4058611546.\nPages copy-on-write:                        47112569.\nPages zero filled:                        3532706003.\nPages reactivated:                           7193482.\nPages purged:                                6543197.\nFile-backed pages:                           1274788.\nAnonymous pages:                             1626860.\nPages stored in compressor:                  1373718.\nPages occupied by compressor:                 365502.\nDecompressions:                             98877651.\nCompressions:                              107571740.\nPageins:                                   220915065.\nPageouts:                                     546961.\nSwapins:                                    94317745.\nSwapouts:                                   95214495.\n",
+      "stderr": ""
+    },
+    "sysctlLoad": {
+      "ok": true,
+      "status": 0,
+      "stdout": "{ 2.16 1.98 1.94 }\n",
+      "stderr": ""
+    },
+    "swVers": {
+      "ok": true,
+      "status": 0,
+      "stdout": "26.5.2\n",
+      "stderr": ""
+    }
+  },
+  "ciMarkers": [
+    {
+      "jobId": "w786-remote-worker-20261225-a",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "state": "completed",
+      "pid": 52885,
+      "pidAlive": false,
+      "attempt": 1,
+      "startedAt": "2026-12-25T18:36:40.109Z",
+      "updatedAt": "2026-12-25T18:36:41.632Z",
+      "fingerprint": null,
+      "suiteId": null
+    },
+    {
+      "jobId": "w786-remote-worker-20261225-b",
+      "commit": "a26c2ad258c0018c6a1c99fca828ade510cfb399",
+      "state": "completed",
+      "pid": 52988,
+      "pidAlive": false,
+      "attempt": 2,
+      "startedAt": "2026-12-25T18:37:55.522Z",
+      "updatedAt": "2026-12-25T18:37:57.013Z",
+      "fingerprint": null,
+      "suiteId": null
+    },
+    {
+      "jobId": "w819-distributed-ci-b467ecc0-r235",
+      "commit": "b467ecc05a4fc34d23835e6bbee9db89a77a645a",
+      "state": "completed",
+      "pid": 69771,
+      "pidAlive": false,
+      "attempt": 1,
+      "startedAt": "2026-12-26T00:49:30.717Z",
+      "updatedAt": "2026-12-26T00:49:31.068Z",
+      "fingerprint": "w819-ci:e492f87fcdf27a65c05970176fd272c8ad41de938e463aa4efc41db194c1e012",
+      "suiteId": "distributed-ci-pure-suite"
+    }
+  ],
+  "ciMarkersError": null
+}

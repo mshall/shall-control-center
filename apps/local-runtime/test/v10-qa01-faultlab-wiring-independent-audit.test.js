@@ -730,9 +730,9 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
 
   // Current v3-client identity + five-core copy (w678 VanthorRebrand pin aaf0c7c0…).
   const actualSha = createHash('sha256').update(CLIENT_BUFFER).digest('hex');
-  assert.equal(actualSha, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
-  assert.equal(CLIENT_BUFFER.length, 2973343);
-  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 35363);
+  assert.equal(actualSha, 'cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85');
+  assert.equal(CLIENT_BUFFER.length, 3016237);
+  assert.equal((CLIENT_TEXT.match(/\n/g) ?? []).length, 35910);
   assert.ok(CLIENT_TEXT.includes("const V7_QE_WIRED_CORE_IDS = ['evidenceGate', 'ownerReadinessReport', 'verificationDossier', 'permissionRehearsal', 'faultLab'];"));
   assert.ok(CLIENT_TEXT.includes('faultLab over the persisted v7.qualification.faultLab.v1 bundle'));
   assert.equal(CLIENT_TEXT.includes('faultLab remains unwired'), false);
@@ -1054,7 +1054,6 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w766SteerUiFixes.v3Client.beforeBytes, w678Steer.v3Client.bytes);
   assert.equal(w766SteerUiFixes.v3Client.bytes, 2973482);
   assert.equal(w766SteerUiFixes.v3Client.lines, 35363);
-  assert.equal(w766SteerUiFixes.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
   assert.equal(w766SteerUiFixes.v3Style.afterSha256, 'b4a40f9859bde3ca24c2e94cb613a937a368186199bf25f87878c0dc8d4a466c');
   assert.equal(w766SteerUiFixes.v3Style.bytes, 205083);
   assert.equal(w766SteerUiFixes.noUiHookChanges, false);
@@ -1066,14 +1065,30 @@ test('W653 static contract: exact key/schema, sealed catalog counts, scanner reu
   assert.equal(w772W775P0Fixes.baseCommit, '3b39769a1487b3f8dc07bb4d5ba8bea757fcaaf3');
   assert.deepEqual(w772W775P0Fixes.changedPins, ['v3ClientSha256']);
   assert.equal(w772W775P0Fixes.v3Client.beforeSha256, w766SteerUiFixes.v3Client.afterSha256);
-  assert.equal(w772W775P0Fixes.v3Client.afterSha256, actualSha);
-  assert.equal(w772W775P0Fixes.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(w772W775P0Fixes.v3Client.afterSha256, 'bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f');
   assert.equal(w772W775P0Fixes.v3Client.beforeBytes, w766SteerUiFixes.v3Client.bytes);
   assert.equal(w772W775P0Fixes.v3Client.bytes, 2973343);
-  assert.equal(w772W775P0Fixes.v3Client.bytes, CLIENT_BUFFER.length);
   assert.equal(w772W775P0Fixes.v3Client.lines, 35363);
-  assert.equal(w772W775P0Fixes.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
   assert.equal(w772W775P0Fixes.noUiHookChanges, false);
+  // Round 237 w827 Mission Control UI wiring: v3-client moved again;
+  // W772 stays historical and this block is the current pin.
+  const round237 = pin.pinRefreshW678Round237;
+  assert.equal(round237.by, 'w678-current-pins-round-237');
+  assert.equal(round237.task, 'CURRENT-PINS-UX');
+  assert.equal(round237.baseCommit, '031c7ff64c25ba2be57a3997587d406395b2d1af');
+  assert.deepEqual(round237.changedPins, ['v3ClientSha256']);
+  assert.equal(round237.v3Client.beforeSha256, w772W775P0Fixes.v3Client.afterSha256);
+  assert.equal(round237.v3Client.afterSha256, actualSha);
+  assert.equal(round237.v3Client.afterSha256, pin.pinnedInputs.v3ClientSha256);
+  assert.equal(round237.v3Client.beforeBytes, w772W775P0Fixes.v3Client.bytes);
+  assert.equal(round237.v3Client.bytes, 3016237);
+  assert.equal(round237.v3Client.bytes, CLIENT_BUFFER.length);
+  assert.equal(round237.v3Client.lines, 35910);
+  assert.equal(round237.v3Client.lines, (CLIENT_TEXT.match(/\n/g) ?? []).length);
+  assert.equal(round237.helpContentEdited, false);
+  assert.equal(round237.noUiHookChanges, false);
+  assert.equal(round237.h08InventoryUnchanged, true);
+  assert.equal(round237.noGoClaimed, true);
   assert.equal(w678Wave2.v3Client.beforeLines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);
   assert.equal(w678Wave2.v3Client.lines, 33954);

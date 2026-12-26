@@ -69,7 +69,7 @@
     "h08InventoryDoc": "docs/implementation/workstreams/v10-h08-help-ui-inventory.md"
   },
   "pinnedInputs": {
-    "v3ClientSha256": "bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f",
+    "v3ClientSha256": "cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85",
     "helpSourceSha256": "cda7202db5071dd6d7a1d85980727404ea02d0018ccf98d7cf122b6096a144d2",
     "h08InventorySha256": "5b275cfa7b6b2caac83e712d1a330fe536998e922514fbd3936b64073de8a48c",
     "w487AuditEvidenceSha256": "45fb5aaecf73bffbf4fad36cb29c4fa41d6d94c9178947654d3513a9839a1d09",
@@ -2901,6 +2901,47 @@
       "beforeLines": 35363,
       "lines": 35363,
       "summary": "w772 marketplace authz removed free Validate button in v3-client; app.js and new P0 fixes also moved."
+    },
+    "unchangedInputs": [
+      "helpSourceSha256",
+      "h08InventorySha256",
+      "w487AuditEvidenceSha256",
+      "h08RefreshDocSha256",
+      "h08InventoryDocSha256",
+      "w487AuditDocSha256",
+      "helpSourceVersion"
+    ],
+    "reviewUnchanged": {
+      "reviewed": false,
+      "criticalSafetyArticles": 18,
+      "independentReview": "0/18",
+      "coverageGate": "RED",
+      "benchmarkReviewed": false
+    },
+    "helpContentEdited": false,
+    "noUiHookChanges": false,
+    "h08InventoryUnchanged": true,
+    "noGoClaimed": true
+  },
+  "pinRefreshW678Round237": {
+    "by": "w678-current-pins-round-237",
+    "task": "CURRENT-PINS-UX",
+    "branch": "swarm/current-validation-pins-ux",
+    "worktree": ".worktrees/worker-678-current-pins",
+    "baseCommit": "031c7ff64c25ba2be57a3997587d406395b2d1af",
+    "asOf": "2026-12-26",
+    "reason": "Round 237 head 031c7ff6 integrated w826 owner mission-view API wiring (app.js same-line only), w827 read-only merge-train Mission Control UI wiring in v3-client/v3-style and w828 distributed CI extension. v3-client.js -> 35,910 lines / 3,016,237 bytes / cf8c6f58… (was 35,363 / 2,973,343 / bcb37fbc…). Help source docs/help/shall-help.v1.json unchanged 624,421 / 0258c2a9…. H08 inventory snapshot file/hash unchanged; UI hook/trigger counts may change via w827, recorded noUiHookChanges:false. app.js -> 16,148 lines / 988,837 bytes / 4b441ffd…. v3-style.css -> 2,498 lines / 204,670 bytes / cbbc638d….",
+    "changedPins": [
+      "v3ClientSha256"
+    ],
+    "v3Client": {
+      "beforeSha256": "bcb37fbc7b7eabfedffbaca06c6363c639df8f42dcc186537f9e50e1e1c0510f",
+      "afterSha256": "cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85",
+      "beforeBytes": 2973343,
+      "bytes": 3016237,
+      "beforeLines": 35363,
+      "lines": 35910,
+      "summary": "w827 Mission Control UI wiring changed v3-client CSS/JS; H08 raw snapshot file not re-generated here."
     },
     "unchangedInputs": [
       "helpSourceSha256",

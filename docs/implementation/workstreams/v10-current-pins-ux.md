@@ -2179,3 +2179,57 @@ errors/expired. Policy tests bounded BG-538..545 and added BG-546..550 block ass
 | legacy-brand guard | exit 0 · 4,134 findings all allowlisted · 550 entries |
 
 No residual failures. R01 regenerated once from this candidate. No push.
+
+## 54. Round 237 head 031c7ff6 — w826 mission-view API, w827 Mission Control UI, w828 distributed CI
+
+Round 237 head 031c7ff6 = 27575530 ancestry + w826 owner mission-view API wiring (app.js
+same-line only), w827 read-only merge-train Mission Control UI wiring in v3-client/v3-style and
+live Chromium evidence, w828 distributed CI suite extension (385 tests at e3d06c62). Actual pins:
+- **app.js -> 16,148 lines / 988,837 bytes / `4b441ffdf1622f63eacaaf5bc3c17ef550e13e3e4caeb5eee29e492f5cf5f712`**
+  (was 16,148 / 988,685 / c7e429d4…; lines unchanged)
+- **v3-client -> 35,910 lines / 3,016,237 bytes / `cf8c6f58bb5d66e62365369fff0c7080dbfab1b01943f0b273d7db182b251d85`**
+  (was 35,363 / 2,973,343 / bcb37fbc…)
+- **v3-style.css -> 2,498 lines / 204,670 bytes / `cbbc638dfd502c99aebb162829bb7462f8cb96ba1c00790c94d2534fc55789c4`**
+  (was 2,481 / 203,802 / 5b331da7…)
+- Help source 624,421 / 0258c2a9… semantic d6a55877… and shell 199,742 / c6846d53… unchanged.
+
+Refresh: app bytes/sha and v3-client line/byte/sha pins across six Help/QA tests; H08 validation
+evidence `pinnedInputs.v3ClientSha256` → cf8c6f58… and `CURRENT_V3_CLIENT` 35910/3016237; added
+`pinRefreshW678Round237` (W772 block kept historical at bcb37fbc…/2973343/35363 and its live
+equality assertions rewired to the new block) in H08 + triggers + QA faultlab + QA permission.
+H08 counts/trigger snapshot remained consistent (no count edit required); H08 and Help suites pass.
+UX prefix pin → e2d66e25…; token independent audit logical-margin/padding mentions 59→61 after the
+w827 CSS addition. Existing extraction/routing/game-studio/previews/w822 baselines remain 26/26
+(w826 route is same-line/in module, no change to app-local counts/digests).
+
+R05 w417/w434/w436/w480/w560/w570/w573 + HISTORICAL_PINS via `reconciledByW678Round237`;
+ledger `inputPinRefreshW678Round237`; build-observation appJsBytes 988837 + test sha, graph
+digest, v146 domHooks.appJs refreshed (app lines 16148 unchanged; w683 doc line unchanged). No
+product source edit.
+
+Allowlist: entry guard exit 1 with **6** unallowed findings in six new
+`reports/evidence/device-b-distributed-ci-r237/` evidence files (baseline/local-baseline.json,
+run-summary.json, source/runner-check.json, source/source-sync.json, telemetry/ci-state-b.json,
+telemetry/telemetry-a.json — recorded host worktree / legacy dev Application Support paths).
+Added reviewed exact-path **BG-551..BG-556** (historical-evidence). Guard now exit 0: 4,140
+findings / 4,140 allowlisted / 0 unallowed / 556 entries / 0 unused/errors/expired. Policy tests
+bounded BG-546..550 and added BG-551..556 block assertions.
+
+### Verification at 031c7ff6 + pins (targeted, keychain-free)
+
+| Check | Result |
+|---|---:|
+| Broad `*validation*.test.js` | 638 tests · 615 pass · 0 fail · 23 skip |
+| `*independent*` + `*audit*` | 388 tests · 382 pass · 0 fail · 6 skip |
+| Help + H08 + H03 | 170 tests · 162 pass · 0 fail · 8 skip |
+| round-237 changed tests (5 files) | 30 tests · 29 pass · 0 fail · 1 skip |
+| all 17 modified/affected tests | 197 tests · 194 pass · 0 fail · 3 skip |
+| extraction / routing baseline / strict gate | 26 tests · 26 pass |
+| UX | 96 tests · 91 pass · 0 fail · 5 skip |
+| R02 | 216 tests · 201 pass · 0 fail · 15 skip |
+| R03 | 34 tests · 34 pass · 0 fail |
+| pwr/stop-control/p012/a1-06 group | 204 tests · 187 pass · 0 fail · 17 skip |
+| allowlist policy tests | 38 tests · 38 pass |
+| legacy-brand guard | exit 0 · 4,140 findings all allowlisted · 556 entries |
+
+No residual failures. R01 regenerated once from this candidate. No push.
