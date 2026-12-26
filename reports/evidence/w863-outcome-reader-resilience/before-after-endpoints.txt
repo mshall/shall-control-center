@@ -1,0 +1,8 @@
+=== BEFORE (HEAD d06b7323) ===
+GET /api/v1/outcome-economics/usage -> 400 {"error":"Value is too large to be represented as a JavaScript number: 9007199254740992"}
+GET /api/v1/outcome-economics/analytics -> 400 {"error":"Value is too large to be represented as a JavaScript number: 9007199254740992"}
+GET /api/v1/outcome-economics/joins -> 400 {"error":"Value is too large to be represented as a JavaScript number: 9007199254740992"}
+=== AFTER (fix applied) ===
+GET /api/v1/outcome-economics/usage -> 200 {"usageCoverage":{"totalRows":1,"usableRows":0,"invalidRows":1,"truncated":false,"partial":true,"warnings":1}}
+GET /api/v1/outcome-economics/analytics -> 200 {"usageCoverage":{"totalRows":1,"usableRows":0,"invalidRows":1,"truncated":false,"partial":true,"warnings":1}}
+GET /api/v1/outcome-economics/joins -> 200 {"usageCoverage":{"totalRows":1,"usableRows":0,"invalidRows":1,"truncated":false,"partial":true,"warnings":1}}

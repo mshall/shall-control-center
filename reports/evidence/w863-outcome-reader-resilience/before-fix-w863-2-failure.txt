@@ -1,0 +1,28 @@
+✖ W863-2 HTTP /usage, /analytics, /joins: poisoned legacy rows no longer 500 and are excluded with coverage counts (132.39075ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 356.291042
+
+✖ failing tests:
+
+test at apps/local-runtime/test/w863-outcome-reader-resilience.test.js:189:1
+✖ W863-2 HTTP /usage, /analytics, /joins: poisoned legacy rows no longer 500 and are excluded with coverage counts (132.39075ms)
+  AssertionError [ERR_ASSERTION]: {"error":"Value is too large to be represented as a JavaScript number: 9007199254740992"}
+
+  400 !== 200
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-863-outcome-reader-resilience/apps/local-runtime/test/w863-outcome-reader-resilience.test.js:230:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
