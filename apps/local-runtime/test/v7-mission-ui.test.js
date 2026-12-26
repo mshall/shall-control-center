@@ -1342,3 +1342,145 @@ test('V7 mission refresh: three GETs only, drafts and filters preserved, no time
   assert.equal(map(503, 'nightshift/invalid-state').kind, 'unavailable');
   assert.equal(h.api.v7MissionUiError({ message: 'offline' }, 'Label').kind, 'network');
 });
+
+// ---------------------------------------------------------------------------
+// W827 — read-only merge-train Mission view inside the existing Mission
+// Control card. The renderer/static details live in the dedicated
+// w827-merge-train-mission-ui.test.js file; this flow exercises the REAL
+// v3-client loader/gate/render wiring through the VM harness.
+// ---------------------------------------------------------------------------
+const MT_VIEW_PATH = '/api/v1/v7/local-ci/merge-train/mission-view';
+function mergeTrainMissionViewFixture(overrides = {}) {
+  const base = {
+    schema: 'shall.missionControl.mergeTrainView.v1',
+    version: 1,
+    sourceSchema: 'shall.v7Lifecycle.mergeTrain.status.v1',
+    readOnly: true,
+    actionsAvailable: false,
+    state: 'ready',
+    reasonCodes: [],
+    now: '2026-12-26T05:30:00.000Z',
+    mode: {
+      providerConfigured: true, missingProducers: [], mergeTrainGate: 'w781-governed-always',
+      w781GovernedAlways: true, localCIGateMode: 'governed', lifecycleEvidencePolicy: 'governed',
+      lifecycleEvidenceCompat: false, lifecycleEvidenceRequired: true,
+    },
+    queue: {
+      digest: `sha256:${'a'.repeat(64)}`,
+      countsByStatus: { queued: 1, integrating: 0, integrated: 0, conflict: 0, rejected: 0, unknown: 0 },
+      totalQueues: 1, returnedQueues: 1, queuesTruncated: false,
+      totalCandidates: 1, returnedCandidates: 1, truncated: false, queues: [],
+      candidates: [{
+        queueKey: 'repo#main', candidateId: 'cand_a', branch: null, targetBranch: 'main',
+        commitShortSha: '123456789abc', status: 'queued', reason: null, stage: null,
+        findingCodes: [], disposition: null, runId: null, position: 0,
+      }],
+    },
+    composedReview: { required: true, exists: true, state: 'valid', invalidReasons: [], latest: null },
+    deliveryEvidence: { requiredForGovernedDelivery: true, state: 'valid', invalidReasons: [], latest: null },
+    pendingSeals: { exposed: false, source: null, state: 'unavailable', count: null, validCount: null, invalidCount: null, returned: 0, truncated: false, validationScope: 'structural_only', seals: [], reasonCodes: ['pending_seals_not_exposed'] },
+    lastRun: null,
+    alerts: [], blockers: [], ownerRoutes: [], diagnostics: { codes: [], redactions: 0, truncated: false },
+  };
+  return JSON.parse(JSON.stringify({ ...base, ...overrides }));
+}
+function mergeTrainRequests(server) {
+  return server.requests.filter((line) => line.includes('/api/v1/v7/local-ci/merge-train/mission-view'));
+}
+
+test('W827 merge-train Mission view flow: agent/local sessions send nothing; signed-in owner loads, renders read-only and can Refresh', async () => {
+  const view = mergeTrainMissionViewFixture();
+  let response = { status: 200, body: { ok: true, schema: view.schema, view } };
+  const server = makeMissionServer();
+  server.override = ({ pathname, method, jsonResponse }) => (
+    method === 'GET' && pathname === MT_VIEW_PATH ? jsonResponse(response.body, response.status) : undefined
+  );
+  const h = createHarness({ url: CODE_BOOT, onV7: server.handle });
+  await boot(h);
+  // Legacy local (not signed in) is not a verified owner session: no request.
+  h.api.state.auth.phase = 'local';
+  h.api.state.auth.user = null;
+  h.api.state.auth.blocked = false;
+  h.api.state.auth.locked = false;
+  await h.api.navigateAction({ type: 'navigate', view: 'settings', source: 'test' });
+  await waitFor(() => h.api.settingsV7MissionUi.loaded && !h.api.settingsV7MissionUi.loading, 'initial settings load');
+  await tick();
+  assert.equal(mergeTrainRequests(server).length, 0, 'local/legacy session sends no merge-train request');
+  let html = missionBody(h);
+  assert.ok(html.includes('data-v7mt-blocked="1"'), 'owner-session blocked note is rendered');
+  assert.ok(html.includes('needs a signed-in instance owner session'), 'blocked note names the owner-session requirement');
+  assert.ok(html.includes('data-v7m-row="goal-a"'), 'the existing Mission Control section still loads');
+
+  // Verified owner session: the same card Refresh reads the new owner route.
+  h.api.state.auth.phase = 'signed_in';
+  h.api.state.auth.user = { isInstanceOwner: true };
+  server.requests.length = 0;
+  assert.equal(await h.api.refreshSettingsV7Mission(), true);
+  assert.deepEqual(mergeTrainRequests(server), [`GET ${MT_VIEW_PATH}`], 'one GET to the fixed owner route');
+  html = missionBody(h);
+  for (const needle of [
+    'data-v7m-section="mergeTrainMission"', 'data-v7mt-view="1"', 'data-v7mt-readonly="true"',
+    'Read-only', 'w781-governed-always', 'data-v7mt-candidate="cand_a"', 'data-v7mt-count="queued"',
+  ]) assert.ok(html.includes(needle), `owner render includes ${needle}`);
+  const sectionStart = html.indexOf('data-v7m-section="mergeTrainMission"');
+  const sectionEnd = html.indexOf('data-v7m-section="report"', sectionStart);
+  assert.ok(sectionStart >= 0 && sectionEnd > sectionStart, 'merge-train section sits in the existing V7 Mission body');
+  const section = html.slice(sectionStart, sectionEnd);
+  assert.equal(countOf(section, '<button'), 1, 'only the safe Refresh control exists in this section');
+  assert.ok(section.includes('data-v7mt-refresh="1"'));
+  assert.equal(section.includes('data-v7m-night'), false, 'no Night Shift mutating control leaks into the read-only section');
+  assert.equal(section.includes('data-v7m-approval'), false, 'no approval mutating control leaks into the read-only section');
+
+  // The section Refresh button re-reads only the merge-train route and paints the new state.
+  server.requests.length = 0;
+  response = { status: 200, body: { ok: true, schema: view.schema, view: mergeTrainMissionViewFixture({ queue: { ...view.queue, countsByStatus: { ...view.queue.countsByStatus, queued: 3 } } }) } };
+  h.api.handleViewClick({ target: control({ v7mtRefresh: '1' }), preventDefault() {} });
+  await waitFor(() => missionBody(h).includes('data-v7mt-count="queued"><span class="muted small">queued</span><strong>3</strong>'), 'merge-train refresh paint');
+  assert.deepEqual(mergeTrainRequests(server), [`GET ${MT_VIEW_PATH}`], 'Refresh button reads only the merge-train view');
+  assert.equal(server.posts.length, 0, 'Refresh button never posts');
+
+  // A positively identified non-owner sends no merge-train request either.
+  h.api.state.auth.phase = 'signed_in';
+  h.api.state.auth.user = { isInstanceOwner: false };
+  server.requests.length = 0;
+  assert.equal(await h.api.refreshSettingsV7Mission(), false, 'non-owner stays blocked');
+  assert.equal(mergeTrainRequests(server).length, 0, 'non-owner sends no merge-train request');
+  assert.ok(missionBody(h).includes('data-v7m-owner-only-blocked="1"'));
+});
+
+test('W827 merge-train Mission view flow: 404 / missing schema degrade only this section; valid response recovers', async () => {
+  const view = mergeTrainMissionViewFixture();
+  let response = { status: 404, body: { error: 'not found', code: 'route/not-wired' } };
+  const server = makeMissionServer();
+  server.override = ({ pathname, method, jsonResponse }) => (
+    method === 'GET' && pathname === MT_VIEW_PATH ? jsonResponse(response.body, response.status) : undefined
+  );
+  const h = createHarness({ url: CODE_BOOT, onV7: server.handle });
+  await boot(h);
+  h.api.state.auth.phase = 'signed_in';
+  h.api.state.auth.user = { isInstanceOwner: true };
+  await h.api.navigateAction({ type: 'navigate', view: 'settings', source: 'test' });
+  await waitFor(() => h.api.settingsV7MissionUi.loaded && !h.api.settingsV7MissionUi.loading, 'initial settings load');
+  await waitFor(() => missionBody(h).includes('data-v7m-error="mergeTrainMission"'), 'merge-train 404 section error');
+  let html = missionBody(h);
+  assert.ok(html.includes('data-v7m-error-kind="unsupported"'), '404 is an unsupported section, not a crash');
+  assert.equal(html.includes('data-v7mt-view="1"'), false, 'no view is rendered on 404');
+  assert.equal(h.api.settingsV7MissionUi.sectionErrors && Object.keys(h.api.settingsV7MissionUi.sectionErrors).length, 0, 'the existing three-section state is untouched');
+  assert.ok(html.includes('data-v7m-row="goal-a"') && html.includes('data-v7m-report-window="1"') && html.includes('data-v7m-night-form="1"'), 'existing mission sections remain rendered');
+
+  // 200 with a missing view schema must be shown as unavailable, never crash.
+  response = { status: 200, body: { ok: true, schema: view.schema, view: {} } };
+  assert.equal(await h.api.refreshSettingsV7Mission(), true, 'the three existing GETs are still healthy');
+  html = missionBody(h);
+  assert.ok(html.includes('data-v7m-error="mergeTrainMission"'));
+  assert.ok(html.includes('data-v7m-error-kind="unavailable"'), 'missing schema becomes an unavailable section');
+  assert.equal(html.includes('data-v7mt-view="1"'), false);
+
+  // A later valid response recovers the section and paints the view.
+  response = { status: 200, body: { ok: true, schema: view.schema, view } };
+  assert.equal(await h.api.refreshSettingsV7Mission(), true);
+  html = missionBody(h);
+  assert.ok(html.includes('data-v7mt-view="1"'));
+  assert.ok(html.includes('data-v7mt-candidate="cand_a"'));
+  assert.equal(html.includes('data-v7m-error="mergeTrainMission"'), false, 'recovery clears the merge-train error');
+});

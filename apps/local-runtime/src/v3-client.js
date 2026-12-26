@@ -14939,8 +14939,8 @@ const SETTINGS_V7_MISSION_SEARCH = Object.freeze({
   id: 'v7-mission', titleEn: 'V7 Mission Control', titleAr: 'مركز مهام V7',
   descriptionEn: 'Owner-only Mission Control rows, morning report and Night Shift status, preview and explicit start, stop, tick and resume actions from the wired V7 orchestration routes.',
   descriptionAr: 'صفوف مركز المهام والتقرير الصباحي ودوام الليل للمالك فقط من مسارات V7 الموصولة.',
-  keywordsEn: 'v7 mission morning report night shift approvals decisions owner rows verified blockers needs action next spend cost budget runtime preview digest explicit start stop tick reconcile resume account impact pending',
-  keywordsAr: 'v7 مركز المهام المهمة التقرير الصباحي دوام الليل الوردية الموافقات القرارات المالك الصفوف التحقق العوائق الإجراء التالي الإنفاق التكلفة الميزانية المعاينة البصمة البدء الإيقاف إعادة المطابقة الاستئناف',
+  keywordsEn: 'v7 mission morning report night shift approvals decisions owner rows verified blockers needs action next spend cost budget runtime preview digest explicit start stop tick reconcile resume account impact pending merge train merge-train mission view composed review delivery evidence pending seals governed compat ttl',
+  keywordsAr: 'v7 مركز المهام المهمة التقرير الصباحي دوام الليل الوردية الموافقات القرارات المالك الصفوف التحقق العوائق الإجراء التالي الإنفاق التكلفة الميزانية المعاينة البصمة البدء الإيقاف إعادة المطابقة الاستئناف قطار الدمج الدمج المراجعة المركّبة أدلة التسليم الأختام المعلقة المحكوم التوافق',
 });
 
 // Schedules is a fifth supplemental Settings destination for the real
@@ -24224,6 +24224,16 @@ const settingsV7MissionUi = {
   preview: null, previewInput: null,
   reconcile: {},
 };
+// W827 — state for the read-only merge-train Mission view. It is kept apart
+// from the three V7 mission loads so a missing/unsupported route (404) degrades
+// only this section and never hides the existing mission/report/Night Shift
+// state. Every load is an explicit owner-session gate + same-origin GET; no
+// timer/polling is created here.
+const settingsV7MergeTrainUi = {
+  loaded: false, loading: false, loadedAt: null, requestSeq: 0,
+  blocked: false, blockedMessage: null,
+  view: null, error: null,
+};
 
 function v7MissionUiError(error, label) {
   const status = Number(error?.status) || 0;
@@ -24275,6 +24285,443 @@ function v7MissionSectionContent(key, label, render) {
   if (ui.loading) return `<div class="v7-loading" role="status" data-v7m-loading="${esc(key)}">Loading ${esc(label)} from the runtime…</div>`;
   return `<div class="v7-idle muted small" data-v7m-empty="${esc(key)}">Not loaded yet. Choose Refresh to read the live runtime state.</div>`;
 }
+
+// W827-MERGE-TRAIN-MISSION-VIEW-BEGIN
+// Pure HTML renderer for the owner-only, read-only merge-train Mission view
+// (schema shall.missionControl.mergeTrainView.v1, projection w823).
+//
+// Every dynamic value goes through esc(). All fields are optional and unknown
+// shapes render as "not reported"; a missing/unsupported schema renders an
+// unavailable notice. No button, form, link, timer or fetch exists in this
+// renderer — the only control is the section's separate Refresh button. The
+// model's ownerRoutes entries are printed as static text only.
+const V7_MERGE_TRAIN_MISSION_VIEW_PATH = '/api/v1/v7/local-ci/merge-train/mission-view';
+const V7_MERGE_TRAIN_MISSION_VIEW_SCHEMA = 'shall.missionControl.mergeTrainView.v1';
+const V7MT_AR = Object.freeze({
+  sectionTitle: 'عرض قطار الدمج في مركز المهام',
+  sectionIntro: 'عرض للقراءة فقط من مسار المالك GET /api/v1/v7/local-ci/merge-train/mission-view. لا تتوفر هنا أي إجراءات مراجعة أو تشغيل أو أدلة تسليم؛ الحالة معلوماتية فقط.',
+  readOnly: 'للقراءة فقط',
+  refresh: 'تحديث',
+  refreshing: 'جارٍ التحديث…',
+  ownerOnly: 'للمالك فقط.',
+  ownerSessionRequired: 'يتطلّب عرض قطار الدمج جلسة مالك نسخة مسجّلة الدخول. لم يُرسَل أي طلب. سجّل الدخول بحساب مالك النسخة لعرض هذه الحالة.',
+  nonOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. لا يمكن قراءة عرض قطار الدمج؛ ولم يُرسَل أي طلب.',
+  loading: 'جارٍ قراءة عرض قطار الدمج من التشغيل المحلي…',
+  idle: 'لم يُحمَّل بعد. اختر «تحديث» لقراءة حالة التشغيل المباشرة.',
+  unavailable: 'عرض قطار الدمج غير متاح.',
+  meta: 'البيانات الوصفية',
+  mode: 'الوضع',
+  queue: 'قائمة الانتظار',
+  composedReview: 'المراجعة المركّبة',
+  deliveryEvidence: 'أدلة التسليم',
+  pendingSeals: 'أختام التسليم المعلّقة',
+  lastRun: 'آخر تشغيل',
+  alerts: 'التنبيهات',
+  blockers: 'العوائق',
+  diagnostics: 'التشخيصات',
+  neededRoutes: 'المسارات المطلوبة (نص ثابت فقط)',
+  ownerRoutes: 'فهرس مسارات المالك الثابت (مرجع فقط، ليس إجراءات)',
+  compatWarningTitle: 'تحذير وضع التوافق.',
+  compatWarningText: 'دليل دورة الحياة في وضع التوافق (أدلة التسليم غير مطلوبة). يعرض هذا العرض الإعداد كما هو ولا يدّعي أنه محكوم.',
+  providerMissingTitle: 'مزوّد CI الموثوق غير مهيّأ.',
+  yes: 'نعم',
+  no: 'لا',
+  notReported: 'غير مُبلَّغ',
+  none: 'لا شيء مُبلَّغ',
+  unknown: 'غير معروف',
+  truncationTitle: 'عرض مُقتطَع ومحدود.',
+  required: 'مطلوب',
+  exists: 'موجود',
+  approvedAt: 'وقت الموافقة',
+  expiresAt: 'وقت الانتهاء',
+  ttlRemaining: 'المتبقي من صلاحية TTL',
+  invalidReasons: 'أسباب عدم الصلاحية',
+  noCandidates: 'لا مرشحين في العرض المحدود المُرجع.',
+  candidateReason: 'السبب',
+  stage: 'المرحلة',
+  disposition: 'التصرف',
+  targetBranch: 'الفرع الهدف',
+  position: 'الموضع',
+  runId: 'معرّف التشغيل',
+  findingCodes: 'أكواد النتائج',
+  structuralOnly: 'تحقّق بنيوي فقط — يجب على الخادم إعادة التحقق من أشجار/آباء Git عند التسليم؛ الصلاحية البنيوية ليست إذنًا بالمطابقة.',
+  notExposed: 'غير مكشوف من هذا التشغيل — العدد غير معروف (وليس صفرًا).',
+  noLastRun: 'لا يوجد تشغيل أخير مُسجَّل.',
+  evidenceGateUnavailable: 'أحكام بوابة الأدلة غير متاحة (لم تُقدَّم ملخصات التشغيل) — لا تُعرض أصفار.',
+  lastRead: 'آخر قراءة لهذه الصفحة:',
+  onDemand: 'قراءات عند الطلب فقط (بلا مؤقّت استقصاء)',
+  never: 'أبداً',
+});
+
+function v7MtText(locale, key, en) {
+  if (locale === 'ar' && Object.prototype.hasOwnProperty.call(V7MT_AR, key)) return V7MT_AR[key];
+  return en;
+}
+function v7MtRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+function v7MtArray(value) { return Array.isArray(value) ? value : []; }
+function v7MtStr(value, fallback = 'not reported') {
+  return typeof value === 'string' && value.length > 0 ? value : fallback;
+}
+function v7MtCount(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? v7FmtInt(value) : 'not reported';
+}
+function v7MtBoolText(value, L) {
+  if (value === true) return L('yes', 'yes');
+  if (value === false) return L('no', 'no');
+  return L('notReported', 'not reported');
+}
+function v7MtCode(value) { return `<code dir="ltr">${esc(String(value))}</code>`; }
+function v7MtWhen(value) { return value === null || value === undefined || value === '' ? 'not reported' : v7FmtWhen(value); }
+function v7MtDuration(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? v7FmtDuration(value) : 'not reported';
+}
+function v7MtList(values, L, max = 50) {
+  const list = v7MtArray(values).filter((value) => typeof value === 'string' && value.length > 0);
+  if (!list.length) return `<span class="muted small">${esc(L('none', 'none reported'))}</span>`;
+  return list.slice(0, max).map((value) => v7MtCode(value)).join(', ');
+}
+function v7MtReasons(values, L) {
+  const list = v7MtArray(values).filter((value) => typeof value === 'string' && value.length > 0);
+  if (!list.length) return '';
+  return `<div class="muted small" data-v7mt-reasons="1">${esc(L('invalidReasons', 'Reasons'))}: ${list.map((value) => v7MtCode(value)).join(', ')}</div>`;
+}
+function v7MtSeverityClass(severity) {
+  return severity === 'critical' ? 'red' : severity === 'warning' ? 'orange' : severity === 'info' ? 'blue' : 'neutral';
+}
+function v7MtStateClass(state) {
+  return state === 'ready' || state === 'valid' ? 'green'
+    : state === 'degraded' || state === 'pending' || state === 'expired' || state === 'present' ? 'orange'
+      : state === 'unavailable' || state === 'invalid' ? 'red' : 'neutral';
+}
+function v7MtCandidateClass(status) {
+  return status === 'integrated' ? 'green' : status === 'conflict' ? 'orange'
+    : status === 'rejected' ? 'red' : status === 'integrating' ? 'blue' : 'neutral';
+}
+
+function v7MtModeHtml(view, L) {
+  const mode = v7MtRecord(view.mode);
+  const configured = mode.providerConfigured;
+  const missing = v7MtArray(mode.missingProducers).filter((item) => typeof item === 'string');
+  const providerClass = configured === true && missing.length === 0 ? 'green' : configured === false ? 'red' : 'neutral';
+  const providerLabel = configured === true
+    ? L('providerConfigured', 'provider configured')
+    : configured === false ? L('providerNotConfigured', 'provider not configured') : L('providerUnknown', 'provider not reported');
+  const policy = mode.lifecycleEvidencePolicy;
+  const policyText = policy === 'governed' || policy === 'compat' || policy === 'unknown' ? policy : 'not reported';
+  const compat = policy === 'compat' || mode.lifecycleEvidenceRequired === false;
+  const gate = mode.mergeTrainGate;
+  const w781 = mode.w781GovernedAlways;
+  const compatHtml = compat
+    ? `<div class="v7-alert" role="note" data-v7mt-compat-warning="1"><strong>${esc(L('compatWarningTitle', 'Compat mode warning.'))}</strong> ${esc(L('compatWarningText', 'Lifecycle evidence is in compat mode (delivery evidence is not required). This view reports that setting and makes no governed claim.'))}</div>`
+    : '';
+  const providerAlert = (configured === false || (configured === true && missing.length > 0))
+    ? `<div class="v7-alert" role="alert" data-v7mt-provider-missing="1"><strong>${esc(L('providerMissingTitle', 'Trusted CI provider is not ready.'))}</strong> Missing producers: ${v7MtList(missing, L, 8)}</div>`
+    : '';
+  return `<section class="v7mt-block" data-v7mt-block="mode" aria-labelledby="v3-v7mt-mode-title">
+    <div class="v7-subhead" id="v3-v7mt-mode-title">${esc(L('mode', 'Mode'))}</div>
+    <div class="v7-row-head"><span class="badge ${providerClass}" data-v7mt-provider="1">${esc(providerLabel)}</span><span class="badge neutral">${esc('lifecycle evidence policy')}: ${esc(policyText)}</span><span class="badge neutral">${esc('w781 governed always')}: ${esc(v7MtBoolText(w781, L))}</span></div>
+    ${compatHtml}${providerAlert}
+    <dl class="v7-dl">
+      <dt>${esc('Provider configured')}</dt><dd>${esc(v7MtBoolText(configured, L))}</dd>
+      <dt>${esc('Missing producers')}</dt><dd data-v7mt-missing-producers="1">${v7MtList(missing, L, 8)}</dd>
+      <dt>${esc('Merge-train gate')}</dt><dd>${v7MtCode(gate === null || gate === undefined ? 'not reported' : gate)}</dd>
+      <dt>${esc('w781 governed always')}</dt><dd>${esc(v7MtBoolText(w781, L))}</dd>
+      <dt>${esc('Local CI gate mode')}</dt><dd>${v7MtCode(v7MtStr(mode.localCIGateMode))}</dd>
+      <dt>${esc('Lifecycle evidence policy')}</dt><dd>${esc(policyText)}</dd>
+      <dt>${esc('Lifecycle evidence required')}</dt><dd>${esc(v7MtBoolText(mode.lifecycleEvidenceRequired, L))}</dd>
+    </dl>
+  </section>`;
+}
+
+function v7MtQueueHtml(view, L) {
+  const queue = v7MtRecord(view.queue);
+  const counts = v7MtRecord(queue.countsByStatus);
+  const statusNames = ['queued', 'integrating', 'integrated', 'conflict', 'rejected', 'unknown'];
+  const countCards = statusNames.map((status) => `<div class="v7-kpi" data-v7mt-count="${esc(status)}"><span class="muted small">${esc(status)}</span><strong>${esc(v7MtCount(counts[status]))}</strong></div>`).join('');
+  const truncated = queue.truncated === true || queue.queuesTruncated === true;
+  const truncation = truncated
+    ? `<div class="v7-alert" role="status" data-v7mt-truncated="1"><strong>${esc(L('truncationTitle', 'Truncated bounded view.'))}</strong> Showing ${esc(v7MtCount(queue.returnedCandidates))} of ${esc(v7MtCount(queue.totalCandidates))} candidates across ${esc(v7MtCount(queue.returnedQueues))} of ${esc(v7MtCount(queue.totalQueues))} queues. This is not the whole queue: entries the runtime did not return are not represented here.</div>`
+    : '';
+  const candidates = v7MtArray(queue.candidates).slice(0, 50);
+  const candidateRows = candidates.map((entry) => {
+    const candidate = v7MtRecord(entry);
+    const status = v7MtStr(candidate.status, 'unknown');
+    const branchText = typeof candidate.branch === 'string' && candidate.branch
+      ? `branch ${v7MtCode(candidate.branch)}`
+      : `branch not reported (queue target ${v7MtCode(v7MtStr(candidate.targetBranch))})`;
+    const finding = v7MtArray(candidate.findingCodes).filter((code) => typeof code === 'string');
+    return `<li data-v7mt-candidate="${esc(v7MtStr(candidate.candidateId, 'unknown'))}" data-v7mt-candidate-status="${esc(status)}">
+      <span class="badge ${v7MtCandidateClass(status)}">${esc(status)}</span> ${v7MtCode(v7MtStr(candidate.candidateId, 'unknown'))} ${candidate.commitShortSha ? v7MtCode(candidate.commitShortSha) : ''}
+      <div class="muted small">${esc(L('candidateReason', 'reason'))}: ${v7MtCode(v7MtStr(candidate.reason))} · ${esc(L('stage', 'stage'))}: ${v7MtCode(v7MtStr(candidate.stage))} · ${esc(L('disposition', 'disposition'))}: ${v7MtCode(v7MtStr(candidate.disposition))} · ${esc(L('position', 'position'))}: ${esc(v7MtCount(candidate.position))} · ${esc(L('runId', 'runId'))}: ${v7MtCode(v7MtStr(candidate.runId))}</div>
+      <div class="muted small">${branchText} · ${esc('queue')}: ${v7MtCode(v7MtStr(candidate.queueKey))} · ${esc(L('findingCodes', 'findingCodes'))}: ${finding.length ? finding.slice(0, 8).map((code) => v7MtCode(code)).join(', ') : esc(L('none', 'none reported'))}</div>
+    </li>`;
+  }).join('');
+  const candidatesHtml = candidates.length
+    ? `<ol class="v7-compact-list v7mt-candidates" data-v7mt-candidates="1">${candidateRows}</ol>`
+    : `<p class="muted small" data-v7mt-candidates-empty="1">${esc(L('noCandidates', 'No candidates are in the returned bounded queue view.'))}</p>`;
+  const queueRows = v7MtArray(queue.queues).slice(0, 20).map((entry) => {
+    const q = v7MtRecord(entry);
+    return `<li>${v7MtCode(v7MtStr(q.key))} · target ${v7MtCode(v7MtStr(q.targetBranch))} · base ${v7MtCode(v7MtStr(q.baseShaShort))} · candidates ${esc(v7MtCount(q.returnedCandidates))} / ${esc(v7MtCount(q.candidateCount))} · queued ${esc(v7MtCount(v7MtRecord(q.countsByStatus).queued))} · conflict ${esc(v7MtCount(v7MtRecord(q.countsByStatus).conflict))}</li>`;
+  }).join('');
+  return `<section class="v7mt-block" data-v7mt-block="queue" aria-labelledby="v3-v7mt-queue-title">
+    <div class="v7-subhead" id="v3-v7mt-queue-title">${esc(L('queue', 'Queue'))}</div>
+    <p class="muted small" data-v7mt-queue-meta="1">Queue digest: ${v7MtCode(v7MtStr(queue.digest))} · total queues ${esc(v7MtCount(queue.totalQueues))}, returned ${esc(v7MtCount(queue.returnedQueues))}${queue.queuesTruncated === true ? ' (queues truncated)' : ''} · total candidates ${esc(v7MtCount(queue.totalCandidates))}, returned ${esc(v7MtCount(queue.returnedCandidates))}${queue.truncated === true ? ' (candidates truncated)' : ''}</p>
+    <div class="v7-kpi-grid" data-v7mt-counts="1">${countCards}</div>
+    ${truncation}
+    <div class="v7-subhead">${esc('Bounded candidates')} (${esc(v7MtCount(queue.returnedCandidates))})</div>
+    ${candidatesHtml}
+    ${queueRows ? `<details class="v7-details" data-v7mt-queues="1"><summary>${esc('Bounded queues')} (${esc(v7MtCount(queue.returnedQueues))})</summary><ul class="v7-compact-list">${queueRows}</ul></details>` : ''}
+  </section>`;
+}
+
+function v7MtReviewHtml(view, L) {
+  const review = v7MtRecord(view.composedReview);
+  const state = v7MtStr(review.state, 'unknown');
+  const latest = v7MtRecord(review.latest);
+  const hasLatest = review.latest !== null && typeof review.latest === 'object' && !Array.isArray(review.latest);
+  const ttl = typeof latest.ttlRemainingMs === 'number' && Number.isFinite(latest.ttlRemainingMs)
+    ? `<span data-v7mt-review-ttl="1" dir="ltr">${esc(v7MtDuration(latest.ttlRemainingMs))} remaining (${esc(v7MtCount(latest.ttlRemainingMs))} ms)</span>`
+    : '<span data-v7mt-review-ttl="null">not reported</span>';
+  return `<section class="v7mt-block" data-v7mt-block="composed-review" aria-labelledby="v3-v7mt-review-title">
+    <div class="v7-subhead" id="v3-v7mt-review-title">${esc(L('composedReview', 'Composed review'))}</div>
+    <div class="v7-row-head"><span class="badge ${v7MtStateClass(state)}" data-v7mt-review-state="${esc(state)}">composed review: ${esc(state)}</span><span class="badge neutral">${esc(L('required', 'required'))}: ${esc(v7MtBoolText(review.required, L))}</span><span class="badge neutral">${esc(L('exists', 'exists'))}: ${esc(v7MtBoolText(review.exists, L))}</span></div>
+    ${hasLatest ? `<dl class="v7-dl">
+      <dt>${esc('authorizationId')}</dt><dd>${v7MtCode(v7MtStr(latest.authorizationId))}</dd>
+      <dt>${esc(L('approvedAt', 'approvedAt'))}</dt><dd>${esc(v7MtWhen(latest.approvedAt))}</dd>
+      <dt>${esc(L('expiresAt', 'expiresAt'))}</dt><dd>${esc(v7MtWhen(latest.expiresAt))}</dd>
+      <dt>${esc(L('ttlRemaining', 'TTL remaining'))}</dt><dd>${ttl}</dd>
+      <dt>${esc('Queue digest matches')}</dt><dd>${esc(v7MtBoolText(latest.queueDigestMatches, L))}</dd>
+      <dt>${esc('Authorized candidates')}</dt><dd>${esc(v7MtCount(latest.candidateCount))} · ${v7MtList(latest.candidateIds, L, 50)}</dd>
+    </dl>` : `<p class="muted small" data-v7mt-review-latest="none">No composed review authorization is recorded.</p>`}
+    ${v7MtReasons(review.invalidReasons, L)}
+  </section>`;
+}
+
+function v7MtDeliveryEvidenceHtml(view, L) {
+  const evidence = v7MtRecord(view.deliveryEvidence);
+  const state = v7MtStr(evidence.state, 'unknown');
+  const latest = v7MtRecord(evidence.latest);
+  const hasLatest = evidence.latest !== null && typeof evidence.latest === 'object' && !Array.isArray(evidence.latest);
+  const ttl = typeof latest.ttlRemainingMs === 'number' && Number.isFinite(latest.ttlRemainingMs)
+    ? `<span data-v7mt-evidence-ttl="1" dir="ltr">${esc(v7MtDuration(latest.ttlRemainingMs))} remaining (${esc(v7MtCount(latest.ttlRemainingMs))} ms)</span>`
+    : '<span data-v7mt-evidence-ttl="null">not reported</span>';
+  return `<section class="v7mt-block" data-v7mt-block="delivery-evidence" aria-labelledby="v3-v7mt-evidence-title">
+    <div class="v7-subhead" id="v3-v7mt-evidence-title">${esc(L('deliveryEvidence', 'Delivery evidence'))}</div>
+    <div class="v7-row-head"><span class="badge ${v7MtStateClass(state)}" data-v7mt-evidence-state="${esc(state)}">delivery evidence: ${esc(state)}</span><span class="badge neutral">${esc('required for governed delivery')}: ${esc(v7MtBoolText(evidence.requiredForGovernedDelivery, L))}</span></div>
+    ${hasLatest ? `<dl class="v7-dl">
+      <dt>${esc('authorizationId')}</dt><dd>${v7MtCode(v7MtStr(latest.authorizationId))}</dd>
+      <dt>${esc('reviewAuthorizationId')}</dt><dd>${v7MtCode(v7MtStr(latest.reviewAuthorizationId))}</dd>
+      <dt>${esc(L('approvedAt', 'approvedAt'))}</dt><dd>${esc(v7MtWhen(latest.approvedAt))}</dd>
+      <dt>${esc(L('expiresAt', 'expiresAt'))}</dt><dd>${esc(v7MtWhen(latest.expiresAt))}</dd>
+      <dt>${esc(L('ttlRemaining', 'TTL remaining'))}</dt><dd>${ttl}</dd>
+      <dt>${esc('Latest evidence state')}</dt><dd>${esc(v7MtStr(latest.state, 'unknown'))}</dd>
+      <dt>${esc('Queue digest matches')}</dt><dd>${esc(v7MtBoolText(latest.queueDigestMatches, L))}</dd>
+      <dt>${esc('Review authorization matches')}</dt><dd>${esc(v7MtBoolText(latest.reviewAuthorizationMatches, L))}</dd>
+      <dt>${esc('Authorized candidates')}</dt><dd>${esc(v7MtCount(latest.candidateCount))} · ${v7MtList(latest.candidateIds, L, 50)}</dd>
+      <dt>${esc('Criterion mappings')}</dt><dd>${esc(v7MtCount(latest.criterionMappingCount))}</dd>
+      <dt>${esc('Negative controls')}</dt><dd>${esc(v7MtCount(latest.negativeControlCount))}</dd>
+    </dl>` : `<p class="muted small" data-v7mt-evidence-latest="none">No delivery-evidence authorization is recorded.</p>`}
+    ${v7MtReasons(evidence.invalidReasons, L)}
+  </section>`;
+}
+
+function v7MtSealsHtml(view, L) {
+  const seals = v7MtRecord(view.pendingSeals);
+  if (seals.exposed !== true) {
+    return `<section class="v7mt-block" data-v7mt-block="pending-seals" aria-labelledby="v3-v7mt-seals-title">
+      <div class="v7-subhead" id="v3-v7mt-seals-title">${esc(L('pendingSeals', 'Pending delivery seals'))}</div>
+      <p class="muted small" data-v7mt-seals-unavailable="1"><span class="badge neutral">${esc(v7MtStr(seals.state, 'unavailable'))}</span> ${esc(L('notExposed', 'Not exposed by this runtime — the count is unknown, not zero.'))}</p>
+      ${seals.reasonCodes ? v7MtReasons(seals.reasonCodes, L) : ''}
+    </section>`;
+  }
+  const state = v7MtStr(seals.state, 'unknown');
+  const list = v7MtArray(seals.seals).slice(0, 50);
+  const rows = list.map((entry) => {
+    const seal = v7MtRecord(entry);
+    const validation = v7MtStr(seal.validation, 'unknown');
+    return `<li data-v7mt-seal="${esc(v7MtStr(seal.pendingId, 'unknown'))}" data-v7mt-seal-validation="${esc(validation)}">
+      <span class="badge ${validation === 'structurally_valid' ? 'green' : 'red'}">${esc(validation)}</span> ${v7MtCode(v7MtStr(seal.pendingId, 'unknown'))} · candidate ${v7MtCode(v7MtStr(seal.candidateId))} · run ${v7MtCode(v7MtStr(seal.runId))} · train ${v7MtCode(v7MtStr(seal.trainId))} · round ${esc(v7MtCount(seal.round))} · commit ${v7MtCode(v7MtStr(seal.commitShortSha))}
+      <div class="muted small">captured ${esc(v7MtWhen(seal.gateCapturedAt))} · authorization expires ${esc(v7MtWhen(seal.authorizationExpiresAt))} · ${esc('validation codes')}: ${v7MtList(seal.validationCodes, L, 8)}</div>
+    </li>`;
+  }).join('');
+  return `<section class="v7mt-block" data-v7mt-block="pending-seals" aria-labelledby="v3-v7mt-seals-title">
+    <div class="v7-subhead" id="v3-v7mt-seals-title">${esc(L('pendingSeals', 'Pending delivery seals'))}</div>
+    <div class="v7-row-head"><span class="badge ${v7MtStateClass(state)}" data-v7mt-seals-state="${esc(state)}">seals: ${esc(state)}</span><span class="badge neutral">${esc('count')} ${esc(v7MtCount(seals.count))} · ${esc('valid')} ${esc(v7MtCount(seals.validCount))} · ${esc('invalid')} ${esc(v7MtCount(seals.invalidCount))}</span><span class="badge neutral">${esc('returned')} ${esc(v7MtCount(seals.returned))}${seals.truncated === true ? ' · truncated' : ''}</span></div>
+    <p class="muted small" data-v7mt-seals-scope="1">${esc('validationScope')}: ${esc(v7MtStr(seals.validationScope, 'not reported'))}. ${esc(L('structuralOnly', 'Structural validation only — the server must revalidate git trees/parents at delivery; structurally valid is not authorization to reconcile.'))}</p>
+    ${seals.truncated === true ? `<p class="muted small" data-v7mt-seals-truncated="1">${esc(L('truncationTitle', 'Truncated bounded view.'))} ${esc('Showing')} ${esc(v7MtCount(seals.returned))} ${esc('of')} ${esc(v7MtCount(seals.count))}.</p>` : ''}
+    ${rows ? `<ul class="v7-compact-list" data-v7mt-seals="1">${rows}</ul>` : `<p class="muted small" data-v7mt-seals-empty="1">No pending seals are recorded.</p>`}
+  </section>`;
+}
+
+function v7MtEvidenceGateHtml(gate) {
+  const g = v7MtRecord(gate);
+  if (g.state !== 'available') {
+    return `<div class="v7-alert" data-v7mt-evidence-gate="unavailable"><strong>Evidence-gate verdicts unavailable.</strong> ${esc('No run summaries were supplied; zeros are not shown as real verdicts.')} ${v7MtReasons(g.reasonCodes, (key, en) => en)}</div>`;
+  }
+  const v = v7MtRecord(g.verdicts);
+  return `<div class="v7-row" data-v7mt-evidence-gate="available">
+    <div class="v7-row-head"><strong>${esc('Evidence-gate verdicts')}</strong><span class="badge neutral">total ${esc(v7MtCount(g.total))}</span></div>
+    <div class="v7-kpi-grid">
+      <div class="v7-kpi" data-v7mt-verdict="pass"><span class="muted small">pass</span><strong>${esc(v7MtCount(v.pass))}</strong></div>
+      <div class="v7-kpi" data-v7mt-verdict="fail"><span class="muted small">fail</span><strong>${esc(v7MtCount(v.fail))}</strong></div>
+      <div class="v7-kpi" data-v7mt-verdict="not_evaluated"><span class="muted small">not evaluated</span><strong>${esc(v7MtCount(v.not_evaluated))}</strong></div>
+      <div class="v7-kpi" data-v7mt-verdict="unknown"><span class="muted small">unknown</span><strong>${esc(v7MtCount(v.unknown))}</strong></div>
+    </div>
+  </div>`;
+}
+
+function v7MtLastRunHtml(view, L) {
+  if (view.lastRun === null || view.lastRun === undefined) {
+    return `<section class="v7mt-block" data-v7mt-block="last-run" aria-labelledby="v3-v7mt-last-run-title">
+      <div class="v7-subhead" id="v3-v7mt-last-run-title">${esc(L('lastRun', 'Last run'))}</div>
+      <p class="muted small" data-v7mt-last-run="none">${esc(L('noLastRun', 'No last run is recorded.'))}</p>
+    </section>`;
+  }
+  const last = v7MtRecord(view.lastRun);
+  if (!Object.keys(last).length) {
+    return `<section class="v7mt-block" data-v7mt-block="last-run" aria-labelledby="v3-v7mt-last-run-title">
+      <div class="v7-subhead" id="v3-v7mt-last-run-title">${esc(L('lastRun', 'Last run'))}</div>
+      <p class="muted small" data-v7mt-last-run="invalid">${esc('Last-run summary is not reported in a readable shape.')}</p>
+    </section>`;
+  }
+  const counts = v7MtRecord(last.counts);
+  const status = v7MtStr(last.status, 'unknown');
+  const delivered = v7MtArray(last.delivered).slice(0, 50);
+  const pending = v7MtArray(last.deliveryPending).slice(0, 25);
+  const outcomes = v7MtArray(last.candidates).slice(0, 25);
+  const deliveredRows = delivered.map((entry) => {
+    const item = v7MtRecord(entry);
+    return `<li>${v7MtCode(v7MtStr(item.candidateId))} · ${esc('run')} ${v7MtCode(v7MtStr(item.runId))}${item.commitShortSha ? ` · ${v7MtCode(item.commitShortSha)}` : ''}</li>`;
+  }).join('');
+  const pendingRows = pending.map((entry) => {
+    const item = v7MtRecord(entry);
+    return `<li>${v7MtCode(v7MtStr(item.candidateId))} · ${esc('run')} ${v7MtCode(v7MtStr(item.runId))} · ${esc('reason')} ${v7MtCode(v7MtStr(item.reason))}</li>`;
+  }).join('');
+  const outcomeRows = outcomes.map((entry) => {
+    const item = v7MtRecord(entry);
+    return `<li>${v7MtCode(v7MtStr(item.candidateId))} · ${esc(L('disposition', 'disposition'))} ${v7MtCode(v7MtStr(item.disposition))} · ${esc(L('candidateReason', 'reason'))} ${v7MtCode(v7MtStr(item.reason))} · ${esc(L('stage', 'stage'))} ${v7MtCode(v7MtStr(item.stage))} · ${esc(L('runId', 'runId'))} ${v7MtCode(v7MtStr(item.runId))} · ${esc(L('findingCodes', 'findingCodes'))}: ${v7MtList(item.findingCodes, L, 8)}</li>`;
+  }).join('');
+  const timings = v7MtRecord(last.timings);
+  return `<section class="v7mt-block" data-v7mt-block="last-run" aria-labelledby="v3-v7mt-last-run-title">
+    <div class="v7-subhead" id="v3-v7mt-last-run-title">${esc(L('lastRun', 'Last run'))}</div>
+    <div class="v7-row-head"><span class="badge ${status === 'completed' ? 'green' : status === 'blocked' || status === 'failed' || status === 'round_limit_exceeded' ? 'orange' : 'neutral'}" data-v7mt-last-run-status="${esc(status)}">last run: ${esc(status)}</span><span class="badge neutral">train ${v7MtCode(v7MtStr(last.trainId))}</span><span class="badge neutral">${esc('rounds')} ${esc(v7MtCount(last.rounds))} · ${esc('CI runs')} ${esc(v7MtCount(last.ciRuns))}</span></div>
+    <dl class="v7-dl">
+      <dt>${esc('Stop reason')}</dt><dd>${v7MtCode(v7MtStr(last.stopReason))}</dd>
+      <dt>${esc('At')}</dt><dd>${esc(v7MtWhen(last.at))}${timings.durationMs !== null && timings.durationMs !== undefined ? ` · ${esc(v7MtDuration(timings.durationMs))}` : ''}</dd>
+      <dt>${esc('Idempotent')}</dt><dd>${esc(v7MtBoolText(last.idempotent, L))}</dd>
+      <dt>${esc('Merged')}</dt><dd data-v7mt-count-merged="1">${esc(v7MtCount(counts.merged))} · ${v7MtList(last.mergedCandidates, L, 50)}</dd>
+      <dt>${esc('Isolated')}</dt><dd data-v7mt-count-isolated="1">${esc(v7MtCount(counts.isolated))} · ${v7MtList(last.isolatedCandidates, L, 50)}</dd>
+      <dt>${esc('Deferred')}</dt><dd data-v7mt-count-deferred="1">${esc(v7MtCount(counts.deferred))} · ${v7MtList(last.deferredCandidates, L, 50)}</dd>
+      <dt>${esc('Delivered')}</dt><dd>${esc(v7MtCount(counts.delivered))}${last.blockedRunCount !== null && last.blockedRunCount !== undefined ? ` · blocked runs ${esc(v7MtCount(last.blockedRunCount))}` : ''}</dd>
+      <dt>${esc('Delivery pending')}</dt><dd data-v7mt-count-delivery-pending="1">${esc(v7MtCount(counts.deliveryPending))} / reported ${esc(v7MtCount(last.deliveryPendingCount))}${last.deliveryPendingTruncated === true ? ' (truncated)' : ''}</dd>
+      <dt>${esc('Delivery-pending reasons')}</dt><dd>${v7MtList(last.deliveryPendingReasons, L, 25)}</dd>
+      <dt>${esc('Queue digest before')}</dt><dd>${v7MtCode(v7MtStr(last.queueDigestBefore))}</dd>
+      <dt>${esc('Queue digest after')}</dt><dd>${v7MtCode(v7MtStr(last.queueDigestAfter))}</dd>
+    </dl>
+    ${deliveredRows ? `<details class="v7-details" data-v7mt-delivered="1"><summary>${esc('Delivered rows')} (${esc(v7MtCount(counts.delivered))})</summary><ul class="v7-compact-list">${deliveredRows}</ul></details>` : ''}
+    ${pendingRows ? `<details class="v7-details" data-v7mt-delivery-pending="1"${last.deliveryPendingCount > 0 ? ' open' : ''}><summary>${esc('Delivery pending')} (${esc(v7MtCount(last.deliveryPendingCount))})</summary><ul class="v7-compact-list">${pendingRows}</ul></details>` : ''}
+    ${outcomes.length ? `<details class="v7-details" data-v7mt-candidate-outcomes="1"><summary>${esc('Candidate outcomes')} (${esc(v7MtCount(outcomes.length))}${last.candidatesTruncated === true ? ', truncated' : ''})</summary><ul class="v7-compact-list">${outcomeRows}</ul></details>` : (last.candidatesTruncated === true ? `<p class="muted small" data-v7mt-candidate-outcomes-truncated="1">Candidate outcomes were truncated by the runtime.</p>` : '')}
+    <div class="v7mt-evidence-gate">${v7MtEvidenceGateHtml(last.evidenceGate)}</div>
+  </section>`;
+}
+
+function v7MtSignalsHtml(view, L) {
+  const alerts = v7MtArray(view.alerts);
+  const blockers = v7MtArray(view.blockers);
+  const alertRows = alerts.map((entry) => {
+    const item = v7MtRecord(entry);
+    const severity = v7MtStr(item.severity, 'unknown');
+    return `<li data-v7mt-alert-code="${esc(v7MtStr(item.code, 'unknown'))}" data-v7mt-severity="${esc(severity)}"><span class="badge ${v7MtSeverityClass(severity)}">${esc(severity)}</span> ${v7MtCode(v7MtStr(item.code, 'unknown'))}</li>`;
+  }).join('');
+  const routes = v7MtArray(view.ownerRoutes).filter((entry) => entry !== null && typeof entry === 'object' && !Array.isArray(entry));
+  const routeById = new Map();
+  for (const route of routes) if (typeof route.id === 'string') routeById.set(route.id, route);
+  const blockerRows = blockers.map((entry) => {
+    const item = v7MtRecord(entry);
+    const severity = v7MtStr(item.severity, 'unknown');
+    const routeId = typeof item.routeId === 'string' && item.routeId ? item.routeId : null;
+    const route = routeId ? v7MtRecord(routeById.get(routeId)) : {};
+    const routeText = routeId
+      ? `${esc(v7MtStr(route.method, 'method?'))} ${v7MtCode(v7MtStr(route.path, 'path not reported'))} (${esc(routeId)})`
+      : esc('no route mapped');
+    const extras = [];
+    if (typeof item.count === 'number') extras.push(`count ${esc(v7MtCount(item.count))}`);
+    if (Array.isArray(item.missingProducers) && item.missingProducers.length) extras.push(`missing producers ${v7MtList(item.missingProducers, L, 8)}`);
+    if (Array.isArray(item.reasonCodes) && item.reasonCodes.length) extras.push(`reason codes ${v7MtList(item.reasonCodes, L, 24)}`);
+    return `<li data-v7mt-blocker-code="${esc(v7MtStr(item.code, 'unknown'))}" data-v7mt-severity="${esc(severity)}"><span class="badge ${v7MtSeverityClass(severity)}">${esc(severity)}</span> ${v7MtCode(v7MtStr(item.code, 'unknown'))}
+      <div class="muted small">needed ${v7MtCode(v7MtStr(item.needed))} · route ${routeText}${extras.length ? ` · ${extras.join(' · ')}` : ''}</div>
+    </li>`;
+  }).join('');
+  const needed = blockers.map((entry) => v7MtRecord(entry).needed).filter((value) => typeof value === 'string' && value);
+  const uniqueNeeded = [...new Set(needed)];
+  const neededHtml = uniqueNeeded.length
+    ? `<div data-v7mt-needed-routes="1"><div class="v7-subhead">${esc(L('neededRoutes', 'Needed routes (static text only)'))}</div><ul class="v7-compact-list">${uniqueNeeded.map((value) => `<li>${v7MtCode(value)}</li>`).join('')}</ul></div>`
+    : '';
+  const routeRows = routes.slice(0, 20).map((route) => `<li>${esc(v7MtStr(route.method, 'method?'))} ${v7MtCode(v7MtStr(route.path, 'path not reported'))} · ${v7MtCode(v7MtStr(route.id, 'id not reported'))} · ${esc(v7MtStr(route.purpose, 'purpose not reported'))}</li>`).join('');
+  return `<section class="v7mt-block" data-v7mt-block="signals" aria-labelledby="v3-v7mt-signals-title">
+    <div class="v7-subhead" id="v3-v7mt-signals-title">${esc(L('alerts', 'Alerts'))} (${esc(v7MtCount(alerts.length))})</div>
+    ${alertRows ? `<ul class="v7-compact-list" data-v7mt-alerts="1">${alertRows}</ul>` : `<p class="muted small" data-v7mt-alerts-empty="1">No alerts reported.</p>`}
+    <div class="v7-subhead">${esc(L('blockers', 'Blockers'))} (${esc(v7MtCount(blockers.length))})</div>
+    ${blockerRows ? `<ul class="v7-compact-list" data-v7mt-blockers="1">${blockerRows}</ul>` : `<p class="muted small" data-v7mt-blockers-empty="1">No blockers reported.</p>`}
+    ${neededHtml}
+    ${routeRows ? `<details class="v7-details" data-v7mt-owner-routes="1"><summary>${esc(L('ownerRoutes', 'Static owner route catalogue (reference only, not controls)'))}</summary><ul class="v7-compact-list">${routeRows}</ul></details>` : ''}
+  </section>`;
+}
+
+function v7MtDiagnosticsHtml(view, L) {
+  const diagnostics = v7MtRecord(view.diagnostics);
+  const codes = v7MtArray(diagnostics.codes).filter((code) => typeof code === 'string');
+  return `<details class="v7-details" data-v7mt-diagnostics="1"><summary>${esc(L('diagnostics', 'Diagnostics'))}</summary>
+    <p class="muted small">codes: ${codes.length ? codes.slice(0, 24).map((code) => v7MtCode(code)).join(', ') : esc('none')} · redactions ${esc(v7MtCount(diagnostics.redactions))} · truncated ${esc(v7MtBoolText(diagnostics.truncated, L))}</p>
+  </details>`;
+}
+
+function v7MergeTrainMissionViewHtml(view, opts = {}) {
+  const locale = opts && opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => v7MtText(locale, key, en);
+  if (v7MtRecord(view) !== view || view.schema !== V7_MERGE_TRAIN_MISSION_VIEW_SCHEMA) {
+    return `<div class="v7-alert" role="alert" data-v7mt-view="unavailable"><strong>${esc(L('unavailable', 'Merge-train Mission view is unavailable.'))}</strong> ${esc('The schema shall.missionControl.mergeTrainView.v1 is missing or not supported; no view fields were rendered.')}</div>`;
+  }
+  try {
+    const state = v7MtStr(view.state, 'unknown');
+    const readOnly = view.readOnly === true;
+    const header = `<div class="v7mt-head" data-v7mt-view="1" data-v7mt-state="${esc(state)}">
+      <div class="v7-row-head">
+        <span class="badge ${v7MtStateClass(state)}">projection: ${esc(state)}</span>
+        <span class="badge ${readOnly ? 'green' : 'red'}" data-v7mt-readonly="${readOnly ? 'true' : 'false'}">${esc(readOnly ? L('readOnly', 'Read-only') : 'Read-only flag not confirmed')}</span>
+        <span class="muted small"><code dir="ltr">readOnly:${readOnly ? 'true' : 'false'}</code> · <code dir="ltr">actionsAvailable:${view.actionsAvailable === true ? 'true' : 'false'}</code></span>
+      </div>
+      <p class="muted small" data-v7mt-meta="1">Schema ${v7MtCode(v7MtStr(view.schema))} · version ${esc(v7MtCount(view.version))} · source schema ${v7MtCode(v7MtStr(view.sourceSchema))} · projection time ${esc(v7MtWhen(view.now))} · state ${esc(state)}</p>
+      ${v7MtArray(view.reasonCodes).length ? `<p class="muted small" data-v7mt-reason-codes="1">reasonCodes: ${v7MtList(view.reasonCodes, L, 24)}</p>` : ''}
+      ${view.actionsAvailable === true ? `<div class="v7-alert" role="alert" data-v7mt-actions-flag="1"><strong>Action flag ignored.</strong> The payload reports actionsAvailable:true, but this section renders no action controls.</div>` : ''}
+    </div>`;
+    return `<div class="v7mt" data-v7mt-render="1"${locale === 'ar' ? ' lang="ar" dir="rtl"' : ''}>
+      ${header}
+      ${v7MtModeHtml(view, L)}
+      ${v7MtQueueHtml(view, L)}
+      ${v7MtReviewHtml(view, L)}
+      ${v7MtDeliveryEvidenceHtml(view, L)}
+      ${v7MtSealsHtml(view, L)}
+      ${v7MtLastRunHtml(view, L)}
+      ${v7MtSignalsHtml(view, L)}
+      ${v7MtDiagnosticsHtml(view, L)}
+    </div>`;
+  } catch {
+    return `<div class="v7-alert" role="alert" data-v7mt-view="unavailable"><strong>${esc(L('unavailable', 'Merge-train Mission view is unavailable.'))}</strong> ${esc('The returned view could not be rendered safely.')}</div>`;
+  }
+}
+
+function v7MergeTrainEnvelopeView(raw) {
+  const envelope = v7MtRecord(raw);
+  if (envelope.ok !== true) return null;
+  if (envelope.schema !== V7_MERGE_TRAIN_MISSION_VIEW_SCHEMA) return null;
+  const view = v7MtRecord(envelope.view);
+  if (view.schema !== V7_MERGE_TRAIN_MISSION_VIEW_SCHEMA) return null;
+  return view;
+}
+// W827-MERGE-TRAIN-MISSION-VIEW-END
 
 function v7MissionPctText(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 'not measured';
@@ -24763,12 +25210,13 @@ function settingsV7MissionBodyHtml() {
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7m-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7m-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7MissionWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7m-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7m-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
   const mission = v7MissionSectionShell('mission', 'Mission Control', 'GET /api/v1/v7/mission-control — authorized goal rows with the runtime-computed weight-based verified %, blockers, spend, next action and owner decisions.', v7MissionSectionContent('mission', 'Mission Control', v7MissionMissionHtml));
+  const mergeTrain = v7MergeTrainMissionSectionHtml();
   const report = v7MissionSectionShell('report', 'Morning report', 'GET /api/v1/v7/morning-report — finished, evidence, failed, skipped, changed, cost, in-flight and pending owner decisions.', v7MissionSectionContent('report', 'Morning report', v7MissionReportHtml));
   const runtime = ui.mission && V7MissionHasRuntime(ui.mission)
     ? v7MissionSectionShell('runtime', 'Runtime context & pending approvals', 'Runtime summary from the additive runtime block of the Mission Control route (budget, watchdog, emergency, Night Shift, sources) and pending approvals with exact operation/impact/cost/expiry/alternatives. Owner-only rows whose runtime capability says decidable can be approved once, rejected or asked for changes after a confirm naming the digest; every decision re-reads live state and fails closed.', v7MissionRuntimeHtml(ui.mission.runtime))
     : '';
   const night = v7MissionSectionShell('nightShift', 'Night Shift', 'GET /api/v1/v7/night-shift/status and POST /api/v1/v7/night-shift/{preview,start,tick,stop,resume,reconcile,decide} — explicit preview digest + confirmation to start; no dispatch, retry or provider call is offered.', v7MissionSectionContent('nightShift', 'Night Shift status', (nightShift) => `${v7MissionNightShiftHtml(nightShift)}${v7MissionNightFormHtml()}${v7MissionNightPreviewHtml()}`));
-  return `${toolbar}${action}${mission}${report}${runtime}${night}`;
+  return `${toolbar}${action}${mission}${mergeTrain}${report}${runtime}${night}`;
 }
 function V7MissionHasRuntime(mission) { return v7IsRecord(mission) && v7IsRecord(mission.runtime); }
 function settingsV7MissionHtml(filter = filterSettingsSections(settingsSearchQuery)) {
@@ -24819,6 +25267,100 @@ function v7MissionNightShiftValid(raw) {
   if (raw.started === true && (!Array.isArray(raw.tasks) || !v7IsRecord(raw.window) || !v7IsRecord(raw.counts))) return false;
   return true;
 }
+
+// W827 — read-only merge-train Mission view section inside the existing
+// Settings → V7 Mission Control panel. One explicit owner-session gate; one
+// same-origin GET (no-store); no timer. A missing/unsupported route only
+// degrades this section: the existing mission/report/Night Shift state is not
+// touched. The only control this section adds is a Refresh button.
+function v7MergeTrainMissionSectionHtml() {
+  const locale = currentLocale();
+  const T = (key, en) => v7MtText(locale, key, en);
+  const ui = settingsV7MergeTrainUi;
+  let content;
+  if (!ownerSessionUiAllowed()) {
+    const msg = ownerOnlyUiAllowed()
+      ? T('ownerSessionRequired', 'The merge-train Mission view needs a signed-in instance owner session. This workspace is not signed in as the owner, so no request was sent. Sign in with the instance owner account to read this view.')
+      : T('nonOwner', 'This account is signed in but is not the instance owner. The merge-train Mission view cannot be read; no request was sent.');
+    content = `<div class="v7-alert" role="alert" data-v7mt-blocked="1"><strong>${esc(T('ownerOnly', 'Owner-only.'))}</strong> ${esc(msg)}</div>`;
+  } else if (ui.error) {
+    content = v7MissionErrorBoxHtml(ui.error, 'mergeTrainMission');
+  } else if (ui.view) {
+    content = `${v7MergeTrainMissionViewHtml(ui.view, { locale })}${ui.loading ? `<div class="v7-loading" role="status" data-v7mt-refreshing="1">${esc(T('refreshing', 'Refreshing…'))}</div>` : ''}`;
+  } else if (ui.loading) {
+    content = `<div class="v7-loading" role="status" data-v7mt-loading="1">${esc(T('loading', 'Loading the merge-train Mission view from the runtime…'))}</div>`;
+  } else if (ui.loaded) {
+    content = `<div class="v7-alert" role="alert" data-v7mt-unavailable="1"><strong>${esc(T('unavailable', 'Merge-train Mission view is unavailable.'))}</strong> ${esc('No readable projection was returned by the runtime.')}</div>`;
+  } else {
+    content = `<div class="v7-idle muted small" data-v7mt-idle="1">${esc(T('idle', 'Not loaded yet. Choose Refresh to read the live runtime state.'))}</div>`;
+  }
+  const refresh = `<button type="button" class="btn small" id="v3-v7mt-refresh" data-v7mt-refresh="1"${ui.loading ? ' disabled' : ''}>${esc(ui.loading ? T('refreshing', 'Refreshing…') : T('refresh', 'Refresh'))}</button>`;
+  const toolbar = `<div class="v7-toolbar" data-v7mt-toolbar="1">${refresh}<span class="muted small" data-v7mt-loaded-at="1">${esc(T('lastRead', 'Last read by this page:'))} ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : T('never', 'never'))}${ui.loading && ui.loaded ? ' · updating…' : ''} · ${esc(T('onDemand', 'on-demand reads only (no polling timer)'))}</span></div>`;
+  return v7MissionSectionShell(
+    'mergeTrainMission',
+    T('sectionTitle', 'Merge-train Mission view'),
+    T('sectionIntro', 'Read-only owner-only GET /api/v1/v7/local-ci/merge-train/mission-view. Informational only: no review, run or delivery-evidence action is offered in this section.'),
+    `${toolbar}${content}`,
+  );
+}
+
+async function loadSettingsV7MergeTrainMissionView(options = {}) {
+  void options;
+  const ui = settingsV7MergeTrainUi;
+  // Only a verified signed-in instance owner may read this owner-only route.
+  // Local/legacy (unconfigured) and pending sessions are not a verified owner
+  // session: no request is sent and the section says so honestly. A positively
+  // identified non-owner is refused the same way (ownerOnlyUiAllowed() is
+  // false there), so the message never pretends it could sign in as owner.
+  if (!ownerSessionUiAllowed()) {
+    ui.requestSeq += 1;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = null;
+    ui.view = null; ui.error = null; ui.blocked = true;
+    ui.blockedMessage = ownerOnlyUiAllowed()
+      ? 'The merge-train Mission view needs a signed-in instance owner session. This workspace is not signed in as the owner, so no request was sent.'
+      : 'This account is signed in but is not the instance owner. The merge-train Mission view cannot be read; no request was sent.';
+    paintSettingsV7MissionPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  ui.blocked = false; ui.blockedMessage = null; ui.error = null;
+  ui.loading = true;
+  const seq = ++ui.requestSeq;
+  paintSettingsV7MissionPanel();
+  try {
+    const raw = await api(V7_MERGE_TRAIN_MISSION_VIEW_PATH, {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' },
+    });
+    if (seq !== ui.requestSeq) return false;
+    const view = v7MergeTrainEnvelopeView(raw);
+    if (!view) {
+      ui.view = null; ui.loaded = true; ui.loadedAt = Date.now(); ui.loading = false;
+      ui.error = {
+        kind: 'unavailable', status: 200, code: 'ui/unexpected-shape',
+        message: 'The merge-train Mission view response did not match shall.missionControl.mergeTrainView.v1; the view is unavailable. No state is shown for this section.',
+      };
+      paintSettingsV7MissionPanel();
+      return false;
+    }
+    ui.view = view; ui.loaded = true; ui.loadedAt = Date.now(); ui.loading = false; ui.error = null;
+    paintSettingsV7MissionPanel();
+    return true;
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') {
+      if (seq === ui.requestSeq) { ui.loading = false; ui.view = null; ui.error = null; }
+      return false;
+    }
+    if (seq !== ui.requestSeq) return false;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now(); ui.view = null;
+    ui.error = v7MissionUiError(error, 'Merge-train Mission view');
+    paintSettingsV7MissionPanel();
+    return false;
+  }
+}
+function refreshSettingsV7MergeTrainMissionView() {
+  return loadSettingsV7MergeTrainMissionView({ reason: 'manual-refresh' });
+}
+
 async function loadSettingsV7Mission(options = {}) {
   void options;
   const ui = settingsV7MissionUi;
@@ -24834,6 +25376,9 @@ async function loadSettingsV7Mission(options = {}) {
   const seq = ++ui.loadSeq;
   ui.loading = true;
   paintSettingsV7MissionPanel();
+  // Refresh the read-only merge-train view on the same panel-open / Refresh
+  // path. Its state is separate, so a 404 here never clears the other sections.
+  const mergeTrainLoad = loadSettingsV7MergeTrainMissionView({ reason: 'mission-panel-load' }).catch(() => false);
   const results = await Promise.all(V7_MISSION_LOAD_REQUESTS.map(async (request) => {
     try { return { ...request, value: await api(request.path), error: null }; }
     catch (error) { return { ...request, value: null, error: v7MissionUiError(error, request.label) }; }
@@ -24875,6 +25420,7 @@ async function loadSettingsV7Mission(options = {}) {
     if (typeof currency === 'string' && /^[A-Za-z]{3}$/.test(currency)) ui.nightForm.currency = currency.toUpperCase();
   }
   paintSettingsV7MissionPanel();
+  await mergeTrainLoad;
   return Object.keys(errors).length === 0;
 }
 function refreshSettingsV7Mission() {
@@ -32250,6 +32796,7 @@ function handleViewClick(e) {
       return;
     }
     if (t.dataset && t.dataset.v7mRefresh !== undefined) { refreshSettingsV7Mission().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7mtRefresh !== undefined) { refreshSettingsV7MergeTrainMissionView().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7mFilterClear !== undefined) { settingsV7MissionUi.filters = { query: '', state: 'all', needsAction: false }; paintSettingsV7MissionPanel(); return; }
     if (t.dataset && t.dataset.v7mNightPreview !== undefined) { previewV7MissionNightShift().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7mNightStart !== undefined) { startV7MissionNightShift().catch(() => {}); return; }
