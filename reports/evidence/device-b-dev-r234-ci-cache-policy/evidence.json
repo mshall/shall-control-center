@@ -1,18 +1,47 @@
 {
   "schema": "w814.device-b-ci-cache-policy.evidence.v1",
-  "recordedAt": "2026-12-26T00:12:59Z",
+  "recordedAt": "2026-12-26T00:15:21Z",
   "task": "DEVICE-B-CI-CACHE-POLICY",
   "timelineTree": "tree-5b69afa374319480",
   "worker": "w814-device-b-cache-policy",
   "delegatedBy": "lead",
-  "status": "device_b_built_tested_committed_awaiting_lead_gate",
+  "round": "r234-gate-fix",
+  "status": "device_b_gate_fix_tested_secret_scan_clean_awaiting_lead_gate",
   "evidenceLabels": [
     "BUILT_ON_DEVICE_B",
     "TESTED_ON_DEVICE_B",
+    "SECRET_SCAN_CLEAN_ON_DEVICE_B",
     "NOT_INTEGRATED",
     "AUTHORED_VIA_SSH"
   ],
-  "resultSummary": "New pure module packages/shall-product/src/ciCachePolicy.js + new 106-test suite packages/shall-product/test/ciCachePolicy.test.js authored via SSH, syntax-checked, tested (106/106 pass) and committed on Device B at 788633a252c7267647997dde94e6c408f84180e1 (tree 8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1, parent 45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9). No local product files edited; nothing integrated or pushed; local coordination change is this evidence directory only.",
+  "resultSummary": "Lead secret-scan blocked first candidate 788633a2 at ciCachePolicy.test.js:723 (synthetic RSA private-key header literal in a test fixture). Follow-up commit b294191a4555944f57e6d35d3b4af67ae066b571 (tree 023d434538984d0fcecf00c1648586c6d509f1d0, parent 788633a2) replaces only that fixture literal with the scanner-allowlisted synthetic OPENSSH fixture; assertions unchanged. Device B: 106/106 tests pass, node --check OK, /usr/local/bin/node scripts/secret-scan.mjs → 0 findings (3081 tracked text files). Scanner rules and module detection untouched. No integration; Lead/w815 gate pending.",
+  "gateFix": {
+    "reportedBy": "lead",
+    "blockedCandidate": "788633a252c7267647997dde94e6c408f84180e1",
+    "blockedCandidateTree": "8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1",
+    "finding": "packages/shall-product/test/ciCachePolicy.test.js:723 possible private-key — synthetic test fixture used an RSA private-key header literal",
+    "fixCommit": "b294191a4555944f57e6d35d3b4af67ae066b571",
+    "fixParent": "788633a252c7267647997dde94e6c408f84180e1",
+    "fixTree": "023d434538984d0fcecf00c1648586c6d509f1d0",
+    "fixDiffstat": "1 file changed, 1 insertion(+), 1 deletion(-)",
+    "change": "replaced the fixture literal with the scanner-allowlisted synthetic OPENSSH private-key fixture (literal backslash-n suffix), same synthetic pattern as packages/shall-product/test/remoteWorkerState.test.js",
+    "assertionsPreserved": "status rejected, reason secret_material, cacheKey null; test name and assertions unchanged",
+    "moduleDetectionChanged": false,
+    "scannerRulesChanged": false,
+    "sourceUntouched": "packages/shall-product/src/ciCachePolicy.js sha256 bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91 (same as first candidate)",
+    "testsAfterFix": {
+      "tests": 106,
+      "pass": 106,
+      "fail": 0,
+      "executedOn": "Device B, post-commit"
+    },
+    "secretScanAfterFix": {
+      "exitCode": 0,
+      "findings": 0,
+      "trackedTextFiles": 3081
+    },
+    "evidenceFile": "gate-fix.txt"
+  },
   "base": {
     "commit": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
     "tree": "8956a17913f68f66045ae4f27c773a64f442fb5c",
@@ -46,7 +75,8 @@
     "worktreeHeadAtCreation": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
     "worktreeBranchAtCreation": "swarm/device-b-ci-cache-policy",
     "worktreeStatusAtCreation": "clean",
-    "existingWorktreesUntouched": true
+    "existingWorktreesUntouched": true,
+    "gateFixTransfer": "scp of the fixed test file to the same B worktree (sha256 25358ce0… matched), then one witness-only test run, then follow-up commit b294191a"
   },
   "deviceB": {
     "sshAlias": "vanthor-intel-worker",
@@ -58,7 +88,8 @@
     "worktree": "/Users/shall/vanthor/work/device-b-ci-cache-policy",
     "branch": "swarm/device-b-ci-cache-policy",
     "headAtStart": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
-    "headAfterCommit": "788633a252c7267647997dde94e6c408f84180e1",
+    "headAfterFirstCommit": "788633a252c7267647997dde94e6c408f84180e1",
+    "headAfterCommit": "b294191a4555944f57e6d35d3b4af67ae066b571",
     "worktreeAfterCommit": "clean (git status --porcelain empty)",
     "siblingWorktreesUntouched": [
       "device-b-c1-clock @ 53fc1c32b60beef71ec26212c169576b06bfa0ef (swarm/device-b-c1-approval-clock, clean)",
@@ -69,20 +100,40 @@
     "writesOnDeviceB": "only under ~/vanthor/ (worktree, ~/vanthor/tmp/w814-cache-policy, bare repo fetch + worktree add)"
   },
   "commit": {
+    "sha": "b294191a4555944f57e6d35d3b4af67ae066b571",
+    "tree": "023d434538984d0fcecf00c1648586c6d509f1d0",
+    "parent": "788633a252c7267647997dde94e6c408f84180e1",
+    "subject": "test(ci): use allowlisted synthetic private-key fixture",
+    "message": "test(ci): use allowlisted synthetic private-key fixture",
+    "author": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
+    "authorDate": "2026-12-26T04:14:26+04:00",
+    "commitDate": "2026-12-26T04:14:26+04:00",
+    "diffstat": "1 file changed, 1 insertion(+), 1 deletion(-)",
+    "filesChanged": 1,
+    "insertions": 1,
+    "deletions": 1,
+    "cumulativeFromBase": {
+      "base": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+      "commits": [
+        "788633a2",
+        "b294191a"
+      ],
+      "diffstat": "2 files changed, 2494 insertions(+)",
+      "files": 2,
+      "newFilesOnly": true
+    }
+  },
+  "previousCandidate": {
     "sha": "788633a252c7267647997dde94e6c408f84180e1",
     "tree": "8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1",
     "parent": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
     "subject": "feat(ci): deterministic content-addressed cache and dedupe policy",
-    "message": "feat(ci): deterministic content-addressed cache and dedupe policy",
-    "author": "vanthor-intel-worker <vanthor-intel-worker@local>",
-    "committer": "vanthor-intel-worker <vanthor-intel-worker@local>",
-    "authorDate": "2026-12-26T04:11:52+04:00",
-    "commitDate": "2026-12-26T04:11:52+04:00",
-    "diffstat": "2 files changed, 2494 insertions(+)",
-    "filesChanged": 2,
-    "insertions": 2494,
-    "deletions": 0,
-    "newFilesOnly": true
+    "status": "superseded by gate-fix commit b294191a",
+    "oldTestSha256": "09bf13bc0b346fb738bc73cb2e1166c1af7572e114eab9d1c23086daa5dd4ef3",
+    "oldBundleSha256": "9b242228f1a0466f411b58268c23c14d3e81078b04caf2db2df6ecb292194f35",
+    "oldDiffSha256": "25ae4d3991286bc94d3a84c3428c54397ec06d1d77f588b35aabeeafc2d7edd3",
+    "gateFinding": "secret-scan finding at packages/shall-product/test/ciCachePolicy.test.js:723 possible private-key (synthetic fixture literal)"
   },
   "changedFiles": [
     {
@@ -91,22 +142,25 @@
       "lines": 1319,
       "bytes": 49157,
       "sha256": "bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91",
-      "blob": "5cbfccfde76432796b9b90f19b3feebc066c3738"
+      "blob": "5cbfccfde76432796b9b90f19b3feebc066c3738",
+      "changedInGateFix": false
     },
     {
       "path": "packages/shall-product/test/ciCachePolicy.test.js",
       "status": "A",
       "lines": 1175,
-      "bytes": 53462,
-      "sha256": "09bf13bc0b346fb738bc73cb2e1166c1af7572e114eab9d1c23086daa5dd4ef3",
-      "blob": "d93ecf625733703ed6876260e1d88bb7ce52a2d2"
+      "bytes": 53471,
+      "sha256": "25358ce02d685b1023b5ea80fd9096dc60a7ad30ffd19d76b8742bf5d4d62a87",
+      "blob": "0f923565a180a9fd19c0dc24abda6d09e407b6d3",
+      "changedInGateFix": true,
+      "change": "line 723 fixture literal replaced with scanner-allowlisted synthetic OPENSSH fixture; one-line diff"
     }
   ],
   "tests": {
     "command": "/usr/local/bin/node --test packages/shall-product/test/ciCachePolicy.test.js",
     "cwd": "/Users/shall/vanthor/work/device-b-ci-cache-policy",
-    "executedOn": "Device B (vanthor-intel-worker), post-commit",
-    "reporter": "default (tap-like) — exact command captured",
+    "executedOn": "Device B (vanthor-intel-worker), post-commit at b294191a",
+    "reporter": "default — exact command captured",
     "exitCode": 0,
     "tests": 106,
     "pass": 106,
@@ -114,11 +168,11 @@
     "cancelled": 0,
     "skipped": 0,
     "todo": 0,
-    "durationMs": 181.416375,
+    "durationMs": 180.652362,
     "passedTestMarkers": 106,
     "stdoutFile": "exact-command-stdout.txt",
-    "stdoutBytes": 7977,
-    "stdoutSha256": "33779ece256b021e25de8452fd5d006456e66bf472aa3643dec6a0e544669905",
+    "stdoutBytes": 7976,
+    "stdoutSha256": "4ac747f80a02575bcb93a98c6f25c69eae2fe389e3a8fddc758da3bf774f1e9f",
     "stderrFile": "exact-command-stderr.txt",
     "stderrBytes": 0,
     "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -128,41 +182,63 @@
       "tests": 106,
       "pass": 106,
       "fail": 0,
-      "durationMs": 175.324167,
+      "durationMs": 183.019156,
       "stdoutFile": "test-stdout.txt",
-      "stdoutBytes": 7983,
-      "stdoutSha256": "32be72e0be1e393c8279761014383c054161d592f729329a1dd47472fdc0f69d",
+      "stdoutBytes": 7978,
+      "stdoutSha256": "243b15f2109295b50578f6d559ba40613ba19762769e8caba23a1eedb6d05fbf",
       "stderrFile": "test-stderr.txt",
       "stderrBytes": 0,
       "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
-    "preCommitRunObserved": {
+    "preCommitRunObservedAfterFix": {
       "command": "/usr/local/bin/node --test packages/shall-product/test/ciCachePolicy.test.js",
-      "executedOn": "Device B, pre-commit identical blobs",
+      "executedOn": "Device B, pre-commit fixed working tree",
       "exitCode": 0,
       "tests": 106,
       "pass": 106,
       "fail": 0,
-      "durationMs": 215.411253,
-      "note": "observed in session; the captured stdout artifact is the post-commit run"
+      "durationMs": 175.329127
     },
-    "localScratchRunObserved": {
-      "executedOn": "local /tmp scratch copy of the identical bytes (not the authoritative run)",
-      "exitCode": 0,
+    "supersededFirstCandidateRun": {
+      "commit": "788633a2",
       "tests": 106,
       "pass": 106,
       "fail": 0,
-      "durationMs": 72.320666,
-      "note": "draft was exercised locally before transfer; authoritative run is on Device B"
+      "durationMs": 181.416375,
+      "note": "same tests passed before the secret-scan gate fix; replaced by the post-fix run above"
     },
     "nodeCheck": {
       "file": "node-check.txt",
-      "sha256": "071602bbeca83c7ae063f990b767d40542257092c49a7ba8c2e784f67d06ac6b",
+      "sha256": "1af276d396f429fc0bb2e2b2c1f76670d312217589ac4288d147872bddd9e396",
       "nodeVersion": "v24.15.0",
       "src": "NODE_CHECK_SRC_OK",
       "test": "NODE_CHECK_TEST_OK",
-      "postCommitHead": "788633a252c7267647997dde94e6c408f84180e1"
+      "postCommitHead": "b294191a4555944f57e6d35d3b4af67ae066b571",
+      "statusLines": 0
     }
+  },
+  "secretScan": {
+    "command": "/usr/local/bin/node scripts/secret-scan.mjs",
+    "cwd": "/Users/shall/vanthor/work/device-b-ci-cache-policy",
+    "executedOn": "Device B (vanthor-intel-worker), post-commit at b294191a",
+    "nodePathNote": "node is not on the non-interactive ssh PATH; invoked via its explicit /usr/local/bin/node path. git is found by the scanner via PATH.",
+    "exitCode": 0,
+    "findings": 0,
+    "trackedTextFiles": 3081,
+    "output": "secret scan passed: 3081 tracked text files, 0 findings (current tree only)",
+    "file": "secret-scan.txt",
+    "bytes": 95,
+    "sha256": "f95d86eaa7f900719f78899e55140d85f26b83fb90957e6fe5a600d6ca343dd4",
+    "stderrFile": "secret-scan-stderr.txt",
+    "stderrBytes": 0,
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "preCommitRunObserved": {
+      "exitCode": 0,
+      "output": "secret scan passed: 3081 tracked text files, 0 findings (current tree only)"
+    },
+    "scannerRulesChanged": false,
+    "moduleDetectionChanged": false,
+    "blockedFirstCandidate": "packages/shall-product/test/ciCachePolicy.test.js:723 possible private-key (788633a2)"
   },
   "purity": {
     "file": "purity-check.txt",
@@ -173,36 +249,44 @@
     "planCICacheExport": "present",
     "defaultExport": "present",
     "purityOk": true,
-    "method": "static scan of the exact committed source bytes (sha256 eq) + node --check; also covered as one of the 106 tests"
+    "method": "static scan of the committed source bytes (unchanged by gate fix; sha256 eq) + node --check; also covered as one of the 106 tests"
   },
   "bundle": {
     "file": "device-b-ci-cache-policy.bundle",
-    "bytes": 24553,
-    "sha256": "9b242228f1a0466f411b58268c23c14d3e81078b04caf2db2df6ecb292194f35",
-    "sourceRange": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9..788633a252c7267647997dde94e6c408f84180e1",
-    "containsRef": "788633a252c7267647997dde94e6c408f84180e1 HEAD",
+    "bytes": 25026,
+    "sha256": "32ba746fe4ebfa2235bde04493b50fda996f81b65211df60a0ff62a20db4e98c",
+    "sourceRange": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9..b294191a4555944f57e6d35d3b4af67ae066b571",
+    "containsRef": "b294191a4555944f57e6d35d3b4af67ae066b571 HEAD",
     "requiresRef": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "containsBothCommits": [
+      "788633a252c7267647997dde94e6c408f84180e1",
+      "b294191a4555944f57e6d35d3b4af67ae066b571"
+    ],
     "gitBundleVerify": "ok (local temp clone fetch verified)",
     "localVerifyFile": "local-verify.txt",
     "diffFile": "ci-cache-policy.diff",
-    "diffBytes": 105599,
-    "diffSha256": "25ae4d3991286bc94d3a84c3428c54397ec06d1d77f588b35aabeeafc2d7edd3",
+    "diffScope": "cumulative 45f42ad8..b294191a final content (supersedes first-candidate diff)",
+    "diffBytes": 105608,
+    "diffSha256": "4b3cbaa896b208b7a4277a7e911abb6bdd8a1df7d4386cbaa94e7e9e285dec2c",
     "verifiedLocally": {
-      "tempCloneHead": "788633a252c7267647997dde94e6c408f84180e1",
-      "tempCloneTree": "8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1",
-      "tempCloneParent": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+      "tempCloneHead": "b294191a4555944f57e6d35d3b4af67ae066b571",
+      "tempCloneTree": "023d434538984d0fcecf00c1648586c6d509f1d0",
+      "tempCloneParent": "788633a252c7267647997dde94e6c408f84180e1",
+      "tempCloneGrandparent": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
       "srcBlobSha1": "5cbfccfde76432796b9b90f19b3feebc066c3738",
-      "testBlobSha1": "d93ecf625733703ed6876260e1d88bb7ce52a2d2",
+      "testBlobSha1": "0f923565a180a9fd19c0dc24abda6d09e407b6d3",
       "srcByteIdenticalToDraft": true,
       "testByteIdenticalToDraft": true,
-      "diffstat": "2 files changed, 2494 insertions(+)"
+      "diffstatCumulative": "2 files changed, 2494 insertions(+)"
     }
   },
   "coordination": {
     "evidenceDir": "reports/evidence/device-b-dev-r234-ci-cache-policy",
     "coordinatorWorktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-814-device-b-cache-policy",
     "coordinatorBranch": "swarm/device-b-ci-cache-policy",
-    "coordinatorHeadBeforeEvidenceCommit": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "coordinatorHeadBeforeAnyEvidence": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
+    "firstEvidenceCommit": "8f91e506fdba5395f49e4445f75daf76343c3bff",
+    "gateFixEvidenceCommit": "follow-up local evidence commit on the same branch (see `git log -- reports/evidence/device-b-dev-r234-ci-cache-policy`)",
     "localEvidenceOnly": true,
     "pushed": false,
     "prOrMerge": "none",
@@ -212,13 +296,15 @@
   },
   "limits": [
     "Not integrated: the module is new-only and unwired; no existing file imports it and no index.js export was added (new-files-only scope).",
-    "Tested only with Node v24.15.0 on Device B (Darwin x86_64), targeted test file; no full-repo suite was run.",
+    "Tested only with Node v24.15.0 on Device B (Darwin x86_64), targeted test file; no full-repo suite was run. Secret scan covers the tracked text tree only (current tree only).",
     "Planning only: nothing is stored, fetched, deleted, cancelled or executed. sideEffects is false; report is deeply frozen.",
     "estimatedBytesSaved is the sum of supplied entry.sizeBytes for distinct matched entries; it is not a measured rebuild time and no speedup is claimed (speedupClaimed: false).",
     "Architecture-independent sharing relies on caller-supplied hashVerified: true plus integrityHash === outputHash; artifact bytes are not re-hashed by this pure module.",
     "Quarantine and eviction outputs are recommendations in the report only; no entry is mutated by the planner.",
     "The 1,341,089-byte thin base transfer bundle is a staging artifact under /tmp and is intentionally not committed.",
-    "An SSH interruption occurred mid-task; remote worktree/bundle state was reconciled before continuing (worktree was clean at 45f42ad8, bundle present, no duplicate worktree).",
-    "Authored over SSH; Node tests were executed on Device B, not locally against the coordination checkout."
+    "An SSH interruption occurred mid-task; remote worktree/bundle state was reconciled before continuing (no data loss).",
+    "Authored over SSH; Node tests were executed on Device B, not locally against the coordination checkout.",
+    "Gate fix changed only the synthetic fixture literal in the test file; no scanner rule, allowlist, or module detection was modified or weakened.",
+    "The earlier evidence commit 8f91e506 still exists in local coordination history with the superseded diff; the current tree has the final cumulative diff and is scan-clean."
   ]
 }

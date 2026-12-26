@@ -1,7 +1,7 @@
-sibling_worktree_invariance=v1
+sibling_worktree_invariance=v1 (re-checked after gate-fix commit)
 compared=the four existing ~/vanthor/work/device-b-* worktrees other than the new device-b-ci-cache-policy
 baseline_captured=before bundle fetch / worktree add
-after_captured=after commit 788633a252c7267647997dde94e6c408f84180e1 on Device B
+after_captured=after gate-fix commit b294191a4555944f57e6d35d3b4af67ae066b571 on Device B
 result=unchanged (HEAD, branch, porcelain sha256 all equal before vs after)
 53fc1c32b60beef71ec26212c169576b06bfa0ef swarm/device-b-c1-approval-clock clean
 81035bf0c7baee3bab464322489255ac1abb0bcc swarm/device-b-change-impact-planner clean

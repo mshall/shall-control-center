@@ -1325,7 +1325,7 @@ index 000000000..5cbfccfde
 +export default planCICache;
 diff --git a/packages/shall-product/test/ciCachePolicy.test.js b/packages/shall-product/test/ciCachePolicy.test.js
 new file mode 100644
-index 000000000..d93ecf625
+index 000000000..0f923565a
 --- /dev/null
 +++ b/packages/shall-product/test/ciCachePolicy.test.js
 @@ -0,0 +1,1175 @@
@@ -2051,7 +2051,7 @@ index 000000000..d93ecf625
 +});
 +
 +test('a private key marker rejects the job', () => {
-+  const job = baseJob({ id: 'job-secret', configHashes: { note: '-----BEGIN RSA PRIVATE KEY-----' } });
++  const job = baseJob({ id: 'job-secret', configHashes: { note: '-----BEGIN OPENSSH PRIVATE KEY-----\nabc' } });
 +  const d = plan([job], []).decisions[0];
 +  assert.equal(d.status, 'rejected');
 +  assert.equal(d.reason, 'secret_material');

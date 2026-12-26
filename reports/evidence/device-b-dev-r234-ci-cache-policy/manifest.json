@@ -3,18 +3,20 @@
   "task": "DEVICE-B-CI-CACHE-POLICY",
   "timelineTree": "tree-5b69afa374319480",
   "worker": "w814-device-b-cache-policy",
-  "recordedAt": "2026-12-26T00:13:19Z",
-  "deviceBCommit": "788633a252c7267647997dde94e6c408f84180e1",
-  "deviceBTree": "8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1",
+  "round": "r234-gate-fix",
+  "recordedAt": "2026-12-26T00:15:41Z",
+  "deviceBCommit": "b294191a4555944f57e6d35d3b4af67ae066b571",
+  "deviceBTree": "023d434538984d0fcecf00c1648586c6d509f1d0",
+  "deviceBParent": "788633a252c7267647997dde94e6c408f84180e1",
   "baseCommit": "45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9",
   "bundleFile": "device-b-ci-cache-policy.bundle",
-  "bundleSha256": "9b242228f1a0466f411b58268c23c14d3e81078b04caf2db2df6ecb292194f35",
-  "note": "sha256 inventory of every file in this directory except manifest.json itself (self hash not included). The 1,341,089-byte base transfer bundle was a staging artifact and is intentionally not committed.",
+  "bundleSha256": "32ba746fe4ebfa2235bde04493b50fda996f81b65211df60a0ff62a20db4e98c",
+  "note": "sha256 inventory of every file in this directory except manifest.json itself (self hash not included). The 1,341,089-byte base transfer bundle was a staging artifact and is intentionally not committed. This round records the Lead secret-scan gate fix: candidate 788633a2 superseded by b294191a.",
   "files": [
     {
       "path": "README.md",
-      "bytes": 16416,
-      "sha256": "35204eb356877cc358dfdf5b231b7ed798230bc2eb4e9f5d0e10ec993b65da41"
+      "bytes": 19887,
+      "sha256": "45261f6e229ad7dbbe742c6d8a5140da43ee41554f1baa68ad36f5f756d58e95"
     },
     {
       "path": "base-transfer.txt",
@@ -23,23 +25,23 @@
     },
     {
       "path": "ci-cache-policy.diff",
-      "bytes": 105599,
-      "sha256": "25ae4d3991286bc94d3a84c3428c54397ec06d1d77f588b35aabeeafc2d7edd3"
+      "bytes": 105608,
+      "sha256": "4b3cbaa896b208b7a4277a7e911abb6bdd8a1df7d4386cbaa94e7e9e285dec2c"
     },
     {
       "path": "device-b-ci-cache-policy.bundle",
-      "bytes": 24553,
-      "sha256": "9b242228f1a0466f411b58268c23c14d3e81078b04caf2db2df6ecb292194f35"
+      "bytes": 25026,
+      "sha256": "32ba746fe4ebfa2235bde04493b50fda996f81b65211df60a0ff62a20db4e98c"
     },
     {
       "path": "device-b-commit.txt",
-      "bytes": 925,
-      "sha256": "dacad856a951db20d661e09e311324b22b70fe5cfb7e0e5d79e45cf562e58cd3"
+      "bytes": 1418,
+      "sha256": "8c6359159244f0cb8eacfb18581de922b999522b93f2dd4fddd8e3efbbbcea2e"
     },
     {
       "path": "evidence.json",
-      "bytes": 11524,
-      "sha256": "6c9ff542b40ec58e86e39a5cc6c4dd7067a64497934989f31ad81efc306b0a46"
+      "bytes": 16507,
+      "sha256": "ba33fc3a5bc5ced331162df1e52e4e237af6e58fb24f18730a0e1ae6b0863874"
     },
     {
       "path": "exact-command-stderr.txt",
@@ -48,18 +50,23 @@
     },
     {
       "path": "exact-command-stdout.txt",
-      "bytes": 7977,
-      "sha256": "33779ece256b021e25de8452fd5d006456e66bf472aa3643dec6a0e544669905"
+      "bytes": 7976,
+      "sha256": "4ac747f80a02575bcb93a98c6f25c69eae2fe389e3a8fddc758da3bf774f1e9f"
+    },
+    {
+      "path": "gate-fix.txt",
+      "bytes": 1180,
+      "sha256": "3be20c01bc2918d9f5bee0f47d9e249da064d5c65b1ddfaa2003be09ccfe3472"
     },
     {
       "path": "local-verify.txt",
-      "bytes": 1540,
-      "sha256": "969ec9fd886c25a473c0bdebe60a10c5f52d44e0b5f42b5b0027263ff74effca"
+      "bytes": 1994,
+      "sha256": "b1b71bfa9fd01fcfe19b183c997c08cb81c2092d26b6e773642a657d331ac7ac"
     },
     {
       "path": "node-check.txt",
-      "bytes": 80,
-      "sha256": "071602bbeca83c7ae063f990b767d40542257092c49a7ba8c2e784f67d06ac6b"
+      "bytes": 102,
+      "sha256": "1af276d396f429fc0bb2e2b2c1f76670d312217589ac4288d147872bddd9e396"
     },
     {
       "path": "purity-check.txt",
@@ -69,12 +76,22 @@
     {
       "path": "remote-state-after.txt",
       "bytes": 1569,
-      "sha256": "74bf33572bf83df4d579e1c57096880ca4a1498f4c29bcb0976dbd8d8d45bb2c"
+      "sha256": "f668b6b706f0f29e91571e2b21bd5fd3dacfc88befc1e38b8c2fbf853d96441b"
+    },
+    {
+      "path": "secret-scan-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "secret-scan.txt",
+      "bytes": 95,
+      "sha256": "f95d86eaa7f900719f78899e55140d85f26b83fb90957e6fe5a600d6ca343dd4"
     },
     {
       "path": "siblings-invariance.txt",
-      "bytes": 686,
-      "sha256": "bc61090d5613016f342a91869ac59a8abafcd7b4cbe6e21617f07da75360c3f1"
+      "bytes": 730,
+      "sha256": "848feee802651cb314b38f6e20fa4bf2a1cfeb4749bdbfcd97187ee946d5cbb6"
     },
     {
       "path": "test-stderr.txt",
@@ -83,8 +100,8 @@
     },
     {
       "path": "test-stdout.txt",
-      "bytes": 7983,
-      "sha256": "32be72e0be1e393c8279761014383c054161d592f729329a1dd47472fdc0f69d"
+      "bytes": 7978,
+      "sha256": "243b15f2109295b50578f6d559ba40613ba19762769e8caba23a1eedb6d05fbf"
     }
   ]
 }

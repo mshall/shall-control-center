@@ -1,20 +1,25 @@
-HEAD=788633a252c7267647997dde94e6c408f84180e1
-TREE=8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1
-PARENT=45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
-BRANCH=swarm/device-b-ci-cache-policy
-STATUS=0
-commit 788633a252c7267647997dde94e6c408f84180e1
-tree 8ae9313c04ba4ff5b33e51ea394c29fd62aee8c1
-parent 45f42ad8ba80e03b0d4d9aa3fa47806c3870e4d9
+commit b294191a4555944f57e6d35d3b4af67ae066b571
+tree 023d434538984d0fcecf00c1648586c6d509f1d0
+parent 788633a252c7267647997dde94e6c408f84180e1
 author vanthor-intel-worker <vanthor-intel-worker@local>
-authorDate 2026-12-26T04:11:52+04:00
+authorDate 2026-12-26T04:14:26+04:00
 committer vanthor-intel-worker <vanthor-intel-worker@local>
-commitDate 2026-12-26T04:11:52+04:00
-subject feat(ci): deterministic content-addressed cache and dedupe policy
----DIFFSTAT---
+commitDate 2026-12-26T04:14:26+04:00
+subject test(ci): use allowlisted synthetic private-key fixture
+---STAT---
+ packages/shall-product/test/ciCachePolicy.test.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+---WC---
+    1319   49157 packages/shall-product/src/ciCachePolicy.js
+    1175   53471 packages/shall-product/test/ciCachePolicy.test.js
+    2494  102628 total
+bbde58e7473f89b05f52dd391240e30b117b43818aac5a5033e159350de37a91  packages/shall-product/src/ciCachePolicy.js
+25358ce02d685b1023b5ea80fd9096dc60a7ad30ffd19d76b8742bf5d4d62a87  packages/shall-product/test/ciCachePolicy.test.js
+---CUMULATIVE---
  packages/shall-product/src/ciCachePolicy.js       | 1319 +++++++++++++++++++++
  packages/shall-product/test/ciCachePolicy.test.js | 1175 ++++++++++++++++++
  2 files changed, 2494 insertions(+)
----NUMSTAT---
 1319	0	packages/shall-product/src/ciCachePolicy.js
 1175	0	packages/shall-product/test/ciCachePolicy.test.js
+100644 blob 5cbfccfde76432796b9b90f19b3feebc066c3738	packages/shall-product/src/ciCachePolicy.js
+100644 blob 0f923565a180a9fd19c0dc24abda6d09e407b6d3	packages/shall-product/test/ciCachePolicy.test.js
