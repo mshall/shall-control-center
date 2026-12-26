@@ -176,3 +176,12 @@ console/server noise). Evidence:
    evidence-gate verdicts without run summaries remain `unavailable` (no fabricated zeros).
    The server (w826) fills these when persisted data exists.
 4. No full L4, no action flows (review/run/delivery-evidence) were added — by design.
+
+## W829 follow-up — real-route live evidence (2026-12-26)
+
+Residual 1 above is closed by **W829** (`w829-merge-train-mission-ui-real-live.md`): at HEAD
+`e9bf83cc` the W826 route is in the runtime, and the new opt-in live Chromium suite uses the
+**real** mission-view route (no Playwright route fulfilment) with a seeded governed fixture.
+Evidence: `reports/evidence/merge-train-mission-ui-real-r238/` (`live-smoke.json`,
+`backend-view.json`, desktop EN/AR + mobile AR + non-owner + negative-control screenshots,
+`negative-control.json`). See the W829 document for exact assertions, counts and limits.
