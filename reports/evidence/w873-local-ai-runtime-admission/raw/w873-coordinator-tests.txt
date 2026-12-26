@@ -1,0 +1,35 @@
+✔ W873 static: coordinator is composition only — no timers, ambient clock, randomness, network or spawning (1.408ms)
+✔ W873 static: constructor validates clock/model/policy/slots and fails closed on misconfiguration (0.720167ms)
+✔ W873 allowed: acquire returns a fenced local lease; replay is idempotent and does not consume a slot (4.775083ms)
+✔ W873 allowed: dispatching a different request shape under a live runId is rejected, not remapped (0.636834ms)
+✔ W873 capacity: slot caps 1..4 are never oversubscribed; overflow is queued and freed capacity admits a waiter (5.871625ms)
+✔ W873 capacity: default policy ceiling is 2 shared slots even when 4 slot descriptors exist (0.518917ms)
+✔ W873 capacity: FIFO among equal priority, higher priority wins, aging is delegated to the broker (0.689792ms)
+✔ W873 capacity: fair share across owners prefers the owner with fewer live leases (0.820333ms)
+✔ W873 capacity: queue backpressure and zero capacity fail closed with explicit reasons (0.811917ms)
+✔ W873 CI: running or pending CI on Device B defers before any lease; clearing CI admits (0.5805ms)
+✔ W873 Kiorly: active / high-priority Kiorly on Device A defers new work and invalidates an active lease on renewal (1.225583ms)
+✔ W873 memory: below-floor and model-does-not-fit telemetry defers with defer_memory (0.392583ms)
+✔ W873 thermal/power/telemetry: serious thermal, battery, unknown, stale, untimestamped and failing telemetry all defer (0.588333ms)
+✔ W873 device/model metadata: unknown device, incompatible arch and unknown model memory are blocked (0.309416ms)
+✔ W873 lease expiry + fencing: renewal after expiry is refused, re-acquire fences a new token and stale completion is rejected (0.789667ms)
+✔ W873 lease expiry: completing with an expired lease handle is rejected as lease_expired (no release) (0.2005ms)
+✔ W873 renew: accepted renewal extends expiry; TTL out of range and non-extending renewal are rejected (0.485125ms)
+✔ W873 renew: a device gate that closes during the run refuses renewal and invalidates the lease (0.444083ms)
+✔ W873 cancel/error: cancel and error release free the slot; waiting requests can be cancelled; stale holder cannot cancel a new lease (1.515084ms)
+✔ W873 cancel: missing credentials never release; stale token release does not free the live slot (0.160666ms)
+✔ W873 quality: no trusted evidence is blocked with model_qualification_unknown and never silently allowed (0.093292ms)
+✔ W873 quality: untrusted reports, digest mismatch, missing digest and failing sources fail closed (0.895625ms)
+✔ W873 quality: w818 strict 0/16 evidence does NOT qualify — blocked with explicit model_qualification_unknown (0.897166ms)
+✔ W873 quality: trusted qualified evidence allows — trusted report, wrapped ledger report, strict observations and dynamic source (0.659833ms)
+✔ W873 quality: gpt-oss:20b is not auto-enabled by name or by single-sample w870-style evidence (0.359833ms)
+✔ W873 quality: qualification is re-evaluated on later ticks — losing evidence blocks renewal (0.334875ms)
+✔ W873 validation: malformed requests are rejected with explicit codes and never produce a lease (0.091334ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.802084

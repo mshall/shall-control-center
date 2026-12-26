@@ -1,0 +1,118 @@
+{
+  "schema": "shall.w873.local-ai-runtime-admission.evidence.v1",
+  "task": "P0 WAVE A G1 local-AI runtime admission gate",
+  "tree": "tree-5b69afa374319480",
+  "worker": "w873-local-admission-runtime",
+  "branch": "swarm/local-ai-admission-runtime-gate",
+  "worktree": ".worktrees/worker-873-local-admission-runtime",
+  "verifiedHead": "70d31fb43d8909693f831cd2e58f088146cbe538",
+  "asOf": "2026-12-26T15:40:00+04:00",
+  "node": "v24.15.0",
+  "labels": ["BUILT", "FIXTURE_TESTED", "LOCAL_ONLY", "GATE_DORMANT_UNTIL_APP_JS_INJECTION"],
+  "runs": [
+    {
+      "name": "w873-coordinator-tests",
+      "command": "node --test apps/local-runtime/test/w873-local-ai-runtime-admission.test.js",
+      "tests": 27, "pass": 27, "fail": 0, "exitCode": 0,
+      "raw": "raw/w873-coordinator-tests.txt"
+    },
+    {
+      "name": "w873-worker-tests",
+      "command": "node --test apps/local-runtime/test/w873-local-ai-admission-worker.test.js",
+      "tests": 9, "pass": 9, "fail": 0, "exitCode": 0,
+      "raw": "raw/w873-worker-tests.txt"
+    },
+    {
+      "name": "existing-worker-regression",
+      "command": "node --test apps/local-runtime/test/w794-global-swarm-admission-worker.test.js apps/local-runtime/test/v7-p002-goal-worker-extraction.test.js apps/local-runtime/test/v10-r05-watchdog-recovery-low-fixes.test.js apps/local-runtime/test/v7-p002-queue-goals-extraction.test.js apps/local-runtime/test/privacy-scan.test.js",
+      "tests": 40, "pass": 40, "fail": 0, "exitCode": 0,
+      "raw": "raw/existing-worker-regression.txt"
+    },
+    {
+      "name": "existing-pure-local-model-swarm",
+      "command": "node --test packages/shall-product/test/localModelPoolController.test.js packages/shall-product/test/localModelConcurrencyPolicy.test.js packages/shall-product/test/localModelWorkerBroker.test.js packages/shall-product/test/localAIResourceScheduler.test.js packages/shall-product/test/localModelQualityLedger.test.js packages/shall-product/test/localModelTaskRouter.test.js packages/shall-product/test/globalSwarmAdmission.test.js",
+      "tests": 418, "pass": 418, "fail": 0, "exitCode": 0,
+      "raw": "raw/pure-local-model-swarm.txt"
+    },
+    {
+      "name": "secret-scan",
+      "command": "node scripts/secret-scan.mjs",
+      "findings": 0, "exitCode": 0,
+      "raw": "raw/secret-scan.txt"
+    },
+    {
+      "name": "git-diff-check",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "raw": "raw/git-diff-check.txt"
+    }
+  ],
+  "notRunnable": {
+    "reason": "fresh worktree has no node_modules/@shall/* workspace links: ERR_MODULE_NOT_FOUND Cannot find package '@shall/shall-marketplace' imported from apps/local-runtime/src/marketplaceRoutes.js",
+    "observed": [
+      "apps/local-runtime/test/w799-admission-crash-recovery.test.js",
+      "apps/local-runtime/test/v62-prompt-queue.test.js",
+      "apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+      "apps/local-runtime/test/v7-context-prompt.test.js",
+      "apps/local-runtime/test/safety.test.js"
+    ],
+    "note": "environment limitation, not a product assertion failure; w794-global-swarm-admission-app.test.js is likewise app-level and not claimed. No full L4."
+  },
+  "files": {
+    "added": [
+      "apps/local-runtime/src/localAIRuntimeAdmission.js",
+      "apps/local-runtime/test/w873-local-ai-runtime-admission.test.js",
+      "apps/local-runtime/test/w873-local-ai-admission-worker.test.js",
+      "docs/implementation/workstreams/w873-local-ai-runtime-admission.md",
+      "reports/evidence/w873-local-ai-runtime-admission/README.md",
+      "reports/evidence/w873-local-ai-runtime-admission/test-results.json",
+      "reports/evidence/w873-local-ai-runtime-admission/raw/w873-coordinator-tests.txt",
+      "reports/evidence/w873-local-ai-runtime-admission/raw/w873-worker-tests.txt",
+      "reports/evidence/w873-local-ai-runtime-admission/raw/existing-worker-regression.txt",
+      "reports/evidence/w873-local-ai-runtime-admission/raw/pure-local-model-swarm.txt",
+      "reports/evidence/w873-local-ai-runtime-admission/raw/secret-scan.txt",
+      "reports/evidence/w873-local-ai-runtime-admission/raw/git-diff-check.txt"
+    ],
+    "modified": [
+      "apps/local-runtime/src/goalPromptWorker.js"
+    ],
+    "untouchedByOwnership": [
+      "apps/local-runtime/src/app.js",
+      "packages/shall-inference"
+    ]
+  },
+  "runtimeStatus": {
+    "coordinatorImplemented": true,
+    "goalPromptWorkerSeamWired": true,
+    "seamEngagesOnlyWhen": "env.localAIAdmission.mode === 'governed' and gate.requestForRun(restored) returns a request (server-owned classifyRun non-null)",
+    "appJsInjectionPresent": false,
+    "perCallSeamsWired": false,
+    "realTelemetryFeedPresent": false,
+    "persistedTrustedQualityEvidencePresent": false,
+    "operationalClaim": false,
+    "reason": "app.js is owned by w872; coordinator returns blocked model_qualification_unknown for every local run when no trusted quality evidence is supplied and defers on missing/stale telemetry. Gate is dormant until app.js injects it with real telemetry and trusted quality evidence."
+  },
+  "qualityBoundary": {
+    "noTrustedEvidence": "blocked model_qualification_unknown detail no_trusted_quality_report",
+    "w818Strict0of16": "blocked model_qualification_unknown (default ledger policy: quality_insufficient_data:insufficient_samples; with minSamples 4: quality_unqualified:pass_rate_below_threshold)",
+    "gptOss20b": "not enabled by name or single-sample w870-style evidence; only explicit trusted strict evidence for exact id+digest could qualify",
+    "trustedReport": "allowed only when trusted:true and model id+digest+tiers match"
+  },
+  "wiredSteps": [
+    "goalPromptWorker.js: after existing policy/budget reservation and before swarm acquire/goal claim -> env.localAIAdmission.acquire(request)",
+    "blocked -> releaseSwarmReservation + abandonOpenRecovery + pushStep + return {status:'blocked', code: reasonCode} (no innerWorker)",
+    "queued/deferred -> releaseSwarmReservation + gate.deferRetry(restored, delayMs) + pushStep + return {status:'queued', code:'local_ai_admission/<queued|deferred>', retryAfterMs} (no innerWorker)",
+    "allowed -> lease held across innerWorker; released/complete in outer finally (success/cancelled/failed)",
+    "swarm deferred after local allowed -> releaseLocalLease('failed','swarm-admission-deferred')",
+    "renewal -> existing global-swarm renewal setInterval callback also calls gate.admission.renew({runId, leaseId, fencingToken, attempt}) (no new timer)",
+    "gate.requestForRun supersedes prior attempt-scoped pending (unleased) request via admission.cancel({runId: previous, onlyIfUnleased:true})"
+  ],
+  "remaining": [
+    "app.js injection (w872): import at line 71 area; build coordinator+gate beside v7SwarmAdmissionGate (app.js:5266-5298) reusing the same scheduled_for deferRetry writer; inject localAIAdmission: v7LocalAIAdmissionGate at createGoalPromptWorker call (app.js:5354)",
+    "per-call fenced lease around app.js:4836 chatModelCall and app.js:5069 agent.run / app.js:5026 ollamaCodingModel -> codingAgent.js:526/534",
+    "real telemetry snapshot builder (device-b: architecture x64, memory, cpu/load, thermal, power, ci, observedAt; device-a: + kiorly watch) — no Kiorly contact in this slice",
+    "trusted persisted quality evidence / G2 observation pipeline feeding qualitySource; until then gate fails closed",
+    "process-local state only: no restart/cross-process lease persistence or revocation",
+    "no live local model prompt executed; app-level createApp tests not runnable in fresh worktree (missing node_modules workspace links); no full L4"
+  ]
+}
