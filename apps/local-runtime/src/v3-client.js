@@ -13949,6 +13949,667 @@ function outcomeJoinsHtml(a) {
   const attribution = joins.attribution || {};
   return `<div class="card" style="margin-top:9px;"><strong>Attribution efficiency joins</strong><div class="muted small" style="margin-top:3px;">Group-level joins by exact recorded provider/model strings — not causal or one-to-one outcome/usage matching. Null per-outcome cost stays “—”; subscription and local estimates are never counted as paid.</div>${outcomeAttributionTable('By model', attribution.byModel, true)}${outcomeAttributionTable('By provider', attribution.byProvider, false)}${Array.isArray(joins.limitations) && joins.limitations.length ? `<details style="margin-top:8px;"><summary class="small muted">Join limitations (${joins.limitations.length})</summary><ul class="small" style="margin:5px 0 0;padding-left:18px;">${joins.limitations.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}</div>${outcomeWorkflowHtml(joins.workflow)}`;
 }
+// W834-TOKEN-ACCOUNTING-UI-BEGIN
+// Read-only token accounting inside the existing Outcome Economics view.
+// One explicit owner/session gate, one on-demand same-origin GET (no-store,
+// no timer), section-local errors. Every dynamic value goes through esc();
+// the missing/unsupported route degrades only this section.
+const OE_TOKEN_ACCOUNTING_PATH = '/api/v1/outcome-economics/token-accounting';
+const OE_TOKEN_ACCOUNTING_API_SCHEMA = 'shall.tokenAccounting.api.v1';
+const OE_TA_GROUP_ROW_LIMIT = 6;
+
+const OE_TA_AR = Object.freeze({
+  sectionTitle: 'محاسبة الرموز',
+  sectionIntro: 'للقراءة فقط من مسار المالك GET /api/v1/outcome-economics/token-accounting. تعرض هذه البطاقة استخدام التطبيق المسجَّل فقط؛ ولا تُقرأ استخدامات الأدوات أو جولات النموذج خارج التطبيق.',
+  scopeCopy: 'استخدام تطبيق Vanthor المسجَّل فقط: صفوف استخدام «اقتصاد النتائج» لهذا المشروع. استخدام الأدوات/جولات النموذج خارج التطبيق (مثل شارة «Turn usage» في DeepSeek Harness) مُستبعد ولا يُقرأ هنا. لا يُستشر أي مزوّد أو فاتورة.',
+  readOnly: 'للقراءة فقط',
+  refresh: 'تحديث',
+  refreshAria: 'تحديث محاسبة الرموز',
+  refreshing: 'جارٍ التحديث…',
+  lastRead: 'آخر قراءة لهذه الصفحة:',
+  never: 'أبداً',
+  onDemand: 'قراءات عند الطلب فقط (بلا مؤقت استقصاء)',
+  loading: 'جارٍ قراءة محاسبة الرموز من هذا التشغيل…',
+  idle: 'لم تُحمَّل بعد. اختر «تحديث» لقراءة محاسبة الرموز.',
+  unavailable: 'محاسبة الرموز غير متاحة.',
+  invalidShape: 'استجابة محاسبة الرموز لا تطابق المخطط shall.tokenAccounting.api.v1؛ هذا القسم غير متاح ولا تُعرض أي حقول.',
+  ownerOnly: 'للمالك فقط.',
+  nonOwner: 'هذا الحساب مسجّل الدخول لكنه ليس مالك النسخة. لم يُرسَل طلب محاسبة الرموز.',
+  signedOut: 'يلزم وجود جلسة مالك. هذه الجلسة مسجّلة الخروج أو مقفلة، لذا لم يُرسَل أي طلب.',
+  checking: 'لم تُتحقق جلسة المالك بعد؛ لم يُرسَل أي طلب.',
+  forbiddenText: 'محاسبة الرموز للمالك فقط؛ هذا الحساب غير مخوَّل. أقسام Outcome Economics الأخرى غير متأثرة.',
+  unauthorizedText: 'سجّل الدخول بحساب مالك النسخة لقراءة محاسبة الرموز. أقسام Outcome Economics الأخرى غير متأثرة.',
+  unavailable404: 'محاسبة الرموز غير متاحة في هذا التشغيل (HTTP 404). أقسام Outcome Economics الأخرى غير متأثرة.',
+  errorPrefix: 'تعذّرت قراءة محاسبة الرموز.',
+  window: 'النافذة الزمنية',
+  from: 'من',
+  to: 'إلى',
+  windowDays: 'أيام النافذة',
+  generatedAt: 'وقت التوليد',
+  noLowerBound: 'بلا حد أدنى (كل الوقت)',
+  noUpperBound: 'بلا حد أعلى',
+  notReported: 'غير مُبلَّغ',
+  source: 'المصدر',
+  sourceTable: 'جدول المصدر',
+  totalRows: 'إجمالي الصفوف (كل الوقت)',
+  rowsInWindow: 'الصفوف داخل النافذة',
+  includedRows: 'الصفوف المشمولة',
+  rowsOutsideWindow: 'صفوف خارج النافذة',
+  usableRows: 'الصفوف القابلة للاستخدام',
+  invalidRows: 'الصفوف غير الصالحة',
+  truncated: 'مقتطَع',
+  yes: 'نعم',
+  no: 'لا',
+  excluded: 'المستبعدة',
+  beforeFrom: 'قبل البداية',
+  afterTo: 'بعد النهاية',
+  undated: 'بلا تاريخ',
+  windowField: 'حقل النافذة',
+  windowBounds: 'حدود النافذة',
+  scope: 'النطاق',
+  projectId: 'معرّف المشروع',
+  workspaceId: 'معرّف مساحة العمل',
+  truncationTitle: 'فحص مقتطَع.',
+  truncationBody: 'تشمل النتائج الصفوف المشمولة فقط، وليست كاملة.',
+  totalsTitle: 'إجماليات الرموز حسب المصدر (provenance)',
+  measured: 'مُقاس',
+  estimated: 'تقديري',
+  unavailable: 'غير متاح',
+  combined: 'مجمَّع (للعرض فقط)',
+  providerReported: 'مُبلَّغ من المزوّد',
+  measuredHint: 'صف استخدام مسجَّل في التطبيق — وليس فاتورة مزوّد.',
+  estimatedHint: 'تقدير وليس قياسًا من المزوّد.',
+  unavailableHint: 'العدد غير مسجَّل — لا يُعامل أبدًا كصفر.',
+  combinedHint: 'يخلط المقاس والتقديري — ليس إجماليًا مقاسًا أبدًا.',
+  providerReportedHint: 'لم يُستشر أي مزوّد أو فاتورة لحساب هذه الأعداد.',
+  inputTokens: 'رموز الإدخال',
+  outputTokens: 'رموز الإخراج',
+  totalTokens: 'إجمالي الرموز',
+  cachedInputTokens: 'رموز الإدخال المخزّنة مؤقتًا',
+  reasoningTokens: 'رموز الاستدلال',
+  records: 'السجلات',
+  recordsN: '{n} سجلًا',
+  noRecordsForProvenance: 'لا سجلات لهذا المصدر في النافذة.',
+  notRecorded: 'غير متاح — غير مسجَّل',
+  recordedOn: 'مسجَّل على {n} من {m} سجلًا',
+  noRecordsField: 'لا سجل يُبلغ عن هذا الحقل',
+  availabilityUnknown: 'التغطية غير مُبلَّغة',
+  totalNote: 'إجمالي الرموز = الإدخال + الإخراج حسب التقارير؛ رموز التخزين المؤقت والاستدلال لا تُضاف إلى الإجمالي.',
+  provenanceCounts: 'السجلات حسب المصدر',
+  recordsWithCounts: 'سجلات لها عدد رموز',
+  recordsWithoutCounts: 'سجلات بلا عدد رموز',
+  overlapRisk: 'سجلات بخطر عدّ مزدوج',
+  noCountsTitle: 'لا توجد أعداد رموز مسجّلة.',
+  noCountsBody: 'توجد صفوف استخدام لكن لا يحمل أي منها عدد رموز. تبقى الأعداد غير متاحة — وليست صفرًا.',
+  emptyTitle: 'لا يوجد استخدام رموز للتزويد مسجَّل (0 صفوف)',
+  emptyBody: 'لا يحتوي سجل استخدام التطبيق على أي صفوف لهذه النافذة. لا تُعرض أي إجماليات أو رسوم.',
+  emptyWindow: 'لا صفوف في هذه النافذة (0 من {n} صفًا مفحوصًا).',
+  groups: 'المجموعات',
+  groupsSummary: 'تفصيل المجموعات (حتى {n} لكل بُعد)',
+  groupKey: 'المفتاح',
+  groupRecords: 'السجلات',
+  groupMeasured: 'الإجمالي المقاس',
+  groupEstimated: 'الإجمالي التقديري',
+  groupWithoutCounts: 'بلا عدد رموز',
+  showing: 'عرض',
+  of: 'من',
+  noneRecorded: 'لا توجد مجموعات مُبلَّغة.',
+  groupsUnknownNote: 'بُعدا الجهاز والتكامل (overhead) «unknown» فقط: لا يحتوي السجل على أعمدة للجهاز أو التكامل، ولا يُستنتج أي منهما.',
+  limitsTitle: 'القيود والملاحظات',
+  limitations: 'القيود',
+  notes: 'الملاحظات',
+  noLimitations: 'لا توجد قيود مُبلَّغة.',
+  perTask: 'الرموز لكل مهمة ناجحة',
+  insufficient: 'بيانات غير كافية',
+  notZero: '— ليست صفرًا.',
+  appRecorded: 'مسجَّل في التطبيق',
+  appRecordedYes: 'مسجَّل في التطبيق: نعم',
+  appRecordedNo: 'مسجَّل في التطبيق: لا',
+  providerReportedNo: 'مُبلَّغ من المزوّد: لا',
+  providerReportedYes: 'مُبلَّغ من المزوّد: نعم',
+  semanticsTitle: 'معنى المصدر (provenance)',
+});
+
+function oeTaText(locale, key, en) {
+  if (locale === 'ar' && Object.prototype.hasOwnProperty.call(OE_TA_AR, key)) return OE_TA_AR[key];
+  return en;
+}
+function oeTaRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null; }
+function oeTaArray(value) { return Array.isArray(value) ? value : []; }
+function oeTaNum(value) { return typeof value === 'number' && Number.isFinite(value) ? value : null; }
+function oeTaInt(value) { const n = oeTaNum(value); return n === null ? null : Math.trunc(n); }
+function oeTaStr(value) { return typeof value === 'string' && value.length > 0 ? value : null; }
+function oeTaWhen(value) {
+  const raw = oeTaStr(value);
+  if (raw === null) return null;
+  const date = new Date(raw);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : raw;
+}
+function oeTaWhenHtml(value, fallback) {
+  const iso = oeTaWhen(value);
+  if (iso === null) return `<span class="muted small">${esc(fallback)}</span>`;
+  return `<time dir="ltr" datetime="${esc(iso)}">${esc(iso)}</time>`;
+}
+function oeTaCode(value) { return `<code dir="ltr">${esc(String(value))}</code>`; }
+function oeTaBoolText(value, L) {
+  if (value === true) return L('yes', 'yes');
+  if (value === false) return L('no', 'no');
+  return L('notReported', 'not reported');
+}
+function oeTaIntText(value, L) {
+  const n = oeTaInt(value);
+  return n === null ? esc(L('notReported', 'not reported')) : esc(v7FmtInt(n));
+}
+
+function oeTaFieldLabel(field, L) {
+  if (field === 'inputTokens') return L('inputTokens', 'Input tokens');
+  if (field === 'outputTokens') return L('outputTokens', 'Output tokens');
+  if (field === 'totalTokens') return L('totalTokens', 'Total tokens');
+  if (field === 'cachedInputTokens') return L('cachedInputTokens', 'Cached input tokens');
+  if (field === 'reasoningTokens') return L('reasoningTokens', 'Reasoning tokens');
+  return field;
+}
+
+// The API buckets `measured | estimated | unavailable | combined` under
+// view.totals; be tolerant of a bucket exposed at the top level or under
+// view.buckets too (older/parallel shapes).
+function oeTaBucket(view, name) {
+  const totals = oeTaRecord(view.totals);
+  if (totals && oeTaRecord(totals[name])) return totals[name];
+  if (oeTaRecord(view[name])) return view[name];
+  const buckets = oeTaRecord(view.buckets);
+  if (buckets && oeTaRecord(buckets[name])) return buckets[name];
+  return null;
+}
+function oeTaFlatTotals(view) {
+  const candidates = [oeTaRecord(view.totals), oeTaRecord(view.summary), view].filter(Boolean);
+  for (const c of candidates) {
+    if (c === view && (oeTaRecord(c.totals) || oeTaRecord(c.summary))) continue;
+    if (['inputTokens', 'outputTokens', 'totalTokens'].some((k) => typeof c[k] === 'number' || c[k] === null)
+      || typeof c.records === 'number') return c;
+  }
+  return null;
+}
+
+function oeTaCoverageEntry(entry) {
+  const e = oeTaRecord(entry);
+  if (!e) return null;
+  const recordsWithValue = oeTaInt(e.recordsWithValue);
+  const recordsWithoutValue = oeTaInt(e.recordsWithoutValue);
+  const available = typeof e.available === 'boolean'
+    ? e.available
+    : (recordsWithValue !== null ? recordsWithValue > 0 : null);
+  return { recordsWithValue, recordsWithoutValue, available };
+}
+function oeTaCoverageOf(view, bucket, field) {
+  const bucketCoverage = oeTaRecord(bucket && bucket.fieldCoverage);
+  if (bucketCoverage && bucketCoverage[field] !== undefined) {
+    const fromBucket = oeTaCoverageEntry(bucketCoverage[field]);
+    if (fromBucket) return fromBucket;
+  }
+  const overall = oeTaRecord(view && view.fieldCoverage);
+  if (overall && overall[field] !== undefined) {
+    const fromView = oeTaCoverageEntry(overall[field]);
+    if (fromView) return fromView;
+  }
+  return null;
+}
+const OE_TA_OPTIONAL_FIELDS = new Set(['cachedInputTokens', 'cacheWriteInputTokens', 'reasoningTokens', 'expandedTotalTokens']);
+function oeTaMetricState(view, bucket, field) {
+  const value = bucket ? oeTaNum(bucket[field]) : null;
+  const coverage = oeTaCoverageOf(view, bucket, field);
+  if (value === null) return { state: 'unavailable', value: null, coverage };
+  if (coverage && (coverage.available === false || coverage.recordsWithValue === 0)) {
+    return { state: 'unavailable', value: null, coverage };
+  }
+  // Missing coverage with a zero sum for an optional field is ambiguous: say
+  // "not recorded" instead of presenting a silent zero as a measurement.
+  if (coverage === null && value === 0 && OE_TA_OPTIONAL_FIELDS.has(field)) {
+    return { state: 'unavailable', value: null, coverage };
+  }
+  return { state: 'available', value, coverage };
+}
+function oeTaMetricHtml(view, bucket, bucketName, field, L) {
+  const state = oeTaMetricState(view, bucket, field);
+  const label = esc(oeTaFieldLabel(field, L));
+  const attrs = `class="oe-ta-kpi" data-oe-ta-metric="${esc(field)}" data-oe-ta-provenance="${esc(bucketName)}"`;
+  if (state.state !== 'available') {
+    let note = L('availabilityUnknown', 'availability not reported');
+    if (state.coverage && state.coverage.recordsWithValue === 0) note = L('noRecordsField', 'no record reports this field');
+    return `<div ${attrs} data-oe-ta-unavailable="1"><span class="muted small">${label}</span><strong class="oe-ta-unavailable-value">${esc(L('notRecorded', 'Unavailable — not recorded'))}</strong><span class="muted small">${esc(note)}</span></div>`;
+  }
+  const totalRecords = oeTaInt(bucket && bucket.records);
+  let note = L('availabilityUnknown', 'availability not reported');
+  if (state.coverage && state.coverage.recordsWithValue !== null) {
+    note = state.coverage.recordsWithValue === 0
+      ? L('noRecordsField', 'no record reports this field')
+      : L('recordedOn', 'recorded on {n} of {m} records')
+        .replace('{n}', String(state.coverage.recordsWithValue))
+        .replace('{m}', String(totalRecords ?? state.coverage.recordsWithValue));
+  }
+  return `<div ${attrs}><span class="muted small">${label}</span><strong data-oe-ta-value="1">${esc(v7FmtInt(state.value))}</strong><span class="muted small">${esc(note)}</span></div>`;
+}
+
+function oeTaProvenanceHint(view, name, L) {
+  const sem = oeTaRecord(view.provenanceSemantics);
+  const fromPayload = sem && oeTaStr(sem[name]);
+  if (fromPayload) return fromPayload;
+  if (name === 'measured') return L('measuredHint', 'app-recorded usage row (not a provider invoice)');
+  if (name === 'estimated') return L('estimatedHint', 'an estimate, not a provider measurement');
+  if (name === 'unavailable') return L('unavailableHint', 'count not recorded — never treated as zero');
+  if (name === 'combined') return L('combinedHint', 'display only — mixes provenance; never a measured total');
+  if (name === 'providerReported') return L('providerReportedHint', 'no provider API or invoice was consulted');
+  return '';
+}
+
+function oeTaBucketHtml(view, name, bucket, L) {
+  const b = oeTaRecord(bucket);
+  if (!b) return '';
+  const records = oeTaInt(b.records);
+  const labelKey = name === 'providerReported' ? 'providerReported' : name;
+  const label = L(labelKey, name);
+  const badge = name === 'measured' ? 'green' : name === 'estimated' ? 'orange' : name === 'providerReported' ? 'blue' : 'neutral';
+  if (records === 0) {
+    return `<div class="oe-ta-bucket" data-oe-ta-bucket="${esc(name)}" data-oe-ta-bucket-empty="1"><div class="oe-ta-bucket-head"><span class="badge ${badge}">${esc(label)}</span><span class="muted small">${esc(L('noRecordsForProvenance', 'no records for this provenance in the window'))}</span></div></div>`;
+  }
+  const hint = oeTaProvenanceHint(view, name, L);
+  const countText = records === null ? '' : L('recordsN', '{n} records').replace('{n}', v7FmtInt(records));
+  if (name === 'unavailable') {
+    return `<div class="oe-ta-bucket" data-oe-ta-bucket="unavailable"><div class="oe-ta-bucket-head"><span class="badge neutral">${esc(label)}</span><span class="muted small">${esc(countText)}</span><span class="muted small">${esc(hint)}</span></div></div>`;
+  }
+  const fields = ['inputTokens', 'outputTokens', 'totalTokens', 'cachedInputTokens', 'reasoningTokens'];
+  const cells = fields.map((field) => oeTaMetricHtml(view, b, name, field, L)).join('');
+  return `<div class="oe-ta-bucket" data-oe-ta-bucket="${esc(name)}">
+    <div class="oe-ta-bucket-head"><span class="badge ${badge}">${esc(label)}</span><span class="muted small">${esc(countText)}</span><span class="muted small">${esc(hint)}</span></div>
+    <div class="oe-ta-kpis">${cells}</div>
+  </div>`;
+}
+
+function oeTaGroupTotalText(sub, L) {
+  const s = oeTaRecord(sub);
+  if (!s) return `<span class="muted small">—</span>`;
+  const records = oeTaInt(s.records);
+  if (records === 0) return `<span class="muted small">—</span>`;
+  const value = oeTaNum(s.totalTokens);
+  if (value === null) return esc(L('notRecorded', 'Unavailable — not recorded'));
+  return esc(v7FmtInt(value));
+}
+function oeTaGroupsHtml(view, locale, L) {
+  const groups = oeTaRecord(view.groups);
+  if (!groups) return '';
+  const dims = Object.keys(groups).filter((key) => Array.isArray(groups[key]) && groups[key].length > 0);
+  if (!dims.length) return `<div class="muted small" data-oe-ta-groups-empty="1">${esc(L('noneRecorded', 'No groups reported.'))}</div>`;
+  const dimLabels = {
+    byTask: 'by task', byStatus: 'by status', byProvider: 'by provider', byModel: 'by provider / model',
+    byDevice: 'by device', byOverhead: 'by overhead', byTaskType: 'by task type', byStage: 'by stage',
+    byAgent: 'by agent', byPeriod: 'by UTC day',
+  };
+  const sections = dims.map((dim) => {
+    const all = oeTaArray(groups[dim]);
+    const rows = all.slice(0, OE_TA_GROUP_ROW_LIMIT).map((entry) => {
+      const g = oeTaRecord(entry) || {};
+      const combined = oeTaRecord(g.combined);
+      const without = combined ? oeTaInt(combined.recordsWithoutTokenCounts) : null;
+      return `<tr>
+        <td>${esc(g.key === null || g.key === undefined ? 'unknown' : String(g.key))}</td>
+        <td>${oeTaIntText(g.records, L)}</td>
+        <td>${oeTaGroupTotalText(g.measured, L)}</td>
+        <td>${oeTaGroupTotalText(g.estimated, L)}</td>
+        <td>${without === null ? esc(L('notReported', 'not reported')) : oeTaIntText(without, L)}</td>
+      </tr>`;
+    }).join('');
+    const heading = dimLabels[dim] || dim;
+    return `<div class="oe-ta-group" data-oe-ta-group-dim="${esc(dim)}">
+      <div class="section-heading muted small">${esc(heading)} — ${esc(L('showing', 'showing'))} ${esc(String(all.length > OE_TA_GROUP_ROW_LIMIT ? OE_TA_GROUP_ROW_LIMIT : all.length))} ${esc(L('of', 'of'))} ${esc(String(all.length))}</div>
+      <div class="oe-ta-table-wrap"><table class="oe-ta-table"><thead><tr><th>${esc(L('groupKey', 'Group key'))}</th><th>${esc(L('groupRecords', 'Records'))}</th><th>${esc(L('groupMeasured', 'Measured total'))}</th><th>${esc(L('groupEstimated', 'Estimated total'))}</th><th>${esc(L('groupWithoutCounts', 'No token count'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+  }).join('');
+  const unknownNote = dims.some((d) => d === 'byDevice' || d === 'byOverhead')
+    ? `<p class="muted small" data-oe-ta-groups-unknown-note="1">${esc(L('groupsUnknownNote', 'byDevice and byOverhead are unknown-only: the ledger has no device/overhead columns and neither is inferred.'))}</p>`
+    : '';
+  return `<details class="oe-ta-details" data-oe-ta-groups="1"><summary>${esc(L('groups', 'Groups'))} — ${esc(L('groupsSummary', 'breakdown (up to {n} rows per dimension)').replace('{n}', String(OE_TA_GROUP_ROW_LIMIT)))}</summary>${unknownNote}${sections}</details>`;
+}
+
+function oeTaProvenanceCountsHtml(view, buckets, L) {
+  const prov = oeTaRecord(view.provenance) || oeTaRecord(oeTaRecord(view.totals) && oeTaRecord(view.totals).byProvenance) || {};
+  const measured = oeTaInt(prov.measured) ?? oeTaInt(buckets.measured && buckets.measured.records);
+  const estimated = oeTaInt(prov.estimated) ?? oeTaInt(buckets.estimated && buckets.estimated.records);
+  const unavailable = oeTaInt(prov.unavailable) ?? oeTaInt(buckets.unavailable && buckets.unavailable.records);
+  const cell = (name, value) => `<span class="badge neutral" data-oe-ta-provenance-count="${esc(name)}">${esc(name)} ${value === null ? esc(L('notReported', 'not reported')) : esc(v7FmtInt(value))}</span>`;
+  return `<div class="oe-ta-provenance-counts" data-oe-ta-provenance-counts="1"><span class="muted small">${esc(L('provenanceCounts', 'Records by provenance'))}:</span> ${cell('measured', measured)} ${cell('estimated', estimated)} ${cell('unavailable', unavailable)}</div>`;
+}
+
+function oeTaSemanticsHtml(view, L) {
+  const sem = oeTaRecord(view.provenanceSemantics);
+  const appRecorded = sem && typeof sem.appRecorded === 'boolean' ? sem.appRecorded : null;
+  const providerReported = sem && typeof sem.providerReported === 'boolean' ? sem.providerReported : null;
+  const lines = [];
+  if (appRecorded !== null) lines.push(esc(appRecorded ? L('appRecordedYes', 'app-recorded: yes') : L('appRecordedNo', 'app-recorded: no')));
+  if (providerReported !== null) lines.push(esc(providerReported ? L('providerReportedYes', 'provider-reported: yes') : L('providerReportedNo', 'provider-reported: no')));
+  const note = sem ? oeTaStr(sem.note) : null;
+  const detail = ['measured', 'estimated', 'unavailable'].map((name) => {
+    const text = sem ? oeTaStr(sem[name]) : null;
+    return text ? `<li><strong>${esc(name)}</strong>: ${esc(text)}</li>` : '';
+  }).join('');
+  if (!lines.length && !note && !detail) {
+    return `<p class="muted small" data-oe-ta-semantics="1">${esc(L('providerReportedNo', 'provider-reported: no'))} · ${esc(L('measuredHint', 'app-recorded usage row (not a provider invoice)'))}</p>`;
+  }
+  return `<div class="muted small" data-oe-ta-semantics="1"><strong>${esc(L('semanticsTitle', 'Provenance semantics'))}:</strong> ${lines.join(' · ')}${note ? `<div>${esc(note)}</div>` : ''}${detail ? `<ul class="oe-ta-note-list">${detail}</ul>` : ''}</div>`;
+}
+
+function oeTaTokensPerTaskHtml(view, L) {
+  const tps = oeTaRecord(view.tokensPerSuccessfulTask);
+  if (!tps) return '';
+  const value = oeTaNum(tps.value);
+  if (tps.status === 'ok' && value !== null) {
+    return `<div class="muted small" data-oe-ta-tps="ok"><strong>${esc(L('perTask', 'Tokens per successful task'))}:</strong> ${esc(v7FmtInt(value))}</div>`;
+  }
+  const reasons = oeTaArray(tps.insufficientReasons).filter((x) => typeof x === 'string');
+  return `<div class="muted small" data-oe-ta-tps="insufficient_data"><strong>${esc(L('perTask', 'Tokens per successful task'))}:</strong> ${esc(L('insufficient', 'insufficient data'))}${reasons.length ? ` (${esc(reasons.join(', '))})` : ''} ${esc(L('notZero', '— not zero.'))}</div>`;
+}
+
+function oeTaNotesHtml(view, L) {
+  const limitations = oeTaArray(view.limitations).filter((x) => typeof x === 'string' && x.length > 0);
+  const notes = oeTaArray(view.notes).filter((x) => typeof x === 'string' && x.length > 0);
+  if (!limitations.length && !notes.length) return '';
+  const limHtml = limitations.length
+    ? `<div class="section-heading muted small">${esc(L('limitations', 'Limitations'))} (${esc(String(limitations.length))})</div><ul class="oe-ta-note-list" data-oe-ta-limitations-list="1">${limitations.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`
+    : '';
+  const noteHtml = notes.length
+    ? `<div class="section-heading muted small">${esc(L('notes', 'Notes'))} (${esc(String(notes.length))})</div><ul class="oe-ta-note-list" data-oe-ta-notes-list="1">${notes.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`
+    : '';
+  return `<details class="oe-ta-details" data-oe-ta-limitations="1"><summary>${esc(L('limitsTitle', 'Limitations and notes'))} (${esc(String(limitations.length + notes.length))})</summary>${limHtml}${noteHtml}</details>`;
+}
+
+function oeTokenAccountingViewHtml(view, opts = {}) {
+  const locale = opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => oeTaText(locale, key, en);
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  const v = oeTaRecord(view);
+  if (!v) {
+    return `<div class="v7-alert" role="alert" data-oe-ta-unavailable="1"${rtl}><strong>${esc(L('unavailable', 'Token accounting is unavailable.'))}</strong> ${esc(L('invalidShape', 'The token accounting response did not match shall.tokenAccounting.api.v1.'))}</div>`;
+  }
+  try {
+    const source = oeTaRecord(v.source) || {};
+    const sourceCounts = oeTaRecord(source.counts) || {};
+    const window = oeTaRecord(v.window) || {};
+    const buckets = {
+      measured: oeTaBucket(v, 'measured'),
+      estimated: oeTaBucket(v, 'estimated'),
+      unavailable: oeTaBucket(v, 'unavailable'),
+      combined: oeTaBucket(v, 'combined'),
+      providerReported: oeTaBucket(v, 'providerReported'),
+    };
+    const totals = oeTaRecord(v.totals) || {};
+    const combined = buckets.combined || null;
+    const included = oeTaInt(source.includedRows) ?? oeTaInt(sourceCounts.includedRows) ?? oeTaInt(v.recordCount)
+      ?? oeTaInt(totals.records) ?? oeTaInt(combined && combined.records);
+    const totalRows = oeTaInt(source.totalRows) ?? oeTaInt(sourceCounts.totalRows) ?? oeTaInt(v.totalRows);
+    const totalRowsInWindow = oeTaInt(source.totalRowsInWindow) ?? oeTaInt(sourceCounts.totalRowsInWindow);
+    const rowsOutsideWindow = oeTaInt(source.rowsOutsideWindow) ?? oeTaInt(sourceCounts.rowsOutsideWindow);
+    const usableRows = oeTaInt(source.usableRows) ?? oeTaInt(sourceCounts.usableRows);
+    const invalidRows = oeTaInt(source.invalidRows) ?? oeTaInt(sourceCounts.invalidRows);
+    const truncated = typeof source.truncated === 'boolean' ? source.truncated
+      : (typeof sourceCounts.truncated === 'boolean' ? sourceCounts.truncated
+        : (typeof v.truncated === 'boolean' ? v.truncated : null));
+    const recordsWith = oeTaInt(v.recordsWithCounts) ?? oeTaInt(source.recordsWithCounts);
+    const recordsWithout = oeTaInt(v.recordsWithoutTokenCounts) ?? oeTaInt(source.recordsWithoutTokenCounts)
+      ?? oeTaInt(combined && combined.recordsWithoutTokenCounts);
+    const table = typeof v.source === 'string' ? v.source : (oeTaStr(source.table) || null);
+    const scope = oeTaRecord(v.scope) || {};
+    const excluded = oeTaRecord(source.excluded) || oeTaRecord(sourceCounts.excluded) || {};
+    const flat = (!buckets.measured && !buckets.estimated && !buckets.combined) ? oeTaFlatTotals(v) : null;
+
+    const parts = [];
+    const whenOr = (value, missingKey, missingEn) => oeTaWhenHtml(value, L(missingKey, missingEn));
+
+    // ---- window / source / scope metadata --------------------------------
+    parts.push(`<div class="oe-ta-meta" data-oe-ta-meta="1">
+      <dl class="oe-ta-dl" data-oe-ta="window">
+        <dt>${esc(L('from', 'From'))}</dt><dd data-oe-ta-window-from="1">${window.from ? whenOr(window.from, 'notReported', 'not reported') : esc(L('noLowerBound', 'no lower bound (all time)'))}</dd>
+        <dt>${esc(L('to', 'To'))}</dt><dd data-oe-ta-window-to="1">${window.to ? whenOr(window.to, 'notReported', 'not reported') : esc(L('noUpperBound', 'no upper bound'))}</dd>
+        <dt>${esc(L('windowDays', 'Window days'))}</dt><dd data-oe-ta-window-days="1">${oeTaIntText(window.windowDays ?? window.days, L)}</dd>
+        <dt>${esc(L('generatedAt', 'Generated at'))}</dt><dd data-oe-ta-generated-at="1">${oeTaWhenHtml(v.generatedAt, L('notReported', 'not reported'))}</dd>
+        ${window.field || window.bounds ? `<dt>${esc(L('windowField', 'Window field'))} / ${esc(L('windowBounds', 'bounds'))}</dt><dd>${esc(String(window.field ?? '—'))} · ${esc(String(window.bounds ?? '—'))}</dd>` : ''}
+      </dl>
+      <dl class="oe-ta-dl" data-oe-ta="source">
+        <dt>${esc(L('sourceTable', 'Source table'))}</dt><dd data-oe-ta-source-table="1">${table ? oeTaCode(table) : esc(L('notReported', 'not reported'))}</dd>
+        <dt>${esc(L('totalRows', 'Total rows (all time)'))}</dt><dd data-oe-ta-total-rows="1">${oeTaIntText(totalRows, L)}</dd>
+        ${(usableRows !== null || invalidRows !== null) ? `<dt>${esc(L('usableRows', 'Usable rows'))}</dt><dd data-oe-ta-usable-rows="1">${oeTaIntText(usableRows, L)}</dd><dt>${esc(L('invalidRows', 'Invalid rows'))}</dt><dd data-oe-ta-invalid-rows="1">${oeTaIntText(invalidRows, L)}</dd>` : ''}
+        <dt>${esc(L('rowsInWindow', 'Rows in window'))}</dt><dd data-oe-ta-total-rows-window="1">${oeTaIntText(totalRowsInWindow, L)}</dd>
+        <dt>${esc(L('includedRows', 'Included rows'))}</dt><dd data-oe-ta-included-rows="1">${oeTaIntText(included, L)}</dd>
+        <dt>${esc(L('rowsOutsideWindow', 'Rows outside window'))}</dt><dd data-oe-ta-rows-outside-window="1">${oeTaIntText(rowsOutsideWindow, L)}</dd>
+        <dt>${esc(L('truncated', 'Truncated'))}</dt><dd data-oe-ta-truncated-flag="1">${esc(oeTaBoolText(truncated, L))}</dd>
+        ${Object.keys(excluded).length ? `<dt>${esc(L('excluded', 'Excluded'))}</dt><dd data-oe-ta-excluded="1">${esc(Object.entries(excluded).filter(([, value]) => typeof value === 'number').map(([key, value]) => `${key} ${value}`).join(' · ') || L('notReported', 'not reported'))}</dd>` : ''}
+      </dl>
+      <dl class="oe-ta-dl" data-oe-ta="scope">
+        <dt>${esc(L('projectId', 'Project id'))}</dt><dd data-oe-ta-scope-project="1">${scope.projectId !== undefined && scope.projectId !== null ? oeTaCode(String(scope.projectId)) : esc(L('notReported', 'not reported'))}</dd>
+        <dt>${esc(L('workspaceId', 'Workspace id'))}</dt><dd data-oe-ta-scope-workspace="1">${scope.workspaceId !== undefined && scope.workspaceId !== null ? oeTaCode(String(scope.workspaceId)) : esc(L('notReported', 'not reported'))}</dd>
+        <dt>${esc(L('recordsWithCounts', 'Records with token counts'))}</dt><dd data-oe-ta-records-with-counts="1">${oeTaIntText(recordsWith, L)}</dd>
+        <dt>${esc(L('recordsWithoutCounts', 'Records without token counts'))}</dt><dd data-oe-ta-records-without-counts="1">${oeTaIntText(recordsWithout, L)}</dd>
+        <dt>${esc(L('overlapRisk', 'Overlap-risk records'))}</dt><dd data-oe-ta-overlap-risk="1">${oeTaIntText(totals.overlapRiskRecords, L)}</dd>
+      </dl>
+    </div>`);
+
+    // ---- truncation alert ------------------------------------------------
+    if (truncated === true) {
+      const detail = included !== null
+        ? ` ${esc(L('showing', 'Showing'))} ${esc(v7FmtInt(included))} ${esc(L('of', 'of'))} ${esc(totalRows !== null ? v7FmtInt(totalRows) : L('notReported', 'not reported'))}.`
+        : '';
+      parts.push(`<div class="v7-alert" role="status" data-oe-ta-truncated="1"><strong>${esc(L('truncationTitle', 'Truncated scan.'))}</strong> ${esc(L('truncationBody', 'Totals cover included rows only and are not complete.'))}${detail}</div>`);
+    }
+
+    // ---- empty / counts-unavailable states ------------------------------
+    const noRows = included === 0 || (included === null && totalRows === 0)
+      || (included === null && combined !== null && oeTaInt(combined.records) === 0);
+    if (noRows) {
+      if (totalRows !== null && totalRows > 0) {
+        parts.push(`<div class="oe-ta-empty" role="status" data-oe-ta-empty="1" data-oe-ta-empty-window="1"><strong>${esc(L('emptyWindow', 'No usage rows in this window (0 of {n} scanned rows included).').replace('{n}', v7FmtInt(totalRows)))}</strong><p class="muted small">${esc(L('emptyBody', 'The app usage ledger has no recorded rows for this window. No token totals or charts are shown.'))}</p></div>`);
+      } else {
+        parts.push(`<div class="oe-ta-empty" role="status" data-oe-ta-empty="1"><strong>${esc(L('emptyTitle', 'No provider token usage recorded (0 rows)'))}</strong><p class="muted small">${esc(L('emptyBody', 'The app usage ledger has no recorded rows for this window. No token totals or charts are shown.'))}</p></div>`);
+      }
+    } else if (recordsWith === 0) {
+      parts.push(`<div class="v7-alert" role="status" data-oe-ta-no-counts="1"><strong>${esc(L('noCountsTitle', 'No token counts recorded.'))}</strong> ${esc(L('noCountsBody', 'Usage rows exist but none carries a token count. Counts stay unavailable — not zero.'))}</div>`);
+    }
+
+    // ---- provenance counts + semantics ----------------------------------
+    parts.push(oeTaProvenanceCountsHtml(v, buckets, L));
+    parts.push(oeTaSemanticsHtml(v, L));
+
+    // ---- token totals by provenance -------------------------------------
+    const hasBuckets = buckets.measured || buckets.estimated || buckets.combined || buckets.providerReported;
+    if (!noRows && recordsWith !== 0 && hasBuckets) {
+      parts.push(`<div class="section-heading muted small" data-oe-ta-totals-title="1">${esc(L('totalsTitle', 'Token totals by provenance'))}</div>`);
+      if (buckets.providerReported) parts.push(oeTaBucketHtml(v, 'providerReported', buckets.providerReported, L));
+      if (buckets.measured) parts.push(oeTaBucketHtml(v, 'measured', buckets.measured, L));
+      if (buckets.estimated) parts.push(oeTaBucketHtml(v, 'estimated', buckets.estimated, L));
+      if (buckets.unavailable) parts.push(oeTaBucketHtml(v, 'unavailable', buckets.unavailable, L));
+      if (buckets.combined) parts.push(oeTaBucketHtml(v, 'combined', buckets.combined, L));
+      parts.push(`<p class="muted small" data-oe-ta-total-note="1">${esc(L('totalNote', 'Total tokens = reported input + reported output; cached and reasoning tokens are not added to the total.'))}</p>`);
+    } else if (!noRows && recordsWith !== 0 && flat) {
+      // Tolerant fallback for a flat totals shape without provenance buckets.
+      const flatName = 'reported';
+      const flatView = { ...v, fieldCoverage: v.fieldCoverage };
+      const flatBucket = { ...flat, records: oeTaInt(flat.records) ?? included, fieldCoverage: flat.fieldCoverage || v.fieldCoverage || {} };
+      const label = oeTaStr(v.provenance);
+      parts.push(`<div class="section-heading muted small" data-oe-ta-totals-title="1">${esc(L('totalsTitle', 'Token totals by provenance'))}</div>`);
+      parts.push(`<div class="v7-alert" role="note" data-oe-ta-flat-totals="1"><strong>${esc(L('notReported', 'not reported'))}:</strong> ${esc('the runtime did not split these totals by provenance')}${label ? ` (${esc(label)})` : ''}.</div>`);
+      parts.push(`<div class="oe-ta-bucket" data-oe-ta-bucket="${esc(flatName)}"><div class="oe-ta-bucket-head"><span class="badge neutral">${esc(label || L('combined', 'combined'))}</span></div><div class="oe-ta-kpis">${['inputTokens', 'outputTokens', 'totalTokens', 'cachedInputTokens', 'reasoningTokens'].map((field) => oeTaMetricHtml(flatView, flatBucket, flatName, field, L)).join('')}</div></div>`);
+      parts.push(`<p class="muted small" data-oe-ta-total-note="1">${esc(L('totalNote', 'Total tokens = reported input + reported output; cached and reasoning tokens are not added to the total.'))}</p>`);
+    }
+
+    // ---- success metric, groups, limitations -----------------------------
+    if (!noRows) parts.push(oeTaTokensPerTaskHtml(v, L));
+    if (!noRows) parts.push(oeTaGroupsHtml(v, locale, L));
+    parts.push(oeTaNotesHtml(v, L));
+
+    const body = parts.filter(Boolean).join('');
+    return `<div class="oe-ta-view" data-oe-ta="view"${rtl}>${body}</div>`;
+  } catch {
+    return `<div class="v7-alert" role="alert" data-oe-ta-unavailable="1"${rtl}><strong>${esc(L('unavailable', 'Token accounting is unavailable.'))}</strong> ${esc(L('invalidShape', 'The token accounting response did not match shall.tokenAccounting.api.v1.'))}</div>`;
+  }
+}
+
+function oeTokenAccountingEnvelopeView(raw) {
+  const envelope = oeTaRecord(raw);
+  if (!envelope || envelope.ok !== true) return null;
+  if (envelope.schema !== OE_TOKEN_ACCOUNTING_API_SCHEMA) return null;
+  const view = oeTaRecord(envelope.view);
+  if (!view) return null;
+  if (view.schema !== undefined && view.schema !== OE_TOKEN_ACCOUNTING_API_SCHEMA) return null;
+  return view;
+}
+
+// ---- state, owner gate, on-demand loader ----------------------------------
+const outcomeTokenAccountingUi = {
+  loading: false, loaded: false, loadedAt: null, requestSeq: 0,
+  view: null, error: null, blocked: null,
+};
+
+// Matches the Outcome Economics access rules already used by this view: the
+// content must be auth-allowed, and only the instance owner (or the legacy
+// local single owner when auth is unconfigured) may read token accounting.
+function outcomeTokenAccountingAccess() {
+  const a = state.auth || {};
+  if (!authContentAllowed()) return { allowed: false, reason: 'signed_out' };
+  if (!ownerOnlyUiAllowed()) return { allowed: false, reason: 'non_owner' };
+  if (a.phase === 'signed_in' && a.user) return { allowed: true, reason: 'owner' };
+  if (a.phase === 'local') return { allowed: true, reason: 'local_owner' };
+  if (a.phase === 'pending') return { allowed: false, reason: 'checking' };
+  return { allowed: false, reason: 'signed_out' };
+}
+
+function oeTaBlockedHtml(reason, L) {
+  const text = reason === 'non_owner' ? L('nonOwner', 'This account is signed in but is not the instance owner. No token-accounting request was sent.')
+    : reason === 'checking' ? L('checking', 'The owner session has not been verified yet; no request was sent.')
+      : L('signedOut', 'Token accounting needs an owner session. This session is signed out or locked, so no request was sent.');
+  return `<div class="v7-alert" role="alert" data-oe-ta-blocked="${esc(reason)}"><strong>${esc(L('ownerOnly', 'Owner-only.'))}</strong> ${esc(text)}</div>`;
+}
+
+function oeTaErrorHtml(error, L) {
+  const e = oeTaRecord(error) || {};
+  const status = Number(e.status) || 0;
+  let text;
+  if (e.code === 'ui/unexpected-shape') text = L('invalidShape', 'The token-accounting response did not match shall.tokenAccounting.api.v1; the section is unavailable.');
+  else if (status === 404) text = L('unavailable404', 'Token accounting is unavailable on this runtime (HTTP 404). Other Outcome Economics sections are unaffected.');
+  else if (status === 403) text = L('forbiddenText', 'Token accounting is owner-only; this account is not authorized. Other Outcome Economics sections are unaffected.');
+  else if (status === 401) text = L('unauthorizedText', 'Sign in as the instance owner to read token accounting. Other Outcome Economics sections are unaffected.');
+  else text = `${L('errorPrefix', 'Could not read token accounting.')}${e.message ? ' ' + String(e.message) : ''}`;
+  return `<div class="v7-alert" role="alert" data-oe-ta-error="1" data-oe-ta-error-status="${esc(String(status))}" data-oe-ta-error-code="${esc(String(e.code || 'ui/error'))}"><strong>${esc(L('errorPrefix', 'Could not read token accounting.'))}</strong> ${esc(text)}</div>`;
+}
+
+function oeTaLastReadHtml(locale, L) {
+  const ui = outcomeTokenAccountingUi;
+  const at = ui.loadedAt ? oeTaWhen(ui.loadedAt) : null;
+  return `<div class="muted small" data-oe-ta-loaded-at="1">${esc(L('lastRead', 'Last read by this page:'))} ${at ? `<time dir="ltr" datetime="${esc(at)}">${esc(at)}</time>` : esc(L('never', 'never'))}${ui.loading && ui.loaded ? ` · ${esc(L('refreshing', 'Refreshing…'))}` : ''} · ${esc(L('onDemand', 'on-demand reads only (no polling timer)'))}</div>`;
+}
+
+function oeTokenAccountingBodyHtml(opts = {}) {
+  const locale = opts.locale === 'ar' ? 'ar' : 'en';
+  const L = (key, en) => oeTaText(locale, key, en);
+  const ui = outcomeTokenAccountingUi;
+  const lastRead = oeTaLastReadHtml(locale, L);
+  const access = outcomeTokenAccountingAccess();
+  if (!access.allowed) return `${lastRead}${oeTaBlockedHtml(access.reason, L)}`;
+  if (ui.error) return `${lastRead}${oeTaErrorHtml(ui.error, L)}`;
+  if (ui.view) {
+    const updating = ui.loading ? `<div class="muted small" role="status" data-oe-ta-refreshing="1">${esc(L('refreshing', 'Refreshing…'))}</div>` : '';
+    return `${lastRead}${oeTokenAccountingViewHtml(ui.view, { locale })}${updating}`;
+  }
+  if (ui.loading) return `${lastRead}<div class="muted small" role="status" data-oe-ta-loading="1">${esc(L('loading', 'Loading token accounting from this runtime…'))}</div>`;
+  if (ui.loaded) return `${lastRead}<div class="v7-alert" role="alert" data-oe-ta-unavailable="1"><strong>${esc(L('unavailable', 'Token accounting is unavailable.'))}</strong> ${esc(L('invalidShape', 'The token-accounting response did not match shall.tokenAccounting.api.v1; the section is unavailable.'))}</div>`;
+  return `${lastRead}<div class="muted small" data-oe-ta-idle="1">${esc(L('idle', 'Not loaded yet. Choose Refresh to read token accounting.'))}</div>`;
+}
+
+function oeTokenAccountingSectionHtml() {
+  const locale = currentLocale();
+  const L = (key, en) => oeTaText(locale, key, en);
+  const ui = outcomeTokenAccountingUi;
+  const access = outcomeTokenAccountingAccess();
+  const rtl = locale === 'ar' ? ' lang="ar" dir="rtl"' : '';
+  return `<section class="card oe-ta" id="oe-ta-section" data-oe-ta="section" aria-labelledby="oe-ta-title"${rtl}>
+    <div class="row oe-ta-head">
+      <strong id="oe-ta-title">${esc(L('sectionTitle', 'Token accounting'))}</strong>
+      <span class="badge neutral" data-oe-ta-readonly="1">${esc(L('readOnly', 'Read-only'))}</span>
+      <span class="growth"></span>
+      <button type="button" class="btn small" id="oe-ta-refresh" data-oe-ta-refresh="1" aria-label="${esc(L('refreshAria', 'Refresh token accounting'))}"${(!access.allowed || ui.loading) ? ' disabled' : ''}>${esc(L('refresh', 'Refresh'))}</button>
+    </div>
+    <p class="muted small" data-oe-ta-scope-copy="1">${esc(L('scopeCopy', 'Vanthor app-recorded usage only — Outcome Economics usage rows for this project. Harness/model-turn usage outside this app (for example a DeepSeek Harness turn-usage badge) is excluded and never read here. No provider API or invoice was consulted.'))}</p>
+    <div id="oe-ta-body" class="oe-ta-body" data-oe-ta="body" aria-live="polite" aria-busy="${ui.loading ? 'true' : 'false'}">${oeTokenAccountingBodyHtml({ locale })}</div>
+  </section>`;
+}
+
+function paintOutcomeTokenAccounting() {
+  if (typeof document === 'undefined' || !document.querySelector) return;
+  const ui = outcomeTokenAccountingUi;
+  const body = document.querySelector('#oe-ta-body');
+  if (body) {
+    body.innerHTML = oeTokenAccountingBodyHtml({ locale: currentLocale() });
+    if (body.setAttribute) body.setAttribute('aria-busy', ui.loading ? 'true' : 'false');
+  }
+  const button = document.querySelector('#oe-ta-refresh');
+  if (button) {
+    const disabled = ui.loading || !outcomeTokenAccountingAccess().allowed;
+    if ('disabled' in button) button.disabled = disabled;
+    if (button.setAttribute) button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  }
+}
+
+async function loadOutcomeTokenAccounting(options = {}) {
+  const ui = outcomeTokenAccountingUi;
+  const access = outcomeTokenAccountingAccess();
+  if (!access.allowed) {
+    ui.requestSeq += 1;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = null; ui.view = null; ui.error = null;
+    ui.blocked = access.reason;
+    paintOutcomeTokenAccounting();
+    return false;
+  }
+  if (ui.loading && options.reason === 'manual-refresh') return false;
+  const seq = ++ui.requestSeq;
+  ui.blocked = null; ui.loading = true; ui.error = null;
+  paintOutcomeTokenAccounting();
+  try {
+    const query = new URLSearchParams();
+    query.set('projectId', state.projectId);
+    const raw = await api(OE_TOKEN_ACCOUNTING_PATH + '?' + query.toString(), {
+      method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' },
+    });
+    if (seq !== ui.requestSeq) return false;
+    const view = oeTokenAccountingEnvelopeView(raw);
+    ui.loading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString();
+    if (!view) {
+      ui.view = null;
+      ui.error = { kind: 'unavailable', status: 200, code: 'ui/unexpected-shape', message: '' };
+      paintOutcomeTokenAccounting();
+      return false;
+    }
+    ui.view = view; ui.error = null;
+    paintOutcomeTokenAccounting();
+    return true;
+  } catch (error) {
+    if (error && error.code === 'auth/epoch-changed') {
+      if (seq === ui.requestSeq) ui.loading = false;
+      return false;
+    }
+    if (seq !== ui.requestSeq) return false;
+    ui.loading = false; ui.loaded = true; ui.loadedAt = new Date().toISOString(); ui.view = null;
+    const data = oeTaRecord(error && error.data);
+    ui.error = {
+      kind: 'http', status: Number(error && error.status) || 0,
+      code: (data && typeof data.code === 'string' && data.code) || (error && typeof error.code === 'string' ? error.code : 'ui/error'),
+      message: error && typeof error.message === 'string' ? error.message : '',
+    };
+    paintOutcomeTokenAccounting();
+    return false;
+  }
+}
+
+function refreshOutcomeTokenAccounting() {
+  return loadOutcomeTokenAccounting({ reason: 'manual-refresh' });
+}
+// W834-TOKEN-ACCOUNTING-UI-END
+
 async function loadOutcomes() {
   if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Outcome economics is computed per explicit project.</p></div></div>'; return; }
   const q = projectQuery();
@@ -13961,9 +14622,11 @@ async function loadOutcomes() {
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Outcome Economics</h2><p>Only verified outcomes count. Actual billed and incremental spend are divided by verified outcomes; subscription/local estimates remain separate. No fabricated costs.</p></div><div class="row"><button class="btn" data-outcome-capture-new>＋ Capture source</button><button class="btn" data-outcome-usage-new>＋ Record usage</button><button class="btn primary" data-outcome-new>＋ Record verified outcome</button></div></div>
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));"><div class="card"><div class="muted small">Verified outcomes</div><strong style="font-size:22px;">${a.outcomes.totalVerified}</strong></div><div class="card"><div class="muted small">Paid cost / verified outcome</div><strong style="font-size:22px;">${a.paidCostPerVerifiedOutcome == null ? '—' : '$' + a.paidCostPerVerifiedOutcome}</strong></div><div class="card"><div class="muted small">Usage records</div><strong style="font-size:22px;">${a.usage.records}</strong></div><div class="card"><div class="muted small">Total retries</div><strong style="font-size:22px;">${a.usage.totalRetries}</strong></div></div>
     <div class="card" style="margin-top:9px;"><strong>Cost basis:</strong> ${esc(a.paidCostBasis)}</div>
-    <div class="card" style="margin-top:8px;"><strong>Cost classes</strong>${costRows}<div class="muted small" style="margin-top:6px;">Tokens: ${esc(a.usage.tokensInput)} in · ${esc(a.usage.tokensOutput)} out · records without token counts: ${esc(a.usage.recordsWithoutTokenCounts)}</div><div class="muted small">${esc(a.dataLimitations.note)}</div></div>
+    <div class="card" style="margin-top:8px;"><strong>Cost classes</strong>${costRows}<div class="muted small" style="margin-top:6px;">The mixed-provenance in/out token sums are superseded by the provenance-separated <a href="#oe-ta-section">Token accounting</a> section below. Records without token counts: ${esc(a.usage.recordsWithoutTokenCounts)}</div><div class="muted small">${esc(a.dataLimitations.note)}</div></div>
+    ${oeTokenAccountingSectionHtml()}
     ${provenanceSummary}${joinsHtml}
     <div class="setting-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Verified outcome events</div>${outcomeCards}</div><div><div class="section-heading muted small">Resource usage facts</div>${usageCards}</div></div></div>`;
+  void loadOutcomeTokenAccounting({ reason: 'view-open' });
 }
 function openOutcomeModal() {
   openModal(`<h2 id="v3-modal-title">Record verified outcome</h2><p>Only record outcomes that have verification evidence. These events are the denominator for paid cost per verified outcome.</p>
@@ -32337,6 +33000,7 @@ function handleViewClick(e) {
     dispatchAuthAction(t.dataset.authAction); return;
   }
   if (state.auth.blocked) return;
+  if (t.dataset && t.dataset.oeTaRefresh !== undefined) { refreshOutcomeTokenAccounting().catch(() => {}); return; }
   if (t.dataset.approvalRefresh !== undefined) { refreshApprovalsFromUi(); return; }
   if (t.dataset.approvalStatus !== undefined) { selectApprovalStatus(t.dataset.approvalStatus); return; }
   if (t.dataset.approvalOpen) { openApprovalDetail(t.dataset.approvalOpen); return; }

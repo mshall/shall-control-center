@@ -2496,3 +2496,43 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 :root:not([data-theme="dark"]):not([data-theme="midnight"]):not([data-theme="high-contrast"]) :is(
   .badge.blue
 ) { color: color-mix(in srgb, var(--blue) 70%, var(--shall-color-text)); }
+
+/* ==========================================================================
+   W834 — Token accounting inside the existing Outcome Economics view.
+   Theme-variable surfaces only (no literal colours), logical properties for
+   RTL, text-labelled statuses. Compact KPIs stack at narrow widths.
+   ========================================================================== */
+.oe-ta { min-width: 0; overflow-wrap: anywhere; }
+.oe-ta-head { align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.oe-ta-head strong { font-size: 15px; }
+.oe-ta-head .growth { flex: 1 1 12px; }
+.oe-ta-body { display: grid; gap: 8px; min-width: 0; }
+.oe-ta-view { display: grid; gap: 8px; min-width: 0; }
+.oe-ta-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 16px; min-width: 0; }
+.oe-ta-dl { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 3px 10px; margin: 0; font-size: 12px; min-width: 0; }
+.oe-ta-dl dt { color: var(--muted); overflow-wrap: anywhere; }
+.oe-ta-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.oe-ta-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; min-width: 0; }
+.oe-ta-kpi { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); min-width: 0; overflow-wrap: anywhere; }
+.oe-ta-kpi strong { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.oe-ta-kpi[data-oe-ta-unavailable] strong { font-size: 12.5px; font-weight: 600; }
+.oe-ta-bucket { display: grid; gap: 6px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.oe-ta-bucket-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.oe-ta-empty { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.oe-ta-empty p { margin: 4px 0 0; }
+.oe-ta-provenance-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.oe-ta-table-wrap { max-width: 100%; overflow-x: auto; }
+.oe-ta-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.oe-ta-table th, .oe-ta-table td { text-align: start; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.oe-ta-details { min-width: 0; }
+.oe-ta-details > summary { cursor: pointer; }
+.oe-ta-note-list { margin: 4px 0 0; padding-inline-start: 18px; }
+.oe-ta-group { margin-top: 6px; min-width: 0; }
+
+@media (max-width: 620px) {
+  .oe-ta-dl { grid-template-columns: minmax(0, 1fr); }
+  .oe-ta-dl dt { margin-top: 4px; }
+  .oe-ta-kpis { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+  .oe-ta-table { font-size: 11.5px; }
+  #oe-ta-refresh { min-height: 38px; }
+}
