@@ -1,0 +1,564 @@
+✔ C4 recovery diagnostics: healthy persisted evidence projects nominally, content-free and deterministically (7.393791ms)
+✔ C4 recovery diagnostics: anomalies surface as fixed-code findings with severity ordering and bounded samples (1.777375ms)
+✔ C4 recovery diagnostics: a missing or tampered backup ledger fails closed with fixed codes and no write (1.671334ms)
+✔ C4 recovery diagnostics: strict query parsing uses fixed codes for unknown, duplicate and malformed input (0.333125ms)
+✔ C4 recovery diagnostics: builder/reader input validation rejects malformed args with Range/Type errors (0.881416ms)
+✔ C4 recovery diagnostics HTTP: central owner auth, GET-only, strict query, deterministic read-only projection and no DB writes (809.872375ms)
+✔ C4 recovery diagnostics: module is GET-only, SELECT-only and carries no fs/env/child-process/network surface (1.574042ms)
+✔ C4 recovery diagnostics: app.js wiring is minimal add-only and keeps the exact recorded line budget (7.444833ms)
+✔ E4 owner readiness diagnostics: projection is fixed-code, content-free, deterministic and read-only (28.449208ms)
+✔ E4 owner readiness diagnostics: limit bounds the list while counters stay exact (5.459416ms)
+✔ E4 owner readiness diagnostics: builder input validation rejects malformed args with fixed errors (2.048292ms)
+✔ E4 owner readiness diagnostics: absent, corrupt and defective qualification states stay honest (5.221459ms)
+✔ E4 owner readiness diagnostics: unknown blocker codes keep only a safe fixed-code advisory entry (1.575833ms)
+✔ E4 owner readiness diagnostics HTTP: central owner auth, GET-only, strict query, deterministic read-only projection and no DB writes (787.498542ms)
+✔ E4 owner readiness diagnostics: module is GET-only, read-only and carries no fs/env/child-process/network surface (1.148583ms)
+✔ E4 owner readiness diagnostics: app.js wiring is same-line add-only and keeps the exact recorded line budget (9.144792ms)
+✖ AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash and counts independently recomputed (24.01775ms)
+✔ AUDIT-02 Help gate is still RED: reviewed:false, every verifiedAt null, 18 critical pending, 0/18 independent, 37 quality findings (3974.00075ms)
+✔ AUDIT-03 EN power-recovery article states the wired read-only truth, the 39/36/3 wiring and the H08 RED counts (1.546584ms)
+✔ AUDIT-04 AR power-recovery article carries the same wired read-only truth and honest limits (0.456958ms)
+✔ AUDIT-05 stale "not wired / مش موصول" wording is absent from article + PWR contextual sets + embed; detector negative control fires (1.607ms)
+✔ AUDIT-06 contextual registry: 46 sets / 101 pure entries / 39 PWR ids over 9 PWR sets; all read-only + no-action (2.621541ms)
+✔ AUDIT-07 v3-client HELP_CONTEXTUAL embeds all 101 pure EN+AR answers exactly; tampered embed is detected (11.932083ms)
+✔ AUDIT-08 hook truth: 60 PWR specs / 37 triggers / 36 distinct PWR helpIds wired; exactly 3 ids unmapped; table matches validation (0.408291ms)
+✔ AUDIT-09 H08 inventory recomputed from the 1039 raw rows: 997 hooked / 42 missing / 95.96% / 164 ? triggers / RED (18.776709ms)
+✖ AUDIT-10 the v1.4.6 evidence JSON pins the same identity, wiring counts, H08 RED and no-GO limits; v1.4.5/v1.4.4 stay frozen (2.852792ms)
+✔ AUDIT-11 handler: 401 signed-out, 403 non-owner, 405 + Allow: GET for owner non-GET, 200 owner GET with a read-only no-store body (2.544125ms)
+✔ AUDIT-12 handler reads only method + authContext; query/body/headers/params/url/spoof getters never fire (1.116416ms)
+✔ AUDIT-13 unknown and non-GET methods for the owner are all 405 + Allow: GET; the reader never runs (0.596208ms)
+✔ AUDIT-14 absent server input -> honest all-untested default (12 checks / 9 caps / 70 rows / 7 states / 5 models / unreachable) (0.431292ms)
+✔ AUDIT-15 wiring + pure model + app.js + PWR UI slice contain no probe, action, scheduler or polling path (4.952583ms)
+✔ AUDIT-16 UI contract: on-open GET, owner-only skip, strict response validation, explicit Refresh + current-view reload, no polling (1.578917ms)
+✔ FINDING F1 FIXED in v1.4.6 (Low, doc accuracy): pure evaluator sub-reports are frozen, route response and parsed panel JSON are NOT — v1.4.6 says read-only JSON reports, not deep-frozen transport (1.016292ms)
+✔ FINDING F2 FIXED in v1.4.6 (Low, wayfinding): the rendered nav label/heading is Remote Control and Help now says Remote Control → Device Power & Recovery (EN+AR) (1.829458ms)
+✔ FINDING F3 FIXED in v1.4.6 (Low, absolute wording): GET on open, explicit Refresh and current-view reload — no timer or polling (3.167709ms)
+✔ ledger JSON counts recompute exactly: 70 rows, 66 FIXED_VERIFIED / 4 PARTIAL / 0 OPEN; High 23/2/0, Medium 41/2/0, Low 2/0/0 (122.776375ms)
+✔ every cited commit exists and is an ancestor of the refreshed ledger base 580ab2c7 AND of HEAD; the SW-490 audit stays historical (14238.161166ms)
+✔ every evidence path exists, every Markdown register row matches JSON, and every verification anchor resolves to a JSON path (7.743416ms)
+✔ FIXED_VERIFIED artifact contract: 66 rows have a merged fix commit, fix doc, verification docs/tests; the CAVEAT predicate matches nine rows (54.181709ms)
+✔ finding W490-F4 fixed: W359-F1/F2/G1 state the no-separate-independent-post-fix-re-audit caveat; w366 itself rewrote the independent test probes (12.541125ms)
+✔ gates at 580ab2c7: R05 strict report is evidence-level PASS 9/9 31/31 (not qualification); R02 genuine model pass 0 blockers / legacy blocked 2 (NOT qualified); Help RED v1.4.4 (H08 1039/997/42); no GO (6.715167ms)
+✔ finding W490-F1 corrected: R05 progression is not over-credited; w570 supersedes the historical 3/9 floor with an evidence-level 9/9 and w573 independently re-derives it (1.343583ms)
+✔ snapshot/active-lane pins: at 580ab2c7 no lane is active; the 3aa3f402 snapshot recorded w599/w601 active; prior pins stay historical (48.391334ms)
+✔ finding W490-F3 held at 580ab2c7: V10-R02-F01 Markdown and JSON limitations agree; superseded snapshot labels stay gone (1.015542ms)
+✔ negative controls: count flips, post-base ancestry, missing artifacts, missing paths and gate mutations are all detected (80.784334ms)
+✔ W620 default (absent powerRecoveryInput): verdict untested, 12 untested checks, 9 untested capabilities, 70 untested matrix rows, Intel MacBookPro16,1 untested, state unreachable, no probes (2.3255ms)
+✔ W620 trusted injected facts: full facts + matching hardware evidence -> ready; facts without matching evidence stay untested (never promoted by facts alone) (1.994958ms)
+✔ W620 matrix: matching hardware evidence supports only its own model/case; other rows and any other model stay untested (0.404042ms)
+✔ W620 power state derives only from the injected observation (never probes); fresh reachable sleep -> sleep, default -> unreachable (0.334708ms)
+✔ W620 input resolution: absent/null/undefined -> default; zero-argument factory per report; invalid shapes rejected (0.9565ms)
+✔ W620 handler: 401 signed-out/invalid context, 403 non-owner, 405 owner POST with Allow GET, 200 owner GET with verified actor (0.882917ms)
+✔ W620 handler ignores request query/header/body fields entirely (a throwing proxy for them still succeeds) (0.8075ms)
+✔ W620 handler fails closed on a throwing/malformed reader with generic codes only (no raw error text) (0.191209ms)
+✔ W620 handler rejects a report claiming to be writable/actionable (0.475334ms)
+✔ W620 registerV7PowerRecoveryRoute registers exactly one path via app.all and reads only method+authContext (0.611042ms)
+✔ W620 wiring module is inert: no POST/execute route, no process/fs/net imports, no Date.now, no fetch (0.458708ms)
+✔ W620 app.js wiring is minimal add-only: one import, one option defaulting null, one registration, exact recorded line budget (3.133667ms)
+✔ W575 readiness is read-only, reports honest blockers, and never auto-runs (805.038959ms)
+✔ W575 preview authenticates the archive, preflights a NEW isolated target, writes nothing, and returns no secrets/paths (1204.694916ms)
+✔ W575 apply requires confirm:true + the single-use previewDigest and fails closed on replay/expiry/mismatch (4054.657542ms)
+✔ W575 legacy no-ledger restore succeeds but the API never claims pass: restoreDrill blocked with account_manifest_missing x2 (1965.774875ms)
+✔ W575 genuine granted account ledger gives restoreDrill pass with 0 blockers (never pass when blocked) (936.558583ms)
+✔ W575 route handler is owner-only, method-explicit, rejects invalid bodies, and ignores query/header spoof fields (901.080166ms)
+✔ W575 REAL temp runtime API: owner-only 401/403/200/405, preview → explicit confirm → apply, no paths/passphrase, live data untouched, runtime not started (1276.815583ms)
+✔ W575 static contract: app.js stays 14737 lines with one import+registration; helper has no logs, no secret echo keys, no child process/timer/server/fetch, explicit query/header-free route code (16.361625ms)
+✔ AUDIT R02-W683-F1: restored absent row boots disabled despite env interval; owner POST enables then disables and persists across reboot (1674.023708ms)
+✔ AUDIT R02-W683-F1: restored present enabled=1 row is hardened UPDATE-only and boots disabled; policy and restoreDrill tables unchanged (1845.220833ms)
+✔ AUDIT R02-W683-F1: un-restored saved enabled=1 still arms; enabled=0 off; rowless fresh stays off under env interval and option 0 refuses POST (2176.970417ms)
+✔ AUDIT R02-W683-F1: schedule route keeps local trust fence, rejects self-asserted identity, honours API token, and refuses invalid interval without state change (594.041917ms)
+✔ AUDIT R02-W683-F1: with auth configured the schedule mutation stays behind the session gate (unsigned 401, no state change) (796.70975ms)
+✔ AUDIT R02-W683-F1: docs match audited facts, app.js pin holds, restoreDrill unchanged, and W581-F4 remains OPEN (14.781459ms)
+✔ duplicate_events fixture: same (runId, seq) replay is deduplicated; lost-state replay duplicates the retry effect (0.831792ms)
+✔ worker_timeout fixture: heartbeat_lost with uncertain side effect escalates without retry; misreporting the side effect retries and duplicates (0.219583ms)
+✔ stalled_tool fixture: bounded retries then escalation, and no retry while the tool has an in-flight side effect (0.121041ms)
+✔ model_exhaustion fixture: quota_exhausted flags escalate immediately with no retry; the vacuous bounded_retry_backoff stays unmapped (0.129083ms)
+✔ mapping gate: eight mapped criteria pass with detected controls; only duplicate_events passes, model_exhaustion joins worker_timeout and stalled_tool as blocked (49.76775ms)
+ℹ w417 plan digest: sha256:4c8b64e0a195b9ecc75cffb106306bc7cbca13ae03dcf82bd963119c176a35ac
+ℹ w417 report digest: sha256:4c07f7c63bab4202991a38e6524bba4355b99ebe50e54e43d45b2cbbf6d6a67c
+ℹ w417 report counts: {"scenarios":9,"scenariosPassed":1,"scenariosFailed":0,"scenariosBlocked":8,"criteria":31,"criteriaPassed":8,"criteriaFailed":0,"criteriaMissing":23,"criteriaBlocked":0,"criticalCriteria":31,"observations":8,"negativeControls":8,"negativeControlsRequired":31,"negativeControlsDetected":8,"negativeControlsMissing":23,"negativeControlsMissed":0}
+✖ evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report (14.977125ms)
+✔ temp runtime smoke: V7 watchdog observe persists a replay-deduped observation and dedupes again after reopening the temp DB (494.671917ms)
+✔ boundary: faultLab stays pure/unwired, the report is still fail, and no qualification or R05 pass is claimed (23.279417ms)
+✔ evidence JSONs parse: w417 1/9 scenarios, 8/31 criteria, 23 missing, 46 blockers; w436 3/9, 11/31, 20 missing, 40 blockers — both verdict fail (6.181959ms)
+✖ every referenced file exists and all 48 current fingerprints match file bytes and SHA-256 (w417 9, w434 12, w436 12, w480 15) (9.854875ms)
+✔ w417 plan/report digests re-derive exactly from the stored mappings; every stored observedAt is the fixed 10:00:09Z clock and faultLab accepts the replay (W480-F1 fixed) (16.306459ms)
+✔ w436 plan/report digests and 40 blocking blockers re-derive exactly from the stored mappings; disk_pressure passes 3/3 and model_exhaustion stays blocked (2.933916ms)
+✔ chain provenance blocks are continuous (w417 W426→W434→W471→W482→W488→W496→W520→W529→W533→W550→W601; w434 W471→W482→W488→W496→W520→W529→W533→W550→W601; w436 w442→W471→W482→W488→W496→W520→W529→W533→W550→W601), with unchanged counts reconciling to current fingerprints (2.747375ms)
+✔ W471 before values equal the real previous committed file bytes/SHA-256, and after values chain to the current files through W482/W488/W496/W520/W529/W533/W550/W601 (844.721875ms)
+✔ no R05 pass or qualification is claimed: true claim flags are absent, strict verdicts fail, and the docs keep the limitation language (5.413292ms)
+✔ negative controls: altering a report digest, a recorded fingerprint, or a mapped fact is detected (19.28675ms)
+✔ W480-F2 fixed: the w417 handoff doc top carries the SW-425 supersession note with current counts/digest while the original pre-SW-425 snapshot is retained as history (2.023125ms)
+✔ W570 historical R05 reports are byte-unchanged: pinned file hashes, plan/report digests, counts and fail verdicts (4.398459ms)
+✔ W570 unified plan is the sealed 9-scenario / 31-critical-criterion catalog and its digest is pinned (7.734542ms)
+✔ W570 composition keeps exactly 31 unique executed pairs covering the whole catalog; only w560-superseded w417 mappings are excluded (2.464917ms)
+✔ W570 strict unified report: 9/9 scenarios pass, 31/31 criteria pass, 0 failed/missing/blocked, verdict pass, 0 blockers (3.035834ms)
+✔ W570 every mapping is non-vacuous: exact template fact keys, executed positive facts, detected independent negative controls and resolving anchors (28.62075ms)
+✔ W570 the strict gate is not skipped-as-pass: dropping one observation or one negative control yields fail/missing/blocked (5.09825ms)
+✔ W570 report is deterministic and a single tampered count fails digest verification (8.225834ms)
+✔ W570 evidence JSON carries the live unified plan+report, all 31 mappings, historical pins and recomputing fingerprints (10.3235ms)
+✔ W573 w570 plan digest and sealed catalog recompute: exact 9 scenarios / 31 unique critical criteria, no extras (3.347625ms)
+✔ W573 w570 report digest recomputes and the strict verdict is pass with 9/9 scenarios, 31/31 criteria, 0 failed/missing/blocked (3.778333ms)
+✔ W573 the committed report is exactly rebuilt from evidence.plan + all 31 evidence mappings at the recorded clock (8.297291ms)
+✔ W573 composition keeps 31 unique catalog pairs exactly equal to the authoritative source mappings; only the 5 w417/w560 overlaps are superseded (3.794208ms)
+✔ W573 every positive fact set exactly matches the template and is non-vacuous; every negative control is deliberately broken, outcome fail, and fails the same invariant (1.373083ms)
+✔ W573 all 62 evidenceRef anchors and 62 fixtureIds resolve to the four executed source test files and their matching fixture specs (27.279917ms)
+✔ W573 historical evidence files are byte-unchanged: pinned SHA-256, plan/report digests, fail counts and all w570 fingerprints recompute (18.340542ms)
+✔ W573 tamper/removal negatives: one-count report tamper and plan tamper invalidate; dropping an observation fails/missing; dropping a control blocks/fails; a violated fact fails (12.482791ms)
+✔ W573 limits are evidence-level only: no qualification/release claim, no full suite/Keychain, w570 wiring/Steer limits are base-time snapshots superseded by SW-568/SW-583 at 3aa3f402, and Steer/queue/HTTP were not driven by w570 (6.63475ms)
+✔ quota_exhausted retryable:false: first failure is non_retryable_failure, escalates, never retries, retriesUsed 0 and budget intact (4.014958ms)
+✔ quota_exhausted handoffRecommended:true with safe gates reassigns once, never retries, and spends one shared budget unit (0.359208ms)
+✔ handoffRecommended:false (and omitted) retryable:false escalates with non_retryable_failure and never reassigns or retries (0.321667ms)
+✔ unsafe sideEffectState wins over quota handoff and retry: side_effect_<state> escalation, no retry, no reassign, budget intact (0.343ms)
+✔ token cap takes precedence over quota handoff: token_cap_exceeded escalates with no reassign or retry (0.181417ms)
+✔ retryable:true transient still gets bounded retries [1000, 2000] and escalates only after the 2-retry budget (0.417125ms)
+✔ a quota failure during a pending retry backoff clears the schedule and escalates immediately; no retry past the old nextRetryAt (0.282958ms)
+✔ retryable/handoffRecommended must be booleans; same-streak omitted flags persist and the latest explicit flag governs (0.421166ms)
+✔ retryable:false/handoff flags reset on different signature, progress, success and failure:null (0.283459ms)
+✔ omitted flags keep the legacy repeated_failure ladder (retries 1000/2000); signature name alone never implies retryable:false (0.511209ms)
+✔ purity: frozen inputs are not mutated, output is deterministic, and the reducer has no clock/random/IO/import surface (3.861292ms)
+✔ fixed low observations (SW-448): precedence escalations clear a prior pending backoff; quota+unsafe guidance includes side-effect hints (0.3765ms)
+✖ evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree (2.127291ms)
+✔ SW-586 helper: per-message prefix is valid, deterministic, unique and namespaced (1.453791ms)
+✔ SW-586 helper: one message renders through the real renderRichResponse with its prefix and remembered view (15.219875ms)
+✔ SW-586 helper: fallbacks never throw, never lose the safe server HTML, and copy/export keep exact Markdown (1.372917ms)
+✔ SW-586 static serving: rich.css + the real renderer ESM + helper are served as browser assets (314.821834ms)
+✔ SW-586 wiring contract: client imports the real renderer, prefixes per message, serves CSS, wires controllers/incremental/copy (8.627458ms)
+✔ SW-586 host CSS: conflicting fixed-dark chat colors are token-based; rich.css stays logical and is exported (1.670292ms)
+✔ SW-586 scope: help content is untouched and no forbidden module is referenced by the wiring (1.84875ms)
+✔ V7-A1-06 UI static: client imports the tree modules, app.js stays 14737 lines, CSS is token-only and accessible hooks exist (3.726083ms)
+✔ V7-A1-06 UI VM: unified tree renders hierarchy, smart-view counts once, status chip colour+text+icon, archived state, destination (183.530542ms)
+✔ V7-A1-06 UI VM: chevron expansion is independent from selection; keyboard, right-click and ellipsis share one menu (241.054875ms)
+✔ V7-A1-06 UI VM journey: create folder, reopen project, preview impact + explicit keep, archive, restore from Archived, move, trash undo (264.13825ms)
+✔ V7-A1-06 UI VM: pane mode is persisted per window and a disabled mode is never auto-switched; 360/390 widths boot cleanly (445.15075ms)
+✔ W467 independent: owner POST /api/v1/outbox under real SQLITE_FULL waits the default [1000,2000] schedule (~3 s) then returns 507 storage/full with exact safe retry facts, no raw sqlite/stack/path, no outbox row/event/attachment or other partial write; after restore the same commandId creates once and replay/conflict stay idempotent (fast, 200/409) even with the cap active again (3752.677334ms)
+ℹ W467 T1 507 elapsedMs=3013
+ℹ W467 T1 capped replay elapsedMs=2
+ℹ W467 T1 capped conflict elapsedMs=6
+✔ W467 independent: capacity restored by a real timer 400 ms into the first retry wait -> the same owner POST succeeds 201 after one real ~1000 ms wait (no second 2000 ms wait), one row/event, and a replay is 200 duplicate with the byte-identical entry and no extra row/event (1729.885375ms)
+ℹ W467 T2 restore-during-first-wait elapsedMs=1006
+✔ W467 independent: capacity restored by a real timer 2400 ms into the request (after the first retry really failed, during the second 2000 ms wait) -> the same owner POST succeeds 201 only after the full ~3000 ms [1000,2000] wait, one row/event, and the same-commandId replay is 200 duplicate with no extra row/event (3722.050667ms)
+ℹ W467 T3 restore-during-second-wait elapsedMs=3004
+✔ W467 independent: there is no synced:true switch (rejected 400 outbox/invalid-input, no write); with the page cap active the signed-in observer in the owning organization is still 403 authz/forbidden and the unchanged 400/401/404/413 outbox errors stay fast and add no rows; after lifting the cap normal create/replay/conflict still work (437.143709ms)
+ℹ W467 T4 observer-403 elapsedMs=7
+✔ W467 static/pure: app.js stays at its 14737-line base under the 14738 gate, the ONE POST /api/v1/outbox enqueue call awaits enqueueWithDiskPressureRetry and maps outbox/storage-full to 507 via the helper; there is no synced field in the allowed list; the pure mapper returns exactly the six safe retry facts and strips SQLite/stack/path from poisoned terminal errors (4.718375ms)
+✔ W461 HTTP outbox: verified owner POST /api/v1/outbox under real SQLITE_FULL waits ~3 s with bounded [1000,2000] retries, returns 507 storage/full with exact retry facts and no raw sqlite/stack/path, leaves no partial row/event; restored capacity with the same commandId creates once and replay is idempotent (3750.325209ms)
+ℹ W461 HTTP outbox 507 elapsedMs=3010
+✔ W461 HTTP outbox: capacity restored by a real timer 300 ms into the first retry wait -> the same POST succeeds 201 after one real 1000 ms wait (success body unchanged), then replay is 200 duplicate with one row/event (1712.782166ms)
+ℹ W461 HTTP outbox restore-during-wait elapsedMs=1007
+✔ W461 HTTP outbox: other statuses stay unchanged (401/400/404/200/409), and a caller-owned transaction is not retried or taken over by the HTTP enqueue (fast raw failure, caller rolls back, restored capacity still creates normally) (766.598791ms)
+ℹ W461 HTTP outbox caller-owned-transaction elapsedMs=2
+✔ W461 wiring contract: app.js stays under the 14738-line gate and awaits enqueueWithDiskPressureRetry; terminal mapping is 507 storage/full with whitelisted exact retry facts and never copies raw SQLite/stack/path data (4.639375ms)
+✔ V7.1 P0-02 extraction: goalPromptWorker module is acyclic, SQL/HTTP-free and bounded (1.75175ms)
+✔ V7.1 P0-02 extraction: app.js composes the worker module, keeps only the thin seam and removes the gate body (7.796833ms)
+✔ V7.1 P0-02/P0-09: claim admission keeps exact queue-blocker hold and returns waiting before any worker side effect (1.664291ms)
+✔ V7.1 P0-02: a missing fresh row falls back to the claimed run and queue blockers return immediately (0.104834ms)
+✔ V7.1 P0-02: lifecycle admission and watchdog gates fail closed, audit the original codes and keep pause/stop untouched (0.214583ms)
+✔ V7.1 P0-02/P0-09: allowed facade claim keeps exact admission order, context injection and outcome settlement (0.378833ms)
+✔ V7.1 P0-02: Goal dispatch round kind follows attempts/scheduled_for and GoalError releases both reservations (0.591625ms)
+✔ V7.1 P0-02: facade spending waiting/deny paths hold durably or block, and pre-dispatch deny releases the claim exactly once (0.242916ms)
+✔ V7.1 P0-02: legacy policy/budget path reserves once, and a pre-dispatch policy deny releases runtime + unified spending (0.206542ms)
+✔ V7.1 P0-02: unified spending and legacy budget denials hold in waiting with their exact audit/error text (2.112667ms)
+✔ V7.1 P0-02/P0-09: a thrown worker finalizes failed with exact aborted/shutdown flags, records lifecycle failure and rethrows (0.443375ms)
+✔ V7.1 P0-02: observer/finalize/lifecycle bookkeeping errors never change a completed outcome (0.20025ms)
+✔ P0-02 characterization: Mission Control snapshot shape, filters, draft state filter and evidence, decorated actionable approvals (609.585417ms)
+✔ P0-02 characterization: morning report evidence/decisions decoration and approval decision outcomes (531.088625ms)
+✔ P0-02 characterization: auth owner/non-owner on Mission Control, morning report and actionable approvals (791.586459ms)
+✔ P0-02 extraction: the five Mission Control / approval registrations moved exactly once and app.js is composition only (43.004166ms)
+✔ P0-02 extraction: SQL is only in the repository, use cases are HTTP-free, presenter/routes are SQL-free (1.632084ms)
+✔ P0-02 extraction: moved approval/mission helpers live only in the owning module and stay exported/depended-on (10.852834ms)
+✔ P0-02 extraction: moved pure approval helpers keep their exact formatting contract (0.454208ms)
+✔ SW-409 helper: persisted entries use a strict content-free whitelist (no evidence/remedy/inputs/paths) (2.937209ms)
+✔ SW-409 helper: durable checkNumber is monotonic, entries are pruned to the bound, last recheck survives prune (2.231375ms)
+✔ SW-409 helper: hash/schema/sequence/entry tampering yields an explicit corruption code; record fails closed and never overwrites (1.615041ms)
+✔ SW-409 routes: checks 1->2->3 then restart continues at 4; recheck summary/time persisted; readiness response shape unchanged (646.811042ms)
+✔ SW-409 routes: history is bounded to the last 50 entries while checkNumber keeps increasing (1090.053583ms)
+✔ SW-409 routes: tampered/malformed history fails closed (503), exposes corruption flag, never resets or overwrites (613.625667ms)
+✔ SW-409 owner-only: history endpoint is 401 signed-out and 403 non-owner; rejected requests never advance history (803.333333ms)
+✔ SW-409 content-free: a real prompt and targeted readiness checks never persist prompt text, ids or paths (728.017834ms)
+✔ SW-409 extraction: app.js only wires the new module (under 16,291 lines) and the helper owns persistence + integrity (5.489375ms)
+✔ W428 owner GET returns the honest source-checkout Unknown verdict with missing fields, checks and remedies (658.59525ms)
+✔ W428 response is content-free: no paths/dataDir and request query/body cannot select inputs (656.375125ms)
+✔ W428 auth gate: signed-out 401, signed-in non-owner 403 authz/route-not-wired, owner 200, HEAD 200 (693.473167ms)
+✔ W428 only GET/HEAD read: other owner methods are 405 no-ops and never return a verdict (613.149083ms)
+✔ W428 GET and refused methods are read-only in a legacy runtime: no file, WAL or network change (759.898583ms)
+✔ W428 a real readiness snapshot contributes effectiveFlags without a provenance GET history write (869.823041ms)
+✔ W428 bootstrap-only (no auth configured) owner reads the route; no optional observations are invented (514.757417ms)
+✔ W428 collector error fails closed with a content-free 503 (no verdict, no message/stack/path) (2.485417ms)
+✔ W428 helper-level: an empty runtime root stays Unknown, Verified:false and writes nothing (1.973542ms)
+✔ W428 static wiring: no writes/network/child process in the route helper; app.js stays under budget and single-registered (4.351958ms)
+✔ W428 the route file is the only new runtime source and the task scope stays exact (2.016583ms)
+✔ W554 pure whitelist: exactly stable|beta|development; all identity values validated and normalised; invalid values dropped (6.290917ms)
+✔ W554 pure whitelist drops unknown/path/secret/signing keys top-level and nested; observed output carries no sentinel (0.329417ms)
+✔ W554 file reader reads only the fixed runtimeRoot/runtime-build-info.json and fails closed on absent/malformed/wrong-schema/wrong-path (8.76575ms)
+✔ W554 trusted createApp option is authoritative over the file; an invalid supplied option never falls back to a valid file (8.52525ms)
+✔ W554 source-shaped checkout with a valid build-info file stays Unknown, never Verified; observedBuild is whitelisted/absent-safe (15.05525ms)
+✔ W554 real createApp owner route with trusted runtimeBuildInfo fills running build/commit/channel/artifact/manifest, signing+testReceipt stay Unknown and the verdict is Unknown (265.386916ms)
+✔ W554 source checkout accepts exactly the three channels from the server option with matching placement and no channel_unsupported (4.742959ms)
+✔ W554 packaged beta fixture: file build-info fills installed+running identity but signing/testReceipt stay Unknown and the verdict stays Unknown (71.691959ms)
+✔ W554 conflicts become adapter contradictions and Mismatched: build/commit/channel/version/placement/source-state (460.069834ms)
+✔ W554 adapter conflicts with an explicit package manifest: artifact hash, manifest hash and manifest claims become Mismatched (368.649042ms)
+✔ W554 HTTP handler still refuses an unobservable runtime root with a content-free 503 even when a valid build-info option is supplied (1.868584ms)
+✔ W554-F1 probe: a build-info packageManifest echoing a realistic manifest claim set (manifest also carries source/signing) no longer produces a false package_manifest_disagreement; an overlapping conflicting claim still does (4.983792ms)
+ℹ W554-F1 fixed in w556: build-info packageManifest claims carry no source/signing (runtimeBuildInfo whitelist), so the adapter compares only the overlapping whitelisted claim fields; a matching realistic manifest is accepted and a conflicting claim still becomes package_manifest_disagreement. Route does not pass packageManifestPath, so this remains adapter-level.
+✖ W554 static scope: helper is read-only (fs read + path only), route imports only the adapter, app.js stays 14737 lines, no producer/beta packaging claim (5.70875ms)
+✔ W554 pre-fix sensitivity: at ac8a380f there is no runtimeBuildInfo helper and the route ignores an injected build-info (fields stay missing); the fixed route observes them (563.709792ms)
+ℹ W554 pre-fix ac8a380f: helper absent, observedBuild absent, running build/commit/channel/artifact/manifest missing; fixed 122640b9 observes them and stays Unknown.
+✔ W549 pure: the server build-info whitelist accepts stable/beta/development, validates every identity value and drops unknown/path/secret keys (5.791458ms)
+✔ W549 file reader fails closed: absent, malformed or invalid-schema build info yields no observation (4.130042ms)
+✔ W549 packaged beta fixture: build/commit/channel/artifactSha256/packageManifestSha256/buildTime reach installed+running, signing stays Unknown, verdict stays Unknown (74.630833ms)
+✔ W549 packaged producer emits an observed three-channel identity for stable, beta and development; no channel_unsupported is reported (219.549542ms)
+✔ W549 source checkout stays Unknown: no build info file in the checkout, and even a source-shaped root with a build-info file is never Verified (14.910542ms)
+✔ W549 trusted createApp({ runtimeBuildInfo }) is server-side only: the real owner route observes the fields, request query cannot alter them, and the verdict stays Unknown (272.416917ms)
+✔ W549 contradictions fail closed: differing channel/build/version/artifact/manifest observations become Mismatched, never Verified (292.076208ms)
+✔ W549 absent/invalid build info stays Unknown with the same missing identity fields (no fabricated defaults) (10.785417ms)
+✔ W549 static/scope: helper is read-only (no write/network/child-process/git), route imports only the adapter, app.js stays exactly 14737 lines with one registration and no beta literal (23.848292ms)
+✔ W473 flag OFF: plugin action keeps the legacy path (no classification/gate/audit), including an action classified unknown when ON (641.125125ms)
+✔ W473 flag ON local read: gate allows once, no egress, invoke once, audit binds the classifier operation id and never raw params (621.65575ms)
+✔ W473 flag ON local mutation: validated host metadata escalates the policy side-effect view; gate sees it and invoke runs once (534.508584ms)
+✔ W473 flag ON unknown classification: denied before v7SinkGate and invoke, no boundary audit or egress ledger entry (716.371667ms)
+✔ W473 flag ON approval gate: requires_approval 403 is preserved, an exact approval unlocks one invoke, replay is approval_consumed (746.416125ms)
+✔ W473 flag ON remote classification: the existing confidential content view denies at the gate before egress/invoke, with one remote-destination audit row (547.096625ms)
+✔ W473 wiring helper remote allow: authorize → attemptRemote → invoke exactly once with the real callback shapes (1.636834ms)
+✔ W473 wiring helper denials: egress deny/throw and a requires_approval gate denial never invoke, never re-egress, and use v7SinkBlocked(denial) (0.7775ms)
+✔ W473 wiring helper local/OFF: flag OFF is a pure pass-through; ON local read and local mutation gate the classified effect with zero egress (0.672ms)
+✔ W473 static wiring: app.js calls the flag-aware wiring helper once at the plugin action route, stays at 14737 lines, and the helper owns the single boundary composition (4.728542ms)
+✔ W481 static: one plugin-action route calls the flag-aware wiring helper, app.js stays 14737 lines, no legacy gate or direct boundary call remains (13.696584ms)
+✔ W481 flag OFF: allowed git.status invokes the adapter once with the legacy response, no classification/gate/audit/state writes, metadata supplier not consulted (650.963583ms)
+✔ W481 flag ON unknown docker action: egress_unknown 403, zero adapter calls, zero plugin_action audit rows, zero egress ledger entries, raw params not echoed (606.8625ms)
+✔ W481 flag ON local read: one gate audit before the single adapter call, no egress, operationKeySha256/detailsSha256 bind the classifier descriptor, token never leaks (659.612041ms)
+✔ W481 flag ON local_mutation: validated host metadata yields one allowed gate + one invoke with local_mutation details; body metadata cannot raise/lower and invalid metadata is quarantined (523.38175ms)
+✔ W481 flag ON approval: one requires_approval gate audit, 0 invoke; exact approval then one allow gate + one invoke; replay approval_consumed keeps invoke count at 1 (819.426209ms)
+✔ W481 flag ON remote: classification_remote_prohibited at the one gate, 0 invoke, 0 egress ledger entries, no token leak, same operationId on retry, metadata cannot lower it (511.545541ms)
+✔ W481 wiring helper remote allow (injected fakes): exact order gate once -> attemptRemote once -> invoke once, with the documented callback shapes and no raw token in any argument (0.798041ms)
+✔ W481 wiring helper deny/throw: one gate -> one attemptRemote -> zero invoke and v7SinkBlocked(denial); gate requires_approval preserves decision; OFF is a pure pass-through (0.772875ms)
+✔ SW-495 static contract: app.js 14737 lines, gate-before-engine wiring only on check/preview/apply, read-only imports, no bundled key (9.742125ms)
+✔ SW-495 no trust fails closed 503 on check/preview/apply with the whole update root unchanged; invalid registries and clock fail closed (1100.813875ms)
+✔ SW-495 independently signed candidate passes check→preview→apply; a no-trust runtime still serves GET status and healthy rollback (1600.115083ms)
+✔ SW-495 check refuses unsigned/wrong-schema/tampered/tampered-trust candidates with exact codes and leaves the whole update root untouched (848.403917ms)
+✔ SW-495 staged artifact tamper is refused at preview and apply before consent consumption or backup, then the same token applies the repaired candidate (1036.744667ms)
+✔ SW-495 staged manifest/envelope tamper matrix refuses exact preview codes read-only and apply returns candidate_integrity_failed before consuming the token (1133.502292ms)
+✔ SW-495 signature expiry at apply is denied through the injected clock before consent consumption; restoring the clock lets the same token apply (746.73575ms)
+✔ SW-565 parity: the direct scripts/shall-updates.mjs engine refuses unsigned/no-trust candidates and accepts a signed one (347.468833ms)
+✔ SW-521 owner GET returns the real wired report: 40 catalog rows, canonical github state, real installed/connection provenance, explicit receipts, no-store (878.349291ms)
+✔ SW-521 query audit: request userKey/ownerId/accountId are ignored; explicit workspaceId is validated by the server resolver (29.909334ms)
+✔ SW-521 central auth gate already answers signed-out 401 and signed-in non-owner 403 before the handler (14.659042ms)
+✔ SW-521 owner non-GET reaches the wired route handler and returns 405 Allow: GET with no-store (26.856458ms)
+✔ SW-521 the health route is registered before /api/v1/plugins/:id: health wins and the :id lookup still returns the installed plugin (15.657333ms)
+✔ SW-521 scope mismatch fails closed 403: a resolver scope whose userKey is not the authenticated principal never collects sources (13.142875ms)
+✔ SW-521 read-only proof: owner GET/405/non-owner requests leave the business DB, the real plugin-connections store and directory bytes unchanged (38.01675ms)
+✔ SW-521 wiring contract: app.js stays exactly 14737 lines, registers the helper before :id, no client change, helper performs no probe/network/write (12.317375ms)
+✔ SW-521 default receipts are the dated catalog snapshot (5/40, explicitly catalog-snapshot); an explicit empty list is honest 0/40 not-verified (8.829875ms)
+✔ W438 owner GET is wired: real persisted state -> real report, provenance, limitations and correction routes; no content leak and no write in the context state row (869.81775ms)
+✔ W438 auth gate: signed-out 401 auth/not-signed-in, real signed-in non-owner 403 authz/route-not-wired, owner 200 (518.578291ms)
+✔ W438 owner non-GET methods are 405 with allow: GET and no report; request path/owner/workspace fields are ignored (830.037583ms)
+✔ W438 corrupt persisted state fails closed: malformed JSON and digest mismatch -> 503 state_corrupt, missing state -> 503 state_unavailable; no repair write (884.145083ms)
+✔ W444 corrupt persisted state fails closed as 503 state_corrupt, never 500: malformed digest, invalid entry, duplicate id, invalid scope; auth 401 and owner non-GET 405 are unchanged (553.134792ms)
+✔ W438 in-memory runtime (:memory:) reads the real context state through the memory adapter branch; owner 200, non-owner 403, state unchanged (240.441ms)
+✔ W438 the wired reader opens the SQLite file read-only: repeated reads leave db and wal bytes unchanged (838.667375ms)
+✔ W438 wiring is minimal and additive: app.js stays under budget, registers once, and derives only server values (9.437041ms)
+✔ W543 fixture: real createApp runtime applies 70 migrations to a temp SQLite file and dataDir; owner/observer/nonmember/foreign sessions resolve through the loopback IdP (912.467208ms)
+✔ W543 owner and observer GET return the real single-project graph: shape/scope/digest equal the direct adapter, observations are null (honest empty graph), injected v7Now clock, no business write (642.976916ms)
+✔ W543 project isolation: the graph for project A never contains project B workspace/repository/content (and vice versa) (831.418792ms)
+✔ W543 central auth gate: signed-out 401 before any authorization; observer 200; same-tenant non-member and foreign 404 indistinguishable; role-less 403; archived 403; missing 404; restore 200 (783.326125ms)
+✔ W543 authorization flow (instrumented real principalAuthz): gate authorize(project read) -> handler check(project read) -> anchor accessibleIds(project+workspace read); non-member stops at the gate; non-GET stops before handler authorization (662.790708ms)
+✔ W543 GET-only: authorized POST/PUT/PATCH/DELETE/OPTIONS/HEAD are 405 with Allow: GET and no graph; anonymous POST is 401 (auth before method); non-member POST is 404 (973.104959ms)
+✔ W543 registered handler contract: malformed ids -> 400 before authorization; missing/invalid session -> 401; non-GET -> 405; missing trusted anchor -> 500 invalid_configuration with 0 clock reads (872.5635ms)
+✔ W543 503 fail-closed: a missing SQLite file -> state_unavailable on the live route (restored 200); garbage bytes via the real wiring reader -> state_corrupt with a fixed body, no path/sqlite/driver echo (882.180833ms)
+✔ W543 unsafe persisted labels: project / workspace / repository labels with path forms return fixed 500 unsafe_response with no echo and no mutation; a credential-shaped token is redacted or withheld; restore -> 200 (516.959417ms)
+✔ W543 :memory: runtime: 70 migrations, owner/observer 200 matches the SELECT-only memory-builder bundle with observations null, non-member 404, no business writes, no DB file (218.252542ms)
+✔ W543 read-only: a wired handler call succeeds with SQLite PRAGMA query_only=ON; after runtime.db.close() two wired file-reader reads leave main DB and WAL data bytes unchanged; a read-only handle refuses INSERT (340.47225ms)
+✔ W543 trusted expectedProjectScope anchor: owner/observer exact anchor from real project/workspace/repository rows; non-member/foreign null; role change null; unauthorized-workspace tamper 404; authorized-workspace tamper accepted (documented limit); concurrent repo insert -> 500 invalid_reader_result then 200 (383.906792ms)
+✔ W543 direct project share (real ResourceShareService rows): a same-tenant non-member with only an exact project read share gets 200 (anchor workspace fallback), same graph as owner; revoking the share removes access -> 404 (389.088167ms)
+✔ W543 spoof ignored: query/body/header values never select owner/project/path/clock/observations; self-asserted identity headers -> 400; no fetch/network during graph GET; static sources import no network (333.459166ms)
+✖ W543 wiring guard: app.js stays at 16,290 lines with one graph gate branch and one registration after v7NowFn/project health and before the owner fallthrough; helper is read-only/single-project/null-observations; base source digests unchanged (6.005334ms)
+✖ final: all recorded evaluations passed, base source digests unchanged after the run, opt-in evidence JSON written (1.205625ms)
+✔ W531 owner GET is wired: real single-project graph, digest, provenance, injected v7Now clock, no data writes (1019.034458ms)
+✔ W531 auth gate: signed-out 401, observer 200, same-tenant non-member and foreign 404 (indistinguishable), role without read 403 (899.064625ms)
+✔ W531 authorized non-GET methods are 405 + Allow: GET; request query/header fields select nothing (677.100042ms)
+✔ W531 registered handler mappings: 400 bad id, 401 missing session, 405 method, 500 invalid_configuration when no trusted anchor can be established (873.300209ms)
+✔ W531 503 mappings: missing SQLite file -> state_unavailable (live), corrupt bytes -> state_corrupt (handler), restored -> 200 (916.350708ms)
+✔ W531 live 500 mapping: a path-shaped persisted project label is withheld as unsafe_response, no secret echo, restored 200 (566.195709ms)
+✔ W531 in-memory runtime (:memory:) reads the graph through the memory builder; observer 200, non-member 404, no data writes (287.0445ms)
+✔ W531 the wired file reader opens SQLite read-only: repeated helper reads leave db/WAL bytes unchanged and the handle refuses INSERT (414.479917ms)
+✔ W531 scope resolver anchor: exact DB workspace + repository rows, direct project-share fallback, fail closed when no trusted anchor exists (333.926541ms)
+✔ W531 gate helper authorizes only this path with project read and passes the gate decision through (0.550958ms)
+✔ W531 wiring is minimal and additive: app.js stays under the 16,291-line budget at its 16,290-line base, registers once after project health, and the helper reads no request-selected input (3.355541ms)
+✔ W531 helper construction fails closed when principalAuthz is absent (0.153708ms)
+✔ W458 fixture: real createApp runtime applies 70 migrations to a temp SQLite/dataDir with loopback-IdP owner/observer/nonmember/foreign sessions (1096.273458ms)
+✔ W458 owner and observer GET return the real adapter report at injected v7Now; whole-table snapshot excluding only the session heartbeat is unchanged (775.619ms)
+✔ W458 signed-out, forged-cookie and revoked-session requests are 401 before any authorization; anonymous POST is 401 not 405 (598.314875ms)
+✔ W458 membership matrix: non-member, foreign owner, foreign project and missing id are indistinguishable 404 authz/not-found with no report (890.879292ms)
+✔ W458 role without read, archived project and archived workspace are 403 authz/forbidden|resource-archived; restoring each returns 200 (816.38ms)
+✔ W458 an explicit project read share grants the same-tenant non-member 200; revoking the share returns 404 (545.645958ms)
+✔ W458 authorized non-GET methods are 405 + Allow: GET; signed-out POST is 401 and non-member POST is 404; spoof body is not echoed (749.898459ms)
+✔ W458 query/header spoof fields select no owner, project, path or clock; observer stays observer and non-member stays 404 (335.660375ms)
+✔ W458 encoded project ids match the gate and the handler with one decode (space/%/+/#/?/&/unicode); encoded-slash and near-miss paths never return a report (421.381625ms)
+✔ W458 :memory: runtime: 70 migrations, owner/observer 200 matches the SELECT-only in-memory adapter loader, nonmember 404, corrupt state 503, no business writes (241.68825ms)
+✔ W458 corrupt integration state -> 503 state_corrupt with no repair/leak; missing SQLite file -> 503 state_unavailable; corrupt workspace lifecycle -> 403 fail closed; restore -> 200 (459.209459ms)
+✔ W458 the wired file reader opens SQLite read-only: repeated reads leave the closed DB/WAL data bytes unchanged and equal the adapter (366.017666ms)
+✔ W474 revalidated F4: normal 200 leaks no dataDir/path/secret; persisted /Users, /workspace, D:/, ~/, file: labels -> 500 unsafe_response with no echo; a ghp_ label is redacted (445.428667ms)
+✔ W474 revalidated F3 through the wired runtime: out-of-range finite clock (Date max +1 ms, 1e20) -> 500 invalid_configuration, reader 0 / handler authorize 1; invalid clock string invalid_configuration; restore 200 (306.912292ms)
+✔ W474 revalidated F1/F2: tampered digest and cross-project bundle at the handler boundary are 500 invalid_reader_result with no report/id echo; the wired createApp path still serves the real bound, digest-valid report (288.241ms)
+✔ W458 wiring guard: app.js is 14737 lines under the 16,291 budget, registers the route once after v7NowFn, gate branch precedes the owner fallthrough, reader stays read-only and UI is unchanged (9.160708ms)
+✔ W445 owner GET is wired: real persisted report/provenance/limitations via v7NowFn, real membership authz, no data writes (997.788125ms)
+✔ W445 auth gate: signed-out 401, observer 200, same-tenant non-member and foreign 404 (indistinguishable), role without read 403 (682.012625ms)
+✔ W445 authorized non-GET methods are 405 + Allow: GET; request query/header fields select nothing (646.055791ms)
+✔ W445 corrupt integration state -> 503 state_corrupt; missing SQLite file -> 503 state_unavailable; restored -> 200 (956.79525ms)
+✔ W445 in-memory runtime (:memory:) reads the real report through the memory branch; observer 200, non-member 404, no data writes (237.10975ms)
+✔ W445 the wired file reader opens SQLite read-only: repeated helper reads leave db/WAL bytes unchanged (822.050834ms)
+✔ W445 wiring is minimal and additive: app.js stays under the 16,291-line budget, registers once, and reads no request-selected input (10.16925ms)
+✔ W445 helper construction fails closed when principalAuthz is absent (0.328042ms)
+✔ W445 gate helper authorizes only this path with project read and passes the gate decision through (0.189709ms)
+✔ APPJS-EXTRACTION-1 static: registrar owns exactly the 55 original v7 routing/team routes in order (3.87675ms)
+✔ APPJS-EXTRACTION-1 static: app.js calls the registrar at the original sequence point, then Auto Team explain (4.911625ms)
+✔ APPJS-EXTRACTION-1 static: effective route table after expansion equals the 749-route baseline digests (2.242625ms)
+✔ APPJS-EXTRACTION-1 HTTP: real createApp serves extracted routing/team routes and Auto Team explain (698.602458ms)
+✔ APPJS-EXTRACTION-1 HTTP: auth-configured app still gates extracted routes (signed-out 401) (480.815208ms)
+✔ S-01 pure: grid-run payload binds exact run + schedule snapshot; manual v1 hash never matches; every material change moves the hash; refusal matrix (4.386ms)
+✔ S-01 grid approval: owner request for one queued grid run → approve → executor tick consumes once and executes once (default OFF, no network) (676.481833ms)
+✔ S-01 grid approval withholding: rejected, expired and revoked approvals never execute; the queued run stays queued and a fresh declaration works (2127.734292ms)
+✔ S-01 grid approval reuse: run A approval executes only run A; a copied/injected registration for run B cannot reuse it (456.441166ms)
+✔ S-01 grid approval binding tamper: wrong decided_by, requested_by or scope_id withholds the run; restoring them allows the one valid execution (686.84225ms)
+✔ S-01 grid approval bypass attempts: injected requires_approval flag, manual v1 approval and manual run-now admission cannot bypass the grid per-run approval (484.476042ms)
+✔ S-01 grid approval concurrency: Promise.all request replay returns one approval; Promise.all and a raced executor tick claim/materialize/consume exactly once (255.5045ms)
+✔ S-01 grid approval restart: persisted approval/marker survive restart; recovery tick and scheduler execute exactly once and post-consumption revoke stays refused (286.054083ms)
+✔ S-01 grid approval stale rule: a recurrence edit cancels the stale queued approved grid run (ruleStaleCancelled) without a prompt/consumption (244.981375ms)
+✔ S-01 grid approval resume: pause/resume leaves the queued run queued; the pre-pause approval is stale and a fresh approval on the current revision executes once (310.667916ms)
+✔ S-01 grid approval retry: an approved external_write grid run that fails suppresses retry (no second run/prompt/consumption) (284.722208ms)
+✔ S-01 grid approval invalidation: editing instructions/title/action safety after approval makes the plan stale (never consumed); fresh approval runs the new plan (497.4235ms)
+✔ S-01 grid approval guards: strict HTTP bodies, run/schedule state refusals, non-owner service actors and zero writes on refusal (275.985708ms)
+✔ S-01 grid approval wiring: app.js stays 14737 lines, one approval-revoke POST and the reused approval-request POST, no dispatch/network in new service methods, executor guard intact (4.62775ms)
+✔ S-01 grid approval auth matrix: signed-out 401, non-owner 403/404 on request/revoke, admin decide 403 owner-only, owner request/approve/revoke work and the run executes once (340.227916ms)
+✔ S-01 grid approval archive gate: an archived destination defers the approved grid run without burning the approval; restoring executes it once (174.520667ms)
+✔ W753 regression restart re-arm: autoStartScheduler with a persisted sendNowNext marker boots without ReferenceError and executes the marked prompt (181.966375ms)
+✔ V7 approval run-now: request → owner approve → run-now consumes the approval once and queues one requires_approval run; approve alone queues nothing (670.383125ms)
+✔ V7 approval run-now: pending, rejected, unknown, malformed and mismatched-schedule/approver approvals are refused and never consumed (831.727083ms)
+✔ V7 approval run-now: a schedule edit after approval, another schedule/project, and expired approvals are refused without consuming (517.059792ms)
+✔ V7 approval run-now: stop-control, archived destination, overlap, pause and expiry still block a valid approval and never consume it (738.069708ms)
+✔ V7 approval run-now: safe schedules need no approval; request body/state guards and strict HTTP validation are fixed and content-free (831.308417ms)
+✔ V7 approval run-now: Promise.all with one approval and distinct keys consumes exactly once (one 202, the rest approval-consumed, one run/marker) (280.376375ms)
+✔ V7 approval run-now auth: signed-out 401, non-owner 403, observer 403, cross-tenant 404, and a different-account approval is refused as mismatched (433.536791ms)
+✔ V7 approval run-now + executor: an approved run materializes once only when the opt-in tick runs; a post-admission schedule edit cancels the stale approved plan (550.732583ms)
+✔ V7 approval run-now wiring: one additive POST approval-request route, unchanged 14737-line app.js budget, no GET route, ApprovalService reused, no dispatch in requestRunNowApproval (4.471167ms)
+✔ W742 F1 approval expiry: a consumed approval that expires after admission is reported approval_required, is cancelled on the next tick without a prompt, and a same-key replay stays idempotent (322.137958ms)
+✔ W742 F4 retry suppression: an approved external_write run that fails after the schedule is edited to safe never creates an unapproved retry run (240.340125ms)
+✔ W742 F5 approval context: a schedule.run_now approval records and renders content-free schedule/revision/hash context with no raw prompt or title (256.535875ms)
+✔ V7 run-now: owner admission queues one manual occurrence/run, dedupes by explicit key, never executes while the executor is disabled (912.149083ms)
+✔ V7 run-now: without an explicit key the deterministic 60s admission window dedupes retries and permits the next window for overlapPolicy=queue (530.66225ms)
+✔ V7 run-now HTTP: strict JSON body/header handling, 202 new / 200 idempotent, no GET route (691.108958ms)
+✔ V7 run-now refusals: paused, deleted, expired, no target, archived, stop barrier, approval-required and overlap all fail closed (1331.898333ms)
+✔ V7 run-now: Promise.all concurrent identical admissions create exactly one occurrence/run and never a prompt (221.345791ms)
+✔ V7 run-now + opt-in executor: a manual run is claimed once into one real prompt, survives a grid rule edit and is never recreated (270.8935ms)
+✔ V7 run-now auth: signed-out 401, same-org observer 403, non-owner writer 403 owner-only, cross-tenant/missing 404 (387.659875ms)
+✔ V7 run-now: a manual occurrence nominal past the pre-materialized grid does not hide missed recurrence slots from tick (296.201209ms)
+✔ V7 run-now wiring: one additive POST route, unchanged 14737-line app.js budget, no GET route and no dispatch inside runNow (4.148084ms)
+✔ APPJS-EXTRACTION-2 static: registrar owns exactly the 39 original game-studio routes in order (2.61525ms)
+✔ APPJS-EXTRACTION-2 static: app.js calls the registrar at the original sequence point and the effective route contract is unchanged (6.599417ms)
+✔ APPJS-EXTRACTION-2 HTTP: real createApp serves extracted game-studio routes (legacy local mode) (902.318541ms)
+✔ APPJS-EXTRACTION-2 HTTP: auth-configured app still gates extracted game-studio routes (signed-out 401) (523.947958ms)
+✔ APPJS-EXTRACTION-3 static: registrar owns exactly the 23 original preview routes, ordered after both owner-gate app.use calls (2.183959ms)
+✔ APPJS-EXTRACTION-3 static: app.js calls the registrar at the original sequence point and expands to the unchanged contract (15.713291ms)
+✔ APPJS-EXTRACTION-3 gate: previewRouteOwnerOnly allows auth-off/owner and denies no-session/non-owner/non-session principals before routes (12.762083ms)
+✔ APPJS-EXTRACTION-3 HTTP: real createApp serves extracted previews + capture/annotation routes (legacy local mode) (882.869542ms)
+✔ APPJS-EXTRACTION-3 HTTP: auth-configured createApp keeps signed-out 401 and non-owner 403 owner gate on extracted preview routes (915.08625ms)
+✔ APPJS-EXTRACTION-4 static: context registrar owns exactly the 23 original routes in order (7.944792ms)
+✔ APPJS-EXTRACTION-4 static: backup registrar owns exactly the 16 original routes in order and keeps the boundary-sink gates (1.1395ms)
+✔ APPJS-EXTRACTION-4 static: app.js wires both registrars at their original sequence points and expands to the unchanged 850-route contract (555.659458ms)
+✔ APPJS-EXTRACTION-4 boundary: injected v7BoundaryFacadeOn/v7SinkGate keep the blocked and legacy paths for backup writes (7.53525ms)
+✔ APPJS-EXTRACTION-4 HTTP: real createApp serves extracted context + backup routes (legacy local mode, happy/error paths, no restore) (666.7885ms)
+✔ APPJS-EXTRACTION-4 HTTP: auth-configured createApp keeps signed-out 401 and non-owner 403 on both extracted families (751.432042ms)
+✔ APPJS-EXTRACTION-5 static: gate body is byte-identical, deps are the exact 25 outer names, app.js wires it at the original point (4.598542ms)
+✔ APPJS-EXTRACTION-5 static: the moved gate still names the same 102 /api/v1 literals across 42 prefixes; representative paths come from that set (0.665208ms)
+✔ APPJS-EXTRACTION-5 unit: gate order and exact owner-only denials (release provenance, help, workspace-tree, remote-control, previews, catalog, emergency, unknown fallthrough) (5.203959ms)
+✔ APPJS-EXTRACTION-5 unit: decoded ids and action mapping are unchanged; plugin-connection getter deps are read at request time (0.796125ms)
+✔ APPJS-EXTRACTION-5 matrix: 42 prefixes x 6 methods x 3 principals equals the frozen pre-extraction decision snapshot (756 cells) (661.988916ms)
+✔ APPJS-EXTRACTION-5 HTTP: real createApp signed-out 401, non-owner owner-only 403s, owner admits, public/legacy unchanged (1422.649875ms)
+ℹ tests 362
+ℹ suites 0
+ℹ pass 354
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14632.463833
+
+✖ failing tests:
+
+test at apps/local-runtime/test/v10-help-pwr-v145-independent.test.js:237:1
+✖ AUDIT-01 source identity is Help v1.4.6: bytes / raw sha / semantic hash and counts independently recomputed (24.01775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5'
+  - 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf'
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v10-help-pwr-v145-independent.test.js:263:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5',
+    expected: 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v10-help-pwr-v145-independent.test.js:559:1
+✖ AUDIT-10 the v1.4.6 evidence JSON pins the same identity, wiring counts, H08 RED and no-GO limits; v1.4.5/v1.4.4 stay frozen (2.852792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf'
+  - 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5'
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v10-help-pwr-v145-independent.test.js:589:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf',
+    expected: 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1084:1
+✖ evidence JSON validates: refs resolve, fixture facts equal the live fixture output, counts and digests match the strict report (14.977125ms)
+  AssertionError [ERR_ASSERTION]: fingerprint bytes mismatch for apps/local-runtime/src/app.js
+
+  911795 !== 916402
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v10-r05-additional-fault-evidence.test.js:1182:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 911795,
+    expected: 916402,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js:363:1
+✖ every referenced file exists and all 48 current fingerprints match file bytes and SHA-256 (w417 9, w434 12, w436 12, w480 15) (9.854875ms)
+  AssertionError [ERR_ASSERTION]: w417: bytes mismatch for apps/local-runtime/src/app.js
+
+  911795 !== 916402
+
+      at assertEqFingerprint (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js:658:12)
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v10-r05-evidence-chain-validation.test.js:376:7)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 911795,
+    expected: 916402,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js:757:1
+✖ evidence JSON: fingerprints, scope, claims, and the w417 app.js provenance refresh match the live tree (2.127291ms)
+  AssertionError [ERR_ASSERTION]: fingerprint bytes mismatch for apps/local-runtime/src/app.js
+
+  911795 !== 916402
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v10-r05-watchdog-quota-validation.test.js:777:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 911795,
+    expected: 916402,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js:1045:1
+✖ W554 static scope: helper is read-only (fs read + path only), route imports only the adapter, app.js stays 14737 lines, no producer/beta packaging claim (5.70875ms)
+  AssertionError [ERR_ASSERTION]: app.js bytes are the W678Final current pin 911795
+
+  916402 !== 911795
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v7-p010-release-runtime-build-observation-validation.test.js:1084:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 916402,
+    expected: 911795,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js:1792:1
+✖ W543 wiring guard: app.js stays at 16,290 lines with one graph gate branch and one registration after v7NowFn/project health and before the owner fallthrough; helper is read-only/single-project/null-observations; base source digests unchanged (6.005334ms)
+  AssertionError [ERR_ASSERTION]: base source digest changed for apps/local-runtime/src/app.js
+  + actual - expected
+
+  + 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5'
+  - 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf'
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js:1855:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5',
+    expected: 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js:1894:1
+✖ final: all recorded evaluations passed, base source digests unchanged after the run, opt-in evidence JSON written (1.205625ms)
+  AssertionError [ERR_ASSERTION]: base source digest changed after the run for apps/local-runtime/src/app.js
+  + actual - expected
+
+  + 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5'
+  - 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf'
+
+      at TestContext.<anonymous> (file:///Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-869-storage-enforcement/apps/local-runtime/test/v7-p108-project-graph-route-wired-validation.test.js:1901:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'd064b2e7934cc95faafa6fbdd45d9de604144d3bb5a2afcc6a7cf25539be75b5',
+    expected: 'f2b73cd7e43353ec48d24a7f47debca6319a86bff4fe27dcdbed3c37ddd7dfcf',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+EXIT=1

@@ -1,0 +1,287 @@
+{
+  "task": "STORAGE-ADMISSION-RUNTIME-ENFORCEMENT",
+  "schema": "w869.realDefaultCheck.v1",
+  "startedAt": "2026-12-26T10:56:00.205Z",
+  "seams": {
+    "storageAdmissionOptionsPassed": 0,
+    "spawnSeamsGuarded": [
+      "modelInstallerSpawn",
+      "legacyModelInstallerSpawn"
+    ],
+    "defaultPolicy": "scripts/local/vanthor-storage-policy.json (resolved by storageAdmissionApi.js from the module location)",
+    "snapshot": "real fs.statfsSync(runtimeDataDir)",
+    "inventory": "none supplied -> real bounded storageInventoryScanner over policy roots"
+  },
+  "readOnlyStatus": {
+    "httpStatus": 200,
+    "cacheControl": "no-store",
+    "generatedAt": "2026-12-26T10:56:00.358Z",
+    "readOnly": true,
+    "dryRun": true,
+    "sideEffects": false,
+    "deletionPerformed": false,
+    "pressure": {
+      "level": "ok",
+      "reasons": [],
+      "budgetExceededBytes": 0
+    },
+    "localAiModels": {
+      "id": "local-ai-models",
+      "label": "Local AI models (~/.ollama/models)",
+      "usedBytes": 37431065875,
+      "measured": true,
+      "capBytes": 32212254720,
+      "reservedBytes": 16106127360,
+      "remainingToCapBytes": 0,
+      "overCapBytes": 5218811155,
+      "unreservedBytes": 21324938515,
+      "reclaimableBytes": 21324938515,
+      "protected": false,
+      "evictable": true,
+      "overCap": true,
+      "status": "over-cap",
+      "admissionBlockAtOrAbove": "warn"
+    },
+    "inventorySource": "scanner",
+    "inventoryCapturedAt": "2026-12-26T10:56:00.358Z",
+    "scanner": {
+      "name": "storageInventoryScanner",
+      "version": 1,
+      "readOnly": true,
+      "followsSymlinks": false,
+      "readsFileContent": false,
+      "startedAt": "2026-12-26T10:56:00.358Z",
+      "durationMs": 200,
+      "limits": {
+        "maxCategories": 32,
+        "maxRootsPerCategory": 16,
+        "maxEntriesPerCategory": 8000,
+        "maxEntriesTotal": 20000,
+        "maxDepth": 6,
+        "maxDurationMs": 200
+      },
+      "truncated": true,
+      "truncatedCategories": [
+        "ci",
+        "caches",
+        "app-backups"
+      ],
+      "categoriesProcessed": 6,
+      "categoriesMeasured": 3,
+      "entries": 9889,
+      "files": 6521,
+      "directories": 2931,
+      "bytes": 41768326705,
+      "symlinksSkipped": 437,
+      "specialEntriesSkipped": 0,
+      "errors": 0,
+      "cache": {
+        "hit": false,
+        "ageMs": 0,
+        "ttlMs": 15000
+      }
+    },
+    "quotaTotalsMeasuredCategories": 3,
+    "quotaTotalsOverCapCategories": [
+      "local-ai-models"
+    ]
+  },
+  "readOnlyPreview": {
+    "httpStatus": 200,
+    "generatedAt": "2026-12-26T10:56:00.561Z",
+    "admission": {
+      "dryRun": true,
+      "sideEffects": false,
+      "applied": false,
+      "category": "local-ai-models",
+      "requestedBytes": 550502400,
+      "categoryUsageMeasured": true,
+      "categoryUsedBytes": 37431065875,
+      "projectedCategoryBytes": 37981568275,
+      "allowed": false,
+      "blocked": true,
+      "reasons": [
+        "category-cap"
+      ],
+      "pressure": "ok",
+      "projectedFreeBytes": 157728280576,
+      "projectedDeviceUsedBytes": 836881874944,
+      "minFreeBytes": 85899345920,
+      "capBytes": 32212254720,
+      "admissionBlockAtOrAbove": "warn",
+      "headroom": {
+        "freeBytesAfterRequest": 157728280576,
+        "minFreeFloorBytes": 85899345920,
+        "freeBytesAboveMinFreeFloor": 71828934656,
+        "categoryCapHeadroomBytes": -5769313555,
+        "deviceBudgetHeadroomBytes": 157728280576
+      }
+    }
+  },
+  "curatedInstallAttempt": {
+    "httpStatus": 409,
+    "responseBytes": 1760,
+    "bodyCode": "storage_admission/blocked",
+    "hasJobId": false,
+    "details": {
+      "schema": "shall.storageRuntimeAdmission.v1",
+      "enforced": true,
+      "decision": "blocked",
+      "status": 409,
+      "code": "storage_admission/blocked",
+      "message": "Model install blocked by storage admission (category-cap). Nothing was downloaded or started.",
+      "route": "POST /api/v1/settings/models/install",
+      "source": "marketplace",
+      "model": "qwen2.5:0.5b",
+      "category": "local-ai-models",
+      "reasons": [
+        "category-cap"
+      ],
+      "reservation": false,
+      "sideEffects": false,
+      "deletionPerformed": false,
+      "request": {
+        "model": "qwen2.5:0.5b",
+        "source": "marketplace",
+        "estimateBytes": 550502400,
+        "estimateBasis": "catalog-approximate-disk-requirement",
+        "estimateApproximate": true,
+        "unknownSizeFallback": false,
+        "catalogSizeEstimateBytes": 416284672,
+        "inFlightAdmittedBytes": 0,
+        "evaluatedBytes": 550502400
+      },
+      "usage": {
+        "measured": true,
+        "categoryUsedBytes": 37431065875,
+        "remainingToCapBytes": 0,
+        "overCapBytes": 5218811155,
+        "reservedBytes": 16106127360
+      },
+      "limits": {
+        "capBytes": 32212254720,
+        "reservedBytes": 16106127360,
+        "minFreeBytes": 85899345920,
+        "admissionBlockAtOrAbove": "warn"
+      },
+      "snapshot": {
+        "totalBytes": 994610155520,
+        "freeBytes": 158278782976,
+        "usedBytes": 836331372544,
+        "pressure": "ok",
+        "pressureReasons": []
+      },
+      "inventory": {
+        "source": "scanner",
+        "measured": true,
+        "name": "storageInventoryScanner",
+        "version": 1,
+        "durationMs": 186,
+        "truncated": true,
+        "categoriesMeasured": 3
+      },
+      "evaluation": {
+        "allowed": false,
+        "reasons": [
+          "category-cap"
+        ],
+        "requestedBytes": 550502400,
+        "projectedFreeBytes": 157728280576,
+        "projectedDeviceUsedBytes": 836881874944,
+        "projectedCategoryBytes": 37981568275,
+        "pressure": "ok"
+      },
+      "checkedAt": "2026-12-26T10:56:00.563Z"
+    }
+  },
+  "legacyInstallAttempt": {
+    "httpStatus": 409,
+    "responseBytes": 1773,
+    "bodyCode": "storage_admission/blocked",
+    "hasJobId": false,
+    "details": {
+      "schema": "shall.storageRuntimeAdmission.v1",
+      "enforced": true,
+      "decision": "blocked",
+      "status": 409,
+      "code": "storage_admission/blocked",
+      "message": "Model install blocked by storage admission (category-cap). Nothing was downloaded or started.",
+      "route": "POST /api/v1/models/install",
+      "source": "huggingface",
+      "model": "hf.co/w353/model-fixture",
+      "category": "local-ai-models",
+      "reasons": [
+        "category-cap"
+      ],
+      "reservation": false,
+      "sideEffects": false,
+      "deletionPerformed": false,
+      "request": {
+        "model": "hf.co/w353/model-fixture",
+        "source": "huggingface",
+        "estimateBytes": 16106127360,
+        "estimateBasis": "policy-unreserved-headroom-reserve",
+        "estimateApproximate": true,
+        "unknownSizeFallback": true,
+        "catalogSizeEstimateBytes": null,
+        "inFlightAdmittedBytes": 0,
+        "evaluatedBytes": 16106127360
+      },
+      "usage": {
+        "measured": true,
+        "categoryUsedBytes": 37431065875,
+        "remainingToCapBytes": 0,
+        "overCapBytes": 5218811155,
+        "reservedBytes": 16106127360
+      },
+      "limits": {
+        "capBytes": 32212254720,
+        "reservedBytes": 16106127360,
+        "minFreeBytes": 85899345920,
+        "admissionBlockAtOrAbove": "warn"
+      },
+      "snapshot": {
+        "totalBytes": 994610155520,
+        "freeBytes": 158278909952,
+        "usedBytes": 836331245568,
+        "pressure": "ok",
+        "pressureReasons": []
+      },
+      "inventory": {
+        "source": "scanner",
+        "measured": true,
+        "name": "storageInventoryScanner",
+        "version": 1,
+        "durationMs": 150,
+        "truncated": true,
+        "categoriesMeasured": 3
+      },
+      "evaluation": {
+        "allowed": false,
+        "reasons": [
+          "category-cap"
+        ],
+        "requestedBytes": 16106127360,
+        "projectedFreeBytes": 142172782592,
+        "projectedDeviceUsedBytes": 852437372928,
+        "projectedCategoryBytes": 53537193235,
+        "pressure": "ok"
+      },
+      "checkedAt": "2026-12-26T10:56:00.751Z"
+    }
+  },
+  "spawnCallsObserved": [],
+  "modelRows": 0,
+  "refusalAuditRows": [
+    {
+      "action": "storage_admission.model_install_blocked",
+      "c": 2
+    }
+  ],
+  "notes": [
+    "Default createApp: no storageAdmission* option supplied; shipped policy file, real fs.statfsSync and real bounded metadata-only scanner were used.",
+    "Spawn seams were fake guards only so no real ollama pull could start; they recorded zero calls.",
+    "No download was started, no job was created, no model-storage file was written or deleted; only the temp SQLite audit rows exist."
+  ],
+  "finishedAt": "2026-12-26T10:56:00.902Z"
+}

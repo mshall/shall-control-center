@@ -1,0 +1,19 @@
+✔ W869 estimate policy: catalog disk requirement for curated models, policy unreserved-headroom reserve for unknown-size legacy pulls (0.677167ms)
+✔ W869 gate: allowed when measured usage, free space and pressure satisfy policy; in-flight admitted estimates are added to the request (2.395041ms)
+✔ W869 gate: category-cap (already over cap and growth crossing the cap), pressure and min-free-floor deny with a fixed 409 blocked decision (0.6085ms)
+✔ W869 gate: missing/unmeasured usage, scanner failures, config problems and snapshot failures all fail closed with fixed 503 codes (1.142458ms)
+✔ W869 gate: bounded scanner measurement of a synthetic temp model root is enforced read-only, and a truncated scan stays unmeasured/fail-closed (7.047917ms)
+✔ W869 route curated: over-cap install returns fixed 409 with no spawn, no job and no model-storage write; the same request succeeds with the unchanged 202 contract once measured usage is within policy (137.128208ms)
+✔ W869 route curated: pressure 409 and unmeasured/scanner/broken-config/snapshot 503 refusals block before any spawn or job, and invalid names keep their 400 with no storage work (655.886917ms)
+✔ W869 route legacy: over-cap and headroom-exhausted HuggingFace pulls return 409 with no job/spawn; a healthy pull keeps the 202 {jobId, command} contract (310.204459ms)
+✔ W869 route concurrency: an in-flight admitted estimate blocks a second concurrent install that would fit on storage alone, and is released when the first job finishes (95.741041ms)
+✔ W869 boundary precedence: with storage blocked, a boundary deny rule still returns 403 policy_denied and writes no storage refusal row (98.1465ms)
+✔ W869 auth precedence: signed-out 401 and signed-in non-owner 403 precede storage refusal with zero spawn/audit; the owner then receives the real 409 refusal (173.625875ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1663.69525
