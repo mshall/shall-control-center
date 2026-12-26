@@ -1000,7 +1000,30 @@ test('FINDING F3 FIXED in v1.4.6 (Low, absolute wording): GET on open, explicit 
   const applyBody = CLIENT.slice(applyStart, CLIENT.indexOf('async function navigateAction(action)', applyStart));
   assert.ok(applyBody.includes('await loadCurrentView();'), 'applyRouteChange reloads the view');
   assert.ok(CLIENT.includes('async function navigateAction(action) {'));
-  assert.ok(CLIENT.includes('if (result && !result.changed) await loadCurrentView();'), 're-entering the same view reloads it');
+  // W877 added the Operations Center overlay on top of the route. Re-entering
+  // the same route still reloads the current view exactly once: when the
+  // overlay was open, navigateAction's routesEqual branch closes it, re-reads
+  // the underlying view itself and returns { changed: false, opsClosed: true }
+  // so setView must not issue a second duplicate read. No polling is added.
+  const navStart = CLIENT.indexOf('async function navigateAction(action) {');
+  const navBody = CLIENT.slice(navStart, CLIENT.indexOf('// Browser Back/Forward:', navStart));
+  assert.ok(
+    navBody.includes('await loadCurrentView();\n      return { changed: false, opsClosed: true };'),
+    'closing the Operations Center overlay on a same-route navigation re-reads the underlying view once',
+  );
+  const setViewStart = CLIENT.indexOf('async function setView(view, { keepSidebar = false } = {}) {');
+  assert.ok(setViewStart > 0, 'setView is present');
+  const setViewBody = CLIENT.slice(setViewStart, CLIENT.indexOf('function writeRouteUrl(', setViewStart));
+  assert.equal(
+    (setViewBody.match(/\bif \(result && !result\.changed && !result\.opsClosed\) await loadCurrentView\(\);/g) ?? []).length,
+    1,
+    're-entering the same view reloads it once (skipping only the reload navigateAction already performed for an Operations Center close)',
+  );
+  assert.equal(
+    setViewBody.includes('if (result && !result.changed) await loadCurrentView();'),
+    false,
+    'the pre-W877 unconditional reload is gone (it would double-read after an Operations Center close)',
+  );
   assert.ok(CLIENT.includes('await applyRouteChange(before.route, next.route);'), 'route changes go through applyRouteChange');
   assert.ok(CLIENT.includes("else if (state.view === 'remote') { await loadRemote(); loadPowerRecovery().catch(() => {}); }"));
   // Still no polling timer: only the load-on-open branch and explicit Refresh call loadPowerRecovery.

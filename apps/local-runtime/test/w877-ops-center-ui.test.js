@@ -247,6 +247,8 @@ function createHarness(options = {}) {
     'openOperationsCenter', 'loadOpsOverview', 'opsCenterDrill', 'opsCenterRestoreUnderlying',
     'opsCenterCloseState', 'opsCenterReset', 'opsCenterAccess', 'paintOpsOverview', 'handleViewClick',
     'activatePrimaryTab', 'applyLocale', 'currentLocale', 'openAccountSettings', 'setView',
+    // W886 regression coverage: auth reset and underlying-chrome restore.
+    'finishSignedOut', 'resetWorkspaceMemory', 'renderAuthScreen', 'updateRouteStatus',
   ];
   const script = `${SOURCE.slice(start, stop)}
 ;globalThis.__sidebar = { ${exportNames.join(', ')},
@@ -873,4 +875,215 @@ test('W877 VM: hostile server strings are escaped on every rendered field; RTL/A
   assert.equal(opsCalls(h).length, 6, 'locale switch while open repaints without refetch');
   assert.ok(html(h).includes('data-ops-center="overview"') && html(h).includes('Executive Overview'));
   assert.ok(html(h).includes('data-ops-status="ready"'));
+});
+
+// ---------------------------------------------------------------------------
+// 8. W886 regressions — leaving the overlay restores the underlying chrome,
+//    auth reset closes it across EN and AR/RTL, same-route close reads once.
+// ---------------------------------------------------------------------------
+function ensureRouteStatus(h) {
+  if (!h.getElement('#v3-route-status')) {
+    const el = h.document.createElement('div');
+    el.id = 'v3-route-status';
+    el.setAttribute('role', 'status');
+  }
+  return h.getElement('#v3-route-status');
+}
+function promptsCalls(h) {
+  return h.fetchCalls.filter((call) => {
+    try { return new URL(call.path, 'http://127.0.0.1:3995').pathname === '/api/v1/prompts'; } catch { return false; }
+  });
+}
+
+test('W886 VM: Back, same-route navigation, the active experience tab and Account settings restore the underlying view chrome in EN and AR/RTL without extra Operations Center reads', async () => {
+  for (const locale of ['en', 'ar']) {
+    const h = createHarness({ url: CODE_BOOT, ops: { responses: opsFixtures() } });
+    await bootOwner(h);
+    if (locale === 'ar') { h.api.applyLocale('ar', { persist: false, rerender: true }); await tick(); }
+    assert.equal(h.documentElement.lang, locale);
+    assert.equal(h.documentElement.dir, locale === 'ar' ? 'rtl' : 'ltr');
+    const viewEl = h.getElement('#v3-view');
+    const composer = h.getElement('#v3-composer-wrap');
+    const status = ensureRouteStatus(h);
+    h.api.updateRouteStatus();
+    const bootClass = viewEl.className;
+    const bootStatus = status.textContent;
+    assert.equal(composer.hidden, false, `${locale}: composer visible on the underlying Code view`);
+    assert.ok(bootClass.includes('experience-view'), `${locale}: underlying Code view class recorded`);
+    assert.ok(bootStatus.length > 0, `${locale}: route status recorded`);
+    const openedAnnounce = locale === 'ar' ? 'فُتح مركز العمليات' : 'Operations Center opened';
+
+    // 1) Explicit Back control.
+    await openOpsAndWait(h);
+    assert.equal(composer.hidden, true, `${locale}: composer hidden while overlay is open`);
+    assert.equal(viewEl.className, 'view ops-center-view');
+    assert.ok(status.textContent.includes(openedAnnounce), `${locale}: opened announcement localized`);
+    assert.equal(opsCalls(h).length, 6);
+    h.api.handleViewClick({ target: opsButton({ opsClose: '1' }) });
+    await waitFor(() => composer.hidden === false && html(h).includes('CODE WORKSPACE'), `${locale}: Back restores Code chrome`);
+    await tick();
+    assert.equal(viewEl.className, bootClass, `${locale}: Back restores the underlying view class`);
+    assert.equal(status.textContent, bootStatus, `${locale}: Back restores the route status announcement`);
+    assert.equal(opsCalls(h).length, 6, `${locale}: Back does not re-read Operations Center`);
+
+    // 2) Same-route destination returns to the underlying view: one read, chrome back.
+    await openOpsAndWait(h);
+    assert.equal(opsCalls(h).length, 12);
+    const beforeSameRoute = promptsCalls(h).length;
+    await h.api.setView('code');
+    await tick();
+    assert.equal(h.api.getOpsUi().open, false, `${locale}: same-route destination closes the overlay`);
+    assert.equal(composer.hidden, false, `${locale}: same-route close restores the composer`);
+    assert.equal(viewEl.className, bootClass, `${locale}: same-route close restores the underlying view class`);
+    assert.equal(status.textContent, bootStatus, `${locale}: same-route close restores the route status`);
+    assert.equal(promptsCalls(h).length - beforeSameRoute, 1, `${locale}: same-route close re-reads the underlying Code view exactly once`);
+    assert.equal(opsCalls(h).length, 12, `${locale}: same-route close does not re-read Operations Center`);
+
+    // 3) Active experience tab (the primary tab is already code) closes via opsCenterRestoreUnderlying.
+    await openOpsAndWait(h);
+    assert.equal(opsCalls(h).length, 18);
+    const beforeTab = promptsCalls(h).length;
+    await h.api.activatePrimaryTab('code');
+    await tick();
+    assert.equal(h.api.getOpsUi().open, false, `${locale}: active experience tab closes the overlay`);
+    assert.equal(composer.hidden, false, `${locale}: active tab restores the composer`);
+    assert.equal(viewEl.className, bootClass, `${locale}: active tab restores the underlying view class`);
+    assert.equal(status.textContent, bootStatus, `${locale}: active tab restores the route status`);
+    assert.equal(promptsCalls(h).length - beforeTab, 1, `${locale}: active tab restores the underlying view once`);
+    assert.equal(opsCalls(h).length, 18, `${locale}: active tab does not re-read Operations Center`);
+
+    // 4) Account settings takes over: non-experience chrome hides the composer and drops ops-center-view.
+    await openOpsAndWait(h);
+    assert.equal(opsCalls(h).length, 24);
+    const computeBeforeSettings = h.fetchCalls.filter((call) => String(call.path).includes('/api/v1/compute/nodes')).length;
+    await h.api.openAccountSettings();
+    await tick();
+    assert.equal(h.api.getOpsUi().open, false, `${locale}: Account settings closes the overlay`);
+    assert.equal(composer.hidden, true, `${locale}: Settings (non-experience view) keeps the composer hidden`);
+    assert.equal(viewEl.className.includes('ops-center-view'), false, `${locale}: stale ops-center-view class removed`);
+    assert.equal(status.textContent.includes(openedAnnounce), false, `${locale}: opened Operations Center announcement no longer shown`);
+    assert.deepEqual(Object.keys(h.api.getOpsUi().results), [], `${locale}: closing via Account settings drops Operations Center results`);
+    assert.equal(h.api.getOpsUi().loaded, false, `${locale}: Operations Center is no longer loading/loaded`);
+    const computeAfterSettings = h.fetchCalls.filter((call) => String(call.path).includes('/api/v1/compute/nodes')).length;
+    assert.equal(computeAfterSettings, computeBeforeSettings, `${locale}: Account settings never re-reads the Operations Center compute source`);
+  }
+
+  // Chat is the primary composer view: Back must bring the composer back too.
+  const chat = createHarness({ url: CHAT_BOOT_W2, ops: { responses: opsFixtures() } });
+  await bootOwner(chat);
+  const chatView = chat.getElement('#v3-view');
+  const chatComposer = chat.getElement('#v3-composer-wrap');
+  const chatClass = chatView.className;
+  assert.ok(chatClass.includes('chat-view'));
+  assert.equal(chatComposer.hidden, false);
+  await openOpsAndWait(chat);
+  assert.equal(chatComposer.hidden, true);
+  chat.api.handleViewClick({ target: opsButton({ opsClose: '1' }) });
+  await waitFor(() => chatComposer.hidden === false && chatView.className === chatClass, 'Chat composer and view class restored after Back');
+  assert.equal(opsCalls(chat).length, 6, 'Chat Back does not re-read Operations Center');
+
+  // Account settings over an underlying Settings view: closing the overlay
+  // must still clear ops-center-view and the opened announcement.
+  const settingsBoot = createHarness({ url: '/v3?workspaceId=w1&experience=chat&view=settings', ops: { responses: opsFixtures() } });
+  await bootOwner(settingsBoot);
+  const settingsView = settingsBoot.getElement('#v3-view');
+  const settingsStatus = ensureRouteStatus(settingsBoot);
+  settingsBoot.api.updateRouteStatus();
+  const settingsBootStatus = settingsStatus.textContent;
+  await openOpsAndWait(settingsBoot);
+  assert.equal(settingsView.className, 'view ops-center-view');
+  assert.ok(settingsStatus.textContent.includes('Operations Center opened'));
+  await settingsBoot.api.openAccountSettings();
+  await tick();
+  assert.equal(settingsBoot.api.getOpsUi().open, false, 'Account settings over Settings closes the overlay');
+  assert.equal(settingsBoot.getElement('#v3-composer-wrap').hidden, true, 'Settings keeps the composer hidden');
+  assert.equal(settingsView.className, 'view', 'ops-center-view class removed when Settings was already the current view');
+  assert.equal(settingsStatus.textContent, settingsBootStatus, 'Settings route status restored after closing the overlay');
+});
+
+test('W886 VM: auth reset closes Operations Center and drops buffered + late responses in EN and AR/RTL, with no global leak', async () => {
+  assert.equal(
+    /(?:globalThis|window)\.(?:opsCenterReset|opsCenterRestoreChrome)\s*=/.test(SOURCE),
+    false,
+    'reset/restore stay module-local (never assigned on window/globalThis)',
+  );
+  for (const locale of ['en', 'ar']) {
+    const h = createHarness({ url: CODE_BOOT, ops: { responses: opsFixtures() } });
+    await bootOwner(h);
+    if (locale === 'ar') { h.api.applyLocale('ar', { persist: false, rerender: true }); await tick(); }
+    const viewEl = h.getElement('#v3-view');
+    const composer = h.getElement('#v3-composer-wrap');
+    await openOpsAndWait(h);
+    const seqBefore = h.api.getOpsUi().requestSeq;
+    assert.equal(Object.keys(h.api.getOpsUi().results).length, 6);
+    assert.equal(opsCalls(h).length, 6);
+
+    // Start a Refresh with one deliberately deferred source; the auth reset
+    // happens while that read is still in flight.
+    let release;
+    const deferred = new Promise((resolve) => { release = resolve; });
+    h.ops.fail['/api/v1/health'] = () => deferred;
+    const refresh = h.api.loadOpsOverview({ reason: 'test-refresh' });
+    await tick();
+    assert.equal(h.api.getOpsUi().loading, true, `${locale}: refresh in flight`);
+    assert.equal(opsCalls(h).length, 12, `${locale}: refresh issued one GET per source`);
+
+    h.api.finishSignedOut({ reason: 'session-ended', notice: { kind: 'error', text: 'synthetic session end' } });
+    await tick();
+    const ui = h.api.getOpsUi();
+    assert.equal(ui.open, false, `${locale}: auth reset closes the overlay`);
+    assert.equal(ui.loading, false, `${locale}: auth reset clears loading`);
+    assert.deepEqual(Object.keys(ui.results), [], `${locale}: buffered Operations Center results dropped`);
+    assert.ok(ui.requestSeq > seqBefore, `${locale}: in-flight request sequence invalidated`);
+    assert.equal(h.api.getNav(), null, `${locale}: auth reset drops the previous route state`);
+    assert.equal(h.api.state.auth.phase, 'signed_out', `${locale}: auth landed signed out`);
+    assert.equal(composer.hidden, true, `${locale}: auth landing owns the chrome; composer stays hidden`);
+    assert.equal(viewEl.className, 'view', `${locale}: stale ops-center-view class removed by auth reset`);
+    assert.ok(!html(h).includes('data-ops-center'), `${locale}: no Operations Center markup remains`);
+    assert.equal(h.api.currentLocale(), locale, `${locale}: locale preserved across auth reset`);
+    assert.equal(h.documentElement.lang, locale, `${locale}: document lang preserved across auth reset`);
+    assert.equal(h.documentElement.dir, locale === 'ar' ? 'rtl' : 'ltr', `${locale}: document direction preserved across auth reset`);
+    const landingHtml = viewEl.innerHTML;
+    assert.ok(landingHtml.length > 0 && /data-auth-action/.test(landingHtml), `${locale}: auth landing rendered`);
+
+    // Late response from the invalidated refresh must not paint or reopen anything.
+    release({ ok: true, status: 200, async text() { return JSON.stringify(opsFixtures()['/api/v1/health']); } });
+    await refresh;
+    await tick();
+    assert.equal(h.api.getOpsUi().open, false, `${locale}: late response does not reopen the overlay`);
+    assert.deepEqual(Object.keys(h.api.getOpsUi().results), [], `${locale}: late response is dropped`);
+    assert.equal(viewEl.innerHTML, landingHtml, `${locale}: late Operations Center response did not touch the auth landing`);
+    assert.equal(opsCalls(h).length, 12, `${locale}: reset/late response issued no new Operations Center GET`);
+
+    // Direct reset (the function auth reset calls) is idempotent and never throws.
+    h.api.opsCenterReset();
+    h.api.opsCenterReset();
+    assert.equal(h.api.getOpsUi().open, false);
+    assert.equal(h.window.opsCenterReset, undefined, `${locale}: no reset global on window`);
+    assert.equal(h.window.opsCenterRestoreChrome, undefined, `${locale}: no restore global on window`);
+  }
+});
+
+test('W886 VM: a same-route close performs exactly one underlying view read, while an ordinary same-route visit still reloads once', async () => {
+  const h = createHarness({ url: CODE_BOOT, ops: { responses: opsFixtures() } });
+  await bootOwner(h);
+  h.fetchCalls.length = 0;
+  // Ordinary same-route reload (no overlay): setView reloads the current view once.
+  await h.api.setView('code');
+  await tick();
+  assert.equal(promptsCalls(h).length, 1, 'ordinary same-route visit reloads the view once');
+  assert.equal(opsCalls(h).length, 0, 'ordinary same-route visit never reads Operations Center');
+
+  // Overlay open -> same-route close: navigateAction re-reads the underlying
+  // view once and returns { opsClosed: true }; setView must skip its duplicate.
+  h.fetchCalls.length = 0;
+  await openOpsAndWait(h);
+  assert.equal(opsCalls(h).length, 6);
+  h.fetchCalls.length = 0;
+  await h.api.setView('code');
+  await tick();
+  assert.equal(h.api.getOpsUi().open, false);
+  assert.equal(promptsCalls(h).length, 1, 'same-route Operations Center close reads the underlying view exactly once');
+  assert.equal(opsCalls(h).length, 0, 'closing Operations Center does not refetch its sources');
+  assert.ok(html(h).includes('CODE WORKSPACE'));
 });
