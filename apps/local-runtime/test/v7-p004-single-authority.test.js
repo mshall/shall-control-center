@@ -56,7 +56,7 @@ function newRuntime({
 } = {}) {
   const effectiveDir = dir ?? mkdtempSync(join(tmpdir(), 'shall-w286-authority-'));
   const effectiveDbPath = dbPath ?? join(effectiveDir, 'v7-single-authority.db');
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: effectiveDbPath,
     dataDir: effectiveDir,
     autoStartScheduler,

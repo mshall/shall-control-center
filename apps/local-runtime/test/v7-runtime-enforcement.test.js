@@ -58,7 +58,7 @@ function newRuntime({
 } = {}) {
   const effectiveDir = dir ?? mkdtempSync(join(tmpdir(), 'shall-v7-enforcement-'));
   const clock = { now };
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: dbPath ?? join(effectiveDir, 'v7.db'),
     dataDir: effectiveDir,
     autoStartScheduler: false,
@@ -110,7 +110,7 @@ test('V7 enforcement: hardware effective cap limits concurrent real scheduler cl
   const clock = { now: BASE };
   let active = 0; let maxActive = 0; let started = 0; let finished = 0; let releaseAll = false;
   const waiters = [];
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, 'v7.db'), dataDir: dir,
     autoStartScheduler: true, v7WatchdogTickMs: 0,
     v7Now: () => clock.now, v7HostResourceFacts: () => HW_FACTS,
@@ -184,7 +184,7 @@ test('V7 enforcement: missing hardware facts fail safe to zero claims with a rea
   let started = 0;
   let release = null;
   const workerGate = new Promise((resolve) => { release = resolve; });
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, 'v7.db'), dataDir: dir,
     autoStartScheduler: true, v7WatchdogTickMs: 0,
     v7Now: () => clock.now, v7HostResourceFacts: () => facts.current,
@@ -275,7 +275,7 @@ test('V7 enforcement: explicit budget cap blocks at cap, reserve/reconcile is at
     if (run.prompt_text.includes('UNPRICED')) return null; // execute mode: no estimate
     return { pricing: 'fixed', estimatedMaxMinor: 60, estimatedMaxTokens: 10, estimatedMaxTimeMs: 50, source: 'test-fixed-estimate' };
   };
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, 'v7.db'), dataDir: dir,
     autoStartScheduler: true, v7WatchdogTickMs: 0,
     v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
@@ -421,7 +421,7 @@ test('V7 enforcement: failed/cancelled/aborted prompts release their hold; paid 
     if (text.includes('CEILING_REQUEST')) return { pricing: 'unknown', ceilingMinor: 50, source: 'variable-with-ceiling' };
     return { pricing: 'fixed', estimatedMaxMinor: 40, estimatedMaxTokens: 5, estimatedMaxTimeMs: 10, source: 'fixed-estimate' };
   };
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, 'v7.db'), dataDir: dir,
     autoStartScheduler: true, v7WatchdogTickMs: 0,
     v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
@@ -996,7 +996,7 @@ test('V7 enforcement diagnostics route is owner-only via loopback IdP (401 signe
       SHALL_GOOGLE_REDIRECT_URI: REDIRECT_URI, SHALL_AUTH_TEST_IDP: '1', SHALL_AUTH_TEST_DATA: '1',
     }, async () => {
       const dir = mkdtempSync(join(tmpdir(), 'shall-v7-enf-auth-'));
-      const runtime = createApp({
+      const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
         dbPath: join(dir, 'v7-auth.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => BASE, v7HostResourceFacts: () => ({}),
         v7HardwareEnforcement: true, v7BudgetEnforcement: true, v7WatchdogAdmissionBlock: true,

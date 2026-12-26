@@ -103,6 +103,7 @@ async function withShareRuntime(provider, run, extraOptions = {}) {
     const runtime = createApp({
       dbPath: temp.dbPath, dataDir: temp.dir, autoStartScheduler: false, authTestIdp: provider,
       pluginHealthTimeoutMs: 50, pluginHealthCacheTtlMs: 0,
+      localAIAdmissionMode: 'off', // W876: queue/claim test with a stubbed worker; local-AI admission out of scope
       ...extraOptions,
     });
     try {

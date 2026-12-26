@@ -39,7 +39,7 @@ function makeRuntime({
 } = {}) {
   const effectiveDir = dir ?? mkdtempSync(join(tmpdir(), 'shall-v7-wiring-'));
   const clock = { now };
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: dbPath ?? join(effectiveDir, 'v7.db'),
     dataDir: effectiveDir,
     autoStartScheduler: false,
@@ -477,7 +477,7 @@ test('V7 runtime routes: loopback-IdP configured auth gives 401 signed-out, 403 
     }, async () => {
       const dir = mkdtempSync(join(tmpdir(), 'shall-v7-auth-'));
       const clock = { now: BASE };
-      const runtime = createApp({
+      const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
         dbPath: join(dir, 'v7-auth.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
       });
@@ -793,7 +793,7 @@ test('V7 B4 scheduler hook: a real scheduler claim emits a start observation and
   let startedWorker = null;
   const workerStarted = new Promise((resolve) => { startedWorker = resolve; });
   const dir = mkdtempSync(join(tmpdir(), 'shall-v7-hook-'));
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, 'v7-hook.db'), dataDir: dir,
     autoStartScheduler: true,
     v7HostResourceFacts: () => ({}),

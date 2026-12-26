@@ -56,7 +56,7 @@ function newRuntime({
 } = {}) {
   const effectiveDir = dir ?? mkdtempSync(join(tmpdir(), 'shall-w272-spending-'));
   const effectiveDbPath = dbPath ?? join(effectiveDir, 'v7-spending.db');
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: effectiveDbPath,
     dataDir: effectiveDir,
     autoStartScheduler,
@@ -1043,7 +1043,7 @@ test('V7.1 unified spending: the flag is OFF by default (no state row, legacy pa
   let startedUnified = 0;
   const dirDefault = mkdtempSync(join(tmpdir(), 'shall-w272-spend-default-'));
   const dirUnified = mkdtempSync(join(tmpdir(), 'shall-w272-spend-on-'));
-  const defaultRuntime = createApp({
+  const defaultRuntime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dirDefault, 'v7.db'), dataDir: dirDefault, autoStartScheduler: true, v7WatchdogTickMs: 0,
     v7Now: () => clock.now, v7HostResourceFacts: () => ONES,
     scheduler: { concurrency: 1, perProjectConcurrency: 1, pollMs: 10, heartbeatMs: 80, leaseMs: 5000, monitorMs: 20,
@@ -1234,7 +1234,7 @@ test('V7.1 unified spending routes are owner-only via the loopback IdP: signed-o
     }, async () => {
       const dir = mkdtempSync(join(tmpdir(), 'shall-w272-spend-auth-'));
       const clock = { now: BASE };
-      const runtime = createApp({
+      const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
         dbPath: join(dir, 'v7-auth.db'), dataDir: dir, autoStartScheduler: false, v7WatchdogTickMs: 0,
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ONES,
         v7UnifiedSpending: true, v7PromptCostEstimator: fixedEstimate(60),

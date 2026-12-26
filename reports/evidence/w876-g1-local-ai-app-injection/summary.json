@@ -1,0 +1,219 @@
+{
+  "worker": "w876-g1-app-injection",
+  "task": "P0 WAVE A G1 \u2014 inject W873 local-AI runtime admission gate into authoritative app.js",
+  "tree": "tree-5b69afa374319480",
+  "branch": "swarm/g1-local-ai-runtime-app-injection",
+  "worktree": ".worktrees/worker-876-g1-app-injection",
+  "baseHead": "8e0ebf6f6ce5c897ded6b8546a237d12c8411c29",
+  "labels": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "NOT_MERGED",
+    "NOT_LIVE_VERIFIED"
+  ],
+  "scope": "local-only; no push/PR/fetch/origin/gh; no Kiorly contact/data/process inspection; zero spend/credentials/external network; temp/in-memory DB + in-process fetch stubs; no full L4; no pins/R01 edits",
+  "files": [
+    {
+      "path": "apps/local-runtime/src/app.js",
+      "lines": 14947,
+      "bytes": 932243,
+      "sha256": "3bcf5cd0f1609fb98c0e1ad3eda53dc6d57caea131a793d4401a88c7b53fff64"
+    },
+    {
+      "path": "apps/local-runtime/src/localAIAppInjection.js",
+      "lines": 823,
+      "bytes": 39941,
+      "sha256": "207e135a034a64ac021959fd9bc4515e3e60752a93726b960b3d459c471c03f2"
+    },
+    {
+      "path": "apps/local-runtime/test/w876-g1-local-ai-app-injection.test.js",
+      "lines": 837,
+      "bytes": 50603,
+      "sha256": "af8313cc959dcab88fbf85f0c2e441e819352fae6b0ec3b0bce27c42da1153b8"
+    },
+    {
+      "path": "apps/local-runtime/test/localAIAdmissionFixture.js",
+      "lines": 55,
+      "bytes": 2441,
+      "sha256": "bb36d5f5aaca7b1556a290e11963cee48bb6b088c017e04b530ffb954fad0478"
+    },
+    {
+      "path": "docs/implementation/workstreams/w876-g1-local-ai-app-injection.md",
+      "lines": 203,
+      "bytes": 33458,
+      "sha256": "0576648361c8fb3b542c77bf97b5cde4aaf0cedb7740d8929b35a4c7f4228ce5"
+    }
+  ],
+  "appJs": {
+    "before": {
+      "lines": 14782,
+      "bytes": 919915
+    },
+    "after": {
+      "lines": 14947,
+      "bytes": 932243,
+      "sha256": "3bcf5cd0f1609fb98c0e1ad3eda53dc6d57caea131a793d4401a88c7b53fff64"
+    }
+  },
+  "runtimeWiring": {
+    "coordinatorAndGateBuiltInApp": true,
+    "gateInjectedIntoGoalPromptWorker": "localAIAdmission: v7LocalAIAdmissionGate",
+    "modeDefault": "governed",
+    "compatOptOut": "localAIAdmissionMode: off",
+    "sharedScheduledForWriter": "v7PromptDeferRetry (swarm gate, local gate, per-call fence)",
+    "classifyRunServerOwned": true,
+    "trustedQualityInput": "localAIQualityEvidence (object or JSON path; strict schema, trusted:true)",
+    "telemetrySource": "v7LiveHostFacts mapped by buildLocalAITelemetryFromHostFacts; observedAt from injected clock each tick; Kiorly never derived; CI only if real counts already in trusted host facts",
+    "telemetryOverride": "localAITelemetry (server-owned only)",
+    "perCallFence": {
+      "chat": "wired around chatModelCall candidate loop (claim-lease replay for enqueued model; call-scoped owned lease for fallback candidates)",
+      "coding": "wired around agent.run plus per-turn modelCall guard; claim-lease replay when route was claim-classified, call-scoped owned lease for first execute/autonomous attempt decided at run time",
+      "ownership": "claim-owned (owned=false) released by goalPromptWorker.finally; call-scoped (owned=true) completed/released by fence from real outcome",
+      "renewal": "guard renews only when injected clock advanced; claim-owned also renewed by existing swarm interval; no new timer",
+      "staleCompletion": "refused and logged, never reported as released",
+      "pendingWaiterCancellation": "onlyIfUnleased cancel on refused/queued open, guard refusal and refused settle"
+    },
+    "w872TokenCapture": "preserved; usage recorded before per-call settlement in chat; W872-1..9 pass with synthetic fixture"
+  },
+  "defaultBehaviour": {
+    "productionMode": "governed",
+    "localRunsWithoutTrustedEvidence": "blocked model_qualification_unknown (chat at claim; first-attempt local coding at per-call coding dispatch); no model call, no token usage",
+    "localRunsWithTrustedEvidenceOnThisArm64Host": "deferred defer_unknown_telemetry (missing_telemetry:kiorly) \u2014 Kiorly never inspected; queued with scheduled_for retry",
+    "deviceB": "defers defer_unknown_telemetry (missing_telemetry:ci) unless real CI counts are present in trusted host facts/override",
+    "providerNonLocal": "unaffected (classifyRun null)",
+    "explicitModeOff": "legacy path restored (gate null, fence null)",
+    "noModelEnabledByName": true,
+    "noCanonicalPersistedQualityRegistry": "none exists at base HEAD; option/JSON path is the only trusted input"
+  },
+  "residuals": [
+    "trusted qualification evidence is not persisted/produced by runtime; no G2 observation pipeline added",
+    "real Kiorly telemetry never collected by rule -> device-a production always defers; trusted override not populated in production",
+    "real CI running/pending telemetry source absent from stock host probe -> device-b production defers unless supplied",
+    "coordinator state process-local; restart forgets leases; no cross-process fencing",
+    "cooperative preemption only; owned call-scoped lease can expire during a single long (>leaseTtlMs default 60s) chat fallback call or first coding turn; completion refused/logged and answer still returned",
+    "AUTO chat fallback after abandoning the claim lease logs a bounded goalPromptWorker finally release-refused step (local_ai_request_terminal)",
+    "task-class mapping conventional: ask->repo_summary, plan->docs_prep, review->review_prep, execute/autonomous local coding->codegen; unlisted local modes fail closed",
+    "Round-250 app.js line pins (14782) not refreshed: pin tests expecting old line budget fail until pin owner refreshes; app.js line count moved to 14947",
+    "W868 audit script stale after W873/this tip (not updated here)",
+    "no live model call, no full L4, no pin/R01 edits"
+  ],
+  "tests": {
+    "w876NewSuite": {
+      "file": "apps/local-runtime/test/w876-g1-local-ai-app-injection.test.js",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "w872TokenCapture": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "note": "boot supplies synthetic trusted fixture; assertions unchanged"
+    },
+    "w873CoordinatorWorkerAndW870": {
+      "tests": 45,
+      "pass": 45,
+      "fail": 0
+    },
+    "pureLocalModelPolicyModules": {
+      "tests": 342,
+      "pass": 342,
+      "fail": 0
+    },
+    "swarmAdmissionAppWorkerCrash": {
+      "tests": 19,
+      "pass": 19,
+      "fail": 0
+    },
+    "promptModelRegressionBatch": {
+      "tests": 49,
+      "pass": 49,
+      "fail": 0
+    },
+    "outcomeSwarmOrchestrationBatch": {
+      "tests": 84,
+      "pass": 82,
+      "fail": 0,
+      "skipped": 2
+    },
+    "appPrompt133Triage": {
+      "files": 133,
+      "filesPass": 131,
+      "filesFail": 2,
+      "tests": 811,
+      "pass": 752,
+      "fail": 2,
+      "failuresAreOnly": "Round-250 app.js line-budget pin tests v7-p007-readiness-history (SW-409) and v7-schedule-grid-approval (S-01); not refreshed per scope"
+    },
+    "secretScan": {
+      "result": "passed",
+      "trackedTextFiles": 4443,
+      "findings": 0
+    },
+    "gitDiffCheck": {
+      "exit": 0
+    }
+  },
+  "existingTestsModifiedForFixtureOrScope": {
+    "count": 42,
+    "files": [
+      "apps/local-runtime/test/imm03-policy-authority.test.js",
+      "apps/local-runtime/test/safety.test.js",
+      "apps/local-runtime/test/v10-r05-queue-http-steer-fault-evidence.test.js",
+      "apps/local-runtime/test/v10-r05-steer-route-ui-validation.test.js",
+      "apps/local-runtime/test/v10-r05-steer-route-ui.test.js",
+      "apps/local-runtime/test/v5-memory-integration.test.js",
+      "apps/local-runtime/test/v6-model-routing.test.js",
+      "apps/local-runtime/test/v64-exec-env.test.js",
+      "apps/local-runtime/test/v64-shares-shared-write.test.js",
+      "apps/local-runtime/test/v65-concurrency-fixes.test.js",
+      "apps/local-runtime/test/v65-concurrency-stress.test.js",
+      "apps/local-runtime/test/v65-goals-queue-api.test.js",
+      "apps/local-runtime/test/v65-queue-recovery.test.js",
+      "apps/local-runtime/test/v65-tool-restrictions.test.js",
+      "apps/local-runtime/test/v7-a1-06-archived-destination-server-gate.test.js",
+      "apps/local-runtime/test/v7-boundary-independent-validation.test.js",
+      "apps/local-runtime/test/v7-context-prompt.test.js",
+      "apps/local-runtime/test/v7-execution-boundary-facade.test.js",
+      "apps/local-runtime/test/v7-p001-integration.test.js",
+      "apps/local-runtime/test/v7-p002-queue-goals-characterization.test.js",
+      "apps/local-runtime/test/v7-p003-egress-approval-consume-once.test.js",
+      "apps/local-runtime/test/v7-p003-egress-consume-once-validation.test.js",
+      "apps/local-runtime/test/v7-p003-policy-runtime.test.js",
+      "apps/local-runtime/test/v7-p003-runtime-permission-matrix.test.js",
+      "apps/local-runtime/test/v7-p004-single-authority.test.js",
+      "apps/local-runtime/test/v7-p004-spending-runtime.test.js",
+      "apps/local-runtime/test/v7-p004-unified-spending-independent.test.js",
+      "apps/local-runtime/test/v7-p005-integration-queue-runtime.test.js",
+      "apps/local-runtime/test/v7-p007-readiness-independent.test.js",
+      "apps/local-runtime/test/v7-p009-stop-fixes.test.js",
+      "apps/local-runtime/test/v7-p009-stop-independent-validation.test.js",
+      "apps/local-runtime/test/v7-p009-stop-runtime.test.js",
+      "apps/local-runtime/test/v7-p011-egress-channel-coverage-audit.test.js",
+      "apps/local-runtime/test/v7-p011-egress-runtime.test.js",
+      "apps/local-runtime/test/v7-runtime-enforcement.test.js",
+      "apps/local-runtime/test/v7-runtime-wiring.test.js",
+      "apps/local-runtime/test/v7-schedule-executor.test.js",
+      "apps/local-runtime/test/v7-schedule-grid-approval.test.js",
+      "apps/local-runtime/test/w794-global-swarm-admission-app.test.js",
+      "apps/local-runtime/test/w799-admission-crash-recovery.test.js",
+      "apps/local-runtime/test/w872-local-token-cost-runtime.test.js",
+      "apps/local-runtime/test/worktree-api.test.js"
+    ]
+  },
+  "evidenceRaw": [
+    "app-prompt-133-triage.txt",
+    "diff-check.txt",
+    "diff-stat.txt",
+    "outcome-swarm-orchestration.txt",
+    "prompt-model-regression.txt",
+    "pure-local-model-policy-modules.txt",
+    "round250-appjs-line-pins-not-refreshed.txt",
+    "secret-scan.txt",
+    "swarm-admission-app-worker-crash.txt",
+    "test-fixture-updates.txt",
+    "w872-token-capture-regression.txt",
+    "w873-w870-admission-tests.txt",
+    "w876-g1-app-injection-tests.txt"
+  ]
+}

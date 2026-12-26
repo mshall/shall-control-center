@@ -15,6 +15,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import {
   V7_EGRESS_STATE_KEY, providerCliDestination, webhookDestination,
 } from '../src/egressRuntime.js';
@@ -173,6 +174,7 @@ async function withEgressHarness(options, run) {
       const webhookCalls = [];
       const runtime = createApp({
         dbPath: join(dir, 'w270-egress.db'), dataDir: dir, autoStartScheduler: false,
+        ...localAIAdmissionTestOptions(['qwen2.5:0.5b']), // W876: synthetic trusted evidence/telemetry for the allowed local path
         authTestIdp: provider, v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
         v7EgressEnforcement: options.enforce !== false,
         v7EgressRegion: options.region ?? 'test-region',

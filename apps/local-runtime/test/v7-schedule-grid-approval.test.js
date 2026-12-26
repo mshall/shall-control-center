@@ -42,7 +42,7 @@ function makeRuntime({
     if (typeof worker === 'function') return worker(run, workerState.calls.length - 1);
     return { status: 'completed', output: 'synthetic fixture output' };
   };
-  const runtime = createApp({
+  const runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: effectiveDbPath, dataDir: effectiveDir,
     autoStartScheduler, autoRunSchedules,
     scheduleNow: () => clockState.now, scheduleLateGraceMs: 60_000,

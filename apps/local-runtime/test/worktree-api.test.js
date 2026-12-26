@@ -11,13 +11,14 @@ import {
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { resolveExecutionDirectory } from '@shall/shall-execute';
 
 const TMP = realpathSync(tmpdir());
 
 function boot(opts = {}) {
   const { scheduler, ...rest } = opts;
-  return createApp({
+  return createApp({ ...localAIAdmissionTestOptions(['qwen3-coder:30b']),
     dbPath: ':memory:', ...rest,
     scheduler: { pollMs: 5, heartbeatMs: 200, leaseMs: 3000, monitorMs: 15, ...scheduler },
   });

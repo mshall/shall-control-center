@@ -1,6 +1,6 @@
 // V6.5 queue recovery — real createApp + real temp SQLite file + real
 // DurablePromptScheduler restart on the same DB. The model worker is always a
-// deterministic fake injected through createApp({ scheduler: { worker } }).
+// deterministic fake injected through createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */ scheduler: { worker } }).
 //
 // No app.js change is required: scheduler.start() now honours the durable
 // sendNowNext marker and recovers leases, so these tests create the second
@@ -68,7 +68,7 @@ test('V6.5 queue recovery: sendNowNext survives a runtime restart and the new sc
   try {
     const firstClaims = [];
     let releaseA;
-    first = createApp({
+    first = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath, dataDir: dir, autoStartScheduler: false,
       scheduler: {
         concurrency: 1, perProjectConcurrency: 1, pollMs: 60_000, leaseMs: 30_000, heartbeatMs: 5_000, monitorMs: 10,
@@ -114,7 +114,7 @@ test('V6.5 queue recovery: sendNowNext survives a runtime restart and the new sc
     first = null;
 
     const secondClaims = [];
-    second = createApp({
+    second = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath, dataDir: dir, autoStartScheduler: false,
       scheduler: {
         concurrency: 1, perProjectConcurrency: 1, pollMs: 15, leaseMs: 30_000, heartbeatMs: 5_000, monitorMs: 10,
@@ -153,7 +153,7 @@ test('V6.5 queue recovery: a paused-goal freeze, stale running lease and queue t
   let first = null;
   let second = null;
   try {
-    first = createApp({ dbPath, dataDir: dir, autoStartScheduler: false });
+    first = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */ dbPath, dataDir: dir, autoStartScheduler: false });
     const { project } = await createWorkspaceProject(first.app, 'Paused goal recovery');
 
     const goalRes = await req(first.app, '/api/v1/goals', {
@@ -194,7 +194,7 @@ test('V6.5 queue recovery: a paused-goal freeze, stale running lease and queue t
     first = null;
 
     const secondClaims = [];
-    second = createApp({
+    second = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath, dataDir: dir, autoStartScheduler: false,
       scheduler: {
         concurrency: 2, perProjectConcurrency: 2, pollMs: 15, leaseMs: 30_000, heartbeatMs: 5_000, monitorMs: 10,

@@ -168,7 +168,7 @@ function createGatedWorker() {
 }
 
 function makeRuntime({ dir, clock, gated, provider, dbFile = 'steer-validation.db' }) {
-  return createApp({
+  return createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
     dbPath: join(dir, dbFile), dataDir: dir, autoStartScheduler: false,
     v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
     authTestIdp: provider,
@@ -865,7 +865,7 @@ test('V10 R05 steer validation w590 browser: visible only queued/waiting, disabl
   const steerPosts = [];
 
   try {
-    runtime = createApp({
+    runtime = createApp({ localAIAdmissionMode: 'off', /* W876: this suite drives a stubbed worker / non-local gates; local-AI admission out of scope */
       dbPath: ':memory:', dataDir, autoStartScheduler: true,
       queueUndoWindowMs: 120000,
       scheduler: {

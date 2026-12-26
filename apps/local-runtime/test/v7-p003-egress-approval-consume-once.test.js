@@ -30,6 +30,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { providerCliDestination, V7_EGRESS_STATE_KEY } from '../src/egressRuntime.js';
 import {
   EGRESS_DECISION_CODES,
@@ -57,7 +58,7 @@ async function withHarness(run) {
   const dir = mkdtempSync(join(tmpdir(), 'shall-w514-egress-consume-'));
   const clock = { now: BASE };
   const localCalls = [];
-  const runtime = createApp({
+  const runtime = createApp({ ...localAIAdmissionTestOptions(['w514-local']),
     dbPath: join(dir, 'w514-egress-consume.db'), dataDir: dir, autoStartScheduler: false,
     v7Now: () => clock.now, v7HostResourceFacts: () => ({}),
     v7BoundaryFacade: true,

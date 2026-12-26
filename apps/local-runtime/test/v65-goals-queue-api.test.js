@@ -26,7 +26,7 @@ async function waitFor(check, { timeoutMs = 2000, intervalMs = 10, label = 'cond
 }
 
 function setup(options = {}) {
-  return createApp({ dbPath: ':memory:', autoStartScheduler: false, ...options });
+  return createApp({ dbPath: ':memory:', autoStartScheduler: false, localAIAdmissionMode: 'off', ...options }); // W876: stub-worker queue test; local-AI admission out of scope
 }
 
 async function req(app, path, { method = 'GET', body } = {}) {

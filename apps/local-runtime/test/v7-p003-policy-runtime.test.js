@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { localAIAdmissionTestOptions } from './localAIAdmissionFixture.js'; // W876: synthetic trusted evidence/telemetry for the allowed local-model path
 import { V7_EXECUTION_POLICY_STATE_KEY } from '../src/executionPolicyRuntime.js';
 import { v7CommandInboxPromptCommandId } from '../src/v7RemoteRuntime.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
@@ -150,7 +151,7 @@ async function withAuthHarness(options, run) {
       const dir = mkdtempSync(join(tmpdir(), 'shall-w280-policy-'));
       const clock = { now: BASE };
       const calls = [];
-      const runtime = createApp({
+      const runtime = createApp({ ...localAIAdmissionTestOptions(['w280-local']),
         dbPath: join(dir, 'w280-policy.db'), dataDir: dir, autoStartScheduler: false,
         authTestIdp: provider, v7Now: () => clock.now,
         v7ExecutionPolicy: options.enforce !== false,
@@ -232,7 +233,7 @@ async function withLegacyHarness(options, run) {
     const dir = mkdtempSync(join(tmpdir(), 'shall-w280-policy-legacy-'));
     const clock = { now: BASE };
     const calls = [];
-    const runtime = createApp({
+    const runtime = createApp({ ...localAIAdmissionTestOptions(['w280-local']),
       dbPath: join(dir, 'w280-policy.db'), dataDir: dir, autoStartScheduler: false,
       v7Now: () => clock.now,
       v7ExecutionPolicy: options.enforce !== false,
