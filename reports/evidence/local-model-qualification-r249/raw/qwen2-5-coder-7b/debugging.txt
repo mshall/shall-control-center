@@ -1,0 +1,5 @@
+```js
+export function uniqueSorted(values) {
+  return [...new Set(values)].sort((a, b) => a - b);
+}
+```

@@ -6450,6 +6450,116 @@
       "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
       "migrationStrategy": "preserve historical evidence; do not rewrite",
       "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-646",
+      "path": "docs/implementation/workstreams/w868-runtime-integration-audit.md",
+      "category": "migration",
+      "reason": "Current w868 runtime-integration audit documentation quotes the stable legacy per-user Application Support Stable/Dev backup directory paths; narrow technical path identifier, not display copy.",
+      "owner": "Lead",
+      "risk": "low: stable per-user technical data-directory identifier; not product display copy.",
+      "migrationStrategy": "Keep the documented stable per-user backup directory identifier for compatibility; update when the data-directory migration lands.",
+      "reviewCondition": "re-review when the per-user data path or audit doc changes."
+    },
+    {
+      "id": "BG-647",
+      "path": "reports/evidence/device-b-distributed-ci-r249/baseline/local-baseline.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 249 Device B distributed-CI evidence records a host worktree path or legacy per-user state path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-648",
+      "path": "reports/evidence/device-b-distributed-ci-r249/run-summary.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 249 Device B distributed-CI evidence records a host worktree path or legacy per-user state path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-649",
+      "path": "reports/evidence/device-b-distributed-ci-r249/source/runner-check.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 249 Device B distributed-CI evidence records a host worktree path or legacy per-user state path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-650",
+      "path": "reports/evidence/device-b-distributed-ci-r249/source/source-sync.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 249 Device B distributed-CI evidence records a host worktree path or legacy per-user state path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-651",
+      "path": "reports/evidence/device-b-distributed-ci-r249/telemetry/ci-state-b.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 249 Device B distributed-CI evidence records a host worktree path or legacy per-user state path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-652",
+      "path": "reports/evidence/device-b-distributed-ci-r249/telemetry/telemetry-a.json",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-25 round 249 Device B distributed-CI evidence records a host worktree path or legacy per-user state path; historical machine-path metadata from the local-only run.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-653",
+      "path": "reports/evidence/runtime-integration-audit-r249/README.md",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-26 round 249 runtime-integration audit evidence records host worktree or installed-app paths; historical machine-path metadata from the local-only audit.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-654",
+      "path": "reports/evidence/runtime-integration-audit-r249/raw/quick-facts.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-26 round 249 runtime-integration audit evidence records host worktree or installed-app paths; historical machine-path metadata from the local-only audit.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-655",
+      "path": "reports/evidence/runtime-integration-audit-r249/raw/swarm-admission-wiring-tests.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-26 round 249 runtime-integration audit evidence records host worktree or installed-app paths; historical machine-path metadata from the local-only audit.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
+    },
+    {
+      "id": "BG-656",
+      "path": "reports/evidence/w869-storage-runtime-enforcement/app-line-pin-sweep.txt",
+      "category": "historical-evidence",
+      "reason": "Dated 2026-12-26 round 249 w869 app line pin sweep output records host worktree paths for each app-byte pin mismatch; historical machine-path metadata from the local-only sweep.",
+      "owner": "Lead",
+      "risk": "low: historical documentation or evidence only; not current guidance or runtime identity.",
+      "migrationStrategy": "preserve historical evidence; do not rewrite",
+      "reviewCondition": "retain until archived/deprecated under records policy; re-review if the record is edited or moved."
     }
   ]
 }

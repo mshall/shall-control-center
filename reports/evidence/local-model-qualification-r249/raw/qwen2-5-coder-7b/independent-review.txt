@@ -1,0 +1,13 @@
+```json
+{
+  "defects": [
+    {
+      "line": 4,
+      "severity": "high",
+      "issue": "The calculation of the start index is incorrect. It should be (page - 1) * pageSize."
+    }
+  ],
+  "cleanDefects": [],
+  "cleanIsCorrect": true
+}
+```

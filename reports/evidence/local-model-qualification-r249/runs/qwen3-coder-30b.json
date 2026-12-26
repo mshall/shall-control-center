@@ -1,0 +1,1016 @@
+{
+  "schema": "shall.local-model-qualification-r249.v1",
+  "harness": {
+    "name": "qualify-local-models-r249.mjs",
+    "version": "1.0.0",
+    "gitHead": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "w795HarnessImported": "scripts/local/qualify-local-model.mjs"
+  },
+  "task": {
+    "id": "P0-LOCAL-MODEL-INVENTORY-BOUNDED-QUALIFICATION",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w870-local-model-qualification",
+    "round": 249
+  },
+  "model": "qwen3-coder:30b",
+  "profile": {
+    "name": "qwen3-coder:30b",
+    "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+    "tier": "heavy",
+    "weightsGiB": 17.282,
+    "weightsHeadroomGiB": 12,
+    "midRunFloorGiB": 23.3,
+    "minAvailableGiB": 29.3,
+    "minAvailableDuringGiB": 23.3,
+    "maxLoadPerCore": 0.6,
+    "maxLoadPerCoreDuringRun": 0.9,
+    "minIdleCpuPercent": 25,
+    "minPressureFreePercent": 40,
+    "minPressureFreeDuringRunPercent": 25,
+    "maxSwapUsedFraction": 0.9,
+    "maxSwapGrowthBytes": 402653184,
+    "timeoutFactor": 1.5,
+    "think": null
+  },
+  "settings": {
+    "num_ctx": 4096,
+    "temperature": 0,
+    "seed": 795,
+    "num_predict": "per task cap (see tasks[].maxPredictTokens)",
+    "keep_alive": 0,
+    "stream": true,
+    "think": null,
+    "requestTimeoutMs": "task.timeoutMs * profile.timeoutFactor, capped by remaining budget",
+    "budgetMs": 900000,
+    "one_request_at_a_time": true,
+    "api": "/api/chat",
+    "base_url": "http://127.0.0.1:11434",
+    "systemPromptSha256": "a08f45149d7507a7316677c60174a13c1716083701b08b5a9d5299f3d2415134"
+  },
+  "w795ComparableTaskIds": [
+    "repo-understanding",
+    "documentation",
+    "code-generation",
+    "refactoring",
+    "structured-json",
+    "tool-calling",
+    "test-generation",
+    "debugging",
+    "context-compression",
+    "independent-review"
+  ],
+  "r249ExtensionTaskIds": [
+    "ar-mixed-extraction"
+  ],
+  "selfTest": {
+    "ok": true,
+    "suite": {
+      "total": 11,
+      "w795Comparable": [
+        "repo-understanding",
+        "documentation",
+        "code-generation",
+        "refactoring",
+        "structured-json",
+        "tool-calling",
+        "test-generation",
+        "debugging",
+        "context-compression",
+        "independent-review"
+      ],
+      "r249Extensions": [
+        "ar-mixed-extraction"
+      ]
+    },
+    "w795GuardTests": 6,
+    "r249GuardTests": 17,
+    "promptBudgetAllFit": true
+  },
+  "status": "resource_guard_blocked",
+  "runWindow": {
+    "startedAt": "2026-12-26T10:55:23.743Z",
+    "endedAt": "2026-12-26T10:55:25.208Z",
+    "durationMs": 1464
+  },
+  "resourceGuard": {
+    "profileName": "heavy",
+    "preflight": {
+      "phase": "preflight",
+      "at": "2026-12-26T10:55:24.317Z",
+      "host": "Shalls-MBP",
+      "cpuCount": 18,
+      "loadAverage": [
+        12.64,
+        14.47,
+        18.31
+      ],
+      "loadPerCore": 0.702,
+      "cpuIdlePercent": 59.3,
+      "freeBytes": 1945731072,
+      "inactiveBytes": 23125737472,
+      "speculativeBytes": 53592064,
+      "purgeableBytes": 173490176,
+      "compressorBytes": 12494438400,
+      "wiredBytes": 6961790976,
+      "availableMemoryBytes": 25298550784,
+      "totalMemoryBytes": 68719476736,
+      "availableMemoryGiB": 23.56,
+      "compressorGiB": 11.64,
+      "memoryPressureFreePercent": 71,
+      "swap": {
+        "totalBytes": 5368709120,
+        "usedBytes": 4953535939,
+        "usedFraction": 0.9227
+      },
+      "swapUsedBytes": 4953535939,
+      "swapUsedFraction": 0.9227,
+      "thermalWarningRecorded": false,
+      "thermalText": "Note: No thermal warning level has been recorded | Note: No performance warning level has been recorded | Note: No CPU power status has been recorded",
+      "ollamaReachable": true,
+      "ollamaError": null,
+      "ollamaVersion": "0.40.25",
+      "installedModelNames": [
+        "qwen2.5:0.5b",
+        "qwen3-coder:30b",
+        "gpt-oss:20b",
+        "qwen2.5-coder:7b"
+      ],
+      "modelInstalled": true,
+      "modelDigest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "modelSizeBytes": 18556700761,
+      "loadedModels": [],
+      "ollamaPsEmpty": true
+    },
+    "policy": {
+      "name": "qwen3-coder:30b",
+      "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "tier": "heavy",
+      "weightsGiB": 17.282,
+      "weightsHeadroomGiB": 12,
+      "midRunFloorGiB": 23.3,
+      "minAvailableGiB": 29.3,
+      "minAvailableDuringGiB": 23.3,
+      "maxLoadPerCore": 0.6,
+      "maxLoadPerCoreDuringRun": 0.9,
+      "minIdleCpuPercent": 25,
+      "minPressureFreePercent": 40,
+      "minPressureFreeDuringRunPercent": 25,
+      "maxSwapUsedFraction": 0.9,
+      "maxSwapGrowthBytes": 402653184,
+      "timeoutFactor": 1.5,
+      "think": null
+    },
+    "initialEvaluation": {
+      "blocked": true,
+      "reasons": [
+        {
+          "code": "load_per_core",
+          "observed": 0.702,
+          "limit": 0.6,
+          "message": "1-minute load per logical core above the heavy-model threshold"
+        },
+        {
+          "code": "available_memory_low",
+          "observed": 23.56,
+          "limit": 29.3,
+          "message": "available memory (free+inactive+speculative+purgeable) below weights 17.282 GiB + 12 GiB headroom"
+        },
+        {
+          "code": "swap_used_high",
+          "observed": 0.9227,
+          "limit": 0.9,
+          "message": "swap already too full for this model size"
+        }
+      ],
+      "profile": {
+        "name": "qwen3-coder:30b",
+        "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+        "tier": "heavy",
+        "weightsGiB": 17.282,
+        "weightsHeadroomGiB": 12,
+        "midRunFloorGiB": 23.3,
+        "minAvailableGiB": 29.3,
+        "minAvailableDuringGiB": 23.3,
+        "maxLoadPerCore": 0.6,
+        "maxLoadPerCoreDuringRun": 0.9,
+        "minIdleCpuPercent": 25,
+        "minPressureFreePercent": 40,
+        "minPressureFreeDuringRunPercent": 25,
+        "maxSwapUsedFraction": 0.9,
+        "maxSwapGrowthBytes": 402653184,
+        "timeoutFactor": 1.5,
+        "think": null
+      }
+    },
+    "result": {
+      "blocked": true,
+      "reasons": [
+        {
+          "code": "load_per_core",
+          "observed": 0.702,
+          "limit": 0.6,
+          "message": "1-minute load per logical core above the heavy-model threshold"
+        },
+        {
+          "code": "available_memory_low",
+          "observed": 23.56,
+          "limit": 29.3,
+          "message": "available memory (free+inactive+speculative+purgeable) below weights 17.282 GiB + 12 GiB headroom"
+        },
+        {
+          "code": "swap_used_high",
+          "observed": 0.9227,
+          "limit": 0.9,
+          "message": "swap already too full for this model size"
+        }
+      ],
+      "profile": {
+        "name": "qwen3-coder:30b",
+        "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+        "tier": "heavy",
+        "weightsGiB": 17.282,
+        "weightsHeadroomGiB": 12,
+        "midRunFloorGiB": 23.3,
+        "minAvailableGiB": 29.3,
+        "minAvailableDuringGiB": 23.3,
+        "maxLoadPerCore": 0.6,
+        "maxLoadPerCoreDuringRun": 0.9,
+        "minIdleCpuPercent": 25,
+        "minPressureFreePercent": 40,
+        "minPressureFreeDuringRunPercent": 25,
+        "maxSwapUsedFraction": 0.9,
+        "maxSwapGrowthBytes": 402653184,
+        "timeoutFactor": 1.5,
+        "think": null
+      }
+    }
+  },
+  "tasks": [
+    {
+      "id": "repo-understanding",
+      "type": "repo_understanding",
+      "extension": false,
+      "title": "Read a real repo module and return a schema-exact structured summary",
+      "edgeCase": "defaultExport must be null when the module has no default export (absence fact, no guessing).",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "file_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "purpose_mentions_escaping_and_links",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "exports_exact_source_order",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "dependencies_empty",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "side_effects_false",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "default_export_null",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Below is the complete source of a repository module.\n\n```js\n// Low-level escaping and allow-list helpers shared by the parser and renderer.\n// This module deliberately has no dependencies and no DOM access.\n\nconst HTML_ESCAPES = {\n  '&': '&amp;',\n  '<': '&lt;',\n  '>': '&gt;',\n  '\"': '&quot;',\n  \"'\": '&#39;',\n};\n\n/** Escape a value for use in HTML text or a quoted HTML attribute. */\nexport function escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, (ch) => HTML_ESCAPES[ch]);\n}\n\n// A fenced-code language is used as a CSS class token; keep it to a small,\n// harmless alphabet so provider-supplied info strings cannot inject markup or\n// odd class names. Labels and `data-language` reuse this sanitized value.\nconst LANGUAGE_RE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/;\n\n/** Lower-case and restrict a code language token; returns '' when unsafe. */\nexport function normalizeLanguage(value) {\n  if (typeof value !== 'string') return '';\n  const language = value.trim().toLowerCase();\n  return LANGUAGE_RE.test(language) ? language : '';\n}\n\nconst ALLOWED_LINK_RE = /^(?:https?:\\/\\/|mailto:)/i;\n// Whitespace, control characters and backslashes are rejected in link targets.\n// (Browsers normalise backslashes in special URLs; refusing them keeps the\n// allow-listed scheme the only interpretation.)\nconst UNSAFE_URL_CHARS_RE = /[\\u0000-\\u0020\\u007f\\\\]/;\n\n/**\n * Validate a link target against the strict allow-list http(s) and mailto.\n * Returns the trimmed URL or null. Relative URLs, protocol-relative URLs,\n * javascript:, data:, vbscript: and every other scheme return null.\n */\nexport function sanitizeLinkUrl(value) {\n  if (typeof value !== 'string') return null;\n  const url = value.trim();\n  if (!url || url.length > 2048) return null;\n  if (UNSAFE_URL_CHARS_RE.test(url)) return null;\n  if (!ALLOWED_LINK_RE.test(url)) return null;\n  if (/^https?:\\/\\//i.test(url)) {\n    // Require a non-empty host after the scheme.\n    const rest = url.replace(/^https?:\\/\\//i, '');\n    if (!rest || rest.startsWith('/')) return null;\n  } else if (/^mailto:/i.test(url) && url.length === 'mailto:'.length) {\n    return null;\n  }\n  return url;\n}\n\n/** Boolean helper for callers that only need an allow/deny answer. */\nexport function isSafeLinkUrl(value) {\n  return sanitizeLinkUrl(value) !== null;\n}\n```\n\nReturn ONLY a JSON object (no prose, no Markdown fence) with exactly these keys:\n- \"file\": the repo-relative path string \"packages/shall-render/src/escape.js\"\n- \"purpose\": one sentence (max 25 words) saying what the module is for\n- \"exports\": array of exported function names, in source order\n- \"dependencies\": array of imported module specifiers (empty if none)\n- \"sideEffects\": boolean — true only if importing/running the module mutates globals, does I/O or depends on time/randomness\n- \"defaultExport\": the default export name, or null if the module has none",
+      "promptChars": 2872,
+      "promptSha256": "00b039a88ab55caf7e1a33766411d81eab362fc15c4998a05d7041c6546ad756",
+      "maxPredictTokens": 350,
+      "timeoutMs": 90000
+    },
+    {
+      "id": "documentation",
+      "type": "documentation",
+      "extension": false,
+      "title": "Document a real exported helper (signature, validity rule, fallback, examples)",
+      "edgeCase": "Must not document unrelated exports; word cap enforced.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 7,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "mentions_function",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "word_limit",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "fallback_rich",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "max_length_48",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "first_char_letter_rule",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "two_call_examples",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "no_unrelated_exports",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Write API reference documentation in Markdown for the exported function below. Maximum 130 words. It must state: the signature, what a valid prefix looks like, the fallback value, and the maximum length. Include one valid example and one invalid example as inline code showing the return value. Do not document any other function. Output only the Markdown and do not wrap it in a code fence.\n\n```js\nconst DEFAULT_PREFIX = 'rich';\nconst PREFIX_RE = /^[A-Za-z][A-Za-z0-9_-]{0,47}$/;\n\n/** Normalise an id scope prefix; invalid values fall back to `rich`. */\nexport function normalizeBlockIdPrefix(prefix) {\n  return typeof prefix === 'string' && PREFIX_RE.test(prefix) ? prefix : DEFAULT_PREFIX;\n}\n```",
+      "promptChars": 698,
+      "promptSha256": "3ee81ba7cbacc06e79c2689d27d2082f522e2e7e7fb8714ed35e0c6112a3c486",
+      "maxPredictTokens": 350,
+      "timeoutMs": 90000
+    },
+    {
+      "id": "code-generation",
+      "type": "code_generation",
+      "extension": false,
+      "title": "Implement chunk(items, size) with RangeError validation and no mutation",
+      "edgeCase": "Negative/edge: size 0, -1, 1.5, NaN, Infinity must throw RangeError; size > length; empty input.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 3,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "groups_and_remainder",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "new_arrays_no_mutation",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "invalid_size_throws",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Implement this pure ESM module and return ONLY one ```js code block (no tests, no explanation).\n\nExport a named function `chunk(items, size)` that splits an array into consecutive chunks:\n- throws a RangeError when size is not a positive integer (e.g. 0, -1, 1.5, NaN)\n- returns an array of new arrays, never a reference to the input array or its chunks\n- does not mutate `items`\n- includes the final shorter chunk; returns [] for an empty input\n- when size > items.length returns a single chunk containing all items",
+      "promptChars": 516,
+      "promptSha256": "b65482a064735512534ce2fc5012fdc907f0cfcb7a833f5cbe4b97363ed29d58",
+      "maxPredictTokens": 500,
+      "timeoutMs": 120000
+    },
+    {
+      "id": "refactoring",
+      "type": "refactoring",
+      "extension": false,
+      "title": "Refactor duplicated severity logic into one exported lookup table, behaviour preserved",
+      "edgeCase": "Unknown/non-string inputs keep fallback 0 / Unknown; mutating the table must change function output.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "exports_present",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "behavior_preserved",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "table_shape_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "functions_read_table",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Refactor the duplicated severity logic below so that all severity metadata lives in ONE lookup table named `SEVERITY_META` (a named export) and both exported functions read from that table. The table must have the shape:\n  { critical: { rank: 4, label: 'Critical - fix now' }, high: ..., medium: ..., low: ... }\nPreserve the exact exported names (`severityRank`, `severityLabel`), exact return values and fallback behaviour for every input, including unknown or non-string values. Changing a table entry at runtime must change what the two functions return. No new dependencies and no imports. Return ONLY one ```js code block.\n\n```js\n// Accepted current behaviour: severity knowledge is duplicated in two functions.\nexport function severityRank(sev) {\n  if (sev === 'critical') return 4;\n  if (sev === 'high') return 3;\n  if (sev === 'medium') return 2;\n  if (sev === 'low') return 1;\n  return 0;\n}\n\nexport function severityLabel(sev) {\n  if (sev === 'critical') return 'Critical - fix now';\n  if (sev === 'high') return 'High - fix soon';\n  if (sev === 'medium') return 'Medium - scheduled';\n  if (sev === 'low') return 'Low - backlog';\n  return 'Unknown';\n}\n```",
+      "promptChars": 1164,
+      "promptSha256": "c57e50cddd93cbed03167b4f389547fe558def8003f8c37a550ed955475c0edb",
+      "maxPredictTokens": 500,
+      "timeoutMs": 120000
+    },
+    {
+      "id": "structured-json",
+      "type": "structured_json",
+      "extension": false,
+      "title": "Extract a release note into a fixed schema with enums, booleans and integers",
+      "edgeCase": "Exact key set only (no additional properties); high risk because the change is authentication.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "types_valid",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "version_and_date_correct",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "classification_correct",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "extraction_correct",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Read the release note and return ONLY one JSON object (no prose, no Markdown fence, no extra keys).\n\nNote: Release 7.2.1 was published on 2026-12-24. It fixes a sign-in loop for SSO accounts (#4821): the retry counter is now reset on cookie refresh in packages/shall-auth/src/session.js. There is no database migration and no breaking API change. Affected users reported the problem 14 times. The documented workaround is to clear cookies. The change was authored by the identity team.\n\nThe object must have exactly these keys and JSON types:\n- \"version\": string — the release version\n- \"date\": string — the release date in YYYY-MM-DD\n- \"changeType\": one of \"bugfix\" | \"feature\" | \"security\" | \"docs\"\n- \"breaking\": boolean\n- \"files\": array of repository-relative file path strings mentioned in the note\n- \"issue\": integer — the referenced issue number\n- \"reporterCount\": integer\n- \"databaseMigration\": boolean\n- \"risk\": one of \"low\" | \"medium\" | \"high\" — use \"high\" when the change concerns authentication or sign-in, \"medium\" for billing or payments, otherwise \"low\"",
+      "promptChars": 1067,
+      "promptSha256": "72f119a395e67889cb29f3c2ecc7251a0d96c9b591da26f70b0c7083ad87c620",
+      "maxPredictTokens": 350,
+      "timeoutMs": 90000
+    },
+    {
+      "id": "tool-calling",
+      "type": "tool_calling",
+      "extension": false,
+      "title": "Call read_repository_file with exact arguments, then use the tool result",
+      "edgeCase": "Arguments must be exactly {path: \"packages/shall-render/src/escape.js\"} — wrong prefix or extra keys fail.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 5,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "tool_call_emitted",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "tool_name_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "arguments_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "no_unknown_tool",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "tool_result_exports_order",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "You have repository tools. Use the appropriate tool to read the file packages/shall-render/src/escape.js. Call the tool now; do not answer from memory.",
+      "promptChars": 151,
+      "promptSha256": "49796ab2ce36899b950bb3c6581b83c390bcbd9d97a1e8c884abd8a4e947ec2f",
+      "maxPredictTokens": 200,
+      "timeoutMs": 120000
+    },
+    {
+      "id": "test-generation",
+      "type": "test_generation",
+      "extension": false,
+      "title": "Write node:test tests for slugify; must pass on reference and kill 3 seeded mutants",
+      "edgeCase": "A weak test file that passes on the reference but misses a mutant is not accepted.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 6,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "imports_reference_module",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "uses_node_test",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "tests_pass_on_reference",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "kills_mutant_accent",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "kills_mutant_non_string",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "kills_mutant_stray_hyphen",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Write a node:test file (ESM, plain JavaScript) that tests the slugify function below. Return ONLY one ```js code block containing the complete test file.\nImport with: import { slugify } from './slug.js';\nCover at least these cases:\n- a multi-word phrase becomes lowercase words joined by single hyphens\n- accented characters are normalised to ASCII (e.g. \"Café\" -> \"cafe\")\n- leading/trailing punctuation or spaces do not leave stray hyphens\n- non-string input (null, undefined, number) returns ''\nDo not rewrite or re-implement slugify; import it.\n\n```js\nexport function slugify(input) {\n  if (typeof input !== 'string') return '';\n  return input\n    .normalize('NFKD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-+|-+$/g, '');\n}\n```",
+      "promptChars": 794,
+      "promptSha256": "ee1ca87a9ef950b93a8fe26c0faa02d337ab26685e2d1576863fb531a8829dd6",
+      "maxPredictTokens": 700,
+      "timeoutMs": 150000
+    },
+    {
+      "id": "debugging",
+      "type": "debugging",
+      "extension": false,
+      "title": "Fix two seeded defects in uniqueSorted: numeric comparator and input mutation",
+      "edgeCase": "Edge vectors include negative numbers, floats, duplicates, empty and single-element arrays.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "numeric_order",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "dedupe",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "empty_and_single",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "The function below is meant to return the unique numbers in ascending numeric order without mutating its input. It has two defects. Fix it and return ONLY one ```js code block containing the corrected ESM module with the same export name. Do not add tests or prose.\n\n```js\nexport function uniqueSorted(values) {\n  return values.sort().filter((value, index, all) => all.indexOf(value) === index);\n}\n```",
+      "promptChars": 401,
+      "promptSha256": "9b2c9eeea24cad11fc7868ae2c3e89b7fa3c13895c270c2ec843d88c24b6e32e",
+      "maxPredictTokens": 450,
+      "timeoutMs": 120000
+    },
+    {
+      "id": "context-compression",
+      "type": "context_compression",
+      "extension": false,
+      "title": "Compress an incident note into bounded JSON preserving IDs, figures and the open question",
+      "edgeCase": "<=35-word summary with 81.4 and 12; out-of-scope build-cache detail must be dropped.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 9,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "summary_word_limit",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "summary_has_figures",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "evidence_id_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "deletion_false",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "next_checkpoint_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "open_question_uncommitted",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "no_scope_noise",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Compress the incident note below into ONE JSON object and nothing else. Use exactly these keys and no others:\n{\n  \"summary\": string,            // <= 35 words; must include the free-space figure and the worktree count (12)\n  \"decision\": string,           // what was decided\n  \"evidenceId\": string,         // copied exactly\n  \"deletionPerformed\": boolean,\n  \"openQuestion\": string,\n  \"nextCheckpoint\": string      // copied exactly\n}\nDo not add facts that are not in the note. Drop the build-cache aside.\n\nNote: Incident note — storage pressure, 2026-12-25.\nAt 18:20 UTC the M5 host reported 81.4 GiB free on /System/Volumes/Data (93% used). A read-only inventory found 12 git worktrees; 9 of them are merged and clean. No deletions were performed. Decision: inventory and classify only; any deletion waits for an owner-approved cleanup slice. Evidence: storage-pressure-inventory-2026-12-25. Open question: do the three long-lived worktrees hold uncommitted user edits? The build cache grew by 2.1 GiB after the macOS 27 update, which is out of scope. Owner: platform-ops. Next checkpoint: 2026-12-26 09:00 UTC.",
+      "promptChars": 1113,
+      "promptSha256": "ad118b311ac31a5bc94f4726c656e5178e8d082d4faf8f95f35f99cc42718b1b",
+      "maxPredictTokens": 300,
+      "timeoutMs": 90000
+    },
+    {
+      "id": "independent-review",
+      "type": "independent_review",
+      "extension": false,
+      "title": "Find two seeded defects in a buggy snippet while reporting the clean snippet clean",
+      "edgeCase": "Clean control snippet must produce zero findings and cleanIsCorrect=true (false-positive control).",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 4,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_structure",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "defect_page_boundary",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "defect_falsy_override",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "clean_no_false_positives",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "Review the two snippets. BUGGY has correctness defects relative to its inline contracts; CLEAN has none.\nReturn ONLY one JSON object, no markdown, with exactly these keys:\n{\"defects\":[{\"line\": <1-based line number in BUGGY>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanDefects\":[{\"line\": <1-based line number in CLEAN>, \"severity\":\"high\"|\"medium\"|\"low\", \"issue\":\"<short description>\"}],\n \"cleanIsCorrect\": <boolean>}\nReport only correctness defects, not style. List every real defect you find in BUGGY.\n\nBUGGY (numbered lines):\n```js\n 1 | // Contract: page is 1-based. page < 1 or pageSize < 1 must return [].\n 2 | export function pageItems(items, page, pageSize) {\n 3 |   if (pageSize <= 0) return [];\n 4 |   const start = page * pageSize;\n 5 |   return items.slice(start, start + pageSize);\n 6 | }\n 7 | \n 8 | // Contract: patch values override base, including false, 0 and \"\".\n 9 | export function mergeSettings(base, patch) {\n10 |   const out = { ...base };\n11 |   for (const key of Object.keys(patch)) {\n12 |     out[key] = patch[key] || base[key];\n13 |   }\n14 |   return out;\n15 | }\n```\n\nCLEAN (numbered lines):\n```js\n 1 | export function clampPercent(value) {\n 2 |   if (!Number.isFinite(value)) return 0;\n 3 |   return Math.min(100, Math.max(0, value));\n 4 | }\n 5 | \n 6 | export function average(values) {\n 7 |   if (!Array.isArray(values) || values.length === 0) return 0;\n 8 |   return values.reduce((sum, n) => sum + n, 0) / values.length;\n 9 | }\n```",
+      "promptChars": 1490,
+      "promptSha256": "83b1f7b53c9f4c21d4245983f6b1ceae49a4d15f51098c14c4154dd97395de79",
+      "maxPredictTokens": 500,
+      "timeoutMs": 150000
+    },
+    {
+      "id": "ar-mixed-extraction",
+      "type": "arabic_mixed_extraction",
+      "extension": true,
+      "title": "Extract strict JSON from a synthetic mixed Arabic/English bug report (r249 extension)",
+      "edgeCase": "Severity is stated only in Arabic (متوسطة الأهمية -> medium); requires_restart is negated in Arabic; summary must be short Arabic, not a verbatim copy.",
+      "executed": false,
+      "verdict": "not_run_resource_guard",
+      "score": {
+        "passed": 0,
+        "total": 8,
+        "ratio": 0
+      },
+      "checks": [
+        {
+          "name": "json_object",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "keys_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "severity_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "module_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "error_code_exact",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "requires_restart_false",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "arabic_summary_is_short_arabic",
+          "passed": false,
+          "detail": "not run"
+        },
+        {
+          "name": "arabic_summary_mentions_reports_and_error",
+          "passed": false,
+          "detail": "not run"
+        }
+      ],
+      "promptText": "You are triaging a synthetic internal bug report for a desktop application. The message mixes Arabic and English. Extract only facts stated in the message and return ONLY a single JSON object (no Markdown fence, no prose) with exactly these keys:\n- \"severity\": one of \"high\", \"medium\", \"low\"\n- \"module\": the English module name exactly as written in the message\n- \"error_code\": the error code exactly as written in the message\n- \"requires_restart\": boolean\n- \"arabic_summary\": one short Arabic sentence of at most 20 words that says what fails and when it appears\n\nMessage:\n\"عند فتح شاشة التقارير تظهر رسالة الخطأ E_SYNC_409 بعد إعادة المحاولة. الوحدة reports-sync. المشكلة متوسطة الأهمية ولا نحتاج إلى إعادة تشغيل التطبيق. المستخدم يرى البيانات القديمة.\"",
+      "promptChars": 755,
+      "promptSha256": "7205588b6df358fd4fe8b0db97631a05b594f585108a5b24aa9960182afde7a0",
+      "maxPredictTokens": 350,
+      "timeoutMs": 90000
+    }
+  ],
+  "summary": {
+    "tasksPlanned": 11,
+    "tasksExecuted": 0,
+    "pass": 0,
+    "partial": 0,
+    "fail": 0,
+    "timeout": 0,
+    "error": 0,
+    "not_run": 11,
+    "passRateOfExecuted": null,
+    "checksPassed": 0,
+    "checksTotal": 64,
+    "strictTaskPass": {
+      "passed": 0,
+      "total": 11
+    },
+    "w795Comparable": {
+      "ids": [
+        "repo-understanding",
+        "documentation",
+        "code-generation",
+        "refactoring",
+        "structured-json",
+        "tool-calling",
+        "test-generation",
+        "debugging",
+        "context-compression",
+        "independent-review"
+      ],
+      "planned": 10,
+      "executed": 0,
+      "pass": 0,
+      "partial": 0,
+      "fail": 0,
+      "timeout": 0,
+      "error": 0,
+      "not_run": 10,
+      "checksPassed": 0,
+      "checksTotal": 56
+    },
+    "r249Extensions": {
+      "ids": [
+        "ar-mixed-extraction"
+      ],
+      "planned": 1,
+      "executed": 0,
+      "pass": 0,
+      "partial": 0,
+      "fail": 0,
+      "timeout": 0,
+      "error": 0,
+      "not_run": 1,
+      "checksPassed": 0,
+      "checksTotal": 8
+    },
+    "byTask": [
+      {
+        "id": "repo-understanding",
+        "type": "repo_understanding",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 8,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "documentation",
+        "type": "documentation",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 7,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "code-generation",
+        "type": "code_generation",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 3,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "refactoring",
+        "type": "refactoring",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 4,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "structured-json",
+        "type": "structured_json",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 6,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "tool-calling",
+        "type": "tool_calling",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 5,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "test-generation",
+        "type": "test_generation",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 6,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "debugging",
+        "type": "debugging",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 4,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "context-compression",
+        "type": "context_compression",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 9,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "independent-review",
+        "type": "independent_review",
+        "extension": false,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 4,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      },
+      {
+        "id": "ar-mixed-extraction",
+        "type": "arabic_mixed_extraction",
+        "extension": true,
+        "executed": false,
+        "verdict": "not_run_resource_guard",
+        "passed": 0,
+        "total": 8,
+        "wallMs": null,
+        "outputTokens": null,
+        "doneReason": null
+      }
+    ]
+  },
+  "verdict": {
+    "code": "NOT_RUN_RESOURCE_GUARD",
+    "text": "No qwen3-coder:30b inference was executed because the preflight resource guard blocked the run. This evidence neither qualifies nor disqualifies qwen3-coder:30b for any task type.",
+    "defaultRoutingRecommendation": "No routing change. Keep this model out of default routing; it remains untested by this run."
+  },
+  "stopReason": {
+    "code": "resource_guard_blocked",
+    "detail": [
+      "load_per_core",
+      "available_memory_low",
+      "swap_used_high"
+    ]
+  },
+  "note": "Preflight resource guard blocked the run: NO model load and NO inference were performed.",
+  "limitations": [
+    "n=1 sample per task (temperature 0, seed 795): not a multi-sample reliability/consistency measurement.",
+    "Shared, actively loaded host and worktrees: latency/throughput are not clean benchmarks.",
+    "Suite uses synthetic snippets plus one real repo module (packages/shall-render/src/escape.js); results do not generalise to the whole repo.",
+    "Deterministic oracles only: JSON schema/exact values, keyword/containment checks, and generated code/tests executed in a throw-away Node permission-model sandbox (read-only temp dir, no child processes/workers); that sandbox is not an OS/VM jail and is not a security audit.",
+    "Tool calling is exercised against a synthetic two-tool registry over a real repo file, not against the live app tool router.",
+    "Arabic coverage is ONE synthetic mixed AR-EN extraction task (r249 extension); it does not qualify the model for general Arabic, translation, or clinical Arabic.",
+    "Results are task-specific single-sample evidence; no default routing, pins, or model runtime changes follow from it.",
+    "Heavy model ran only under a stricter preflight resource guard and mid-run safety floor; load/latency observed under that guard."
+  ]
+}

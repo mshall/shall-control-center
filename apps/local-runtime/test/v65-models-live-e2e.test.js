@@ -69,6 +69,16 @@ const MIB = 1024 ** 2;
 const QWEN = 'qwen2.5:0.5b';
 const QWEN3 = 'qwen3:0.6b';
 const GEMMA = 'gemma3:270m';
+// W869: runtime storage admission is default-on for model installs. Inject the
+// same trusted deterministic snapshot/inventory seams as the default test file
+// so this opt-in live E2E never depends on the host's real model directory.
+const GIB = 1024 ** 3;
+const HEALTHY_STORAGE_ADMISSION = Object.freeze({
+  storageAdmissionSnapshot: Object.freeze({ totalBytes: 1024 * GIB, freeBytes: 500 * GIB }),
+  storageAdmissionInventory: Object.freeze({
+    categories: Object.freeze({ 'local-ai-models': Object.freeze({ bytes: 1 * GIB, measured: true }) }),
+  }),
+});
 
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 async function waitForNode(predicate, { timeout = 5000, label = 'condition' } = {}) {
@@ -204,6 +214,7 @@ test('V6.5 models marketplace live E2E — signed-in Chromium: auto-detect, togg
     runtime = createApp({
       dbPath: join(tempBase, 'models-e2e.sqlite'), dataDir, autoStartScheduler: false, authTestIdp: idp,
       ollamaRuntime: fakeRuntime, modelInstallerSpawn: fakeSpawn,
+      ...HEALTHY_STORAGE_ADMISSION,
     });
     server = serve({ fetch: runtime.app.fetch, port, hostname: '127.0.0.1' });
     await once(server, 'listening');

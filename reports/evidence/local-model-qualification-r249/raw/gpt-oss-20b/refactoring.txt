@@ -1,0 +1,26 @@
+```js
+// Severity lookup table – exported so that changing it at runtime
+// automatically updates the behaviour of both functions.
+export const SEVERITY_META = {
+  critical: { rank: 4, label: 'Critical - fix now' },
+  high:     { rank: 3, label: 'High - fix soon' },
+  medium:   { rank: 2, label: 'Medium - scheduled' },
+  low:      { rank: 1, label: 'Low - backlog' }
+};
+
+// Return the numeric rank for a given severity string.
+// Unknown or non‑string values fall back to 0.
+export function severityRank(sev) {
+  if (typeof sev !== 'string') return 0;
+  const meta = SEVERITY_META[sev];
+  return meta ? meta.rank : 0;
+}
+
+// Return the human‑readable label for a given severity string.
+// Unknown or non‑string values fall back to 'Unknown'.
+export function severityLabel(sev) {
+  if (typeof sev !== 'string') return 'Unknown';
+  const meta = SEVERITY_META[sev];
+  return meta ? meta.label : 'Unknown';
+}
+```

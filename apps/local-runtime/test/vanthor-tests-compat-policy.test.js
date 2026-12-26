@@ -122,7 +122,11 @@ const round247FollowUp = allowlist.entries.filter((entry) => {
   const n = Number(entry.id.split('-')[1]);
   return n >= 631 && n <= 633;
 });
-const round248FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 634);
+const round248FollowUp = allowlist.entries.filter((entry) => {
+  const n = Number(entry.id.split('-')[1]);
+  return n >= 634 && n <= 645;
+});
+const round249FollowUp = allowlist.entries.filter((entry) => Number(entry.id.split('-')[1]) >= 646);
 
 function lineAt(filePath, line) {
   return readFileSync(path.join(ROOT, filePath), 'utf8').split('\n')[line - 1] ?? '';
@@ -834,6 +838,27 @@ test('the round 248 allowlist block is exact-path, contiguous BG-634..BG-645 and
   assert.deepEqual(round248FollowUp.map((entry) => entry.path), [...round248FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   for (const entry of round248FollowUp) {
     assert.equal(entry.category, 'historical-evidence', entry.id);
+    assert.equal(entry.owner, 'Lead', entry.id);
+    assert.equal(entry.variant, undefined, entry.id);
+    assert.equal(entry.expires, undefined, entry.id);
+    assert.match(entry.risk, /^low\b/i, entry.id);
+    for (const [field, len] of [['reason', 8], ['risk', 8], ['migrationStrategy', 8], ['reviewCondition', 8]]) assert.ok(typeof entry[field] === 'string' && entry[field].trim().length >= len, `${entry.id}.${field}`);
+    const findings = report.findings.filter((finding) => finding.path === entry.path);
+    assert.ok(findings.length > 0, `${entry.id} has no finding: ${entry.path}`);
+    assert.ok(findings.every((finding) => finding.allowlisted && finding.allowlistId === entry.id), `${entry.id}: ${entry.path}`);
+  }
+});
+
+
+test('the round 249 allowlist block is exact-path, contiguous BG-646..BG-656, one narrow migration doc + historical evidence', () => {
+  const { report } = evaluateGuard({ root: ROOT });
+  assert.equal(round249FollowUp.length, 11);
+  assert.deepEqual(round249FollowUp.map((entry) => entry.id), round249FollowUp.map((_, index) => `BG-${String(646 + index)}`));
+  assert.deepEqual(round249FollowUp.map((entry) => entry.path), [...round249FollowUp.map((entry) => entry.path)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  assert.equal(round249FollowUp.filter((entry) => entry.category === 'migration').length, 1);
+  assert.equal(round249FollowUp.filter((entry) => entry.category === 'historical-evidence').length, 10);
+  assert.equal(round249FollowUp.find((entry) => entry.category === 'migration').path, 'docs/implementation/workstreams/w868-runtime-integration-audit.md');
+  for (const entry of round249FollowUp) {
     assert.equal(entry.owner, 'Lead', entry.id);
     assert.equal(entry.variant, undefined, entry.id);
     assert.equal(entry.expires, undefined, entry.id);

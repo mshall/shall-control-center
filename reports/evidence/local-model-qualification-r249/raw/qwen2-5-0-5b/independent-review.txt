@@ -1,0 +1,29 @@
+```json
+{
+  "defects": [
+    {
+      "line": 1,
+      "severity": "high",
+      "issue": "Contract: page is 1-based. page < 1 or pageSize < 1 must return []."
+    },
+    {
+      "line": 2,
+      "severity": "high",
+      "issue": "Contract: patch values override base, including false, 0 and ''."
+    }
+  ],
+  "cleanDefects": [
+    {
+      "line": 1,
+      "severity": "high",
+      "issue": "Contract: page is 1-based. page < 1 or pageSize < 1 must return []."
+    },
+    {
+      "line": 2,
+      "severity": "high",
+      "issue": "Contract: patch values override base, including false, 0 and ''."
+    }
+  ],
+  "cleanIsCorrect": true
+}
+```

@@ -1,0 +1,33 @@
+{
+  "schema": "shall.remote-worker.job-request.v1",
+  "op": "start",
+  "jobId": "w871-distributed-ci-4ce0e86d-r249",
+  "commit": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "idempotencyKey": "w871-distributed-ci-4ce0e86d-r249-idem-1",
+  "sourceDir": "/Users/shall/vanthor/work/vanthor-4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "evidenceRoot": "/Users/shall/vanthor/evidence/worker-jobs",
+  "workload": {
+    "kind": "node-test-files",
+    "files": [
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js",
+      "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+      "packages/shall-product/test/budgetForecast.test.js",
+      "packages/shall-product/test/localModelWorkerBroker.test.js",
+      "packages/shall-product/test/localModelPoolController.test.js",
+      "packages/shall-product/test/localModelQualityLedger.test.js",
+      "packages/shall-product/test/localModelTaskRouter.test.js"
+    ],
+    "nodeBin": "/usr/local/bin/node",
+    "timeoutMs": 120000,
+    "name": "distributed-ci-expanded-pure-suite-r249"
+  },
+  "attempt": 1,
+  "suiteId": "distributed-ci-expanded-pure-suite-r249",
+  "treeHash": "6ad8dc6e897895b7ec8407e4278bb389ccb87f3e",
+  "fingerprint": "w819-ci:ea5b1ae8b6d6976afb9bedad874947b87fe1e5a80c87115f4aed5e602abb7db9"
+}

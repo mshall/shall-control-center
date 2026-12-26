@@ -1,0 +1,583 @@
+{
+  "schema": "shall.local-model-inventory-r249.v1",
+  "task": {
+    "id": "P0-LOCAL-MODEL-INVENTORY-BOUNDED-QUALIFICATION",
+    "priority": "P0",
+    "tree": "tree-5b69afa374319480",
+    "worker": "w870-local-model-qualification",
+    "round": 249
+  },
+  "generatedAt": "2026-12-26T10:55:01.001Z",
+  "scope": "Read-only inventory only; no inference, no model load/unload, no downloads, no runtime changes.",
+  "devices": {
+    "A": {
+      "device": "A",
+      "role": "MacBook Pro (Apple M5 Pro), arm64 — primary local inference host",
+      "collectedAt": "2026-12-26T10:54:58.529Z",
+      "host": "Shalls-MBP",
+      "platform": "darwin 27.0.0",
+      "productVersion": "ProductName:\t\tmacOS | ProductVersion:\t\t27.0.1 | BuildVersion:\t\t26A434",
+      "arch": "arm64",
+      "cpuModel": "Apple M5 Pro",
+      "logicalCpus": 18,
+      "performanceCores": 6,
+      "efficiencyCores": 12,
+      "totalMemoryBytes": 68719476736,
+      "totalMemoryGiB": 64,
+      "loadAverage": [
+        14.77,
+        15.01,
+        18.61
+      ],
+      "loadPerCore": 0.821,
+      "uptime": "14:54  up 27 days, 15:27, 3 users, load averages: 14.77 15.01 18.61",
+      "snapshot": {
+        "availableMemoryGiB": 24.26,
+        "availableMemoryBytes": 26051821568,
+        "compressorGiB": 11.72,
+        "wiredGiB": 6.61,
+        "fileBackedGiB": 17.71,
+        "anonymousGiB": 23.57,
+        "freeBytes": 3752853504,
+        "inactiveBytes": 22120562688,
+        "speculativeBytes": 29278208,
+        "purgeableBytes": 149127168,
+        "memoryPressureFreePercent": 70,
+        "swap": {
+          "totalBytes": 5368709120,
+          "usedBytes": 4953535939,
+          "usedFraction": 0.9227
+        },
+        "thermal": {
+          "thermalWarningRecorded": false,
+          "performanceWarningRecorded": false,
+          "cpuPowerStatusRecorded": false,
+          "raw": [
+            "Note: No thermal warning level has been recorded",
+            "Note: No performance warning level has been recorded",
+            "Note: No CPU power status has been recorded"
+          ]
+        },
+        "battery": {
+          "powerSource": "AC Power",
+          "raw": [
+            "Now drawing from 'AC Power'",
+            " -InternalBattery-0 (id=23199843)\t100%; charged; 0:00 remaining present: true"
+          ]
+        },
+        "top": {
+          "loadAverage": [
+            14.77,
+            15.01,
+            18.61
+          ],
+          "cpuUsagePercent": {
+            "user": 29.1,
+            "sys": 16.2,
+            "idle": 54.87
+          },
+          "physMem": "60G used (6758M wired, 12G compressor), 3648M unused.",
+          "processes": "999 total, 8 running, 991 sleeping, 7725 threads"
+        },
+        "disk": {
+          "filesystem": "/dev/disk3s5",
+          "totalKiB": 971298980,
+          "availableKiB": 154783420,
+          "capacity": "84%",
+          "mount": "/System/Volumes/Data"
+        }
+      },
+      "ollama": {
+        "cliPath": "/Users/shall/homebrew/bin/ollama",
+        "appPath": "/Applications/Ollama.app",
+        "cliVersion": "ollama version is 0.40.25",
+        "appVersion": "ollama version is 0.40.25",
+        "apiVersion": "0.40.25",
+        "reachable": true,
+        "baseUrl": "http://127.0.0.1:11434",
+        "modelsLoadedAtSnapshot": [],
+        "processes": [
+          {
+            "pid": 67260,
+            "ppid": 67250,
+            "rssBytes": 36634624,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama"
+          },
+          {
+            "pid": 67515,
+            "ppid": 67260,
+            "rssBytes": 47333376,
+            "cpuPercent": 0,
+            "comm": "/Applications/Ollama.app/Contents/Resources/ollama"
+          }
+        ],
+        "envNonSecret": {
+          "OLLAMA_MODELS": "/Users/shall/.ollama/models",
+          "OLLAMA_NO_CLOUD": "0"
+        },
+        "storeBytes": {
+          "/Users/shall/.ollama": 37436428288,
+          "/Users/shall/.ollama/models": 37431148544
+        }
+      },
+      "models": [
+        {
+          "name": "qwen2.5:0.5b",
+          "model": "qwen2.5:0.5b",
+          "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "sizeBytes": 397821319,
+          "sizeGiB": 0.37,
+          "modifiedAt": "2026-12-21T15:38:33.96072123+04:00",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameterSize": "494.03M",
+          "quantization": "Q4_K_M",
+          "contextLengthMetadata": 32768,
+          "embeddingLength": 896,
+          "runner": "ggml",
+          "capabilitiesFromTags": [
+            "completion",
+            "tools"
+          ],
+          "expectedDigest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "digestMatchesExpected": true,
+          "show": {
+            "capabilities": [
+              "completion",
+              "tools"
+            ],
+            "architecture": "qwen2",
+            "parameterCount": 494032768,
+            "contextLength": 32768,
+            "embeddingLength": 896,
+            "blockCount": 24,
+            "expertCount": null,
+            "expertUsedCount": null,
+            "languages": [
+              "en"
+            ],
+            "license": "apache-2.0",
+            "licenseTextSha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+            "templateSha256": "eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+            "thinking": null,
+            "requires": null,
+            "modifiedAt": "2026-12-21T15:38:33.96072123+04:00"
+          }
+        },
+        {
+          "name": "qwen2.5-coder:7b",
+          "model": "qwen2.5-coder:7b",
+          "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+          "sizeBytes": 4683087561,
+          "sizeGiB": 4.361,
+          "modifiedAt": "2026-11-26T07:50:23.300837163+04:00",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameterSize": "7.6B",
+          "quantization": "Q4_K_M",
+          "contextLengthMetadata": 32768,
+          "embeddingLength": 3584,
+          "runner": "ggml",
+          "capabilitiesFromTags": [
+            "completion",
+            "tools",
+            "insert"
+          ],
+          "expectedDigest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+          "digestMatchesExpected": true,
+          "show": {
+            "capabilities": [
+              "completion",
+              "tools",
+              "insert"
+            ],
+            "architecture": "qwen2",
+            "parameterCount": 7615616512,
+            "contextLength": 32768,
+            "embeddingLength": 3584,
+            "blockCount": 28,
+            "expertCount": null,
+            "expertUsedCount": null,
+            "languages": [
+              "en"
+            ],
+            "license": "apache-2.0",
+            "licenseTextSha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+            "templateSha256": "1e65450c30670713aa47fe23e8b9662bdf4065e81cc8e3cbfaa98924fcc0d320",
+            "thinking": null,
+            "requires": null,
+            "modifiedAt": "2026-11-26T07:50:23.300837163+04:00"
+          }
+        },
+        {
+          "name": "gpt-oss:20b",
+          "model": "gpt-oss:20b",
+          "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+          "sizeBytes": 13793441566,
+          "sizeGiB": 12.846,
+          "modifiedAt": "2026-11-26T07:54:21.415243488+04:00",
+          "family": "gpt-oss",
+          "families": [
+            "gpt-oss"
+          ],
+          "parameterSize": "20.9B",
+          "quantization": "MXFP4",
+          "contextLengthMetadata": 131072,
+          "embeddingLength": 2880,
+          "runner": "llamacpp",
+          "capabilitiesFromTags": [
+            "completion",
+            "tools",
+            "thinking"
+          ],
+          "expectedDigest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+          "digestMatchesExpected": true,
+          "show": {
+            "capabilities": [
+              "completion",
+              "tools",
+              "thinking"
+            ],
+            "architecture": "gpt-oss",
+            "parameterCount": 20914757184,
+            "contextLength": 131072,
+            "embeddingLength": 2880,
+            "blockCount": 24,
+            "expertCount": 32,
+            "expertUsedCount": 4,
+            "languages": null,
+            "license": null,
+            "licenseTextSha256": "f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6",
+            "templateSha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c",
+            "thinking": {
+              "values": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "default": "medium"
+            },
+            "requires": "0.30.0",
+            "modifiedAt": "2026-11-26T07:54:21.415243488+04:00"
+          }
+        },
+        {
+          "name": "qwen3-coder:30b",
+          "model": "qwen3-coder:30b",
+          "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+          "sizeBytes": 18556700761,
+          "sizeGiB": 17.282,
+          "modifiedAt": "2026-11-26T11:52:47.318640712+04:00",
+          "family": "qwen3moe",
+          "families": [
+            "qwen3moe"
+          ],
+          "parameterSize": "30.5B",
+          "quantization": "Q4_K_M",
+          "contextLengthMetadata": 262144,
+          "embeddingLength": 2048,
+          "runner": "ggml",
+          "capabilitiesFromTags": [
+            "completion",
+            "tools"
+          ],
+          "expectedDigest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+          "digestMatchesExpected": true,
+          "show": {
+            "capabilities": [
+              "completion",
+              "tools"
+            ],
+            "architecture": "qwen3moe",
+            "parameterCount": 30532122624,
+            "contextLength": 262144,
+            "embeddingLength": 2048,
+            "blockCount": 48,
+            "expertCount": 128,
+            "expertUsedCount": 8,
+            "languages": null,
+            "license": "apache-2.0",
+            "licenseTextSha256": "d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+            "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "thinking": {
+              "values": [
+                false
+              ],
+              "default": false
+            },
+            "requires": null,
+            "modifiedAt": "2026-11-26T11:52:47.318640712+04:00"
+          }
+        }
+      ]
+    },
+    "B": {
+      "device": "B",
+      "role": "Intel worker (vanthor-intel-worker) — secondary local inference host",
+      "collectedAt": "2026-12-26T10:55:01.001Z",
+      "host": "Mohameds-MBP",
+      "arch": "x64",
+      "uname": "Darwin 25.5.0 x86_64",
+      "os": "ProductName:\t\tmacOS | ProductVersion:\t\t26.5.2 | BuildVersion:\t\t25F84",
+      "cpuModel": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+      "logicalCpus": 12,
+      "totalMemoryBytes": 17179869184,
+      "totalMemoryGiB": 16,
+      "loadAverage": [
+        1.78,
+        1.34,
+        1.57
+      ],
+      "loadPerCore": 0.148,
+      "uptime": "14:54  up 26 days, 12:09, 4 users, load averages: 1.78 1.34 1.57",
+      "snapshot": {
+        "availableMemoryGiB": 6.11,
+        "availableMemoryBytes": 6560165888,
+        "compressorGiB": 1.35,
+        "freeBytes": 577966080,
+        "inactiveBytes": 5577879552,
+        "speculativeBytes": 53256192,
+        "purgeableBytes": 351064064,
+        "memoryPressureFreePercent": 68,
+        "swap": {
+          "totalBytes": 2147483648,
+          "usedBytes": 1024196608,
+          "usedFraction": 0.4769
+        },
+        "thermal": {
+          "thermalWarningRecorded": false,
+          "performanceWarningRecorded": false,
+          "cpuPowerStatusRecorded": true,
+          "raw": [
+            "Note: No thermal warning level has been recorded",
+            "Note: No performance warning level has been recorded",
+            "2026-12-26 14:54:58 +0400 CPU Power notify",
+            "\tCPU_Scheduler_Limit \t= 100",
+            "\tCPU_Available_CPUs \t= 12",
+            "\tCPU_Speed_Limit \t= 100"
+          ]
+        }
+      },
+      "ollama": {
+        "runtimeDir": "/Users/shall/vanthor/ai/ollama (copied from Device A Ollama.app on 2026-12-26 by w818)",
+        "modelsDir": "/Users/shall/vanthor/ai/ollama-models",
+        "serverRunning": false,
+        "serverNote": "No Ollama/llama-server process and no listener on 11434/11500 was observed at inventory time; this inventory did NOT start, stop, or load anything on B.",
+        "processes": [],
+        "listeners": [],
+        "defaultHomeStore": "ls: /Users/shall/.ollama: No such file or directory",
+        "defaultHomeStoreExists": false,
+        "dirSizes": {
+          "/Users/shall/vanthor/ai/ollama-models": {
+            "kib": 388528,
+            "bytes": 397852672
+          },
+          "/Users/shall/vanthor/ai/ollama": {
+            "kib": 149036,
+            "bytes": 152612864
+          },
+          "/Users/shall/vanthor/ai/ollama-home": {
+            "kib": 8,
+            "bytes": 8192
+          }
+        },
+        "modelTree": [
+          "/Users/shall/vanthor/ai/ollama-models/blobs/sha256-005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5",
+          "/Users/shall/vanthor/ai/ollama-models/blobs/sha256-66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+          "/Users/shall/vanthor/ai/ollama-models/blobs/sha256-832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "/Users/shall/vanthor/ai/ollama-models/blobs/sha256-a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "/Users/shall/vanthor/ai/ollama-models/blobs/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+          "/Users/shall/vanthor/ai/ollama-models/blobs/sha256-eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+          "/Users/shall/vanthor/ai/ollama-models/manifests/registry.ollama.ai/library/qwen2.5/0.5b",
+          "/Users/shall/vanthor/ai/ollama-models/metadata/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515.json"
+        ],
+        "binaries": "-rwxr-xr-x  1 shall  staff  23762448 Dec 26 04:48 /Users/shall/vanthor/ai/ollama/llama-server\n-rwxr-xr-x  1 shall  staff  83849136 Dec 26 04:43 /Users/shall/vanthor/ai/ollama/ollama"
+      },
+      "models": [
+        {
+          "name": "qwen2.5:0.5b",
+          "repository": "registry.ollama.ai/library/qwen2.5",
+          "tag": "0.5b",
+          "manifestDigest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "manifestDigestStoredInBlobsSha256": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "manifestDigestMatchesExpected": true,
+          "modelLayerDigest": "sha256:c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+          "modelLayerSizeBytes": 397807936,
+          "diskSizeBytes": 397852672,
+          "layerCount": 5,
+          "layers": [
+            {
+              "mediaType": "application/vnd.ollama.image.model",
+              "digest": "sha256:c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+              "size": 397807936
+            },
+            {
+              "mediaType": "application/vnd.ollama.image.system",
+              "digest": "sha256:66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+              "size": 68
+            },
+            {
+              "mediaType": "application/vnd.ollama.image.template",
+              "digest": "sha256:eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+              "size": 1482
+            },
+            {
+              "mediaType": "application/vnd.ollama.image.license",
+              "digest": "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+              "size": 11343
+            },
+            {
+              "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+              "digest": "sha256:a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+              "size": 857
+            }
+          ],
+          "blobHashes": {
+            "005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5": {
+              "actualSha256": "005f95c7475154a17e84b85cd497949d6dd2a4f9d77c096e3c66e4d9c32acaf5",
+              "matches": true
+            },
+            "66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e": {
+              "actualSha256": "66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+              "matches": true
+            },
+            "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e": {
+              "actualSha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+              "matches": true
+            },
+            "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67": {
+              "actualSha256": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+              "matches": true
+            },
+            "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515": {
+              "actualSha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+              "matches": true
+            },
+            "eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175": {
+              "actualSha256": "eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+              "matches": true
+            }
+          },
+          "allLayersVerifiedBySha256": true,
+          "metadataHeadText": "{\"ollama_version\":\"0.40.25\",\"kv\":{\"general.architecture\":\"qwen2\",\"general.base_model.0.name\":\"Qwen2.5 0.5B\",\"general.base_model.0.organization\":\"Qwen\",\"general.base_model.0.repo_url\":\"https://huggingface.co/Qwen/Qwen2.5-0.5B\",\"general.base_model.count\":1,\"general.basename\":\"Qwen2.5\",\"general.file_type\":15,\"general.finetune\":\"Instruct\",\"general.languages\":[\"en\"],\"general.license\":\"apache-2.0\",\"general.license.link\":\"https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/LICENSE\",\"general.name\":\"Qwen2.5 0.5B Instruct\",\"general.quantization_version\":2,\"general.size_label\":\"0.5B\",\"general.tags\":[\"chat\",\"text-generation\"],\"general.type\":\"model\",\"qwen2.attention.head_count\":14,\"qwen2.attention.head_count_kv\":2,\"qwen2.attention.layer_norm_rms_epsilon\":0.000001,\"qwen2.block_count\":24,\"qwen2.context_length\":32768,\"qwen2.embedding_length\":896,\"qwen2.feed_forward_length\":4864,\"qwen2.rope.freq_base\":1000000,\"tokenizer.chat_template\":\"{%- if tools %}\\n    {{- '\\u003c|im_start|\\u003esystem\\\\n' }}\\n    {%- if messages[0]['role'] == 'system' %}\\n        {{- messages[0]['content'] }}\\n    {%- else %}\\n        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\\n    {%- endif %}\\n    {{- \\\"\\\\n\\\\n# Tools\\\\n\\\\nYou may call one or more functions to assist with the user query.\\\\n\\\\nYou are provided with function signatures within \\u003ctools\\u003e\\u003c/tools\\u003e XML tags:\\\\n\\u003ctools\\u003e\\\" }}\\n    {%- for tool in tools %}\\n        {{- \\\"\\\\n\\\" }}\\n        {{- tool | tojson }}\\n    {%- endfor %}\\n    {{- \\\"\\\\n\\u003c/tools\\u003e\\\\n\\\\nFor each function call, return a json object with function name and arguments within \\u003ctool_call\\u003e\\u003c/tool_call\\u003e XML tags:\\\\n\\u003ctool_call\\u003e\\\\n{{\\\\\\\"name\\\\\\\": \\u003cfunction-name\\u003e, \\\\\\\"arguments\\\\\\\": \\u003cargs-json-object\\u003e}}\\\\n\\u003c/tool_call\\u003e\\u003c|im_end|\\u003e\\\\n\\\" }}\\n{%- else %}\\n    {%- if messages[0]['role'] == 'system' %}\\n        {{- '\\u003c|im_start|\\u003esystem\\\\n' + messages[0]['content'] + '\\u003c|im_end|\\u003e\\\\n' }}\\n    {%- else %}\\n        {{- '\\u003c|im_start|\\u003esystem\\\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.\\u003c|im_end|\\u003e\\\\n' }}\\n    {%- endif %}\\n{%- endif %}\\n{%- for message in messages %}\\n    {%- if (message.role == \\\"user\\\") or (message.role == \\\"system\\\" and not loop.first) or (message.role == \\\"assistant\\\" and not message.tool_calls) %}\\n        {{- '\\u003c|im_start|\\u003e' + message.role + '\\\\n' + message.content + '\\u003c|im_end|\\u003e' + '\\\\n' }}\\n    {%- elif message.role == \\\"assistant\\\" %}\\n        {{- '\\u003c|im_start|\\u003e' + message.role }}\\n        {%- if message.content %}\\n            {{- '\\\\n' + message.content }}\\n        {%- endif %}\\n        {%- for tool_call in message.tool_calls %}\\n            {%- if tool_call.function is defined %}\\n                {%- set tool_call = tool_call.function %}\\n            {%- endif %}\\n            {{- '\\\\n\\u003ctool_call\\u003e\\\\n{\\\"name\\\": \\\"' }}\\n            {{- tool_call.name }}\\n            {{- '\\\", \\\"arguments\\\": ' }}\\n            {{- tool_call.arguments | tojson }}\\n            {{- '}\\\\n\\u003c/tool_call\\u003e' }}\\n        {%- endfor %}\\n        {{- '\\u003c|im_end|\\u003e\\\\n' }}\\n    {%- elif message.role == \\\"tool\\\" %}\\n        {%- if (loop.index0 == 0) or (messages[loop.index0 - 1].role != \\\"tool\\\") %}\\n            {{- '\\u003c|im_start|\\u003euser' }}\\n        {%- endif %}\\n        {{- '\\\\n\\u003ctool_response\\u003e\\\\n' }}\\n        {{- message.content }}\\n        {{- '\\\\n\\u003c/tool_response\\u003e' }}\\n        {%- if loop.last or (messages[loop.index0 + 1].role != \\\"tool\\\") %}\\n            {{- '\\u003c|im_end|\\u003e\\\\n' }}\\n        {%- endif %}\\n    {%- endif %}\\n{%- endfor %}\\n{%- if add_generation_prompt %}\\n    {{- '\\u003c|im_start|\\u003eassistant\\\\n' }}\\n{%- endif %}\\n\",\"tokenizer.ggml.add_bos_token\":false,\"tokenizer.ggml.bos_token_id\":151643,\"tokenizer.ggml.eos_token_id\":151645,\"tokenizer.ggml.model\":\"gpt2\",\"tokenizer.ggml.padding_token_id\":151643,\"tokenizer.ggml.pre\":\"qwen2\"},\"omitted\":[\"tokenizer.ggml.merges\",\"tokenizer.ggml.token_type\",\"tokenizer.ggml.tokens\"]}",
+          "metadataHeadParsed": {
+            "ollama_version": "0.40.25",
+            "kv": {
+              "general.architecture": "qwen2",
+              "general.base_model.0.name": "Qwen2.5 0.5B",
+              "general.base_model.0.organization": "Qwen",
+              "general.base_model.0.repo_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B",
+              "general.base_model.count": 1,
+              "general.basename": "Qwen2.5",
+              "general.file_type": 15,
+              "general.finetune": "Instruct",
+              "general.languages": [
+                "en"
+              ],
+              "general.license": "apache-2.0",
+              "general.license.link": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/LICENSE",
+              "general.name": "Qwen2.5 0.5B Instruct",
+              "general.quantization_version": 2,
+              "general.size_label": "0.5B",
+              "general.tags": [
+                "chat",
+                "text-generation"
+              ],
+              "general.type": "model",
+              "qwen2.attention.head_count": 14,
+              "qwen2.attention.head_count_kv": 2,
+              "qwen2.attention.layer_norm_rms_epsilon": 0.000001,
+              "qwen2.block_count": 24,
+              "qwen2.context_length": 32768,
+              "qwen2.embedding_length": 896,
+              "qwen2.feed_forward_length": 4864,
+              "qwen2.rope.freq_base": 1000000,
+              "tokenizer.chat_template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- messages[0]['content'] }}\n    {%- else %}\n        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\n    {%- endif %}\n    {{- \"\\n\\n# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0]['content'] + '<|im_end|>\\n' }}\n    {%- else %}\n        {{- '<|im_start|>system\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) or (message.role == \"assistant\" and not message.tool_calls) %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {{- '<|im_start|>' + message.role }}\n        {%- if message.content %}\n            {{- '\\n' + message.content }}\n        {%- endif %}\n        {%- for tool_call in message.tool_calls %}\n            {%- if tool_call.function is defined %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {{- '\\n<tool_call>\\n{\"name\": \"' }}\n            {{- tool_call.name }}\n            {{- '\", \"arguments\": ' }}\n            {{- tool_call.arguments | tojson }}\n            {{- '}\\n</tool_call>' }}\n        {%- endfor %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if (loop.index0 == 0) or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n{%- endif %}\n",
+              "tokenizer.ggml.add_bos_token": false,
+              "tokenizer.ggml.bos_token_id": 151643,
+              "tokenizer.ggml.eos_token_id": 151645,
+              "tokenizer.ggml.model": "gpt2",
+              "tokenizer.ggml.padding_token_id": 151643,
+              "tokenizer.ggml.pre": "qwen2"
+            },
+            "omitted": [
+              "tokenizer.ggml.merges",
+              "tokenizer.ggml.token_type",
+              "tokenizer.ggml.tokens"
+            ]
+          }
+        }
+      ],
+      "manifestParsed": true,
+      "sshAlias": "vanthor-intel-worker",
+      "reachable": true
+    }
+  },
+  "summary": {
+    "deviceAModels": [
+      {
+        "name": "qwen2.5:0.5b",
+        "sizeGiB": 0.37,
+        "parameters": "494.03M",
+        "quantization": "Q4_K_M",
+        "digestMatchesExpected": true,
+        "capabilities": [
+          "completion",
+          "tools"
+        ]
+      },
+      {
+        "name": "qwen2.5-coder:7b",
+        "sizeGiB": 4.361,
+        "parameters": "7.6B",
+        "quantization": "Q4_K_M",
+        "digestMatchesExpected": true,
+        "capabilities": [
+          "completion",
+          "tools",
+          "insert"
+        ]
+      },
+      {
+        "name": "gpt-oss:20b",
+        "sizeGiB": 12.846,
+        "parameters": "20.9B",
+        "quantization": "MXFP4",
+        "digestMatchesExpected": true,
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ]
+      },
+      {
+        "name": "qwen3-coder:30b",
+        "sizeGiB": 17.282,
+        "parameters": "30.5B",
+        "quantization": "Q4_K_M",
+        "digestMatchesExpected": true,
+        "capabilities": [
+          "completion",
+          "tools"
+        ]
+      }
+    ],
+    "deviceAInstalledModelCount": 4,
+    "deviceAInstalledTotalBytes": 37431051207,
+    "deviceAModelsLoadedAtSnapshot": [],
+    "deviceBModels": [
+      {
+        "name": "qwen2.5:0.5b",
+        "modelLayerSizeBytes": 397807936,
+        "digestMatchesExpected": true,
+        "layersVerified": true
+      }
+    ],
+    "deviceBServerRunning": false
+  }
+}

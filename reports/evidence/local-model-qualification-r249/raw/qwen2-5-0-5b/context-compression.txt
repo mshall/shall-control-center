@@ -1,0 +1,10 @@
+```json
+{
+  "summary": "storage-pressure, 2026-12-25",
+  "decision": "inventory and classify only",
+  "evidenceId": "storage-pressure-inventory-2026-12-25",
+  "deletionPerformed": false,
+  "openQuestion": "do the three long-lived worktrees hold uncommitted user edits?",
+  "nextCheckpoint": "2026-12-26 09:00 UTC"
+}
+```

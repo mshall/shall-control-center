@@ -1,0 +1,16 @@
+[
+  {
+    "pid": 67260,
+    "ppid": 67250,
+    "rssBytes": 36634624,
+    "cpuPercent": 0,
+    "comm": "/Applications/Ollama.app/Contents/MacOS/Ollama"
+  },
+  {
+    "pid": 67515,
+    "ppid": 67260,
+    "rssBytes": 47333376,
+    "cpuPercent": 0,
+    "comm": "/Applications/Ollama.app/Contents/Resources/ollama"
+  }
+]

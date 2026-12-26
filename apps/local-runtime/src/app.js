@@ -93,7 +93,7 @@ import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
-import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
+import { createModelMarketplace, ModelMarketplaceError, MODEL_MARKETPLACE_CATALOG } from './modelMarketplace.js'; import { createStorageRuntimeAdmission, createModelInstallAdmissionCoordinator, buildModelInstallRefusalBody, buildModelInstallRefusalAuditPayload } from './storageRuntimeAdmission.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
 import { renderSpecReportHtml } from './specReport.js';
 import { renderShell } from './shell.js';
@@ -799,8 +799,8 @@ export function createApp({
   captureScreenshotMeta = null,
   captureAuditSink: captureAuditSinkHook = null,
   // V6.5 Settings → Models: injectable installer spawn + hardware facts seam
-  // (tests stub both so no real download / machine probe happens).
-  modelInstallerSpawn = null,
+  // (tests stub both so no real download / machine probe happens). W869: legacyModelInstallerSpawn is the equivalent trusted seam for the legacy HuggingFace route only; when absent the route keeps using the module's node spawn of OLLAMA_BIN.
+  modelInstallerSpawn = null, legacyModelInstallerSpawn = null,
   modelMarketplaceHardware = null,
   // V6.6 B1 persistent schedules: deterministic clock + late-grace seams for
   // tests. The background ticker is started only with the runtime scheduler.
@@ -9519,8 +9519,8 @@ export function createApp({
 
   // --- Local model installs (spec §63): owner-confirmed in the UI, executed on
   // the owner behalf by the Control Center through the real ollama CLI. Jobs are
-  // in-memory; progress is parsed from actual CLI output, never simulated. ---
-  const installJobs = new Map();
+  // in-memory; progress is parsed from actual CLI output, never simulated. W869: both install routes are guarded by mandatory runtime storage admission (default ON, no opt-out flag; see storageRuntimeAdmission.js) — authoritative policy + statfs snapshot + measured inventory (explicit seam or fresh bounded scanner) + the same evaluateAdmission core; a refusal returns fixed 409/503 { error, code, details }, creates no job, spawns nothing, writes no storage and records only one bounded refusal audit row. The storage seams below are the same trusted server-owned storageAdmission* options as the read-only API. ---
+  const installJobs = new Map(); const modelInstallStorageAdmission = createStorageRuntimeAdmission({ policy: storageAdmissionPolicy, policyPath: storageAdmissionPolicyPath, snapshot: storageAdmissionSnapshot, inventory: storageAdmissionInventory, deviceId: storageAdmissionDeviceId, scan: storageAdmissionScan, volumePath: storageAdmissionVolumePath ?? runtimeDataDir, now: v7NowFn }); const modelInstallAdmission = createModelInstallAdmissionCoordinator({ installJobs, preflightModelInstall: modelInstallStorageAdmission.preflightModelInstall }); const recordModelInstallAdmissionRefusal = (c, decision) => { try { db.prepare('INSERT INTO audit_events (id, ts, user_id, project_id, action, payload_json) VALUES (?,?,?,?,?,?)').run(`sadmit_${randomUUID().slice(0, 12)}`, typeof decision.checkedAt === 'string' ? decision.checkedAt : new Date().toISOString(), c.get('authContext')?.principal?.userId ?? bootstrap.owner.id, null, 'storage_admission.model_install_blocked', JSON.stringify(buildModelInstallRefusalAuditPayload(decision))); } catch { /* audit is best effort; a failed audit insert can never turn a refusal into an allow */ } };
   const runtimeErrorStatus = (error) => /timeout/.test(error?.code ?? '') ? 504
     : /http-/.test(error?.code ?? '') ? 502
       : /confirmation_required/.test(error?.code ?? '') ? 409 : 400;
@@ -9648,21 +9648,21 @@ export function createApp({
       const gate = await v7SinkGate(c, { kind: 'model_install', operationKey: `model-install:${identifier}`, classification: 'internal', destination: v7ModelRegistryDestination('ollama'), remote: true, channel: 'tool_call', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'POST /api/v1/models/install', identifier } });
       if (!gate.allowed) return v7SinkBlocked(c, gate);
     }
-    const id = `inst_${randomUUID().slice(0, 8)}`;
-    const job = { id, identifier, command: `ollama pull hf.co/${identifier}`, status: 'running', percent: 0, tail: '', startedAt: new Date().toISOString() };
-    installJobs.set(id, job);
-    const p = spawn(OLLAMA_BIN, ['pull', `hf.co/${identifier}`], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV });
-    const onData = (d) => {
-      const s = d.toString();
-      job.tail = (job.tail + s).slice(-400);
-      const m = [...s.matchAll(/(\d{1,3})%/g)].pop();
-      if (m) job.percent = Math.min(100, parseInt(m[1], 10));
-    };
-    p.stdout.on('data', onData);
-    p.stderr.on('data', onData);
-    p.on('error', (err) => { job.status = 'failed'; job.tail = String(err); job.finishedAt = new Date().toISOString(); });
-    p.on('close', (code) => { job.status = code === 0 ? 'done' : 'failed'; if (code === 0) job.percent = 100; job.finishedAt = new Date().toISOString(); });
-    return c.json({ jobId: id, command: job.command }, 202);
+    const admissionOutcome = await modelInstallAdmission.admitAndStart({ route: 'POST /api/v1/models/install', source: 'huggingface', model: `hf.co/${identifier}` }, () => { // W869: storage admission after the existing boundary/egress gate and before any job allocation/spawn (legacy HuggingFace identifier has no known size -> documented policy-headroom reserve). Refusal: fixed 409/503 { error, code, details }, no job, no spawn, no storage write.
+      for (const j of installJobs.values()) if (j.identifier === identifier && j.status === 'running') return { conflict: { error: 'install already running for this model', jobId: j.id } };
+      const id = `inst_${randomUUID().slice(0, 8)}`;
+      const job = { id, identifier, command: `ollama pull hf.co/${identifier}`, status: 'running', percent: 0, tail: '', startedAt: new Date().toISOString() };
+      installJobs.set(id, job);
+      const p = typeof legacyModelInstallerSpawn === 'function' ? legacyModelInstallerSpawn(OLLAMA_BIN, ['pull', `hf.co/${identifier}`], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV }) : spawn(OLLAMA_BIN, ['pull', `hf.co/${identifier}`], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV });
+      const onData = (d) => { const s = d.toString(); job.tail = (job.tail + s).slice(-400); const m = [...s.matchAll(/(\d{1,3})%/g)].pop(); if (m) job.percent = Math.min(100, parseInt(m[1], 10)); };
+      p.stdout.on('data', onData); p.stderr.on('data', onData);
+      p.on('error', (err) => { job.status = 'failed'; job.tail = String(err); job.finishedAt = new Date().toISOString(); });
+      p.on('close', (code) => { job.status = code === 0 ? 'done' : 'failed'; if (code === 0) job.percent = 100; job.finishedAt = new Date().toISOString(); });
+      return { job, response: { jobId: id, command: job.command } };
+    });
+    if (admissionOutcome.blocked) { recordModelInstallAdmissionRefusal(c, admissionOutcome.blocked); return c.json(buildModelInstallRefusalBody(admissionOutcome.blocked), admissionOutcome.blocked.status); }
+    if (admissionOutcome.conflict) return c.json(admissionOutcome.conflict, 409);
+    return c.json(admissionOutcome.response, 202);
   });
 
   app.get('/api/v1/models/install/:jobId', (c) => {
@@ -9700,13 +9700,13 @@ export function createApp({
   app.post('/api/v1/settings/models/install', async (c) => {
     const body = await c.req.json().catch(() => ({})); if (v7BoundaryFacadeOn) { const modelName = String(body?.name ?? body?.identifier ?? '').trim(); const gate = await v7SinkGate(c, { kind: 'model_install', operationKey: `settings-model-install:${modelName}`, classification: 'internal', destination: v7ModelRegistryDestination('ollama', 'https://registry.ollama.ai'), remote: true, channel: 'tool_call', sourceKind: 'telemetry', sourceType: 'system', details: { version: 1, route: 'POST /api/v1/settings/models/install', name: modelName } }); if (!gate.allowed) return v7SinkBlocked(c, gate); }
     try {
-      const job = modelMarketplace.installModel(body.name ?? body.identifier);
-      if (job.status === 'failed') return c.json({ error: job.error, code: 'models/install-failed', jobId: job.id, job }, 400);
+      const requestedRaw = body.name ?? body.identifier; const requestedName = typeof requestedRaw === 'string' ? requestedRaw.trim() : ''; const catalogEntry = MODEL_MARKETPLACE_CATALOG.find((entry) => entry.name === requestedName) ?? null;
+      if (catalogEntry === null) { const job = modelMarketplace.installModel(requestedRaw); if (job.status === 'failed') return c.json({ error: job.error, code: 'models/install-failed', jobId: job.id, job }, 400); return c.json({ jobId: job.id, name: job.name, status: job.status, command: job.command }, 202); } // not allowlisted: installModel refuses before any job/spawn exists, so there is nothing for storage admission to guard (and blocked storage must not mask the normal 400 validation contract).
+      const admissionOutcome = await modelInstallAdmission.admitAndStart({ route: 'POST /api/v1/settings/models/install', source: 'marketplace', model: catalogEntry.name, catalogEntry }, () => ({ job: modelMarketplace.installModel(requestedRaw) })); // W869: storage admission for every allowlisted curated install; the catalog entry (server-side approximate disk requirement) is the request estimate; refusal = fixed 409/503 { error, code, details }, no job/spawn/storage write.
+      if (admissionOutcome.blocked) { recordModelInstallAdmissionRefusal(c, admissionOutcome.blocked); return c.json(buildModelInstallRefusalBody(admissionOutcome.blocked), admissionOutcome.blocked.status); }
+      const job = admissionOutcome.job; if (job.status === 'failed') return c.json({ error: job.error, code: 'models/install-failed', jobId: job.id, job }, 400);
       return c.json({ jobId: job.id, name: job.name, status: job.status, command: job.command }, 202);
-    } catch (error) {
-      if (error instanceof ModelMarketplaceError && error.jobId) return c.json({ error: error.message, code: error.code, jobId: error.jobId }, error.status);
-      return marketplaceErrorResponse(c, error);
-    }
+    } catch (error) { if (error instanceof ModelMarketplaceError && error.jobId) return c.json({ error: error.message, code: error.code, jobId: error.jobId }, error.status); return marketplaceErrorResponse(c, error); }
   });
 
   // Toggle an installed model's persisted lifecycle: active/qualified →

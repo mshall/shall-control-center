@@ -1,0 +1,85 @@
+{
+  "schema": "shall.remote-worker.result.v1",
+  "jobId": "w871-distributed-ci-4ce0e86d-r249",
+  "idempotencyKey": "w871-distributed-ci-4ce0e86d-r249-idem-1",
+  "commit": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "attempt": 1,
+  "status": "completed",
+  "startedAt": "2026-12-26T10:45:46.964Z",
+  "finishedAt": "2026-12-26T10:45:47.598Z",
+  "durationMs": 633.53,
+  "exitCode": 0,
+  "signal": null,
+  "timedOut": false,
+  "spawnError": null,
+  "failureReasons": [],
+  "summary": {
+    "tests": 810,
+    "suites": 0,
+    "pass": 810,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 518.487011,
+    "passed": true
+  },
+  "config": {
+    "nodeBin": "/usr/local/bin/node",
+    "args": [
+      "--test",
+      "--test-reporter=tap",
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js",
+      "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+      "packages/shall-product/test/budgetForecast.test.js",
+      "packages/shall-product/test/localModelWorkerBroker.test.js",
+      "packages/shall-product/test/localModelPoolController.test.js",
+      "packages/shall-product/test/localModelQualityLedger.test.js",
+      "packages/shall-product/test/localModelTaskRouter.test.js"
+    ],
+    "files": [
+      "packages/shall-product/test/worktreeOwnershipPlanner.test.js",
+      "packages/shall-product/test/mergeTrainMissionView.test.js",
+      "packages/shall-product/test/contextCompressionPlanner.test.js",
+      "packages/shall-product/test/ciCachePolicy.test.js",
+      "packages/shall-product/test/changeImpactPlanner.test.js",
+      "packages/shall-product/test/ciWorkloadPlacement.test.js",
+      "packages/shall-product/test/localModelConcurrencyPolicy.test.js",
+      "packages/shall-product/test/budgetForecast.test.js",
+      "packages/shall-product/test/localModelWorkerBroker.test.js",
+      "packages/shall-product/test/localModelPoolController.test.js",
+      "packages/shall-product/test/localModelQualityLedger.test.js",
+      "packages/shall-product/test/localModelTaskRouter.test.js"
+    ],
+    "timeoutMs": 120000,
+    "cwd": "/Users/shall/vanthor/work/vanthor-4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+    "path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  },
+  "sourceCommitObserved": "4ce0e86d50a3b8c3c8ae279295007d140c31c6c3",
+  "sourceCommitMatches": true,
+  "device": {
+    "hostname": "Mohameds-MBP",
+    "arch": "x64",
+    "platform": "darwin",
+    "osVersion": "26.5.2",
+    "nodeVersion": "v24.15.0",
+    "nodeExecPath": "/usr/local/bin/node",
+    "runnerVersion": "1.0.0"
+  },
+  "logDigests": {
+    "stdoutSha256": "6f35b9de21ab31a177d1dbed9afe475da83fc3ee48dc69786991832bca378e0c",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "combinedSha256": "d81883d0f0740d93394ed197fd84fd26c5566bbb5ebdac00b426ee6d39fdac7b"
+  },
+  "logs": {
+    "stdoutFile": "stdout.tap",
+    "stderrFile": "stderr.txt",
+    "stdoutBytes": 169856,
+    "stderrBytes": 0
+  }
+}

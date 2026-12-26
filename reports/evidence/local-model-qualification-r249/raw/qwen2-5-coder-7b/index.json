@@ -1,0 +1,76 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "runAt": {
+    "startedAt": "2026-12-26T10:53:14.287Z",
+    "endedAt": "2026-12-26T10:54:00.899Z",
+    "durationMs": 46611
+  },
+  "rawOutputs": [
+    {
+      "taskId": "repo-understanding",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/repo-understanding.txt",
+      "chars": 321,
+      "sha256": "ce791d81b5a4c414a9390538681ffbaf74da4637d6a9564610f155f470eaf1b4"
+    },
+    {
+      "taskId": "documentation",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/documentation.txt",
+      "chars": 522,
+      "sha256": "ecf543581a732f9e322a6fa43610a487c17956937810cc271ce9cbd7a2c7844f"
+    },
+    {
+      "taskId": "code-generation",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/code-generation.txt",
+      "chars": 295,
+      "sha256": "a8945710798b0931dd0362a9f7c3181d52fe5eb66a5650c80a9f876d56da1772"
+    },
+    {
+      "taskId": "refactoring",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/refactoring.txt",
+      "chars": 476,
+      "sha256": "a48780dc563f68e7f447f4d61a03e70dbaca3f7e9526a84750ff486ebc7fa1ef"
+    },
+    {
+      "taskId": "structured-json",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/structured-json.txt",
+      "chars": 242,
+      "sha256": "274b1a606b5b53dd77fb1245e35f9458fa266894b2c9fa8893c206821a8eee3f"
+    },
+    {
+      "taskId": "tool-calling",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/tool-calling.txt",
+      "chars": 94,
+      "sha256": "edfe1c67e28980ae3eaf9fcd710970c7f873189ed7adaf9974dcb5dbd0977314"
+    },
+    {
+      "taskId": "test-generation",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/test-generation.txt",
+      "chars": 503,
+      "sha256": "0be9c5dbc0102408d761d151ca3c02699305f91627dc6d0f700400833cf29bbd"
+    },
+    {
+      "taskId": "debugging",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/debugging.txt",
+      "chars": 103,
+      "sha256": "fd24bda62aaf4e99984238193fb0e3dab67e7e4ee7353b751ddae9c0ae28cd5d"
+    },
+    {
+      "taskId": "context-compression",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/context-compression.txt",
+      "chars": 453,
+      "sha256": "2eff2d299947f9232639e525dd38731d3e6037463facfc7afcaa74f038b3b9fa"
+    },
+    {
+      "taskId": "independent-review",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/independent-review.txt",
+      "chars": 239,
+      "sha256": "2e087af931cef2b9273af05ad2c6b9a7569232f74bb4ae17c0af4f5d28ff31a2"
+    },
+    {
+      "taskId": "ar-mixed-extraction",
+      "file": "reports/evidence/local-model-qualification-r249/raw/qwen2-5-coder-7b/ar-mixed-extraction.txt",
+      "chars": 206,
+      "sha256": "777a738f69c3422b12366edd610009b6c3ab337900a8d4eba87f7d2baf67f59c"
+    }
+  ]
+}

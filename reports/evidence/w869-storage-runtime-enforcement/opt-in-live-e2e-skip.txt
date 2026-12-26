@@ -1,0 +1,9 @@
+﹣ V6.5 models marketplace live E2E — signed-in Chromium: auto-detect, toggle + selector, curated install progress, desktop + mobile (0.375ms) # opt-in live models marketplace E2E: set SHALL_V65_MODELS_MARKETPLACE_E2E=1
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 44.905834

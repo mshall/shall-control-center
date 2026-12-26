@@ -1,0 +1,8 @@
+{
+  "schema": "w819.distributed-ci.evidence-validation.v1",
+  "validatedAt": "2026-12-26T10:45:51.044Z",
+  "valid": true,
+  "code": "evidence/valid",
+  "digest": "sha256:388a73360edd4e47721c08ca573ba145fa6d77bbf8f5459cf1a623ca1088781a",
+  "expectedDigest": "sha256:388a73360edd4e47721c08ca573ba145fa6d77bbf8f5459cf1a623ca1088781a"
+}
