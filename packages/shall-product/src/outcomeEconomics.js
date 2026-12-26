@@ -21,7 +21,7 @@ const nonNeg = (value, name, required = false) => {
 };
 const nonNegInt = (value, name, required = false) => {
   if (value == null && !required) return null;
-  const n = Number(value); if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a non-negative integer`); return n;
+  const n = Number(value); if (!Number.isSafeInteger(n) || n < 0) throw new Error(`${name} must be a non-negative integer`); return n;
 };
 const round6 = (value) => Math.round((value + Number.EPSILON) * 1e6) / 1e6;
 const toMicros = (value) => Math.round((value + Number.EPSILON) * 1e6);
@@ -134,9 +134,36 @@ export class OutcomeEconomicsService {
     const recorded = recordedAt == null ? now() : parseDate(recordedAt, 'recordedAt');
     const by = text(createdBy, 'createdBy', 160) || 'owner';
     const id = `ru_${randomUUID().slice(0, 12)}`;
-    this.db.prepare('INSERT INTO resource_usage (id,project_id,prompt_id,agent,provider,model,role,task_type,cost_class,amount_usd,allocation_method,tokens_input,tokens_output,duration_ms,retry_count,evidence,recorded_at,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(id, projectId, promptId, text(agent, 'agent', 160), text(provider, 'provider', 160), text(model, 'model', 200), text(role, 'role', 160), text(taskType, 'taskType', 160), costClass, amount, allocation, nonNegInt(tokensInput, 'tokensInput'), nonNegInt(tokensOutput, 'tokensOutput'), nonNegInt(durationMs, 'durationMs'), nonNegInt(retryCount, 'retryCount') ?? 0, ev, recorded, by, now());
-    return this.#usageView(this.db.prepare('SELECT * FROM resource_usage WHERE id = ?').get(id));
+    // Validate every argument before opening the savepoint / touching the DB.
+    // nonNegInt uses Number.isSafeInteger so an unsafe integer (2^53) is a 400
+    // before any write, never a committed row that can no longer be read back
+    // as a JavaScript number.
+    const agentText = text(agent, 'agent', 160);
+    const providerText = text(provider, 'provider', 160);
+    const modelText = text(model, 'model', 200);
+    const roleText = text(role, 'role', 160);
+    const taskTypeText = text(taskType, 'taskType', 160);
+    const tokensInputValue = nonNegInt(tokensInput, 'tokensInput');
+    const tokensOutputValue = nonNegInt(tokensOutput, 'tokensOutput');
+    const durationValue = nonNegInt(durationMs, 'durationMs');
+    const retryValue = nonNegInt(retryCount, 'retryCount') ?? 0;
+    const createdAt = now();
+    this.db.exec('SAVEPOINT shall_outcome_record_usage');
+    try {
+      this.db.prepare('INSERT INTO resource_usage (id,project_id,prompt_id,agent,provider,model,role,task_type,cost_class,amount_usd,allocation_method,tokens_input,tokens_output,duration_ms,retry_count,evidence,recorded_at,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(id, projectId, promptId, agentText, providerText, modelText, roleText, taskTypeText, costClass, amount, allocation, tokensInputValue, tokensOutputValue, durationValue, retryValue, ev, recorded, by, createdAt);
+      const view = this.#usageView(this.db.prepare('SELECT * FROM resource_usage WHERE id = ?').get(id));
+      this.db.exec('RELEASE shall_outcome_record_usage');
+      return view;
+    } catch (error) {
+      // Insert + read-back are one unit: a read-back failure must not leave an
+      // orphan row behind, and an error after RELEASE is not rolled back.
+      try {
+        this.db.exec('ROLLBACK TO shall_outcome_record_usage');
+        this.db.exec('RELEASE shall_outcome_record_usage');
+      } catch { /* rethrow the original error */ }
+      throw error;
+    }
   }
   listUsage({ projectId = null, costClass = null, from = null, to = null, createdBy = null } = {}) {
     if (projectId) this.#validateProject(projectId);

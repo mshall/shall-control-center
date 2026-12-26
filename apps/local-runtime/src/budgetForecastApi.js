@@ -59,6 +59,13 @@ export const BUDGET_FORECAST_MAX_BUDGETS = 100;
 export const BUDGET_FORECAST_MAX_FORECASTS = 256;
 export const BUDGET_FORECAST_MAX_RATE_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 export const BUDGET_FORECAST_MAX_SAMPLES = 100;
+// Upper bound on (usage view rows) summed across the distinct pure
+// forecastBudget evaluations of one request. Budgets that share the same
+// scope + period + unit + currency share one pure evaluation, so the common
+// "many budgets over one ledger" case stays far below this bound. The bound
+// only exists for pathological inputs (e.g. many distinct reset timezones)
+// and is reported honestly through source.truncated when it is reached.
+export const BUDGET_FORECAST_MAX_USAGE_EVALUATIONS = 200_000;
 export const BUDGET_FORECAST_DEFAULT_ALERTS = Object.freeze([
   Object.freeze({ id: 'spent-ratio-80', type: 'ratio', metric: 'spent', thresholdBps: 8000, severity: 'warning' }),
   Object.freeze({ id: 'projected-ratio-100', type: 'ratio', metric: 'projected', thresholdBps: 10000, severity: 'warning' }),
@@ -89,6 +96,7 @@ export const BUDGET_FORECAST_API_LIMITATIONS = Object.freeze([
   'A budget node\'s effective limits may include caps inherited or clamped from ancestor budget nodes; forecasts are per stored budget node and metric using those effective values. They are not a synthesized project-wide cap and different nodes must not be summed.',
   'This view does not merge the outcome-economics resource_usage ledger or any other cost ledger; duplicate cost ledgers remain a known gap and are not reconciled here.',
   'The response is bounded: at most 100 applicable budget nodes and 256 forecast items are evaluated; source.truncated is true when more exist.',
+  'Usage is projected once per project scope and the pure forecastBudget module runs once per distinct (records, period, unit, currency) basis; other budgets on the same basis reuse that pure report and only their identity/limit-dependent fields are derived from it. Total forecast usage-row evaluations are capped at 200,000 per request; reaching the cap omits the remaining forecasts, sets source.truncated=true and reports the reason, never a partial spend total.',
   'Alerts are fixed advisory thresholds (spent >= 80% warning, projected >= 100% warning, projected/spent over budget critical, exhaustion before period end warning); they report only and never reserve, stop or enforce.',
 ]);
 
@@ -515,9 +523,14 @@ function appendUnsupported(unsupported, entry) {
   unsupported.push({ ...entry, unit: null });
 }
 
-function collectApplicableBudgets(authority, { projectId, workspaceId, ownerUserId, projectUsage, stats, unsupported }) {
+function collectApplicableBudgets(authority, {
+  projectId, workspaceId, ownerUserId, projectUsage, usageScopeValueSets = null, stats, unsupported,
+}) {
   const projectPath = { accountId: ownerUserId, workspaceId, projectId };
   const descriptors = [];
+  const usageHasScopeValue = (key, value) => (
+    usageScopeValueSets ? Boolean(usageScopeValueSets.get(key)?.has(value)) : undefined
+  );
 
   if (authority.kind === 'unified-spending') {
     for (const view of authority.budgets) {
@@ -570,9 +583,11 @@ function collectApplicableBudgets(authority, { projectId, workspaceId, ownerUser
       else if (scopeType === 'workspace') covers = scopeId === workspaceId;
       else if (scopeType === 'account') {
         covers = scopeId === ownerUserId
-          || projectUsage.some((row) => row.scope.accountId === scopeId);
+          || (usageHasScopeValue('accountId', scopeId)
+            ?? projectUsage.some((row) => row.scope.accountId === scopeId));
       } else {
-        covers = projectUsage.some((row) => row.scope.raw[scopeKey] === scopeId);
+        covers = usageHasScopeValue(scopeKey, scopeId)
+          ?? projectUsage.some((row) => row.scope.raw[scopeKey] === scopeId);
       }
       if (!covers) continue;
 
@@ -626,6 +641,239 @@ function usageMatchesBudget(row, descriptor) {
     return true;
   }
   return row.scope.raw[descriptor.scopeKey] === descriptor.scopeId;
+}
+
+// ---------------------------------------------------------------------------
+// One-pass usage projection: index rows by scope once per request so each
+// applicable budget selects its own rows without rescanning the whole ledger.
+// The index preserves parsedUsage.rows order and exact usageMatchesBudget
+// equality semantics (legacy flat scope key, unified contiguous path).
+// ---------------------------------------------------------------------------
+
+const EMPTY_USAGE_ROWS = Object.freeze([]);
+
+function legacyScopeSignature(scopeKey, scopeId) {
+  return `legacy\u0000${scopeKey}\u0000${scopeId}`;
+}
+
+function unifiedScopeSignature(path) {
+  return `unified\u0000${JSON.stringify(SPENDING_SCOPE_ORDER.map((key) => path[key] ?? null))}`;
+}
+
+function descriptorScopeSignature(descriptor) {
+  return descriptor.sourceKind === 'unified-spending'
+    ? unifiedScopeSignature(descriptor.path)
+    : legacyScopeSignature(descriptor.scopeKey, descriptor.scopeId);
+}
+
+function buildProjectUsageIndex(rows) {
+  const legacy = new Map();
+  const unifiedByDepth = Array.from({ length: SPENDING_SCOPE_ORDER.length }, () => new Map());
+  for (const row of rows) {
+    const raw = row.scope.raw;
+    for (const key of SPENDING_SCOPE_ORDER) {
+      const value = raw[key];
+      if (typeof value !== 'string') continue;
+      const indexKey = `${key}\u0000${value}`;
+      let list = legacy.get(indexKey);
+      if (!list) { list = []; legacy.set(indexKey, list); }
+      list.push(row);
+    }
+    const prefixValues = [];
+    for (let depth = 0; depth < SPENDING_SCOPE_ORDER.length; depth += 1) {
+      const value = raw[SPENDING_SCOPE_ORDER[depth]];
+      if (typeof value !== 'string') break;
+      prefixValues.push(value);
+      const indexKey = JSON.stringify(prefixValues);
+      let list = unifiedByDepth[depth].get(indexKey);
+      if (!list) { list = []; unifiedByDepth[depth].set(indexKey, list); }
+      list.push(row);
+    }
+  }
+  return { legacy, unifiedByDepth };
+}
+
+function candidateRowsForDescriptor(descriptor, usageIndex) {
+  if (descriptor.sourceKind === 'unified-spending') {
+    const values = SPENDING_SCOPE_ORDER
+      .filter((key) => descriptor.path[key] !== undefined)
+      .map((key) => descriptor.path[key]);
+    return usageIndex.unifiedByDepth[values.length - 1]?.get(JSON.stringify(values)) ?? EMPTY_USAGE_ROWS;
+  }
+  return usageIndex.legacy.get(`${descriptor.scopeKey}\u0000${descriptor.scopeId}`) ?? EMPTY_USAGE_ROWS;
+}
+
+function usageScopeValueSetsFromRows(rows) {
+  const sets = new Map();
+  for (const row of rows) {
+    for (const key of SPENDING_SCOPE_ORDER) {
+      const value = row.scope.raw[key];
+      if (typeof value !== 'string') continue;
+      let set = sets.get(key);
+      if (!set) { set = new Set(); sets.set(key, set); }
+      set.add(value);
+    }
+  }
+  return sets;
+}
+
+// ---------------------------------------------------------------------------
+// Derive a budget-specific pure report from a cached pure forecastBudget
+// result computed on the same records/period/unit/currency. Only fields that
+// depend on the budget id/label/limit are recomputed, using the same exact
+// BigInt half-up rounding helpers and alert thresholds as budgetForecast.js.
+// The pure module still owns every record-derived number (spend, burn rate,
+// confidence, categories, excluded counts, status, reasons, warnings).
+// ---------------------------------------------------------------------------
+
+const BPS_FULL_BIGINT = 10000n;
+const MAX_INSTANT_MS = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
+const SAFE_MAX_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+function forecastError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function halfUpDivBig(numerator, denominator) {
+  const quotient = numerator / denominator;
+  const remainder = numerator % denominator;
+  return remainder * 2n >= denominator ? quotient + 1n : quotient;
+}
+
+function ceilDivBig(numerator, denominator) {
+  return (numerator + denominator - 1n) / denominator;
+}
+
+function safeFromBig(big) {
+  if (big > SAFE_MAX_BIGINT || big < -SAFE_MAX_BIGINT) {
+    throw forecastError('amount_overflow', 'a forecast integer exceeds the safe integer range');
+  }
+  return Number(big);
+}
+
+function safePositiveFromBig(big) {
+  if (big < 0n || big > SAFE_MAX_BIGINT) {
+    throw forecastError('amount_overflow', 'a forecast integer exceeds the non-negative safe integer range');
+  }
+  return Number(big);
+}
+
+function ratioBpsOrNull(amount, limit) {
+  if (limit === 0) return null;
+  return safePositiveFromBig(halfUpDivBig(BigInt(amount) * BPS_FULL_BIGINT, BigInt(limit)));
+}
+
+function evaluateRebasedAlerts(alerts, context) {
+  const evaluated = alerts.map((alert) => {
+    if (alert.type === 'ratio') {
+      const value = alert.metric === 'projected' ? context.projected : context.totalSpent;
+      const evaluatedFlag = value !== null;
+      let triggered = false;
+      if (evaluatedFlag) {
+        triggered = context.limit === 0
+          ? value > 0
+          : BigInt(value) * BPS_FULL_BIGINT >= BigInt(alert.thresholdBps) * BigInt(context.limit);
+      }
+      return {
+        id: alert.id, type: alert.type, severity: alert.severity,
+        evaluated: evaluatedFlag, triggered,
+        metric: alert.metric, thresholdBps: alert.thresholdBps,
+        value,
+        ratioBps: value === null ? null : ratioBpsOrNull(value, context.limit),
+      };
+    }
+    if (alert.type === 'projected_over_budget' || alert.type === 'spent_over_budget') {
+      const value = alert.type === 'projected_over_budget' ? context.projected : context.totalSpent;
+      return {
+        id: alert.id, type: alert.type, severity: alert.severity,
+        evaluated: value !== null,
+        triggered: value !== null && value > context.limit,
+        value,
+        limit: context.limit,
+      };
+    }
+    const evaluatedFlag = context.status === 'ok' && context.remainingMs > 0
+      && context.timeToExhaustionMs !== null;
+    return {
+      id: alert.id, type: alert.type, severity: alert.severity,
+      evaluated: evaluatedFlag,
+      triggered: evaluatedFlag && context.timeToExhaustionMs <= context.remainingMs,
+      timeToExhaustionMs: context.timeToExhaustionMs,
+      remainingMs: context.remainingMs,
+    };
+  });
+  const triggered = evaluated.filter((entry) => entry.triggered);
+  return {
+    advisoryOnly: true,
+    count: alerts.length,
+    triggeredCount: triggered.length,
+    triggeredIds: triggered.map((entry) => entry.id),
+    evaluated,
+  };
+}
+
+function rebaseForecastReport(base, { id, label, limit, alerts }) {
+  const report = structuredClone(base);
+  report.budget.id = id ?? null;
+  report.budget.label = label ?? null;
+  report.budget.limit = limit;
+  const limitBig = BigInt(limit);
+  const totalSpentBig = BigInt(base.totalSpent);
+  report.remainingBudget = safeFromBig(limitBig - totalSpentBig);
+  report.usedRatioBps = ratioBpsOrNull(base.totalSpent, limit);
+  report.budgetExhausted = base.totalSpent >= limit;
+  if (base.projectedPeriodEndSpend !== null) {
+    const projectedBig = BigInt(base.projectedPeriodEndSpend);
+    report.projectedRemainingBudget = safeFromBig(limitBig - projectedBig);
+    report.projectedRatioBps = ratioBpsOrNull(base.projectedPeriodEndSpend, limit);
+    report.projectedOverBudget = base.projectedPeriodEndSpend > limit;
+    report.projectedOverBudgetAmount = safePositiveFromBig(projectedBig > limitBig ? projectedBig - limitBig : 0n);
+    report.projectedUnderBudgetAmount = safePositiveFromBig(projectedBig < limitBig ? limitBig - projectedBig : 0n);
+    report.projectedOverUnder = safeFromBig(projectedBig - limitBig);
+  }
+  if (base.status === 'ok') {
+    const nowMs = Date.parse(base.now);
+    const remainingMs = base.period.remainingMs;
+    let timeToExhaustionMs = null;
+    let timeToExhaustionAt = null;
+    let timeToExhaustionReason = null;
+    let exhaustsBeforePeriodEnd = null;
+    if (base.totalSpent >= limit) {
+      timeToExhaustionMs = 0;
+      timeToExhaustionAt = base.now;
+      exhaustsBeforePeriodEnd = true;
+    } else if (!base.burnRate || base.burnRate.spend === 0) {
+      timeToExhaustionReason = 'zero_burn_rate';
+    } else {
+      const windowMs = BigInt(base.burnRate.windowMs);
+      timeToExhaustionMs = safePositiveFromBig(
+        ceilDivBig((limitBig - totalSpentBig) * windowMs, BigInt(base.burnRate.spend)),
+      );
+      const atMs = nowMs + timeToExhaustionMs;
+      timeToExhaustionAt = atMs <= MAX_INSTANT_MS ? iso(atMs) : null;
+      exhaustsBeforePeriodEnd = timeToExhaustionMs <= remainingMs;
+    }
+    report.timeToExhaustionMs = timeToExhaustionMs;
+    report.timeToExhaustionAt = timeToExhaustionAt;
+    report.timeToExhaustionReason = timeToExhaustionReason;
+    report.exhaustsBeforePeriodEnd = exhaustsBeforePeriodEnd;
+    report.horizons = base.horizons.map((horizon) => ({
+      ...horizon,
+      projectedOverBudget: horizon.projectedSpend > limit,
+      projectedRemainingBudget: safeFromBig(limitBig - BigInt(horizon.projectedSpend)),
+    }));
+  }
+  report.alerts = evaluateRebasedAlerts(alerts, {
+    status: base.status,
+    limit,
+    totalSpent: base.totalSpent,
+    projected: base.projectedPeriodEndSpend,
+    timeToExhaustionMs: report.timeToExhaustionMs,
+    remainingMs: base.period.remainingMs,
+  });
+  return report;
 }
 
 function recordForUsage(row, descriptor, spec) {
@@ -684,8 +932,10 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
     authority.usage, projectId, unknownResolutionMap(authority.unknownResolutions), stats,
   );
 
+  const usageScopeValueSets = usageScopeValueSetsFromRows(parsedUsage.rows);
   const descriptors = collectApplicableBudgets(authority, {
-    projectId, workspaceId, ownerUserId: accountId, projectUsage: parsedUsage.rows, stats, unsupported,
+    projectId, workspaceId, ownerUserId: accountId, projectUsage: parsedUsage.rows,
+    usageScopeValueSets, stats, unsupported,
   });
 
   let candidateBudgets = descriptors;
@@ -701,7 +951,16 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
   const budgets = [];
   const forecasts = [];
   let truncatedForecasts = false;
+  let truncatedWork = false;
+  let usageEvaluations = 0;
   const policy = buildPolicy(query);
+  // One index per request; per-budget candidate selection is then O(1) and no
+  // longer rescans every project usage row. Records and pure forecast reports
+  // are memoised per scope/basis below, so budgets that share their inputs
+  // cost O(1) rebasing instead of another full forecastBudget evaluation.
+  const usageIndex = buildProjectUsageIndex(parsedUsage.rows);
+  const recordsCache = new Map();
+  const forecastBaseCache = new Map();
 
   const decimals = moneyCurrencySupportsCents(authorityCurrency);
 
@@ -760,11 +1019,17 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
         continue;
       }
 
-      const records = [];
-      for (const row of parsedUsage.rows) {
-        if (!usageMatchesBudget(row, descriptor)) continue;
-        if (row.kind === 'included') continue; // subscription-covered zero additional cost (omitted)
-        records.push(recordForUsage(row, descriptor, spec));
+      const scopeSignature = descriptorScopeSignature(descriptor);
+      const currencyKey = spec.unit === 'costCents' ? descriptor.currency.toUpperCase() : '';
+      const recordsKey = `${scopeSignature}\u0000${spec.unit}\u0000${currencyKey}`;
+      let records = recordsCache.get(recordsKey);
+      if (records === undefined) {
+        records = [];
+        for (const row of candidateRowsForDescriptor(descriptor, usageIndex)) {
+          if (row.kind === 'included') continue; // subscription-covered zero additional cost (omitted)
+          records.push(recordForUsage(row, descriptor, spec));
+        }
+        recordsCache.set(recordsKey, records);
       }
 
       const pureBudget = {
@@ -780,12 +1045,26 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
 
       let report;
       try {
-        report = forecastBudget({
-          now: nowIso,
-          budget: pureBudget,
-          records,
-          policy,
-        });
+        const basisKey = `${scopeSignature}\u0000${period.start}\u0000${period.end}\u0000${spec.unit}\u0000${currencyKey}`;
+        const cachedBase = forecastBaseCache.get(basisKey);
+        if (cachedBase !== undefined) {
+          report = rebaseForecastReport(cachedBase, {
+            id: descriptor.id, label: descriptor.label, limit, alerts: policy.alerts,
+          });
+        } else {
+          if (usageEvaluations + records.length > BUDGET_FORECAST_MAX_USAGE_EVALUATIONS) {
+            truncatedWork = true;
+            break;
+          }
+          usageEvaluations += records.length;
+          report = forecastBudget({
+            now: nowIso,
+            budget: pureBudget,
+            records,
+            policy,
+          });
+          forecastBaseCache.set(basisKey, report);
+        }
       } catch (error) {
         const code = typeof error?.code === 'string' ? error.code : 'forecast_failed';
         const entry = { budgetId: descriptor.id, metric: spec.metric, window: spec.window, unit: spec.unit, reason: 'forecast_failed', code };
@@ -810,6 +1089,7 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
         forecast: report,
       });
     }
+    if (truncatedWork) break;
     if (truncatedForecasts && forecasts.length >= BUDGET_FORECAST_MAX_FORECASTS) break;
   }
 
@@ -846,6 +1126,7 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
   } else {
     availabilityStatus = 'insufficient_data';
   }
+  if (truncatedWork) reasons.add('usage_evaluation_limit_reached');
 
   if (parsedUsage.unattributableRows > 0) {
     notes.push(`${parsedUsage.unattributableRows} usage row(s) carry no projectId scope and are not attributable to any project; they were not read into this view.`);
@@ -881,6 +1162,9 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
   }
   if (truncatedBudgets || truncatedForecasts) {
     notes.push(`The response is truncated: at most ${BUDGET_FORECAST_MAX_BUDGETS} applicable budget nodes and ${BUDGET_FORECAST_MAX_FORECASTS} forecast items are evaluated (source.truncated=true).`);
+  }
+  if (truncatedWork) {
+    notes.push(`Forecast evaluation stopped at the ${BUDGET_FORECAST_MAX_USAGE_EVALUATIONS}-row usage-evaluation bound: remaining forecasts are omitted and source.truncated=true. Every returned forecast still uses all applicable project usage rows for its own window; no returned spend total is partial.`);
   }
   if (forecasts.length > 0) {
     notes.push('Each forecast is the pure budgetForecast module\'s advisory linear-to-period-end projection for the stored budget window containing now; no forecast reserves, stops, blocks or writes.');
@@ -933,7 +1217,14 @@ export function buildBudgetForecastView({ project, authority, ownerUserId = null
       malformedBudgetRows: stats.malformedBudgetRows,
       usageKinds: kindSummary,
       resolvedUnknownUsageRows: parsedUsage.resolvedUnknowns,
-      truncated: truncatedBudgets || truncatedForecasts,
+      truncated: truncatedBudgets || truncatedForecasts || truncatedWork,
+      truncatedReasons: [
+        ...(truncatedBudgets ? ['budget_limit'] : []),
+        ...(truncatedForecasts ? ['forecast_limit'] : []),
+        ...(truncatedWork ? ['usage_evaluation_limit'] : []),
+      ],
+      forecastUsageEvaluations: usageEvaluations,
+      maxForecastUsageEvaluations: BUDGET_FORECAST_MAX_USAGE_EVALUATIONS,
     },
     currency: authorityCurrency,
     units: [...new Set(forecasts.map((item) => item.unit))].sort(compareText),

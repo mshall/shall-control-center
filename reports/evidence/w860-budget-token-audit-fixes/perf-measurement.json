@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-26T08:44:54.069Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "note": "Synthetic in-memory authority only; local wall-clock buildBudgetForecastView measurement, no network/DB/runtime.",
+  "cases": [
+    {
+      "name": "F1 audit shape: 20,000 usage rows x 100 same-limit budgets (200 forecasts)",
+      "usageRows": 20000,
+      "applicableBudgets": 100,
+      "forecasts": 200,
+      "runsMs": [
+        256.3,
+        236.6,
+        252.5
+      ],
+      "medianMs": 252.5,
+      "sourceTruncated": false,
+      "truncatedReasons": [],
+      "forecastUsageEvaluations": 40000,
+      "forecastUsageEvaluationLimit": 200000,
+      "firstForecastTotalSpent": 20000,
+      "firstForecastIncludedRecords": 20000
+    },
+    {
+      "name": "F1 distinct-limit shape: 20,000 usage rows x 100 distinct-limit budgets (200 forecasts)",
+      "usageRows": 20000,
+      "applicableBudgets": 100,
+      "forecasts": 200,
+      "runsMs": [
+        235.8,
+        215.9,
+        215.9
+      ],
+      "medianMs": 215.9,
+      "sourceTruncated": false,
+      "truncatedReasons": [],
+      "forecastUsageEvaluations": 40000,
+      "forecastUsageEvaluationLimit": 200000,
+      "firstForecastTotalSpent": 20000,
+      "firstForecastIncludedRecords": 20000
+    },
+    {
+      "name": "F1 worst-case distinct daily periods: 30 zones x (dailyMinor+dailyTokens), 20,000 rows, bounded-work path",
+      "usageRows": 20000,
+      "applicableBudgets": 30,
+      "forecasts": 10,
+      "runsMs": [
+        1017.8,
+        1008.8,
+        1038.4
+      ],
+      "medianMs": 1017.8,
+      "sourceTruncated": true,
+      "truncatedReasons": [
+        "usage_evaluation_limit"
+      ],
+      "forecastUsageEvaluations": 200000,
+      "forecastUsageEvaluationLimit": 200000,
+      "firstForecastTotalSpent": 20000,
+      "firstForecastIncludedRecords": 20000
+    }
+  ]
+}
