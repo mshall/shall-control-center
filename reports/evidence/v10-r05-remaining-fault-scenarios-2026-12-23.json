@@ -714,8 +714,8 @@
     },
     {
       "path": "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
-      "bytes": 102170,
-      "sha256": "2176406429c6a5c874f4647042d95aa24a33b8102f43e652cccb94d032472c18"
+      "bytes": 103143,
+      "sha256": "b85ea53fd357660ea95119ad1525eb202eed4d743ee970fc6f508958007555c3"
     },
     {
       "path": "apps/local-runtime/test/v7-e3-fixes.test.js",
@@ -1353,8 +1353,8 @@
           "sha256": "4c5e9fd446c582af64ebd9473eb6c36e04f48c29b13f33d540c4bc5bbe577896"
         },
         "after": {
-          "bytes": 102170,
-          "sha256": "2176406429c6a5c874f4647042d95aa24a33b8102f43e652cccb94d032472c18"
+          "bytes": 103143,
+          "sha256": "b85ea53fd357660ea95119ad1525eb202eed4d743ee970fc6f508958007555c3"
         }
       },
       {
@@ -1779,6 +1779,18 @@
       "worktree": ".worktrees/worker-678-current-pins",
       "baseCommit": "b69e735639d532e3095c5c36120e14218e0a6719",
       "reason": "Re-pinned the current W617 refresh block in place after round 235 head b69e7356 (w817 previews extraction #3, w820 audit, w821 F1/F2/F3 fixes, w819 distributed CI, w818 local-AI evidence) changed app.js to 16332 lines / 1000346 bytes / 9553e940… (was 16381 / 1009084 / b337f50d…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
+      "changedPaths": [
+        "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
+        "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
+      ]
+    },
+    "reconciledByW678Round236": {
+      "by": "w678-current-pins-round-236",
+      "task": "CURRENT-PINS-UX",
+      "branch": "swarm/current-validation-pins-ux",
+      "worktree": ".worktrees/worker-678-current-pins",
+      "baseCommit": "78e4da4f02a937b14f8756cd122c468e05587c00",
+      "reason": "Re-pinned the current W617 refresh block in place after round 236 head 78e4da4f (w822 context/backup extraction #4, w823 mergeTrainMissionView, sixth Device B worktree ownership evidence) moved app.js to 16148 lines / 988685 bytes / c7e429d4… (was 16332 / 1000346 / 9553e940…) and cascaded through R05 tests/evidence; earlier blocks and sealed digests/counts/fail verdicts unchanged.",
       "changedPaths": [
         "reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json",
         "after:reports/evidence/v10-r05-additional-fault-evidence-2026-12-23.json"
