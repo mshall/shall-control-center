@@ -1,0 +1,104 @@
+{
+  "schema": "shall.localCI.evidence.v1",
+  "version": 1,
+  "evidenceId": "ev-34c2503f-x86_64-vanthor-intel-worker",
+  "repoId": "sha256:84b3d7ef8198fc0d71c33d492916ac58f60c289a401942dee8dd3acb48e04ae0",
+  "branch": "swarm/device-b-local-model-concurrency-policy",
+  "commitSha": "34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33",
+  "treeHash": "1733bc79186c73af3cd2ad4e48f7f482e237290a",
+  "baseSha": "e9bf83ccd8a72f2059fba75742e675766d7e52de",
+  "candidateId": "cand-device-b-local-model-concurrency-34c2503f",
+  "mergeTrainId": null,
+  "deviceId": "vanthor-intel-worker",
+  "os": "macOS (Darwin x86_64; host Mohameds-MBP)",
+  "architecture": "x86_64",
+  "runtimeVersions": {
+    "node": "v24.15.0"
+  },
+  "toolchainVersions": {},
+  "lockfileHashes": {
+    "package-lock.json": "sha256:9d1ea498e5cac09fa163be2701066c11a3149f24a39f7162fee4426dc5c6be96"
+  },
+  "configHashes": {
+    "apps/local-runtime/package.json": "sha256:27e8e87a8ef6714c2773578dc6f34af01cd12bb7429ee3c3096dec3643454d00",
+    "package.json": "sha256:9e1075b9abceb3282baef0ad407f5862d08488b8a0869bf17705888ac1e92f5c",
+    "packages/shall-policy/package.json": "sha256:33b72a281e11c6d7a9c5bfcb2cf41a11879873e65fc062f48304a9d961a83797",
+    "packages/shall-product/package.json": "sha256:6c7a4d9e82a48034ad35d0178cc4e8e63452567e76dd070c5108a9032b00d6d1"
+  },
+  "suiteId": "device-b-local-model-concurrency-x86_64",
+  "startedAt": "2026-12-26T02:55:40.000Z",
+  "endedAt": "2026-12-26T02:57:31Z",
+  "outcomes": {
+    "pass": 5,
+    "fail": 0,
+    "skip": 0
+  },
+  "checks": [
+    {
+      "id": "native-architecture-confirmed",
+      "category": "architecture",
+      "status": "pass",
+      "mandatory": true,
+      "message": "Device B x86_64 host: Mohameds-MBP (vanthor-intel-worker); node v24.15.0; git 2.50.1; x86_64 raw evidence.json / commit.txt / w832-b-secret-scan.txt (HOST=Mohameds-MBP ARCH=x86_64)"
+    },
+    {
+      "id": "purity-static",
+      "category": "security",
+      "status": "pass",
+      "mandatory": true,
+      "message": "Device B w831 purity static: forbiddenHits [], pass true; no imports/reexports/require/dynamic import/clock or randomness/timers/network/filesystem/subprocess; sideEffects=false, advisoryOnly=true, exportsPlan/exportsResolver/injectedNow all true (x86_64/raw/purity-check.txt)"
+    },
+    {
+      "id": "secret-scan",
+      "category": "security",
+      "status": "pass",
+      "mandatory": true,
+      "message": "Lead-run Device B secret scan at exact candidate/tree: node scripts/secret-scan.mjs exit 0; START_UTC 2026-12-26T02:57:30Z END_UTC 2026-12-26T02:57:31Z; 3368 tracked text files, 0 findings (x86_64/raw/w832-b-secret-scan.txt sha256 9f54b8b04327…)"
+    },
+    {
+      "id": "syntax-check",
+      "category": "security",
+      "status": "pass",
+      "mandatory": true,
+      "message": "Device B w831: node --check both new files exit 0: node --check src exit=0, node --check test exit=0 (x86_64/raw/node-check.txt)"
+    },
+    {
+      "id": "local-model-concurrency-policy-unit",
+      "category": "test",
+      "status": "pass",
+      "mandatory": true,
+      "message": "Device B w831: node --test packages/shall-product/test/localModelConcurrencyPolicy.test.js; tests 69; pass 69; fail 0; skipped 0; duration_ms 141.533568; exit 0 (x86_64/raw/test-stdout.txt sha256 499654fe3276…)"
+    }
+  ],
+  "artifactHashes": {
+    "x86_64/device-b-local-model-concurrency.bundle": "sha256:86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc",
+    "x86_64/raw/README.md": "sha256:309749f94e5f4fa6bf7aff250d0f662470c67de04890def2930ef51c8e34d717",
+    "x86_64/raw/base-transfer.txt": "sha256:50fd88d617dd3a28325ab530f300e9aada336e8cdb15a5e4aa04a6c294b089d6",
+    "x86_64/raw/bundle-heads.txt": "sha256:d34c751926404c6d8f1e8142f6985fb8f98e14d0f09dbba0b9ee33ae8951f0a0",
+    "x86_64/raw/bundle-sha256.txt": "sha256:624a3126b9a0981020fe5d828a86fec95ddc740efa45052bb6fd958dbbefa649",
+    "x86_64/raw/bundle-verify.txt": "sha256:52452cdeaf8b321932c372fdaf74393bda0c6f97a1056642c655c04331dcb85c",
+    "x86_64/raw/commit.txt": "sha256:22e0b9d80b3ec99faa4c1425be2207c03096c32de045359b9ada9fafb8559877",
+    "x86_64/raw/device-b-local-model-concurrency.bundle": "sha256:86b1726c6cc857f3eff7e189a501203103adca67cabde04d86168e15afd29bbc",
+    "x86_64/raw/diff.patch": "sha256:601ca73be80f7e0f10d3650e25abcd09035febc745f2a1f6a6c502b61d1bbc72",
+    "x86_64/raw/evidence.json": "sha256:bac3a7c5540a8bfb427824d098c25f5ac5461059bb3a5b7ce374a852ee247608",
+    "x86_64/raw/local-verify.txt": "sha256:500840b819a59c9d6c9ab186842309ebc0eed86bb9621b829ffe3cd635132f20",
+    "x86_64/raw/manifest.json": "sha256:f28ebec1c2e4323addbda04df89be6e1c5efb536aacf2074c245e54953cd32e7",
+    "x86_64/raw/node-check.txt": "sha256:ea0e70233c1138e7633ba9dd20d446f18642594902cf401943b55d0975491430",
+    "x86_64/raw/purity-check-exit.txt": "sha256:9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "x86_64/raw/purity-check-stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "x86_64/raw/purity-check.txt": "sha256:5f97c74fabb4b6f81d5aab2c664b52c77a4d40fa508b94e4f65e1e0069865a72",
+    "x86_64/raw/remote-state-after.txt": "sha256:07f721b253658e58a576f0f78d3171f2ce56669920aba79a926c6a6de28499da",
+    "x86_64/raw/secret-scan-exit.txt": "sha256:9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "x86_64/raw/secret-scan-stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "x86_64/raw/secret-scan.txt": "sha256:56fe815fb1865cc5b7896440ffa006ad6a653bf57072278cc00728fe5f07fac0",
+    "x86_64/raw/test-exit.txt": "sha256:9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "x86_64/raw/test-stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "x86_64/raw/test-stdout.txt": "sha256:499654fe327608c1711658975fa6cc75ee0299613e849129ea3972ca643d22ce",
+    "x86_64/raw/test-wall-ms.txt": "sha256:dbf95f7435bcafd288ad6b6183f67a47dbdb3d0e8bf3af7d5be76debd3ffb9e6",
+    "x86_64/raw/w832-b-secret-scan.txt": "sha256:9f54b8b043272a95d0812103985cd6e3ac7594f43b814ac9d1b5fb8b7b7b0faf"
+  },
+  "logDigest": "sha256:499654fe327608c1711658975fa6cc75ee0299613e849129ea3972ca643d22ce",
+  "policyId": "w832-device-b-local-model-concurrency-local-gate-2026-12-26",
+  "policyVersion": 1,
+  "digest": "sha256:00ee1b182417697588cd75cfdb903c93058d7a40462e25e983652af1c8f4a41d"
+}

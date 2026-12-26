@@ -1,0 +1,34 @@
+captured_at=2026-12-26T02:55:58Z
+worktree=/Users/shall/vanthor/work/device-b-local-model-concurrency
+branch=swarm/device-b-local-model-concurrency-policy
+head=34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+tree=1733bc79186c73af3cd2ad4e48f7f482e237290a
+parent=e9bf83ccd8a72f2059fba75742e675766d7e52de
+== git log -1 ==
+34c2503fdaa4b9f97e130dfb9a018ae4ae4d2d33
+1733bc79186c73af3cd2ad4e48f7f482e237290a
+e9bf83ccd8a72f2059fba75742e675766d7e52de
+vanthor-intel-worker <vanthor-intel-worker@local>
+2026-12-26T06:55:40+04:00
+feat(ai): shared local-model worker concurrency policy with CI/Kiorly and quality guards
+== git status --short ==
+(end status; empty = clean)
+== git show --stat ==
+34c2503fd feat(ai): shared local-model worker concurrency policy with CI/Kiorly and quality guards
+
+ .../src/localModelConcurrencyPolicy.js             | 1165 +++++++++++++++++
+ .../test/localModelConcurrencyPolicy.test.js       | 1368 ++++++++++++++++++++
+ 2 files changed, 2533 insertions(+)
+== git diff --check e9bf83cc..HEAD ==
+(diff-check exit=0)
+== git worktree list (paths only) ==
+/Users/shall/vanthor/repos/vanthor.git                                      (bare)
+/Users/shall/vanthor/work/device-b-c1-clock [swarm/device-b-c1-approval-clock]
+/Users/shall/vanthor/work/device-b-change-impact [swarm/device-b-change-impact-planner]
+/Users/shall/vanthor/work/device-b-ci-cache-policy [swarm/device-b-ci-cache-policy]
+/Users/shall/vanthor/work/device-b-ci-placement [swarm/device-b-ci-workload-placement]
+/Users/shall/vanthor/work/device-b-context-planner [swarm/device-b-context-compression-planner]
+/Users/shall/vanthor/work/device-b-local-model-concurrency [swarm/device-b-local-model-concurrency-policy]
+/Users/shall/vanthor/work/device-b-worktree-ownership [swarm/device-b-worktree-ownership-planner]
+/Users/shall/vanthor/work/vanthor-b467ecc05a4fc34d23835e6bbee9db89a77a645a  b467ecc05 (detached HEAD)
+/Users/shall/vanthor/work/vanthor-e3d06c629471899d19cf2804aa5cd6487b01ecf5  e3d06c629 (detached HEAD)
