@@ -1,0 +1,29 @@
+{
+  "schema": "shall.w820.governedMergeTrainAudit.v1",
+  "task": "GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT",
+  "scenario": "finding-F2-criterion-command-is-its-own-negative-control-fixed",
+  "startedAt": "2026-12-26T01:04:24.955Z",
+  "verdict": "FIXED (W821): conflicting criterion/negative-control command rejected before ref move/CI; distinct mapping delivers",
+  "runId": "lr_2b1c3833-eba",
+  "rejectedStatus": 400,
+  "rejectedCode": "merge_train/delivery_evidence_negative_control_reuses_criterion_command",
+  "refusedRunStatus": 409,
+  "refusedRunCode": "merge_train/lifecycle_delivery_evidence_required",
+  "criterionCommandId": "neg-test-c",
+  "negativeControlCommandId": "neg-a",
+  "evidenceGateVerdict": "pass",
+  "merged": [
+    "cand_42ef2415f7da991d"
+  ],
+  "delivered": 1,
+  "targetBefore": "4cbeee15aa5c3f33508a48aba140b0adf23eb008",
+  "targetAfter": "307dc9bb70c9c194cbb2cc265c5ad909d303d9af",
+  "negativeControl": {
+    "command": "merge-train-ci:neg-a",
+    "exitCode": 1,
+    "outcome": "failed"
+  },
+  "criterionCheckPassed": true,
+  "durationMs": 3293,
+  "finishedAt": "2026-12-26T01:04:28.248Z"
+}

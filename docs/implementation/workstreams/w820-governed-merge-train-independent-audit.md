@@ -272,3 +272,42 @@ Logs are in `reports/evidence/governed-merge-train-audit-r235/` (`w820-audit-tes
 * No new multi-round (>1) stress beyond the existing w813 bisected-failure test; no full L4.
 * Regression tests outside the listed suites were not re-run (no product code changed by this
   workstream; the worktree's only tracked additions are the audit test + evidence + this doc).
+
+---
+
+## 7. W821 fix follow-up (2026-12-26)
+
+F1 / F2 / F3 were fixed on branch `swarm/governed-merge-train-audit-fixes` at base `a2df9276`
+by W821. This section is an addendum only; the audit above is kept as the original FAIL
+record.
+
+* **F1** — the governed gate now persists a concurrency-safe **gate-time pending seal
+  snapshot** (`mergeTrainDeliveryPendingSeals[]`, schema
+  `shall.v7Lifecycle.mergeTrain.deliveryPendingSeal.v1`) after the prospective IMM-02 gate
+  passes while the authorization is live and BEFORE the w781 gate / ref update. The post-train
+  seal is finalized from that snapshot with no wall-clock TTL re-read (exact trainId / round /
+  applied commit / tree / parent / source / queue digest / policy / review / actor / checks /
+  options / captured-at-gate window). `runLocalMergeTrain` also reconciles a pending snapshot
+  after the ref moved but before the post-train seal write, verifying the real git
+  tree/parent/ancestry against the live target ref. A ref that does not contain the applied
+  commit (crash before the ref move) never delivers. `W820-A3` now asserts `delivered.length
+  === 1`, no `deliveryPending`, run `delivered` with `evidenceGate.verdict:'pass'`, seal
+  tree/parent equal to real git, pending consumed, replay idempotent/0 CI.
+* **F2** — a negative-control `commandId` that equals any criterion `commandId` in the
+  submission (own criterion or cross-criterion) is rejected 400 with
+  `merge_train/delivery_evidence_negative_control_reuses_criterion_command`; the owner route
+  persists no authorization and the run is refused before CI/ref move. A distinct registered
+  negative-control command still delivers. `W820-A4` now expects the rejection and the
+  distinct-command success; the pure F2 block in `W820-A1` expects the rejection instead of
+  acceptance.
+* **F3** — before a seal/pending is used at delivery or reconciliation the real git object
+  `appliedCommitSha` is re-read: its tree must equal `appliedTreeHash`, its first parent must
+  equal `parentSha`, and it must be an ancestor of the live target tip. Mismatch fails closed
+  with `governed_delivery_seal_git_mismatch` and no delivery (run stays `ready_for_integration`).
+  `W820-A5` now refuses tampered `appliedTreeHash` and `parentSha` in addition to `checks`,
+  then restores the exact doc and asserts legitimate reconciliation still delivers.
+
+New W821 regressions: W813 pure F2 distinct-command test; W813 e2e crash reconciliation from a
+pending snapshot (zero extra CI, pending tree tamper refused) and ref-check (crash before ref
+move never delivers). Full write-up, invariants and test counts:
+`docs/implementation/workstreams/w821-governed-merge-train-audit-fixes.md`.

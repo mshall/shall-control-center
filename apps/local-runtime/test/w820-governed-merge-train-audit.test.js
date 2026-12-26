@@ -1,7 +1,8 @@
 // W820 — INDEPENDENT adversarial audit of the GOVERNED composed-delivery
 // evidence workflow (W813) wired into the W808 default merge-train provider.
 //
-// This file is audit-only: no product code and no existing test is modified.
+// W821 update: A3/A4/A5 (and the F2 pure repro block inside A1) now expect the
+// fixed hardened behaviour; all other audit assertions are unchanged.
 // It re-derives the governed path from the real surface (createApp routes, real
 // temp git target, real `node --test` CI on the composed worktree, real
 // lifecycle runtime + SQLite store, loopback test IdP) with
@@ -639,9 +640,9 @@ test('W820-A1 pure adversarial surface: mapping allowlist/coverage, command cont
   assert.equal(codeOf(() => normalize({ criteria: goodCriteria, negativeControls: undefined })),
     'merge_train/delivery_evidence_negative_controls_required');
 
-  // AUDIT FINDING F2 (pure repro): a criterion that declares a NON-ZERO
-  // expected exit can also name the SAME trusted command as its own mandatory
-  // negative control; normalizeDeliveryEvidenceSubmission accepts it.
+  // AUDIT FINDING F2 (pure repro, now rejected after the W821 fix): a
+  // criterion that declares a NON-ZERO expected exit may NOT name the SAME
+  // trusted command as its own mandatory negative control.
   const runF = {
     runId: 'lr_w820_F',
     integration: { changedFiles: ['c.txt'] },
@@ -654,13 +655,11 @@ test('W820-A1 pure adversarial surface: mapping allowlist/coverage, command cont
   };
   const fCriteria = [{ runId: 'lr_w820_F', taskId: 'task-impl', criterionId: 'crit-fail', commandId: 'neg-a' }];
   const fNegative = [{ runId: 'lr_w820_F', taskId: 'task-impl', criterionId: 'crit-fail', commandId: 'neg-a' }];
-  const selfControlled = normalizeDeliveryEvidenceSubmission({
+  assert.equal(codeOf(() => normalizeDeliveryEvidenceSubmission({
     body: { criteria: fCriteria, negativeControls: fNegative }, commands,
     entries: [{ runId: 'lr_w820_F' }], runsByRunId: new Map([['lr_w820_F', runF]]),
-  });
-  assert.equal(selfControlled.criteria[0].commandId, selfControlled.negativeControls[0].commandId,
-    'F2: criterion command and its negative control are the same trusted command');
-  assert.equal(selfControlled.criteria[0].commandId, 'neg-a');
+  })), 'merge_train/delivery_evidence_negative_control_reuses_criterion_command',
+  'F2 fixed: a criterion command cannot also be its own mandatory negative control');
 
   // ---- actual measured CI derivation -------------------------------------
   const attempt = {
@@ -1069,19 +1068,17 @@ test('W820-A2 governed (default) e2e: owner review + evidence mapping -> real CI
 });
 
 // ===========================================================================
-// W820-A3 (real e2e) — AUDIT FINDING F1.
+// W820-A3 (real e2e) — AUDIT FINDING F1, FIXED by W821.
 //
-// The delivery-evidence authorization is re-checked AFTER the train has moved
-// the target ref (seal derivation in lifecycleIntegration.js). The pre-merge
-// governed gate passed while the authorization was still live; a TTL expiry
-// AFTER that gate check but BEFORE the post-train seal derivation leaves the
-// branch advanced and the lifecycle run stuck in ready_for_integration with
-// `governed_delivery_seal_missing`. Replays cannot deliver: no queued
-// candidates remain, so a fresh delivery-evidence authorization can never be
-// bound again. The reproduction only uses the public routes + the sanctioned
-// server-provider beforeRefUpdate hook to advance the synthetic clock.
+// The governed gate passes while the delivery-evidence authorization is live.
+// After that gate (and before the ref update) the sanctioned provider
+// beforeRefUpdate hook advances the synthetic clock past the authorization
+// TTL. The gate-time pending snapshot that was persisted BEFORE the ref update
+// must be used to finalize the seal WITHOUT re-reading the wall-clock TTL:
+// delivered=1, no deliveryPending, run delivered with evidenceGate pass, and
+// the ref/tree are the same composed commit. Replay stays a zero-CI no-op.
 // ===========================================================================
-test('W820-A3 AUDIT FINDING F1: governed gate passes before ref move, then a post-gate TTL expiry wedges delivery forever (ref advanced, run ready_for_integration, deliveryPending governed_delivery_seal_missing)', async () => {
+test('W820-A3 AUDIT FINDING F1 FIXED (W821): post-gate TTL expiry does NOT wedge delivery — the gate-time pending snapshot finalizes the seal for the same composed ref/tree', async () => {
   const markerPath = join(tmpdir(), `shall-w820-marker-${randomBytes(6).toString('hex')}.log`);
   const [variantA] = mkVariants(markerPath);
   const variants = [variantA];
@@ -1091,7 +1088,7 @@ test('W820-A3 AUDIT FINDING F1: governed gate passes before ref move, then a pos
   let beforeRefUpdateFired = false;
   const audit = {
     schema: 'shall.w820.governedMergeTrainAudit.v1', task: 'GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT',
-    scenario: 'finding-F1-post-gate-ttl-expiry-wedges-delivery', evidenceTtlMs, reviewTtlMs, advanceMs,
+    scenario: 'finding-F1-post-gate-ttl-expiry-fixed-by-gate-time-pending-seal', evidenceTtlMs, reviewTtlMs, advanceMs,
     startedAt: new Date().toISOString(),
   };
   const testStart = Date.now();
@@ -1131,51 +1128,69 @@ test('W820-A3 AUDIT FINDING F1: governed gate passes before ref move, then a pos
       assert.equal(trained.status, 200, trained.raw);
       assert.equal(beforeRefUpdateFired, true, 'the pre-ref-update hook fired after the governed gate passed');
       const tip = git(repos.target, ['rev-parse', 'refs/heads/main']);
-      // THE DEFECT: the composed merge happened (w781 gate passed, ref moved),
-      // but the post-train seal derivation saw the same authorization expired.
       assert.deepEqual(trained.body.mergedCandidates, [candidateIds.A]);
       assert.equal(trained.body.train.status, 'completed');
-      assert.equal(trained.body.delivered.length, 0);
-      assert.equal(trained.body.deliveryPending.length, 1, JSON.stringify(trained.body.deliveryPending));
-      assert.equal(trained.body.deliveryPending[0].reason, 'governed_delivery_seal_missing');
-      assert.equal(trained.body.deliveryPending[0].candidateId, candidateIds.A);
       assert.equal(tip, trained.body.train.tipShaAfter);
       assert.notEqual(tip, targetBefore);
+      // FIXED: the delivery happens from the gate-time captured snapshot even
+      // though the authorization TTL has now expired.
+      assert.equal(trained.body.delivered.length, 1, JSON.stringify(trained.body.deliveryPending));
+      assert.equal(trained.body.delivered[0].runId, runIds.A);
+      assert.equal(trained.body.delivered[0].integratedSha, tip);
+      assert.deepEqual(trained.body.deliveryPending, []);
       const runAfter = runtime.v7Lifecycle.getRun(runIds.A);
-      assert.equal(runAfter.status, 'ready_for_integration', 'the run never reaches delivered');
-      assert.equal(runAfter.delivery, null);
+      assert.equal(runAfter.status, 'delivered');
+      assert.equal(runAfter.delivery.integratedSha, tip);
+      assert.equal(runAfter.evidenceGate.verdict, 'pass', JSON.stringify(runAfter.evidenceGate));
+      assert.equal(runAfter.evidenceGate.optionsSource, 'argument');
       const docAfter = runtime.v7Integration._loadDoc();
-      assert.equal((docAfter.mergeTrainDeliverySeals ?? []).length, 0, 'no seal was created after expiry');
+      const seals = docAfter.mergeTrainDeliverySeals ?? [];
+      assert.equal(seals.length, 1, 'the gate-time pending snapshot was finalized into exactly one seal');
+      const seal = seals[0];
+      assert.equal(seal.appliedCommitSha, tip);
+      assert.equal(seal.appliedTreeHash, git(repos.target, ['rev-parse', `${tip}^{tree}`]));
+      assert.equal(seal.parentSha, git(repos.target, ['rev-parse', `${tip}^`]));
+      assert.equal(seal.authorizationId, authorization.authorizationId);
+      assert.ok(Date.parse(seal.gateCapturedAt) < Date.parse(seal.authorizationExpiresAt),
+        'seal records the gate-time capture validity window');
+      assert.equal((docAfter.mergeTrainDeliveryPendingSeals ?? []).length, 0, 'the pending snapshot was consumed exactly once');
       const liveAuth = docAfter.mergeTrainDeliveryEvidenceAuthorizations.at(-1);
-      assert.ok(Date.parse(liveAuth.expiresAt) < clock.peek(), 'by seal-derivation time the authorization is expired');
+      assert.ok(Date.parse(liveAuth.expiresAt) < clock.peek(), 'by seal-finalization time the authorization is expired');
       const queueKey = Object.keys(docAfter.queue.queues).find((key) => key.includes('target'));
       const queueAfter = docAfter.queue.queues[queueKey];
       assert.equal(queueAfter.candidates[candidateIds.A].status, 'integrated');
-      assert.equal(queueAfter.candidateOrder.filter((id) => queueAfter.candidates[id].status === 'queued').length, 0,
-        'no queued candidates remain to re-bind a fresh authorization');
+      assert.equal(queueAfter.candidates[candidateIds.A].integrated.integratedSha, tip);
       assert.equal(queueAfter.baseSha, tip);
+      const deliveryChecks = queueAfter.candidates[candidateIds.A].integrated.checks;
+      assert.ok(deliveryChecks.some((check) => check.name === `criterion:${runIds.A}:task-impl:crit-tests` && check.passed === true));
+      assert.equal(runAfter.delivery.checks.length, deliveryChecks.length);
 
-      // replay: still wedged, zero CI, no delivery, ref unchanged
+      // replay: zero CI, no duplicate delivery, same ref/seal/queue
       const replay = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', {
         cookie: ownerCookie, body: validTrainBody,
       });
       assert.equal(replay.status, 200, replay.raw);
+      assert.equal(replay.body.idempotent, true);
       assert.deepEqual(replay.body.mergedCandidates, []);
       assert.deepEqual(replay.body.delivered, []);
+      assert.deepEqual(replay.body.deliveryPending, []);
       assert.equal(replay.body.train.ciRuns, 0);
       assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tip);
-      assert.equal(replay.body.deliveryPending.length, 1, JSON.stringify(replay.body.deliveryPending));
-      assert.equal(replay.body.deliveryPending[0].reason, 'governed_delivery_seal_missing');
-      assert.equal(runtime.v7Lifecycle.getRun(runIds.A).status, 'ready_for_integration');
-      assert.equal((runtime.v7Integration._loadDoc().mergeTrainDeliverySeals ?? []).length, 0);
+      assert.equal(runtime.v7Lifecycle.getRun(runIds.A).status, 'delivered');
+      assert.equal(runtime.v7Lifecycle.getRun(runIds.A).delivery.integratedSha, tip);
+      assert.equal((runtime.v7Integration._loadDoc().mergeTrainDeliverySeals ?? []).length, 1);
+      assert.equal(replay.body.queueDigestAfter, trained.body.queueDigestAfter);
 
       Object.assign(audit, {
-        verdict: 'FINDING CONFIRMED',
+        verdict: 'FIXED (W821): post-gate TTL no longer wedges delivery',
         targetBefore, targetAfter: tip, mergedCandidates: trained.body.mergedCandidates,
         deliveredCount: trained.body.delivered.length,
         deliveryPending: trained.body.deliveryPending,
-        runStatusAfter: runAfter.status, sealCount: 0,
-        authorizationExpiresAt: liveAuth.expiresAt, clockPeekAfter: clock.peek(),
+        runStatusAfter: runAfter.status, evidenceGateVerdict: runAfter.evidenceGate.verdict,
+        sealCount: seals.length, sealAppliedTreeHash: seal.appliedTreeHash,
+        realGitTree: git(repos.target, ['rev-parse', `${tip}^{tree}`]),
+        gateCapturedAt: seal.gateCapturedAt, authorizationExpiresAt: seal.authorizationExpiresAt,
+        clockPeekAfter: clock.peek(),
         replay: { status: replay.status, idempotent: replay.body.idempotent, ciRuns: replay.body.train.ciRuns, deliveryPending: replay.body.deliveryPending },
       });
     });
@@ -1188,18 +1203,16 @@ test('W820-A3 AUDIT FINDING F1: governed gate passes before ref move, then a pos
 });
 
 // ===========================================================================
-// W820-A4 (real e2e) — AUDIT FINDING F2.
+// W820-A4 (real e2e) — AUDIT FINDING F2, FIXED by W821.
 //
-// A criterion that declares a NON-ZERO expected exit code may use the SAME
-// trusted CI command as both its "test command" and its mandatory negative
-// control. normalizeDeliveryEvidenceSubmission only requires the negative
-// control's trusted command to expect a non-zero exit; it never requires the
-// negative control to be a different command from the criterion command.
-// Proof: the full default governed train merges + delivers with
-// evidenceGate.verdict='pass' while negativeControls[crit-tests] literally is
-// the criterion's own failing test command (exit 1 expected by the criterion).
+// A criterion that declares a NON-ZERO expected exit may NOT name the SAME
+// trusted CI command as its own mandatory negative control. The owner route
+// rejects the conflicting mapping BEFORE any ref move / CI with the fixed code
+// merge_train/delivery_evidence_negative_control_reuses_criterion_command.
+// A corrected mapping with a genuinely distinct registered negative-control
+// command is still accepted and the governed train delivers normally.
 // ===========================================================================
-test('W820-A4 AUDIT FINDING F2: a non-zero-expectExit criterion can name its OWN command as the mandatory negative control; full governed train still delivers with evidenceGate pass', async () => {
+test('W820-A4 AUDIT FINDING F2 FIXED (W821): a criterion cannot reuse its own trusted command as the mandatory negative control — rejected before ref move/CI; a distinct command still delivers', async () => {
   const cContent = 'gamma from w820 candidate C\n';
   const cTest = [
     "import { test } from 'node:test';",
@@ -1231,7 +1244,7 @@ test('W820-A4 AUDIT FINDING F2: a non-zero-expectExit criterion can name its OWN
   });
   const audit = {
     schema: 'shall.w820.governedMergeTrainAudit.v1', task: 'GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT',
-    scenario: 'finding-F2-criterion-command-is-its-own-negative-control', startedAt: new Date().toISOString(),
+    scenario: 'finding-F2-criterion-command-is-its-own-negative-control-fixed', startedAt: new Date().toISOString(),
   };
   const testStart = Date.now();
   await withGovernedApp({ ciConfig: cfg, variants: [variantC] }, async ({ runtime, repos, clock }) => {
@@ -1244,28 +1257,60 @@ test('W820-A4 AUDIT FINDING F2: a non-zero-expectExit criterion can name its OWN
     const targetBefore = git(repos.target, ['rev-parse', 'refs/heads/main']);
     const { queueDigest, reviewId } = await putPolicyAndReview({ runtime, ownerCookie, ownerId, validTrainBody });
     const runId = runIds.C;
-    const rows = {
+    const badRows = {
       criteria: [{ runId, taskId: 'task-impl', criterionId: 'crit-tests', commandId: 'neg-test-c' }],
       negativeControls: [
         { runId, taskId: 'task-impl', criterionId: 'crit-artifact-c', commandId: 'neg-a' },
         { runId, taskId: 'task-impl', criterionId: 'crit-tests', commandId: 'neg-test-c' },
       ],
     };
+    const rejected = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/delivery-evidence', {
+      cookie: ownerCookie, body: deliveryEvidenceBody(validTrainBody, queueDigest, reviewId, badRows),
+    });
+    assert.equal(rejected.status, 400, rejected.raw);
+    assert.equal(rejected.body.code, 'merge_train/delivery_evidence_negative_control_reuses_criterion_command');
+    const docAfterReject = runtime.v7Integration._loadDoc();
+    assert.equal((docAfterReject.mergeTrainDeliveryEvidenceAuthorizations ?? []).length, 0,
+      'the conflicting mapping must not persist an authorization');
+
+    // Without a live authorization the governed train is refused BEFORE any CI
+    // or ref movement: no merge, no delivery, no seal.
+    const refusedRun = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', {
+      cookie: ownerCookie, body: validTrainBody,
+    });
+    assert.equal(refusedRun.status, 409, refusedRun.raw);
+    assert.equal(refusedRun.body.code, 'merge_train/lifecycle_delivery_evidence_required');
+    assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), targetBefore);
+    assert.equal(runtime.v7Lifecycle.getRun(runId).status, 'ready_for_integration');
+    assert.equal((runtime.v7Integration._loadDoc().mergeTrainDeliverySeals ?? []).length, 0);
+    assert.equal((runtime.v7Integration._loadDoc().mergeTrain?.train?.ciRuns ?? 0), 0, 'no CI ran');
+
+    // The corrected mapping keeps a non-zero-expect criterion but uses a
+    // genuinely DISTINCT trusted negative-control command (neg-a).
+    const fixedRows = {
+      criteria: badRows.criteria,
+      negativeControls: [
+        { runId, taskId: 'task-impl', criterionId: 'crit-artifact-c', commandId: 'neg-a' },
+        { runId, taskId: 'task-impl', criterionId: 'crit-tests', commandId: 'neg-a' },
+      ],
+    };
     const evidence = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/delivery-evidence', {
-      cookie: ownerCookie, body: deliveryEvidenceBody(validTrainBody, queueDigest, reviewId, rows),
+      cookie: ownerCookie, body: deliveryEvidenceBody(validTrainBody, queueDigest, reviewId, fixedRows),
     });
     assert.equal(evidence.status, 200, evidence.raw);
     const auth = evidence.body.deliveryEvidence;
-    assert.equal(auth.criteria.find((c) => c.criterionId === 'crit-tests').commandId, 'neg-test-c');
-    assert.equal(auth.negativeControls.find((c) => c.criterionId === 'crit-tests').commandId, 'neg-test-c');
-    assert.equal(auth.criteria[0].commandId, auth.negativeControls.find((c) => c.criterionId === 'crit-tests').commandId,
-      'F2: criterion command === negative-control command');
+    assert.notEqual(
+      auth.criteria.find((c) => c.criterionId === 'crit-tests').commandId,
+      auth.negativeControls.find((c) => c.criterionId === 'crit-tests').commandId,
+      'the fixed mapping uses distinct commands',
+    );
 
     const trained = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: ownerCookie, body: validTrainBody });
     assert.equal(trained.status, 200, trained.raw);
     assert.deepEqual(trained.body.mergedCandidates, [candidateIds.C]);
     assert.equal(trained.body.delivered.length, 1, JSON.stringify(trained.body.deliveryPending));
     assert.equal(trained.body.delivered[0].candidateId, candidateIds.C);
+    assert.deepEqual(trained.body.deliveryPending, []);
     const tip = git(repos.target, ['rev-parse', 'refs/heads/main']);
     assert.notEqual(tip, targetBefore);
     const run = runtime.v7Lifecycle.getRun(runId);
@@ -1276,17 +1321,18 @@ test('W820-A4 AUDIT FINDING F2: a non-zero-expectExit criterion can name its OWN
     assert.ok(seal);
     const gateId = mergeTrainCriterionGateId('task-impl', 'crit-tests');
     const nc = seal.options.negativeControls.find((n) => n.criterionId === gateId);
-    assert.equal(nc.command, 'merge-train-ci:neg-test-c');
+    assert.equal(nc.command, 'merge-train-ci:neg-a');
     assert.equal(nc.exitCode, 1);
-    assert.equal(nc.outcome, 'failed', 'the criterion command itself is accepted as the mandatory failing negative control');
+    assert.equal(nc.outcome, 'failed');
     const criterionCheck = run.delivery.checks.find((c) => c.name === mergeTrainCriterionCheckName(runId, 'task-impl', 'crit-tests'));
-    assert.equal(criterionCheck.passed, true, 'the SAME exit-1 command is also the passing criterion check (expectExitCode 1)');
+    assert.equal(criterionCheck.passed, true);
     assert.equal(seal.options.testVersions[gateId], mergeTrainTestVersion(normalizeMergeTrainCiConfig(cfg).commands.find((c) => c.id === 'neg-test-c')));
 
     Object.assign(audit, {
-      verdict: 'FINDING CONFIRMED',
-      issue: 'normalizeDeliveryEvidenceSubmission accepts negativeControl.commandId === criterion.commandId when criterion.verification.expectExitCode !== 0',
-      runId, criterionCommandId: 'neg-test-c', negativeControlCommandId: 'neg-test-c',
+      verdict: 'FIXED (W821): conflicting criterion/negative-control command rejected before ref move/CI; distinct mapping delivers',
+      runId, rejectedStatus: rejected.status, rejectedCode: rejected.body.code,
+      refusedRunStatus: refusedRun.status, refusedRunCode: refusedRun.body.code,
+      criterionCommandId: 'neg-test-c', negativeControlCommandId: 'neg-a',
       evidenceGateVerdict: run.evidenceGate.verdict, merged: trained.body.mergedCandidates,
       delivered: trained.body.delivered.length, targetBefore, targetAfter: tip,
       negativeControl: { command: nc.command, exitCode: nc.exitCode, outcome: nc.outcome },
@@ -1306,17 +1352,19 @@ test('W820-A4 AUDIT FINDING F2: a non-zero-expectExit criterion can name its OWN
 // queue candidate is already `integrated`, the run still `ready_for_integration`.
 // Replay reconciliation then:
 //   (a) refuses a tampered seal.checks[] (checks array equality is enforced);
-//   (b) ACCEPTS a tampered seal.appliedTreeHash (tree field is never
-//       revalidated by the delivery/reconciliation path). This is audit
-//       observation F3 (low, local-persisted-state tamper only).
+//   (b) refuses a tampered seal.appliedTreeHash (W821 / F3: real git tree is
+//       re-read and must equal the seal tree — fixed code, no delivery);
+//   (c) refuses a tampered seal.parentSha (real git parent must equal it);
+//   (d) restores the exact post-crash doc and the legitimate reconciliation
+//       still delivers the run with evidenceGate pass and zero extra CI.
 // ===========================================================================
-test('W820-A5 crash-window reconciliation: tampered seal.checks is rejected, but tampered seal.appliedTreeHash is not revalidated and the run is delivered with a mismatched seal tree (F3)', async () => {
+test('W820-A5 crash-window reconciliation: tampered seal.checks, tampered appliedTreeHash and tampered parentSha are all refused fail-closed; the exact seal still delivers', async () => {
   const markerPath = join(tmpdir(), `shall-w820-marker-${randomBytes(6).toString('hex')}.log`);
   const [variantA] = mkVariants(markerPath);
   const variants = [variantA];
   const audit = {
     schema: 'shall.w820.governedMergeTrainAudit.v1', task: 'GOVERNED-MERGE-TRAIN-INDEPENDENT-AUDIT',
-    scenario: 'crash-window-and-tampered-persisted-seal', startedAt: new Date().toISOString(),
+    scenario: 'crash-window-and-tampered-persisted-seal-fixed', startedAt: new Date().toISOString(),
   };
   const testStart = Date.now();
   try {
@@ -1357,7 +1405,8 @@ test('W820-A5 crash-window reconciliation: tampered seal.checks is rejected, but
       assert.equal(runAfterCrash.status, 'ready_for_integration');
       const docAfterCrash = runtime.v7Integration._loadDoc();
       assert.equal(docAfterCrash.mergeTrainDeliverySeals.length, 1);
-      // after the one-shot crash the method is restored for reconciliation
+      assert.equal((docAfterCrash.mergeTrainDeliveryPendingSeals ?? []).length, 0,
+        'the gate-time pending snapshot was already finalized into the seal before the crash');
       assert.equal(typeof runtime.v7Lifecycle.recordIntegrationDelivered, 'function');
 
       const rawAfterCrash = readRawSetting(runtime, runtime.v7Integration.settingsKey);
@@ -1375,46 +1424,84 @@ test('W820-A5 crash-window reconciliation: tampered seal.checks is rejected, but
       assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tipAfterMerge);
       assert.equal(runtime.v7Lifecycle.getRun(runIds.A).status, 'ready_for_integration');
       assert.equal(checksTamper.body.train.ciRuns, 0);
-      // restore exact post-crash doc
       writeRawSetting(runtime, runtime.v7Integration.settingsKey, rawAfterCrash);
 
-      // (b) tamper the seal's stored composed tree only -> replay delivers.
+      // (b) W821/F3: tamper the seal's stored composed tree only -> now REFUSED.
       const docsTree = JSON.parse(rawAfterCrash);
       const sealTree = docsTree.mergeTrainDeliverySeals[0];
       const originalSealTree = sealTree.appliedTreeHash;
+      assert.equal(originalSealTree, git(repos.target, ['rev-parse', `${tipAfterMerge}^{tree}`]));
       sealTree.appliedTreeHash = 'f'.repeat(40);
       writeRawSetting(runtime, runtime.v7Integration.settingsKey, JSON.stringify(docsTree));
       const treeTamper = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: ownerCookie, body: validTrainBody });
       assert.equal(treeTamper.status, 200, treeTamper.raw);
-      assert.deepEqual(treeTamper.body.delivered.map((d) => d.runId), [runIds.A]);
-      assert.deepEqual(treeTamper.body.deliveryPending, [], JSON.stringify(treeTamper.body.deliveryPending));
+      assert.deepEqual(treeTamper.body.delivered, [], 'tampered seal tree must NEVER deliver');
+      assert.equal(treeTamper.body.deliveryPending.length, 1, JSON.stringify(treeTamper.body.deliveryPending));
+      assert.equal(treeTamper.body.deliveryPending[0].reason, 'governed_delivery_seal_git_mismatch');
+      assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tipAfterMerge);
+      assert.equal(runtime.v7Lifecycle.getRun(runIds.A).status, 'ready_for_integration');
+      assert.equal(runtime.v7Lifecycle.getRun(runIds.A).delivery, null);
+      assert.equal(treeTamper.body.train.ciRuns, 0);
+      writeRawSetting(runtime, runtime.v7Integration.settingsKey, rawAfterCrash);
+
+      // (c) W821/F3: tamper the seal's stored parent only -> also REFUSED.
+      const docsParent = JSON.parse(rawAfterCrash);
+      const sealParent = docsParent.mergeTrainDeliverySeals[0];
+      const originalSealParent = sealParent.parentSha;
+      assert.equal(originalSealParent, git(repos.target, ['rev-parse', `${tipAfterMerge}^`]));
+      sealParent.parentSha = 'e'.repeat(40);
+      writeRawSetting(runtime, runtime.v7Integration.settingsKey, JSON.stringify(docsParent));
+      const parentTamper = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: ownerCookie, body: validTrainBody });
+      assert.equal(parentTamper.status, 200, parentTamper.raw);
+      assert.deepEqual(parentTamper.body.delivered, [], 'tampered seal parent must NEVER deliver');
+      assert.equal(parentTamper.body.deliveryPending[0].reason, 'governed_delivery_seal_git_mismatch');
+      assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tipAfterMerge);
+      assert.equal(runtime.v7Lifecycle.getRun(runIds.A).status, 'ready_for_integration');
+      assert.equal(parentTamper.body.train.ciRuns, 0);
+      writeRawSetting(runtime, runtime.v7Integration.settingsKey, rawAfterCrash);
+
+      // (d) restore the exact post-crash doc: the legitimate reconciliation
+      // still delivers with the untouched, git-verified seal (zero extra CI).
+      const reconciled = await request(runtime.app, 'POST', '/api/v1/v7/local-ci/merge-train/run', { cookie: ownerCookie, body: validTrainBody });
+      assert.equal(reconciled.status, 200, reconciled.raw);
+      assert.deepEqual(reconciled.body.delivered.map((d) => d.runId), [runIds.A]);
+      assert.deepEqual(reconciled.body.deliveryPending, [], JSON.stringify(reconciled.body.deliveryPending));
+      assert.equal(reconciled.body.train.ciRuns, 0);
       const deliveredRun = runtime.v7Lifecycle.getRun(runIds.A);
       assert.equal(deliveredRun.status, 'delivered');
       assert.equal(deliveredRun.evidenceGate.verdict, 'pass');
+      assert.equal(deliveredRun.delivery.integratedSha, tipAfterMerge);
       const finalDoc = runtime.v7Integration._loadDoc();
-      const tamperedSeal = finalDoc.mergeTrainDeliverySeals.find((s) => s.runId === runIds.A);
-      assert.equal(tamperedSeal.appliedTreeHash, 'f'.repeat(40), 'the tampered tree field is still what is persisted');
-      assert.notEqual(tamperedSeal.appliedTreeHash, git(repos.target, ['rev-parse', `${tamperedSeal.appliedCommitSha}^{tree}`]),
-        'F3: delivery succeeded although the seal tree differs from the real composed git tree');
-      // The untouched options binding facts still carry the real tree, showing
-      // the delivery gate never cross-checks the tampered seal tree field.
-      assert.notEqual(tamperedSeal.options.bindingFacts.dependencies['git:tree'], tamperedSeal.appliedTreeHash);
-      assert.equal(tamperedSeal.options.bindingFacts.dependencies['git:tree'], originalSealTree);
+      const finalSeal = finalDoc.mergeTrainDeliverySeals.find((s) => s.runId === runIds.A);
+      assert.equal(finalSeal.appliedTreeHash, originalSealTree);
+      assert.equal(finalSeal.appliedTreeHash, git(repos.target, ['rev-parse', `${finalSeal.appliedCommitSha}^{tree}`]));
+      assert.equal(finalSeal.parentSha, originalSealParent);
+      assert.equal(finalSeal.parentSha, git(repos.target, ['rev-parse', `${finalSeal.appliedCommitSha}^`]));
+      assert.equal(git(repos.target, ['rev-parse', 'refs/heads/main']), tipAfterMerge);
 
       Object.assign(audit, {
-        verdict: 'OBSERVATION F3 CONFIRMED',
+        verdict: 'FIXED (W821): tampered seal checks/tree/parent all refused fail-closed; exact seal reconciles and delivers',
         crash: { afterRef: tipAfterMerge, delivered: crashed.body.delivered.length, deliveryPending: crashed.body.deliveryPending, runStatus: runAfterCrash.status },
         tamperedChecksDetected: {
           delivered: checksTamper.body.delivered.length,
           deliveryPending: checksTamper.body.deliveryPending,
           refUnchanged: git(repos.target, ['rev-parse', 'refs/heads/main']) === tipAfterMerge,
         },
-        tamperedTreeNotDetected: {
-          delivered: treeTamper.body.delivered, runStatus: deliveredRun.status,
-          evidenceGateVerdict: deliveredRun.evidenceGate.verdict,
-          sealAppliedTreeHash: tamperedSeal.appliedTreeHash,
-          realGitTree: git(repos.target, ['rev-parse', `${tamperedSeal.appliedCommitSha}^{tree}`]),
-          originalSealTree,
+        tamperedTreeDetected: {
+          delivered: treeTamper.body.delivered.length,
+          deliveryPending: treeTamper.body.deliveryPending,
+          runStatus: runtime.v7Lifecycle.getRun(runIds.A).status,
+          refUnchanged: git(repos.target, ['rev-parse', 'refs/heads/main']) === tipAfterMerge,
+        },
+        tamperedParentDetected: {
+          delivered: parentTamper.body.delivered.length,
+          deliveryPending: parentTamper.body.deliveryPending,
+          refUnchanged: git(repos.target, ['rev-parse', 'refs/heads/main']) === tipAfterMerge,
+        },
+        legitimateReconciliation: {
+          delivered: reconciled.body.delivered.map((d) => d.runId), ciRuns: reconciled.body.train.ciRuns,
+          runStatus: deliveredRun.status, evidenceGateVerdict: deliveredRun.evidenceGate.verdict,
+          sealTree: finalSeal.appliedTreeHash, sealParent: finalSeal.parentSha,
         },
       });
     });
